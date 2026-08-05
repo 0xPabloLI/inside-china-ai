@@ -1,8 +1,20 @@
 /**
- * Scene definitions for the DeepSeek Short Video — Full Article Edition.
- * 12 scenes, ~2.5 minutes. Based on the full blog post content.
- * Each scene packs real information, not just hooks.
+ * Scene definitions for "The Distillation Storm" — Part 3: The Fallout
+ * Series: china-llm-distillation-storm
+ * Focus: MiniMax stock crash + Moonshot funding + industry impact
+ * Target: TikTok 60-70s (~165 words max at 2.5 wps)
  */
+
+export const seriesMeta = {
+  seriesId: "china-llm-distillation-storm",
+  partNumber: 3,
+  totalParts: 3,
+  prevPartSlug: "scene-data-pt2.mjs",
+  nextPartSlug: null,
+  hookType: "recap",
+  rewatchElement: "loop-reveal",
+  compilationSlug: "china-llm-distillation-full",
+};
 
 export const scenes = [
   {
@@ -10,173 +22,108 @@ export const scenes = [
     name: "hook",
     visualType: "hook",
     voiceover:
-      "A leaked four-hour investor meeting just paused DeepSeek's 1.4 billion dollar funding round.",
+      "This China AI company's stock dropped 80% in five months. Anthropic accused them of the largest distillation volume of any lab.",
     texts: {
-      line1: "LEAKED MEETING",
-      line2: "PAUSED $1.4B",
+      line1: "STOCK DOWN 80%",
+      line2: "MINIMAX · HKEX 0100.HK",
     },
   },
   {
     id: 2,
-    name: "background",
-    visualType: "timeline",
+    name: "recap",
+    visualType: "recap",
     voiceover:
-      "In May, DeepSeek founder Liang Wenfeng held a closed-door meeting with investors. No press, no recording. Two months later, the full transcript leaked online, then disappeared within hours.",
+      "Part one: DeepSeek's crack. Part two: Kimi's benchmarks. Now: who won, who lost, and what it means.",
     texts: {
-      events: [
-        { date: "MAY", text: "CLOSED-DOOR MEETING" },
-        { date: "JULY 22", text: "TRANSCRIPT LEAKS" },
-        { date: "HOURS LATER", text: "ARTICLES REMOVED" },
-        { date: "JULY 25", text: "BLOOMBERG: ROUND PAUSED" },
-      ],
+      line1: "PART 1: THE CRACK",
+      line2: "PART 2: KIMI → PART 3: THE FALLOUT",
     },
   },
   {
     id: 3,
-    name: "not-for-profit",
-    visualType: "contrast",
+    name: "minimax-crash",
+    visualType: "timeline",
     voiceover:
-      "Liang said DeepSeek was never built to maximize profit. No IPO plan, no exit strategy, no KPIs. The company runs on consensus, not hierarchy. His word for it: strategic restraint.",
+      "MiniMax peaked at thirteen hundred in March. July ninth: lock-up expiry, eighteen percent single-day drop. Stock hit one hundred eighty-six. Eighty percent down.",
     texts: {
-      left: ["NO IPO", "NO EXIT", "NO KPIs", "NO HIERARCHY"],
-      right: ["CONSENSUS", "RESTRAINT", "VISION", "AGI FIRST"],
-      quote: "Vision isn't a slogan on the wall. Vision is how you actually operate.",
+      events: [
+        { date: "MAR", text: "PEAK HK$1,330" },
+        { date: "JUL 9", text: "-18% LOCK-UP" },
+        { date: "LATE JUL", text: "LOW HK$186" },
+        { date: "AUG 3", text: "HK$247" },
+      ],
     },
   },
   {
     id: 4,
-    name: "pricing",
-    visualType: "price-comparison",
+    name: "moonshot-win",
+    visualType: "stat-reveal",
     voiceover:
-      "DeepSeek's API is priced to recover hardware costs in ten months. At fourteen cents per million tokens, it's one-twentieth the price of Claude. They could double the price and not lose users. They chose not to.",
+      "Meanwhile, Moonshot closed $3.5B at a $35B valuation. Bloomberg reported, July 29. Subscriptions suspended within 48 hours of launch.",
     texts: {
-      deepseekPrice: "$0.14",
-      claudePrice: "$3.00",
-      gptPrice: "$1.00",
-      recovery: "10 MONTHS",
-      margin: "6x MARGIN",
-      ratio: "1/20",
+      bigNumber: "$3.5B",
+      label: "MOONSHOT · $35B VALUATION",
+      subtext: "Bloomberg · July 29, 2026",
     },
   },
   {
     id: 5,
-    name: "open-source",
-    visualType: "open-source",
+    name: "ipo-drama",
+    visualType: "contrast",
     voiceover:
-      "DeepSeek open-sources its strongest models with production weights. No inferior version. The safety isn't generosity. It's a cost advantage. Competitors would pay several times more to deploy the same model.",
+      "Moonshot targeted a fifty billion I-P-O, then denied filing plans August third. Alibaba backed them with twenty thousand Nvidia chips.",
     texts: {
-      title: "SAME WEIGHTS AS PRODUCTION",
-      points: ["No watered-down version", "Actively helps competitors deploy", "Cost barrier is structural"],
-      quote: "Like BYD batteries — same tech, but can you match that price?",
+      left: ["REPORTED", "$50B IPO", "August filing"],
+      right: ["DENIED", "No August filing", "Alibaba chips"],
     },
   },
   {
     id: 6,
-    name: "deployment-cost",
-    visualType: "deployment-cost",
+    name: "the-playbook",
+    visualType: "quote",
     voiceover:
-      "Why is DeepSeek's cost so low? They built a compiler called TileLang that rewrites the entire CUDA stack. AI can now generate compatible ecosystem code. And dedicated AI chips no longer need gaming GPU compatibility. Nvidia's moat is eroding.",
+      "DeepSeek started it. China's playbook: wait, improve, distill. Kimi opened this door.",
     texts: {
-      title: "THE COST MOAT",
-      tilelang: "TileLang",
-      tilelangDesc: "Rewrites full CUDA stack",
-      factors: [
-        { num: "1", text: "AI generates ecosystem code" },
-        { num: "2", text: "TileLang replaces CUDA" },
-        { num: "3", text: "No gaming GPU legacy" },
-      ],
-      verdict: "NVIDIA'S MOAT IS ERODING",
+      quote: "Wait. Improve. Publish. Distill. Repeat.",
+      source: "Insider account · Reddit r/LocalLLM",
     },
   },
   {
     id: 7,
-    name: "agi-staircase",
-    visualType: "staircase",
+    name: "verification",
+    visualType: "data-table",
     voiceover:
-      "Liang mapped out six steps to AGI. Language models, chain of thought, agents, continuous learning, self-iteration, and embodied AI. The next bottleneck is continuous learning — the model that can finally remember context.",
+      "We verified twenty-three claims against public sources. Three directly contradicted public data. Fourteen could not be independently confirmed.",
     texts: {
-      steps: [
-        { num: "1", text: "LANGUAGE MODELS", status: "done" },
-        { num: "2", text: "CHAIN OF THOUGHT", status: "done" },
-        { num: "3", text: "AGENTS", status: "current" },
-        { num: "4", text: "CONTINUOUS LEARNING", status: "next" },
-        { num: "5", text: "SELF-ITERATION", status: "future" },
-        { num: "6", text: "EMBODIED AI", status: "future" },
+      title: "VERIFICATION SUMMARY",
+      rows: [
+        { label: "Verified", value: "23" },
+        { label: "Partial", value: "12" },
+        { label: "Unverified", value: "14" },
+        { label: "Contradicts", value: "3" },
       ],
     },
   },
   {
     id: 8,
-    name: "team",
-    visualType: "talent-drain",
+    name: "closing",
+    visualType: "closing",
     voiceover:
-      "When asked what DeepSeek can't afford to lose, Liang didn't hesitate: the team. Five core researchers have already left for Tencent, ByteDance, and Xiaomi. If the senior team stays, everyone stays.",
+      "The core story is confirmed. The specifics remain contested. But the benchmarks may be lying to you.",
     texts: {
-      quote: "As long as I can maintain team stability, we will achieve AGI.",
-      departures: [
-        { name: "Wang Bingxuan", to: "Tencent" },
-        { name: "Guo Daya", to: "ByteDance" },
-        { name: "Luo Fuli", to: "Xiaomi" },
-      ],
+      line1: "THE BENCHMARKS",
+      line2: "MAY BE LYING TO YOU",
     },
   },
   {
     id: 9,
-    name: "compute-gap",
-    visualType: "compute-gap",
-    voiceover:
-      "DeepSeek has twenty thousand GPUs. To match American frontier labs, they'd need two hundred thousand. Even spending all seven point four billion in reserves wouldn't be enough. The gap is compute, not talent.",
-    texts: {
-      have: "20,000",
-      need: "200,000",
-      haveLabel: "CURRENT GPUs",
-      needLabel: "FRONTIER SCALE",
-      reserve: "$7.4B",
-      reserveLabel: "RESERVES — STILL NOT ENOUGH",
-    },
-  },
-  {
-    id: 10,
-    name: "huawei-ecosystem",
-    visualType: "huawei-ecosystem",
-    voiceover:
-      "But China's chip problem is about to be solved. Huawei's 950 supernode matches Nvidia's GB300 in all tasks. The tradeoff: four Huawei chips equal one Nvidia in performance, with a two-year generation gap. Liang predicted the ecosystem problem disappears within one year.",
-    texts: {
-      title: "CHINA'S CHIP ANSWER",
-      huaweiChip: "950",
-      huaweiLabel: "SUPERNODE",
-      nvidiaChip: "GB300",
-      nvidiaLabel: "NVIDIA FLAGSHIP",
-      ratio: "4 : 1",
-      ratioLabel: "HUAWEI : NVIDIA",
-      gap: "2 YEARS",
-      gapLabel: "GENERATION GAP",
-      prediction: "ECOSYSTEM PROBLEM SOLVED WITHIN 1 YEAR",
-    },
-  },
-  {
-    id: 11,
-    name: "why-leak-hurt",
-    visualType: "three-factors",
-    voiceover:
-      "Three reasons this leak was devastating. Liang is famously secretive, almost zero public appearances. The transcript names competitors directly. And it reveals GPU stockpiles and pricing logic that rivals would pay to know.",
-    texts: {
-      factors: [
-        { num: "1", title: "SECRECY", text: "Near-zero public presence" },
-        { num: "2", title: "NAMED RIVALS", text: "Direct criticism of competitors" },
-        { num: "3", title: "TRADE SECRETS", text: "GPU counts & pricing logic" },
-      ],
-    },
-  },
-  {
-    id: 12,
     name: "cta",
     visualType: "cta",
-    voiceover: "That's the full picture. Follow for more China AI deep dives.",
+    voiceover: "That's the full story. Follow for more China AI analysis. This is China AI News.",
     texts: {
       brand: "CHINA AI NEWS",
       tagline: "China's AI, decoded.",
-      line1: "Subscribe for more",
+      line1: "Follow for more",
     },
   },
 ];
