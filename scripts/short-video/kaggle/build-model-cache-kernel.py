@@ -8,8 +8,8 @@ downloads them. It tars only the files CosyVoice3 actually loads and uploads
 the archive to the public HuggingFace dataset used by
 `COSYVOICE3_COLAB_MODEL_CACHE_URL`.
 
-GENERATED from scripts/short-video/colab/build-model-cache-kernel.py by
-scripts/short-video/colab/push-model-cache-build.sh — placeholders are filled
+GENERATED from scripts/short-video/kaggle/build-model-cache-kernel.py by
+scripts/short-video/kaggle/push-model-cache-build.sh — placeholders are filled
 at push time; do not edit the generated copy on Kaggle.
 """
 
@@ -117,13 +117,18 @@ def publish(size):
     api = HfApi(token=HF_TOKEN)
     api.create_repo(repo_id=HF_REPO, repo_type="dataset", private=False, exist_ok=True)
     log(f"uploading {size / 1e9:.2f} GB to {HF_REPO} ...")
-    api.upload_file(
+    info = api.upload_file(
         path_or_fileobj=OUT,
         path_in_repo=TARGET_NAME,
         repo_id=HF_REPO,
         repo_type="dataset",
     )
-    return f"https://huggingface.co/datasets/{HF_REPO}/resolve/main/{TARGET_NAME}"
+    # `/resolve/main/` is mutable; hand the consumer an immutable commit URL so
+    # the digest it verifies has a stable referent.
+    revision = getattr(info, "oid", None)
+    if not revision:
+        raise SystemExit("upload returned no commit sha; cannot emit a pinned URL")
+    return f"https://huggingface.co/datasets/{HF_REPO}/resolve/{revision}/{TARGET_NAME}"
 
 
 def main():
@@ -131,7 +136,7 @@ def main():
     root = find_model_root()
     size = build_archive(root)
     log(f"archive: {OUT} ({size / 1e9:.2f} GB)")
-    log(f"sha256: {sha256(OUT)}")
+    log("CACHE_SHA256=" + sha256(OUT))
     url = publish(size)
     log("CACHE_URL=" + url)
 
