@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.125.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.124.3...tanstack_start_ts-v1.125.0) (2026-11-28)
+
+
+### Features
+
+* **tts:** prebuild the Colab model cache and keep long runs alive ([#1537](https://github.com/0xPabloLI/inside-china-ai/issues/1537)) ([#1613](https://github.com/0xPabloLI/inside-china-ai/issues/1613)) ([1c83492](https://github.com/0xPabloLI/inside-china-ai/commit/1c834928a4a9ed3116b95b851fd3deddd748edb9))
+
 ## [1.124.3](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.124.2...tanstack_start_ts-v1.124.3) (2026-11-28)
 
 
