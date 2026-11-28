@@ -56,6 +56,13 @@ const COLAB_GPU = process.env.COSYVOICE3_COLAB_GPU || "T4";
 /** Optional non-interactive model cache: a tar/zip archive on Drive or any URL. */
 const COLAB_MODEL_CACHE_URL = process.env.COSYVOICE3_COLAB_MODEL_CACHE_URL || "";
 const COLAB_MODEL_CACHE_GDRIVE_ID = process.env.COSYVOICE3_COLAB_MODEL_CACHE_GDRIVE_ID || "";
+/** Required with either source above: the archive's sha256, so the kernel can
+ * refuse a tampered or silently rebuilt archive before extracting it. */
+const COLAB_MODEL_CACHE_SHA256 = process.env.COSYVOICE3_COLAB_MODEL_CACHE_SHA256 || "";
+/** Digest of the archive published for #1537 (`0xpabloli/cosyvoice3-colab-cache`).
+ * Used when a URL is configured without an explicit digest, so the shipped
+ * archive is verified by default; a different archive must set its own digest. */
+const PUBLISHED_CACHE_SHA256 = "8be29d68fa14259d1247a8b9b5f46793527bd78a402bc8807e877187195b2b5b";
 
 /** Locate the Colab CLI without assuming PATH (it installs under ~/.local/bin). */
 export function resolveColabBin(deps = {}) {
@@ -97,11 +104,16 @@ async function isAvailable(deps = {}) {
 export function renderColabScript(manifest, refAudio, options = {}) {
   const cacheUrl = options.modelCacheUrl ?? COLAB_MODEL_CACHE_URL;
   const cacheGdriveId = options.modelCacheGdriveId ?? COLAB_MODEL_CACHE_GDRIVE_ID;
+  const cacheSha256 =
+    options.modelCacheSha256 ||
+    COLAB_MODEL_CACHE_SHA256 ||
+    (cacheUrl ? PUBLISHED_CACHE_SHA256 : "");
   return readFileSync(COLAB_TEMPLATE, "utf-8")
     .replaceAll("__MANIFEST_B64__", Buffer.from(JSON.stringify(manifest)).toString("base64"))
     .replaceAll("__REF_AUDIO_B64__", refAudio.toString("base64"))
     .replaceAll("__MODEL_CACHE_URL__", JSON.stringify(String(cacheUrl || "")))
-    .replaceAll("__MODEL_CACHE_GDRIVE_ID__", JSON.stringify(String(cacheGdriveId || "")));
+    .replaceAll("__MODEL_CACHE_GDRIVE_ID__", JSON.stringify(String(cacheGdriveId || "")))
+    .replaceAll("__MODEL_CACHE_SHA256__", JSON.stringify(String(cacheSha256 || "")));
 }
 
 /**
@@ -161,6 +173,7 @@ export async function createCosyVoice3ColabCudaEngine(deps = {}) {
       const script = renderColabScript(manifest, readFileSync(deps.refAudioPath ?? CV3_REF_AUDIO), {
         modelCacheUrl: deps.modelCacheUrl,
         modelCacheGdriveId: deps.modelCacheGdriveId,
+        modelCacheSha256: deps.modelCacheSha256,
       });
       // The output directory is pipeline-owned, not request input, but pin it
       // to an absolute non-root path so the artifact writes cannot escape it.

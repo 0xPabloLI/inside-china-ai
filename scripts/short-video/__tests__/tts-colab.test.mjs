@@ -45,22 +45,40 @@ describe("renderColabScript", () => {
     expect(script).not.toContain("__REF_AUDIO_B64__");
     expect(script).not.toContain("__MODEL_CACHE_URL__");
     expect(script).not.toContain("__MODEL_CACHE_GDRIVE_ID__");
+    expect(script).not.toContain("__MODEL_CACHE_SHA256__");
+    expect(script).toContain('MODEL_CACHE_SHA256 = ""');
     expect(script).toContain(Buffer.from("fake-ref").toString("base64"));
   });
 
   it("embeds a non-interactive model cache source when provided", () => {
+    const digest = "8be29d68fa14259d1247a8b9b5f46793527bd78a402bc8807e877187195b2b5b";
     const script = renderColabScript(
       [{ sceneId: 1, text: "hello", output: "scene-1.wav" }],
       Buffer.from("fake-ref"),
       {
         modelCacheUrl: "https://example.com/cosyvoice3-model.tar",
         modelCacheGdriveId: "drive-file-id",
+        modelCacheSha256: digest,
       },
     );
     expect(script).toContain('MODEL_CACHE_URL = "https://example.com/cosyvoice3-model.tar"');
     expect(script).toContain('MODEL_CACHE_GDRIVE_ID = "drive-file-id"');
+    expect(script).toContain(`MODEL_CACHE_SHA256 = "${digest}"`);
     expect(script).not.toContain("__MODEL_CACHE_URL__");
     expect(script).not.toContain("__MODEL_CACHE_GDRIVE_ID__");
+    expect(script).not.toContain("__MODEL_CACHE_SHA256__");
+  });
+
+  it("verifies the published archive by default when only a URL is set", () => {
+    const script = renderColabScript(
+      [{ sceneId: 1, text: "hello", output: "scene-1.wav" }],
+      Buffer.from("fake-ref"),
+      { modelCacheUrl: "https://huggingface.co/datasets/o/r/resolve/abc/cache.tar" },
+    );
+    expect(script).toContain(
+      'MODEL_CACHE_SHA256 = "8be29d68fa14259d1247a8b9b5f46793527bd78a402bc8807e877187195b2b5b"',
+    );
+    expect(script).not.toContain("__MODEL_CACHE_SHA256__");
   });
 });
 

@@ -22,12 +22,15 @@ pip + clone + ~2GB model download before inference.
 """
 
 import base64
+import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 import traceback
 import urllib.parse
@@ -44,6 +47,11 @@ MODEL_DIR = "/tmp/cosyvoice3-model"
 # Empty values keep the original HuggingFace download path.
 MODEL_CACHE_URL = __MODEL_CACHE_URL__
 MODEL_CACHE_GDRIVE_ID = __MODEL_CACHE_GDRIVE_ID__
+# Immutable digest of the archive, supplied by the Node adapter from
+# COSYVOICE3_COLAB_MODEL_CACHE_SHA256. Required whenever a cache source is set:
+# the archive is pickle-deserialized by CosyVoice3, so a mutable dataset
+# revision must not be trusted on its own.
+MODEL_CACHE_SHA256 = __MODEL_CACHE_SHA256__
 MODEL_CACHE_ARCHIVE = "/tmp/cosyvoice3-model-cache"
 MODEL_CACHE_EXTRACT = "/tmp/cosyvoice3-model-cache-extract"
 # CosyVoice3 has no generic `inference()` method: every call must carry an
@@ -58,8 +66,35 @@ DEFAULT_INSTRUCT = (
 WORK_DIR = "/tmp/cosyvoice3-colab"
 
 
+HEARTBEAT_SECONDS = 30.0
+# stdout is also the result channel (`__COLAB_TTS_FILE__` / `__COLAB_TTS_SUMMARY__`
+# carry base64 on one line). The heartbeat thread writes concurrently, so every
+# write goes through this lock — an interleaved heartbeat would corrupt a marker.
+_OUTPUT_LOCK = threading.Lock()
+
+
+def _emit(line):
+    with _OUTPUT_LOCK:
+        print(line, flush=True)
+
+
 def log(msg):
-    print(msg, flush=True)
+    _emit(msg)
+
+
+def start_heartbeat():
+    """Emit a timestamped line every 30s so long silent phases don't look dead.
+
+    `colab run --timeout 900` is an idle limit on stdout/stderr messages; pip
+    resolving torch and a 5.4GB download can each go quiet for minutes.
+    """
+
+    def beat():
+        while True:
+            time.sleep(HEARTBEAT_SECONDS)
+            log(f"heartbeat {time.strftime('%H:%M:%S')}")
+
+    threading.Thread(target=beat, daemon=True).start()
 
 
 def run(cmd, **kwargs):
@@ -76,16 +111,24 @@ def model_ready():
     return os.path.exists(os.path.join(MODEL_DIR, "cosyvoice3.yaml"))
 
 
+def _assert_confined(root):
+    """Reject anything that resolved outside `root` after extraction."""
+    real_root = os.path.realpath(root)
+    for dirpath, dirnames, filenames in os.walk(root):
+        for name in dirnames + filenames:
+            real = os.path.realpath(os.path.join(dirpath, name))
+            if real != real_root and not real.startswith(real_root + os.sep):
+                raise RuntimeError(f"archive member escapes destination: {name}")
+
+
 def _safe_extract_tar(archive, dest):
-    root = os.path.realpath(dest)
+    # `filter="data"` refuses absolute paths, `..` members, and links that
+    # point outside the archive; the pre-extraction realpath pass this
+    # replaces could be bypassed by a symlink member followed by a member
+    # routed through it (the path did not exist on disk yet).
     with tarfile.open(archive) as tar:
-        members = []
-        for member in tar.getmembers():
-            target = os.path.realpath(os.path.join(dest, member.name))
-            if target != root and not target.startswith(root + os.sep):
-                raise RuntimeError(f"archive member escapes destination: {member.name}")
-            members.append(member)
-        tar.extractall(dest, members=members)
+        tar.extractall(dest, filter="data")
+    _assert_confined(dest)
 
 
 def _safe_extract_zip(archive, dest):
@@ -96,6 +139,7 @@ def _safe_extract_zip(archive, dest):
             if target != root and not target.startswith(root + os.sep):
                 raise RuntimeError(f"archive member escapes destination: {member.filename}")
         zf.extractall(dest)
+    _assert_confined(dest)
 
 
 def _find_model_root(root):
@@ -103,6 +147,54 @@ def _find_model_root(root):
         if "cosyvoice3.yaml" in filenames:
             return dirpath
     return None
+
+
+_COMMIT_RE = re.compile(r"[0-9a-f]{40}")
+_DIGEST_RE = re.compile(r"[0-9a-f]{64}")
+
+
+def _expected_digest():
+    """Validate the configured digest before downloading anything."""
+    value = str(MODEL_CACHE_SHA256 or "").strip().lower()
+    if not _DIGEST_RE.fullmatch(value):
+        raise ValueError(
+            "COSYVOICE3_COLAB_MODEL_CACHE_SHA256 must be the archive's 64-char sha256"
+        )
+    return value
+
+
+def _check_cache_url_scheme(url):
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("https", "http") or not parsed.netloc:
+        raise ValueError("COSYVOICE3_COLAB_MODEL_CACHE_URL must be an http(s) URL")
+    # HuggingFace `/resolve/main/...` is mutable. Require an immutable commit
+    # revision so the digest below has a stable referent.
+    if parsed.netloc.endswith("huggingface.co"):
+        segments = [s for s in parsed.path.split("/") if s]
+        if "resolve" not in segments:
+            raise ValueError("HuggingFace URL must be /resolve/<commit>/<file>")
+        index = segments.index("resolve")
+        revision = segments[index + 1] if index + 1 < len(segments) else ""
+        if not _COMMIT_RE.fullmatch(revision):
+            raise ValueError(
+                "HuggingFace URL must pin a 40-hex commit under /resolve/<commit>/"
+            )
+
+
+def _sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(16 * 1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _verify_archive_digest(path):
+    expected = _expected_digest()
+    actual = _sha256_file(path)
+    if actual != expected:
+        raise RuntimeError(f"model cache sha256 mismatch: expected {expected}, got {actual}")
+    log(f"model cache sha256 ok: {actual}")
 
 
 def _install_model_cache(archive):
@@ -128,25 +220,49 @@ def _install_model_cache(archive):
     log(f"model cache hit: {archive} -> {root}")
 
 
+def _download_model_cache(url, dest):
+    """Download with visible progress.
+
+    A 5.4GB cache takes minutes; Colab's websocket (and any proxy in front of
+    it) drops an execution that stays silent, so the progress lines double as
+    keep-alives. `--timeout 900` is an idle limit, not a total budget.
+    """
+    last = {"mb": 0}
+
+    def report(blocks, block_size, total_size):
+        done = blocks * block_size
+        mb = int(done // (100 * 1024 * 1024))
+        if mb > last["mb"]:
+            last["mb"] = mb
+            total = f" / {total_size // (1024 * 1024)}MB" if total_size > 0 else ""
+            log(f"model cache download: {mb * 100}MB{total}")
+
+    # Operator-supplied staging URL; scheme and host presence are checked by the caller.
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+    urllib.request.urlretrieve(url, dest, reporthook=report)
+
+
 def try_model_cache():
     if model_ready():
         log(f"model already present: {MODEL_DIR}")
         return True
     if not MODEL_CACHE_URL and not MODEL_CACHE_GDRIVE_ID:
         return False
+    started = time.time()
     try:
+        # Fail before the 5.4GB download, not after it.
+        _expected_digest()
         if MODEL_CACHE_URL:
-            parsed = urllib.parse.urlparse(MODEL_CACHE_URL)
-            if parsed.scheme not in ("https", "http") or not parsed.netloc:
-                raise ValueError("COSYVOICE3_COLAB_MODEL_CACHE_URL must be an http(s) URL")
+            _check_cache_url_scheme(MODEL_CACHE_URL)
             log(f"fetching model cache from URL: {MODEL_CACHE_URL}")
-            # Operator-supplied staging URL; scheme and host presence are checked above.
-            # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
-            urllib.request.urlretrieve(MODEL_CACHE_URL, MODEL_CACHE_ARCHIVE)
+            _download_model_cache(MODEL_CACHE_URL, MODEL_CACHE_ARCHIVE)
         else:
             log(f"fetching model cache from Google Drive id: {MODEL_CACHE_GDRIVE_ID}")
             run([sys.executable, "-m", "gdown", "--id", MODEL_CACHE_GDRIVE_ID, "-O", MODEL_CACHE_ARCHIVE])
+        log(f"model cache archive ready: {os.path.getsize(MODEL_CACHE_ARCHIVE) / 1e9:.2f} GB")
+        _verify_archive_digest(MODEL_CACHE_ARCHIVE)
         _install_model_cache(MODEL_CACHE_ARCHIVE)
+        log(f"model cache restored in {time.time() - started:.1f}s")
         return model_ready()
     except Exception as e:
         log(f"model cache miss: {e}; falling back to HuggingFace")
@@ -157,6 +273,7 @@ def main():
     os.makedirs(WORK_DIR, exist_ok=True)
     log("=== Colab CosyVoice3 CUDA batch TTS ===")
     log(f"python {sys.version.split()[0]}")
+    start_heartbeat()
 
     # ── deps (same set the Kaggle kernel froze, minus the wheelhouse) ──
     pip_install(["setuptools<81", "wheel", "Cython"])
@@ -244,7 +361,7 @@ def main():
             sf.write(out_path, audio, cosyvoice.sample_rate)
             with open(out_path, "rb") as f:
                 wav_b64 = base64.b64encode(f.read()).decode("ascii")
-            print(f"__COLAB_TTS_FILE__{scene_id}:{wav_b64}", flush=True)
+            _emit(f"__COLAB_TTS_FILE__{scene_id}:{wav_b64}")
             summary["segments"].append(
                 {
                     "sceneId": scene_id,
@@ -263,7 +380,7 @@ def main():
             summary["segments"].append({"sceneId": scene_id, "error": str(e)})
 
     payload = base64.b64encode(json.dumps(summary).encode("utf-8")).decode("ascii")
-    print(f"__COLAB_TTS_SUMMARY__{payload}", flush=True)
+    _emit(f"__COLAB_TTS_SUMMARY__{payload}")
     ok = len([s for s in summary["segments"] if "error" not in s])
     log(f"=== done {ok}/{len(manifest)} ===")
 
