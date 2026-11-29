@@ -7,7 +7,8 @@
  * so every one is pinned here at the compiler/preflight boundary:
  *   - geometry: media runs the content band, text is a compact 3-row block;
  *   - role: evidence only;
- *   - picture: contain + blur fill, never cover/letterbox;
+ *   - picture: contain + an explicit bed — "blur" (same-source extension) or
+ *     "flat" (bare canvas, #1634), never cover/letterbox;
  *   - copy: company/result/source only, no action/context/badge.
  */
 import { describe, it, expect } from "vitest";
@@ -121,6 +122,17 @@ describe("media.fill schema", () => {
 
   it("passes the declared pair", () => {
     expect(levels(checkMediaFieldSchema([scene()]))).not.toContain("fail");
+  });
+
+  it("accepts the flat bed as the second explicit value (#1634)", () => {
+    const flat = scene({ media: media({ fill: "flat" }) });
+    expect(levels(checkMediaFieldSchema([flat]))).not.toContain("fail");
+    expect(levels(checkMediaFirstContract([flat]))).not.toContain("fail");
+  });
+
+  it("still rejects a made-up fill value", () => {
+    const results = checkMediaFieldSchema([scene({ media: media({ fill: "glass" }) })]);
+    expect(results.some((r) => r.check.includes("fill is a known value"))).toBe(true);
   });
 });
 
