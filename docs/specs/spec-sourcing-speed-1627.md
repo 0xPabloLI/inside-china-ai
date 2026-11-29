@@ -37,24 +37,40 @@ fresh pack 单轮端到端的大头不是渲染，而是 sourcing。真实包 `m
 {
   "schemaVersion": 1,
   "runAt": "2026-11-29T07:00:00.000Z",
+  "contentSlug": "minimax-h3-image",
   "totalMs": 2261800,
+  "stageSumMs": 2240000,
+  "unattributedMs": 21800,
+  "coverage": 0.9904,
   "stages": {
-    "cachedMedia": { "ms": 0, "jobs": 0 },
-    "api": { "ms": 0, "jobs": 0, "sources": [] },
-    "ytdlp": { "ms": 0, "jobs": 0, "sources": [] },
-    "cdp": { "ms": 0, "jobs": 0, "sources": [] },
-    "cdpVideo": { "ms": 0, "jobs": 0, "sources": [] },
-    "tier3": { "ms": 0, "jobs": 0, "engines": [] },
-    "downloads": { "ms": 0, "count": 0, "failed": 0 }
+    "setup": { "ms": 0, "jobs": 0, "candidates": 0, "cacheHits": 0, "sources": [] },
+    "cachedMedia": { "ms": 0, "jobs": 0, "candidates": 0, "cacheHits": 0, "sources": [] },
+    "chart": { "ms": 0, "jobs": 0, "candidates": 0, "cacheHits": 0, "sources": [] },
+    "api": { "ms": 0, "jobs": 0, "candidates": 0, "cacheHits": 0, "sources": [] },
+    "ytdlp": { "ms": 0, "jobs": 0, "candidates": 0, "cacheHits": 0, "sources": [] },
+    "cdp": { "ms": 0, "jobs": 0, "candidates": 0, "cacheHits": 0, "sources": [] },
+    "cdpVideo": { "ms": 0, "jobs": 0, "candidates": 0, "cacheHits": 0, "sources": [] },
+    "tier3": { "ms": 0, "jobs": 0, "candidates": 0, "cacheHits": 0, "sources": [] },
+    "analysis": { "ms": 0, "jobs": 0, "candidates": 0, "cacheHits": 0, "sources": [] },
+    "assignment": { "ms": 0, "jobs": 0, "candidates": 0, "cacheHits": 0, "sources": [] },
+    "report": { "ms": 0, "jobs": 0, "candidates": 0, "cacheHits": 0, "sources": [] }
   },
+  "downloads": { "ms": 0, "count": 0, "failed": 0, "skipped": 0, "byStage": {} },
   "jobs": [
     { "stage": "cdp", "source": "baidu", "keyword": "...", "cacheHit": false, "ms": 18400, "candidates": 12 }
-  ]
+  ],
+  "jobsTruncated": false,
+  "reused": false,
+  "partial": false
 }
 ```
 
+- `stages.*.ms` 是**顺序墙钟桶**：stage 求和 `stageSumMs` ≤ `totalMs`，缺口即 `unattributedMs`；`coverage = stageSumMs / totalMs` 是验收指标（≥ 95%）。
+- `downloads` 是横切分解（时间已含在所属 stage 桶内，**不可**与 stages 相加）；`jobs[].ms` 在并行 stage 中可大于该 stage 墙钟，只作单次耗时参考。
+- 每个搜索 job 记录 `cacheHit` / `candidates`；失败 job 也落一条并带 `error`。
 - 用 `performance.now()` 在每段入口/出口与每个 search/download 前后打点；不改任何搜索、评分、去重、下载逻辑。
 - `SHORT_VIDEO_SOURCING_METRICS=0` 可关闭（默认写；文件小，一次 run 一个）。
+- 复用跳过的 run（`reused: true`）与部分复用 run（`partial: true`）也写一份，便于区分「没跑 sourcing」与「跑了但没测到」。
 - 生产 profile 只读 `totalMs`，明细留在文件里；不把长数组塞进 `last-profile.json`。
 - 单测：注入假时钟，断言 stage 求和与 total 的误差 ≤5%；schema 必填字段；失败 job 也落一条 `error`。
 
