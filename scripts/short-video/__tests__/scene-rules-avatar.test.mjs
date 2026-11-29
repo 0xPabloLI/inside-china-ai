@@ -76,7 +76,9 @@ describe("checkAvatarContract — zero impact (no avatar)", () => {
     // bucket into the gate bucket, so a clean pack reports one pass line.
     // #1479: pass 43 → 44 — the industry fact gate (MRL-2) reports one pass
     // ("Industry claims traceable") when the pack quotes no untraceable claim.
-    expect(before.pass).toHaveLength(44);
+    // #1580: pass 44 → 45 — the hashtag quality gate reports one pass for the
+    // pack's clean manual tags (auto-derived packs get the same pass line).
+    expect(before.pass).toHaveLength(45);
     expect(before.warn).toHaveLength(0);
     expect(before.pass.map((r) => r.check)).toContain("Template contract (REMOTION_SLOT_MAP)");
   });

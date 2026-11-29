@@ -48,5 +48,5 @@ export const meta = {
     "Official Douyin event page: the event ran November 20-21 at the Beijing National Convention Center; WaytoAGI and ACE-CON co-founded it, CapCut Hub was the exclusive tool.",
   ],
   audio: { mode: "bed" },
-  hashtags: ["#chinaai", "#capcut", "#jianying", "#aimusicvideo", "#hackathon"],
+  hashtags: ["#chinaai", "#capcut", "#aivideo", "#aimusicvideo", "#hackathon"],
 };

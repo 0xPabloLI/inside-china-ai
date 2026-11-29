@@ -42,5 +42,5 @@ export const meta = {
     "QbitAI, 2026-11-23: HealthBench Professional 66.03% and MentalHealthBench 55.58% for the medical model family.",
     "Hugging Face model card: LingSante-3.1-air-VL is a 124B/5.5B-active MoE built on Ling-3.0-flash-VL and supports a 256K-token context window.",
   ],
-  hashtags: ["#chinaai", "#lingsante", "#medicalai", "#antgroup", "#afu"],
+  hashtags: ["#chinaai", "#lingsante", "#medicalai", "#ai", "#aiagent"],
 };
