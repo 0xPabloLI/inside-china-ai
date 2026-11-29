@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.127.2](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.127.1...tanstack_start_ts-v1.127.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **short-video:** require media-first for landscape 16:9 evidence video ([#1625](https://github.com/0xPabloLI/inside-china-ai/issues/1625)) ([#1630](https://github.com/0xPabloLI/inside-china-ai/issues/1630)) ([43708e9](https://github.com/0xPabloLI/inside-china-ai/commit/43708e90bcf9e4f6d3bac33df02c146c22b7b390))
+
 ## [1.127.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.127.0...tanstack_start_ts-v1.127.1) (2026-11-29)
 
 
