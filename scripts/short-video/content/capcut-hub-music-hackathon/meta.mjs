@@ -6,26 +6,26 @@ export const meta = {
   renderer: "remotion",
   createdAt: "2026-11-23",
   // Measured from content/capcut-hub-music-hackathon/assets/ on 2026-11-23:
-  // 5 usable stills plus the 8s award-winning demo (1080x1920).
+  // 5 usable stills plus the 8s award-winning demo (1280x720).
   videoFit: 3,
   videoFitFormat: "demo-led",
   demoRequired: true,
   demoCuts: {
-    4: {
+    1: {
       source: "scripts/short-video/output/external-demos/capcut-wasiyou-full-with-audio.mp4",
       sourceDurationSec: 292.79,
       startSec: 34,
       endSec: 42,
-      why: "34–42s 是整幅树与文字排版的稳定镜头，原声完整；0–8s 只是片头虚影与灰雾，不能当作品 Demo。",
+      why: "34–42s 是整幅树与文字排版的稳定镜头，原声完整；0–8s 只是片头虚影与灰雾，不能当作品 Demo。成片 hook 从 2s 起播（跳过片头灰雾），用动态素材开场。",
       audio: "source",
       derivedAsset: "assets/capcut-winner-demo-with-audio.mp4",
     },
   },
   assetReady: 1,
   videoFitHook:
-    "A real band playing in front of a giant AI-made stage screen, with 3 HOURS / 20+ CREATORS on frame one.",
+    "An award-winning AI music visual opens the film with 3 HRS; the live stage and 20+ creator teams land in scene two.",
   videoFitEvidence:
-    "assets/capcut-stage.jpg 1080x656; assets/capcut-group.jpg 1440x960; assets/capcut-work.jpg 1080x598; assets/capcut-kawa.jpg 1080x704; assets/capcut-roundtable.jpg 1080x656; assets/capcut-winner-demo.mp4 1080x1920 8s (award-winning Was I You, Were You Me). Hook is the live stage still; the demo carries the payoff scene.",
+    "assets/capcut-stage.jpg 1080x656; assets/capcut-group.jpg 1440x960; assets/capcut-work.jpg 1080x598; assets/capcut-kawa.jpg 1080x704; assets/capcut-roundtable.jpg 1080x656; assets/capcut-winner-demo.mp4 1280x720 8s (award-winning Was I You, Were You Me). Hook opens with the award-winning demo (scene 1); the live stage still supports the setup and winners scenes.",
   storySpine: {
     phenomenon:
       "CapCut Hub and WaytoAGI / ACE-CON ran the first AI x music visual hackathon in Beijing on November 20 and 21. More than 20 creator teams had a few hours to build music videos and live stage visuals for real bands; some work ran on the main stage that night.",
