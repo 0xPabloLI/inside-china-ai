@@ -1173,3 +1173,7 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 - **Round CCLXV 一句话档案（原文）**：**Round CCLXV**（`#1537` Colab 模型预置缓存：Kaggle 打包 CosyVoice3 最小集 5.43GB 传公开 HF dataset，冷 VM 按 pinned commit URL + sha256 校验拉取、`filter='data'` 解压；30s 心跳 + 100MB 进度；真实 T4 冷启动 6 scenes Gate 6/6；**无产出差异**；A 段队首 `#228`）
 - **Round CCLXIV 一句话档案（原文）**：**Round CCLXIV**（`#1599` TTS 时长 PATH 收口：`say`/`edge-tts` 改用 `binaryUsable(FFPROBE_BIN)`，stripped PATH 不再退化为词数估算；`durationMethod` 贯穿 plan/sidecar、估算缓存告警；11 例 stripped-PATH 回归 + 全量 8979 passed/2 baseline，真实 deepseek 前两场 5.240s/11.242s；**无产出差异**；1B 空）
 - **Roadmap ledger 回填（2026-11-29，Round CCLXIX）**：PR #1630（squash `43708e90`）：`#1625` 证据视频 media-first 门禁交付闭票——preflight 用 ffprobe 探真实宽高比，新包横向证据视频非 media-first FAIL、旧包 WARN，`meta.mediaLayoutExemptions` 可记例外；ERNIE 3/4/5 改 media-first + 两行文案，重渲染 62.2s，preflight 0/0、成片 verify 80 PASS/0 WARN/0 FAIL；全宽 media-led hook 的帧审计改按 full-bleed（像素不变）；Tier 1 清空、1A 归空，1B 队首仍 `#1626`；③ `#1600` 维持 open（PR #1608 已合并，待人工收口）。
+
+## Round CCLXX 下沉（2026-11-29）
+
+- **Round CCLXVI 一句话档案（原文）**：**Round CCLXVI**（`#1580` hashtag 发布前质量门：`lib/hashtag-quality.mjs` 接管 `verify-video --pre` 与发布包；池条目/主主体/首公司/声明模型或 14 个真实类目放行，版本号、次级公司、未声明品牌、活动名自动丢弃并记 `droppedTags`，不足 3 个 FAIL；3 个存量包中 2 个换标签、1 个靠 allowlist 原样通过；全量审计 0 FAIL/4 WARN；**无产出差异**；1B 空）；
