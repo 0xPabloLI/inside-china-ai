@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.126.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.125.0...tanstack_start_ts-v1.126.0) (2026-11-29)
+
+
+### Features
+
+* **short-video:** publish-time hashtag quality gate with category allowlist ([#1580](https://github.com/0xPabloLI/inside-china-ai/issues/1580)) ([#1618](https://github.com/0xPabloLI/inside-china-ai/issues/1618)) ([4660337](https://github.com/0xPabloLI/inside-china-ai/commit/46603371dd718df74f476e0983912a24e75be1af))
+
 ## [1.125.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.124.3...tanstack_start_ts-v1.125.0) (2026-11-28)
 
 
