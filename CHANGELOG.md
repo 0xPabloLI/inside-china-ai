@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.129.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.128.0...tanstack_start_ts-v1.129.0) (2026-11-29)
+
+
+### Features
+
+* **short-video:** add per-stage sourcing timing probe ([#1627](https://github.com/0xPabloLI/inside-china-ai/issues/1627) T1) ([#1640](https://github.com/0xPabloLI/inside-china-ai/issues/1640)) ([0d6b5aa](https://github.com/0xPabloLI/inside-china-ai/commit/0d6b5aa7924954ec3dbafecc3d7b0361bc91c194))
+
 ## [1.128.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.127.2...tanstack_start_ts-v1.128.0) (2026-11-29)
 
 
