@@ -73,6 +73,8 @@ import {
   loadSearchResultsCache,
   saveSearchResultsCache,
 } from "./search-results-cache.mjs";
+// #1627 T1: phase/source timing only — never changes what is searched or chosen.
+import { createSourcingTiming, writeSourcingTiming } from "./sourcing-timing.mjs";
 import {
   selectTier3Scenes,
   IMAGE_SEARCH_ENGINES,
@@ -3392,6 +3394,14 @@ export async function main(args = process.argv.slice(2), options = {}) {
   // callers (media-track) stay non-blocking regardless of this flag.
   const strictYield = args.includes("--strict-yield");
 
+  // #1627 T1: wall-clock attribution for the sourcing step. Collection is
+  // additive (no search/scoring/download behaviour changes) and the file write
+  // only warns, so a metrics failure can never fail a run.
+  const sourcingTiming = createSourcingTiming({
+    enabled: process.env.SHORT_VIDEO_SOURCING_METRICS !== "0",
+  });
+  sourcingTiming.start("setup");
+
   if (!contentSlug) {
     console.error(
       "Usage: node asset-sourcer.mjs --content <slug> [--max-per-source <n>] [--strict-yield] [--no-reuse]",
@@ -3465,6 +3475,40 @@ export async function main(args = process.argv.slice(2), options = {}) {
   // forces a full re-source; a changed assignment recipe invalidates every
   // verdict through MEDIA_PATCH_RECIPE_VERSION.
   const patchDir = contentSlug ? join(outputRoot, contentSlug) : outputRoot;
+  let sourcingTimingFlushed = false;
+  /**
+   * Write the timing artifact once (any return path), never throwing.
+   *
+   * @param {{reused?: boolean, partial?: boolean}} [extra]
+   */
+  const flushSourcingTiming = (extra = {}) => {
+    if (sourcingTimingFlushed) return;
+    sourcingTimingFlushed = true;
+    const data = sourcingTiming.finish({ contentSlug, runAt: runStartedAt, ...extra });
+    writeSourcingTiming(patchDir, data);
+  };
+  /**
+   * #1627 T1: `downloadAndRecord` with a timing probe. Outcome is read from the
+   * arrays the call already mutates, so the download paths stay untouched.
+   *
+   * @param {string} stage
+   * @param {object} candidate
+   * @param {object} opts
+   */
+  const recordTimedDownload = async (stage, candidate, opts) => {
+    if (!sourcingTiming.enabled) return downloadAndRecord(candidate, opts);
+    const began = sourcingTiming.now();
+    const failedBefore = opts.failed.length;
+    const skippedBefore = opts.skipped.length;
+    await downloadAndRecord(candidate, opts);
+    const failed = opts.failed.length > failedBefore;
+    sourcingTiming.recordDownload({
+      stage,
+      ms: sourcingTiming.now() - began,
+      ok: !failed,
+      skipped: !failed && opts.skipped.length > skippedBefore,
+    });
+  };
   const patchPath = join(patchDir, "media-patch.json");
   const previousPatchRaw = readMediaPatchFile(patchPath);
   const reusePlan = planPatchReuse({
@@ -3523,6 +3567,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
         `♻️  Sourcing skipped: ${reusePlan.reusable.length} scene claim(s) unchanged — reusing media-patch.json\n`,
       );
     }
+    flushSourcingTiming({ reused: true });
     return { reused: true, reuse: reusePlan, sourceYield: null, strictYield };
   }
 
@@ -3578,6 +3623,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
       writeMediaPatch(mergedPatches, nextSearchedSceneIds(reusePlan));
       console.log(`   Media patch updated: ${patchPath} (${mergedPatches.length} entries)\n`);
     }
+    flushSourcingTiming();
     return { reused: false, reuse: reusePlan, sourceYield: null, strictYield };
   }
 
@@ -3612,6 +3658,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
   } else {
     console.log("  ✅ CDP search results available from cache");
   }
+  sourcingTiming.stop("setup");
 
   const allAssets = [];
   const failed = [];
@@ -3630,6 +3677,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
   // falls through to normal web sourcing; a missing CHART_IMG_API_KEY skips
   // the phase entirely.
   const chartApiKey = getApiKey(env, "CHART_IMG_API_KEY");
+  sourcingTiming.start("chart");
   if (!chartApiKey) {
     console.log("  Chart assets: no CHART_IMG_API_KEY — phase skipped");
   } else {
@@ -3658,6 +3706,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
       skipped.push({ source: "chart-img", reason: err.message });
     }
   }
+  sourcingTiming.stop("chart");
 
   // ── Phase 0b: Cached media from detail pages (SVE #114) ──
   // NOTE: the prior Phase 0 (cached trend images from trending-topics.json,
@@ -3669,6 +3718,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
   // Contains images + videos extracted from article detail pages that the
   // Agent already opened. Reuses existing score/filter/download pipeline.
   const mediaCachePath = join(contentDir, "research", "media-cache.json");
+  sourcingTiming.start("cachedMedia");
   const cachedMedia = loadCachedMedia(mediaCachePath, allKeywords);
   if (cachedMedia.length > 0) {
     console.log(`\n🎬  Cached media (from detail pages): ${cachedMedia.length} found`);
@@ -3693,7 +3743,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
       const ext = candidate.type === "video" ? "mp4" : "jpg";
       const filename = buildFilename("cached-media", primaryKeyword, j + 1, ext);
       const destPath = join(assetsDir, filename);
-      await downloadAndRecord(candidate, {
+      await recordTimedDownload("cachedMedia", candidate, {
         destPath,
         contentDir,
         label: "cached-media",
@@ -3708,9 +3758,11 @@ export async function main(args = process.argv.slice(2), options = {}) {
   } else {
     console.log("\n🎬  No cached media found in media-cache.json");
   }
+  sourcingTiming.stop("cachedMedia");
 
   // ── API sources (parallel) ──
   console.log("\n📡 API sources:");
+  sourcingTiming.start("api");
   const apiResults = await Promise.allSettled(
     API_SOURCES.map(async (source) => {
       const apiKey = source.apiKeyEnv ? getApiKey(env, source.apiKeyEnv) : null;
@@ -3720,10 +3772,19 @@ export async function main(args = process.argv.slice(2), options = {}) {
       const candidates = await Promise.all(
         sourceGroups.flatMap((group) =>
           group.keywords.map(async (keyword) => {
+            const jobBegan = sourcingTiming.now();
             const result = await getOrSearchResults(searchCache, {
               source: source.name,
               keyword,
               search: () => searchApiSource(source, keyword, apiKey),
+            });
+            sourcingTiming.recordJob({
+              stage: "api",
+              source: source.name,
+              keyword,
+              ms: sourcingTiming.now() - jobBegan,
+              cacheHit: result.cacheHit,
+              candidates: result.results.length,
             });
             if (result.cacheHit) {
               console.log(`  ♻️  ${source.label} cache hit: "${keyword}"`);
@@ -3796,7 +3857,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
             }
           };
 
-          await downloadAndRecord(candidate, {
+          await recordTimedDownload("api", candidate, {
             destPath,
             contentDir,
             label: candidate.source,
@@ -3819,9 +3880,11 @@ export async function main(args = process.argv.slice(2), options = {}) {
       });
     }
   }
+  sourcingTiming.stop("api");
 
   // ── yt-dlp sources (serial) ──
   console.log("\n🎬 yt-dlp sources:");
+  sourcingTiming.start("ytdlp");
   for (const source of YTDLP_SOURCES) {
     // #180: zh-CN sources (bilibili) route to the Chinese company pool;
     // other sources keep the shared keyword groups.
@@ -3832,10 +3895,19 @@ export async function main(args = process.argv.slice(2), options = {}) {
     )) {
       for (const keyword of groupKeywords) {
         console.log(`  🔍 ${source.label} search: "${keyword}"...`);
+        const jobBegan = sourcingTiming.now();
         const result = await getOrSearchResults(searchCache, {
           source: source.name,
           keyword,
           search: () => searchYtdlp(keyword, source.platform),
+        });
+        sourcingTiming.recordJob({
+          stage: "ytdlp",
+          source: source.name,
+          keyword,
+          ms: sourcingTiming.now() - jobBegan,
+          cacheHit: result.cacheHit,
+          candidates: result.results.length,
         });
         const candidates = result.results;
         if (!result.cacheHit && candidates.length > 0) {
@@ -3870,7 +3942,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
           const filename = buildFilename(source.name, keyword, j + 1, "mp4");
           const destPath = join(assetsDir, filename);
 
-          await downloadAndRecord(candidate, {
+          await recordTimedDownload("ytdlp", candidate, {
             destPath,
             contentDir,
             label: source.name,
@@ -3885,15 +3957,18 @@ export async function main(args = process.argv.slice(2), options = {}) {
       }
     }
   }
+  sourcingTiming.stop("ytdlp");
 
   // ── CDP sources (serial) ──
   console.log("\n📰 CDP sources (Chinese news sites):");
+  sourcingTiming.start("cdp");
   for (const { keywords: groupKeywords, claimSceneId } of queryGroups) {
     for (const source of CDP_SOURCES) {
       for (const keyword of groupKeywords) {
         console.log(`  🔍 ${source.label} search: "${keyword}"...`);
         // #249: a rate-limited source is skipped (not awaited) — the search
         // throws RateLimitedSkipError when the limiter skips the navigation.
+        const jobBegan = sourcingTiming.now();
         let result;
         try {
           result = await getOrSearchResults(searchCache, {
@@ -3902,9 +3977,24 @@ export async function main(args = process.argv.slice(2), options = {}) {
             search: () => searchCdpSource(source, keyword),
           });
         } catch (err) {
+          sourcingTiming.recordJob({
+            stage: "cdp",
+            source: source.name,
+            keyword,
+            ms: sourcingTiming.now() - jobBegan,
+            error: err.message,
+          });
           if (!recordRateLimitSkip(err, { sourceName: source.name, keyword, skipped })) throw err;
           continue; // next source keeps searching this keyword
         }
+        sourcingTiming.recordJob({
+          stage: "cdp",
+          source: source.name,
+          keyword,
+          ms: sourcingTiming.now() - jobBegan,
+          cacheHit: result.cacheHit,
+          candidates: result.results.length,
+        });
         const candidates = result.results;
         if (!result.cacheHit && candidates.length > 0) {
           searchCacheDirty = true;
@@ -3958,7 +4048,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
             headers["Referer"] = "https://www.qbitai.com/";
           }
 
-          await downloadAndRecord(candidate, {
+          await recordTimedDownload("cdp", candidate, {
             destPath,
             contentDir,
             label: source.name,
@@ -3978,6 +4068,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
   if (searchCacheDirty) {
     persistSearchResultsCache(searchCachePath, searchCache);
   }
+  sourcingTiming.stop("cdp");
 
   // ── CDP video sources (serial, #183) ──
   // Chinese news CDP sources embed B站/YouTube videos (player iframes) and
@@ -3985,11 +4076,13 @@ export async function main(args = process.argv.slice(2), options = {}) {
   // watch URLs; platform candidates download via yt-dlp, direct sources via HTTP.
   if (CDP_VIDEO_SOURCES.length > 0) {
     console.log("\n🎬 CDP video sources:");
+    sourcingTiming.start("cdpVideo");
     for (const source of CDP_VIDEO_SOURCES) {
       for (const { keywords: groupKeywords, claimSceneId } of queryGroups) {
         for (const keyword of groupKeywords) {
           console.log(`  🎬 ${source.label} video search: "${keyword}"...`);
           // #249: rate-limited source → record skip, continue with next source
+          const jobBegan = sourcingTiming.now();
           let result;
           try {
             // #1004: sources whose candidates carry short-lived credentials
@@ -4004,9 +4097,24 @@ export async function main(args = process.argv.slice(2), options = {}) {
                     search: () => searchCdpVideoSource(source, keyword),
                   });
           } catch (err) {
+            sourcingTiming.recordJob({
+              stage: "cdpVideo",
+              source: source.name,
+              keyword,
+              ms: sourcingTiming.now() - jobBegan,
+              error: err.message,
+            });
             if (!recordRateLimitSkip(err, { sourceName: source.name, keyword, skipped })) throw err;
             continue;
           }
+          sourcingTiming.recordJob({
+            stage: "cdpVideo",
+            source: source.name,
+            keyword,
+            ms: sourcingTiming.now() - jobBegan,
+            cacheHit: result.cacheHit,
+            candidates: result.results.length,
+          });
           const candidates = result.results;
           if (source.cacheable !== false && !result.cacheHit && candidates.length > 0) {
             searchCacheDirty = true;
@@ -4033,7 +4141,13 @@ export async function main(args = process.argv.slice(2), options = {}) {
 
             if (candidate.platform) {
               // Embed-derived watch URL — reuse the proven yt-dlp download path.
+              const downloadBegan = sourcingTiming.now();
               const dl = downloadYtdlp(candidate.url, destPath);
+              sourcingTiming.recordDownload({
+                stage: "cdpVideo",
+                ms: sourcingTiming.now() - downloadBegan,
+                ok: dl.success === true,
+              });
               if (dl.success) {
                 downloadedUrls.add(candidate.url);
                 allAssets.push({ ...candidate, path: dl.path, status: "downloaded" });
@@ -4045,7 +4159,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
                 console.log(`    ❌ ${source.label}: ${dl.error}`);
               }
             } else {
-              await downloadAndRecord(candidate, {
+              await recordTimedDownload("cdpVideo", candidate, {
                 destPath,
                 contentDir,
                 label: source.label,
@@ -4062,6 +4176,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
       }
     }
   }
+  sourcingTiming.stop("cdpVideo");
 
   // ── Tier 3: Progressive (Open Search Engine) Image Search ──
   // Issue #110/#112 + #1361: the pool (brave_image, searxng_image,
@@ -4084,9 +4199,11 @@ export async function main(args = process.argv.slice(2), options = {}) {
    * @returns {Promise<boolean>} whether any engine was actually searched
    */
   async function runTier3Pass(sceneIds) {
+    sourcingTiming.start("tier3");
     const groups = sourceGroups.filter((group) => sceneIds.includes(group.claimSceneId));
     if (groups.length === 0) {
       console.log("  ⏭️  Tier 3: no query groups carry the unsatisfied scenes — nothing to search");
+      sourcingTiming.stop("tier3");
       return false;
     }
     console.log("\n🔍 Tier 3: Progressive Search (open search engine images):");
@@ -4114,6 +4231,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
             console.log(`  🔍 ${source.label} search: "${keyword}"...`);
             // #249: rate-limited engine → record skip; remaining keywords of
             // the same engine hit the same hourly cap, so stop the engine.
+            const jobBegan = sourcingTiming.now();
             let result;
             try {
               result = await getOrSearchResults(searchCache, {
@@ -4122,6 +4240,13 @@ export async function main(args = process.argv.slice(2), options = {}) {
                 search: () => source.search(keyword, { apiKey, quotaTracker: tier3QuotaTracker }),
               });
             } catch (err) {
+              sourcingTiming.recordJob({
+                stage: "tier3",
+                source: source.name,
+                keyword,
+                ms: sourcingTiming.now() - jobBegan,
+                error: err.message,
+              });
               if (
                 !recordRateLimitSkip(err, {
                   sourceName: source.name,
@@ -4133,6 +4258,14 @@ export async function main(args = process.argv.slice(2), options = {}) {
               }
               break keywordLoop;
             }
+            sourcingTiming.recordJob({
+              stage: "tier3",
+              source: source.name,
+              keyword,
+              ms: sourcingTiming.now() - jobBegan,
+              cacheHit: result.cacheHit,
+              candidates: result.results.length,
+            });
             const candidates = result.results;
             if (!result.cacheHit && candidates.length > 0) {
               console.log(`     Found ${candidates.length} candidates`);
@@ -4165,7 +4298,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
               const filename = buildFilename(source.name, keyword, j + 1, "jpg");
               const destPath = join(assetsDir, filename);
 
-              await downloadAndRecord(candidate, {
+              await recordTimedDownload("tier3", candidate, {
                 destPath,
                 contentDir,
                 label: source.name,
@@ -4207,6 +4340,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
       persistSearchResultsCache(searchCachePath, searchCache);
     }
     console.log(`   Tier 3 complete: ${allAssets.length} total assets now`);
+    sourcingTiming.stop("tier3");
     return true;
   }
 
@@ -4316,12 +4450,16 @@ export async function main(args = process.argv.slice(2), options = {}) {
   const MAX_TIER3_PASSES = 1;
   let patches = [];
   for (;;) {
+    sourcingTiming.start("analysis");
     await analyzePendingAssets();
+    sourcingTiming.stop("analysis");
+    sourcingTiming.start("assignment");
     prepareAssetsForPatch();
     patches = assignAssetsToScenes(allAssets, scenes, {
       relevanceThreshold: relevanceThreshold,
       usedIndex: usedAssetIndex,
     });
+    sourcingTiming.stop("assignment");
     // #1362: only the re-sourced scenes may trigger a Tier-3 pass. Reused
     // scenes carry their previous verdict (assigned or unassigned); asking
     // again would re-run the open engines for a package whose claims did not
@@ -4354,6 +4492,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
     } catch (err) {
       // A broken retry must not discard the Tier 1+2 sourcing that already
       // succeeded: keep the assignment above and let B-roll/human fill the gap.
+      sourcingTiming.stop("tier3");
       console.warn(`⚠️  Tier 3 pass failed: ${err.message} — keeping the Tier 1+2 assignment`);
       break;
     }
@@ -4394,6 +4533,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
   }
 
   // ── Write report ──
+  sourcingTiming.start("report");
   const creditsText = buildCreditsSection(allAssets);
   const report = buildReport(contentSlug, allKeywords, allAssets, failed, skipped, { aiAnalysis });
   report.credits = creditsText;
@@ -4435,6 +4575,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
   writeMediaPatch(mergedPatches, nextSearchedSceneIds(reusePlan));
   const assignedCount = mergedPatches.filter((p) => p.status === "assigned").length;
   const unassignedCount = mergedPatches.filter((p) => p.status === "unassigned").length;
+  sourcingTiming.stop("report");
 
   console.log("\n" + "=".repeat(60));
   console.log(`📊 Summary:`);
@@ -4458,6 +4599,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
         "⚠️  --strict-yield not asserted: a partial reuse run has no whole-package baseline",
       );
     }
+    flushSourcingTiming({ partial: true });
     return { sourceYield: null, strictYield, reuse: reusePlan, partial: true };
   }
 
@@ -4492,6 +4634,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
   if (!historySave.ok) {
     console.warn(`⚠️  Source yield history not saved: ${historySave.error}`);
   }
+  flushSourcingTiming();
   return { sourceYield, strictYield, reuse: reusePlan };
 }
 
