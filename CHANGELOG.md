@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.127.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.127.0...tanstack_start_ts-v1.127.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **api:** require a server-only cron secret for public hooks ([#1600](https://github.com/0xPabloLI/inside-china-ai/issues/1600)) ([#1608](https://github.com/0xPabloLI/inside-china-ai/issues/1608)) ([101c180](https://github.com/0xPabloLI/inside-china-ai/commit/101c180d5b51086ec58b01e57ab52bfa4cb3dd7e))
+
 ## [1.127.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.126.0...tanstack_start_ts-v1.127.0) (2026-11-29)
 
 
