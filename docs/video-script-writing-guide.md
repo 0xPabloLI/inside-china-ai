@@ -301,13 +301,13 @@ media: {
 
 预绑定的 `media` 优先，且不会被自动补位覆盖。
 
-**开场顺序（#1542）**：包内只要绑定了 motion clip，第一段必须出现在 scene 1–2；hook 用该 clip 的 0.5–1.5s teaser / 关键帧，完整 demo 仍留 payoff。确实不能前置时在 `meta.mjs` 写 `hookVisualPriorityReason`（剧透 / 事实不匹配 / 版权或原声限制）；MRL-2 只报 editorial，不阻断渲染。
+**开场顺序（#1542 + #1621）**：包内只要绑定了 motion clip，第一段必须出现在 scene 1–2，且不得排在静图之后；hook 直接使用该 clip 的整段或 0.5–1.5s teaser（完整 demo 只在装不下时长时留后段）。同一 claim 同时有 video 和 image 证据时 video 先上，静图作补充；第一个媒体场景优先动态素材。确实不能前置时在 `meta.mjs` 写 `assetOrderReason` 或 `hookVisualPriorityReason`（剧透 / 事实不匹配 / 版权或原声限制）；MRL-2 只报 editorial，不阻断渲染。
 
 **可读性**：素材不再压暗，也没有 `overlay` 字段可写。文字要么放在独立文字带/实色面板上，要么不与素材同框。`fit` 只接受 `cover`（缺省）与 `contain`（`fill`/`none`/拼错值 preflight FAIL）。hook 与正文同构：正文声明多数为 contain 的 pack，hook 也用 contain；未声明正文 `fit` 的 pack，hook 按自身源宽高比取 contain/cover（#963，口径见 `docs/media-asset-management.md` → 第三方横屏素材的默认构图）。不要设置 `mode: "fullscreen"` 来让大字压住满屏素材：fullscreen 只用于「整屏画面 + 只有 source 标注」的拍。
 
 **素材库现实**：`scripts/short-video/assets/` 是全局库（约 275 文件 / 297MB，含暗调通用背景），但 `catalog.yml` 目前只有 7 条、RAG 只能搜到这 7 条。完整素材库与索引是 #310，不在本票范围；手工挑图时按文件名浏览、打开确认，不要假设 RAG 能搜到。
 
-**开场视觉优先级（#1542）**：包里有 motion clip 时，第一段必须落在 scene 1–2；完整 demo 仍留 payoff，hook 用 0.5–1.5s teaser 或关键帧。若不能前置，在 `meta.hookVisualPriorityReason` 写一句可复核的理由（剧透、事实不匹配、版权/原声限制）。`checkHookVisualPriority` 只进 `🧭 Editorial Suggestions`，不阻断渲染。
+**开场视觉优先级（#1542）/ 素材排序（#1621）**：包里有 motion clip 时，第一段必须落在 scene 1–2，且静图不得排在它之前；hook 直接使用该 clip 的整段或 0.5–1.5s teaser，完整 demo 只在装不下时长时留后段。同一 claim 同时有 video 和 image 证据时 video 先上、image 作补充。若不能前置，在 `meta.assetOrderReason` 或 `meta.hookVisualPriorityReason` 写一句可复核的理由（剧透、事实不匹配、版权/原声限制）。`checkHookVisualPriority` 与 `checkAssetOrderPriority` 只进 `🧭 Editorial Suggestions`，不阻断渲染；无视频素材的纯数据/纯文字包不强制前移。
 
 **豁免与兜底**：纯文字 hook 写 `media: null` 显式豁免；生成兜底允许 `b-roll` / `asset-then-broll` / `ai-image` / `asset-then-ai-image`。预检与最终 media gate 的判定表只在 `docs/content-pipeline.md` → Hook 媒体策展（#299）维护，本节只给策展标准。
 
@@ -468,7 +468,6 @@ beats: [
 **media-first：画面优先、文案减量（Stage 3 选版，2026-11-24 #1524）**：当一拍的主角是一条 16:9 的证据片（冠军作品、预告片、官方演示），必须整幅看清、不能裁主体，而文案只剩一句结果时，用 `narrative` + `layout: "media-first"`。画面铺满整幅 0–1920：16:9 完整画面停在上三分之一（约 300–908），同源 blur 填满其余区域；文案块最多 2 行（company + result，201px），压在 1005–1206 的平色条上（无渐变、无阴影）；字幕在 1336–1520，1520–1920 留给平台 UI。硬前提：`mediaRole: "evidence"`、`fit: "contain"`、`fill: "blur"` 三件套同时写——`fill: "blur"` 用同一素材的模糊副本填满 contain 留下的空间，既不出黑边也不裁主体；`texts` 允许 `company` / `result` / `source`，但 full-bleed 页只渲染前两行，超过 2 行新包 preflight 直接 FAIL。它是「文案内容变少」，不是「同样多的字缩小字号」：需要三行以上叙事、badge 或页捕获的拍请改走 `media-split` / 文本页。
 
 **媒体层没有压暗能力（Stage 3 硬规则，2026-11-25）**：`MediaBackground` 不接受 `overlay`、`scrimScope`、`railVignette`、`railAlpha`；`MediaScrims` 组件与 `lib/media-overlay.mjs` 已删除。`MediaCard`、证据带、`media-split` 单侧窗口只负责显示素材，不负责给文字让路。需要文字的地方用 `MediaTextPanel` 实色面板，或把素材放进独立 band/card；不要给图片或视频加任何方向的阴影、暗角、渐变或平色压暗。这不是「把 overlay 调小」，是渲染路径里不再有 dim 层。
-
 
 **原片原声窗口（Stage 3 音频，#1525 / #1560）**：外部证据片本身有对白或音乐时，`media` 可以开口子而不是整段静音：`volume` 设原片电平（保留原声通常写 `1`），`audioIn` / `audioOut` 是**相对这一拍开头**的秒数，只在这段窗口内出声；`audioFadeIn` / `audioFadeOut` 默认 0.25s，避免硬切爆音。窗口只控制听感，不改变 `videoStartOffsetMs` 决定的画面起点。旁白在场时若要让原声退后，写 `duckUnderNarration: true`，`duckLevel` 是压低后的倍数（默认 0.25，0 等于该段静音）；没有旁白的纯原片拍不要写 duck。原片里的对白与配乐若已混成一条轨，管线不做 stem 分离，只能整条压低；原片是音乐驱动时优先直接停掉项目 BGM（默认不加 BGM 的项目则无需处理），避免两层音乐打架。**#1560 起证据片默认出声**：`mediaRole: "evidence"` 的视频不写 `volume` 时按原片电平 + 开头 0–3s 窗口 + 旁白 duck 0.55 渲染；要静音只能显式写 `audioMode: "silent-by-design"`，否则 preflight 会对「有音轨却 `volume: 0`」WARN。
 

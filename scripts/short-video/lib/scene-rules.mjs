@@ -470,16 +470,15 @@ export function checkHookVisualPriority(scenes, meta = {}) {
     ];
   }
 
-  const reason =
-    typeof meta?.hookVisualPriorityReason === "string" ? meta.hookVisualPriorityReason.trim() : "";
+  const declared = assetOrderReasonOf(meta);
 
-  if (reason) {
+  if (declared) {
     return [
       {
         level: "pass",
         category: "Hook",
         check: HOOK_VISUAL_PRIORITY_CHECK,
-        detail: `hook keeps motion after scene 2 with declared reason: ${reason}`,
+        detail: `hook keeps motion after scene 2 with declared reason (${declared.field}): ${declared.reason}`,
       },
     ];
   }
@@ -498,6 +497,85 @@ export function checkHookVisualPriority(scenes, meta = {}) {
       check: HOOK_VISUAL_PRIORITY_CHECK,
       detail: `scene ${hook.id ?? 1} opens on ${hookState}; the first motion clip is scene ${firstLater.id ?? "?"}`,
       fix: `Use a 0.5-1.5s teaser from that clip in scene 1-2, or add meta.hookVisualPriorityReason explaining why the clip cannot open (spoiler / fact mismatch / rights).`,
+    },
+  ];
+}
+
+/**
+ * Asset order priority (#1621): when a pack binds both stills and motion, the
+ * moving picture should open the film and stills should follow as support.
+ * The user rule (2026-11-29) is "move media forward; video before image; keep
+ * the narrative coherent". This check is deliberately advisory: a clip can be
+ * a bad opener when it spoils the reveal or contradicts the first claim, so a
+ * package may keep an image first only when `meta.assetOrderReason` records why.
+ *
+ * It reports the first media scene, the first video scene, and every still that
+ * precedes that video. Packs with no bound video pass without owing a reason —
+ * pure data/text packages must not be forced to invent motion.
+ */
+export function checkAssetOrderPriority(scenes, meta = {}) {
+  const mediaScenes = (scenes ?? []).filter(
+    (scene) => !sceneIsCta(scene) && sceneHasBoundMedia(scene),
+  );
+  if (mediaScenes.length === 0) return [];
+
+  const first = mediaScenes[0];
+  const firstVideoIndex = mediaScenes.findIndex((scene) => scene.media.type === "video");
+
+  if (firstVideoIndex === -1) {
+    return [
+      {
+        level: "pass",
+        category: "Assets",
+        check: ASSET_ORDER_CHECK,
+        detail: `first media scene ${first.id ?? "?"} is ${first.media.type}; no video bound`,
+      },
+    ];
+  }
+
+  const firstVideo = mediaScenes[firstVideoIndex];
+  const offset =
+    Number.isFinite(firstVideo.media.videoStartOffsetMs) && firstVideo.media.videoStartOffsetMs > 0
+      ? ` at offset ${firstVideo.media.videoStartOffsetMs}ms`
+      : "";
+  const firstDetail = `first media scene ${first.id ?? "?"} is ${first.media.type}; first video is scene ${firstVideo.id ?? "?"}${offset}`;
+
+  if (firstVideoIndex === 0) {
+    return [
+      {
+        level: "pass",
+        category: "Assets",
+        check: ASSET_ORDER_CHECK,
+        detail: firstDetail,
+      },
+    ];
+  }
+
+  const imagesBefore = mediaScenes
+    .slice(0, firstVideoIndex)
+    .filter((scene) => scene.media.type === "image")
+    .map((scene) => scene.id ?? "?");
+  const reason = assetOrderReasonOf(meta);
+  const imageList = imagesBefore.length > 0 ? imagesBefore.join(", ") : "none";
+
+  if (reason) {
+    return [
+      {
+        level: "pass",
+        category: "Assets",
+        check: ASSET_ORDER_CHECK,
+        detail: `${firstDetail}; image-before-video scenes ${imageList}; declared reason (${reason.field}): ${reason.reason}`,
+      },
+    ];
+  }
+
+  return [
+    {
+      level: "warn",
+      category: "Assets",
+      check: ASSET_ORDER_CHECK,
+      detail: `${firstDetail}; image-before-video scenes ${imageList}`,
+      fix: `Move the video clip to the first media scene where the claim stays coherent and stills follow as support; if it cannot move (spoiler / fact mismatch / rights / voiceover timing), add meta.assetOrderReason explaining why.`,
     },
   ];
 }
@@ -538,9 +616,25 @@ function checkHookLayoutSelection(scenes, opts = {}, meta = null) {
 }
 
 const HOOK_VISUAL_PRIORITY_CHECK = "Hook visual priority";
+const ASSET_ORDER_CHECK = "Asset order priority";
 
 function sceneHasBoundMedia(scene) {
   return Boolean(scene?.media?.path && scene?.media?.type);
+}
+
+/**
+ * Why an asset-order exception is allowed. `assetOrderReason` is the #1621
+ * umbrella field; `hookVisualPriorityReason` stays valid for packs written
+ * under #1542, so one recorded reason clears both advisories.
+ *
+ * @returns {{reason: string, field: string}|null}
+ */
+function assetOrderReasonOf(meta) {
+  for (const field of ["assetOrderReason", "hookVisualPriorityReason"]) {
+    const value = typeof meta?.[field] === "string" ? meta[field].trim() : "";
+    if (value) return { reason: value, field };
+  }
+  return null;
 }
 
 /**
@@ -3951,6 +4045,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     () => checkHookCompellingElement(scenes),
     () => checkHookLayoutSelection(scenes, opts, meta),
     () => checkHookVisualPriority(scenes, meta),
+    () => checkAssetOrderPriority(scenes, meta),
     () => checkHookSentenceFamily(scenes),
     () => checkHookDuration(scenes, opts),
     () => checkShareWorthyData(scenes),
