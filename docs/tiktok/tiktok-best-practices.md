@@ -273,6 +273,14 @@ node scripts/short-video/tag-preflight.mjs --content <slug> --strict
 
 每条 WARN 必须在本轮记录处理结论：刷新标签池 / 补调研 / 接受 entity-brand 无聚合数据。静默跳过门禁 = 未完成。
 
+#### 发布前二次校验（#1580）
+
+`tag-preflight` 管「写进 `meta.mjs` 之前」。写死的 `meta.hashtags` 仍可能绕过策略，所以 `verify-video --pre` 与 `generate-publish-package` 会在发布前再跑一遍同一套 `lib/hashtag-quality.mjs`：
+
+- 通过：标签池条目（非 blacklisted/deprecated）、主主体或第一公司、声明过的模型产品、`CATEGORY_ALLOWLIST` 里的真实受众类目。
+- 拒绝：版本号（`#glm54`、`#v4`）、次级公司名、未声明品牌、活动名——这些没有搜索分类意图。
+- 处置：通过后仍 ≥3 个标签时，坏标签自动丢弃并写入 `metadataJson.hashtagStrategy.droppedTags`（WARN）；过滤后不足 3 个则 FAIL，必须回 `meta.mjs` 补可搜索标签。
+
 #### 数据新鲜度阈值
 
 阈值与池 JSON `thresholds` 段一一对应；调整阈值只改 JSON，不改代码：
