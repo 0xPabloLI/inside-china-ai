@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.128.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.127.2...tanstack_start_ts-v1.128.0) (2026-11-29)
+
+
+### Features
+
+* **short-video:** highlight-cut recipe and 35-45s planner ([#1626](https://github.com/0xPabloLI/inside-china-ai/issues/1626)) ([#1635](https://github.com/0xPabloLI/inside-china-ai/issues/1635)) ([e4b8fb0](https://github.com/0xPabloLI/inside-china-ai/commit/e4b8fb0d015aa8417bc70a2448af0d6f562b43c5))
+* **short-video:** 证据视频平底（fill: "flat"），去掉模糊玻璃面 ([#1634](https://github.com/0xPabloLI/inside-china-ai/issues/1634)) ([#1636](https://github.com/0xPabloLI/inside-china-ai/issues/1636)) ([386e2eb](https://github.com/0xPabloLI/inside-china-ai/commit/386e2eb75d381e567789da6aafa27c5d6661f7f2))
+
 ## [1.127.2](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.127.1...tanstack_start_ts-v1.127.2) (2026-11-29)
 
 
