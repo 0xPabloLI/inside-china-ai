@@ -195,7 +195,7 @@ export const HookScene: React.FC<{ scene: SceneData; duration: number; contentDi
             subject. Only the sweep remains; the hook's number/claim is the
             only thing that glows. */}
         <ScanSweep duration={duration} />
-        <BrandBar showBrand={!txt.badge} />
+        <BrandBar showBrand={!txt.badge} bleed={!!media && media.mode !== "card"} />
 
         {/* Kicker slot — optional badge pill (NOT breaking badge) */}
         {txt.badge && (

@@ -509,12 +509,30 @@ export const HOOK_MEDIA_LED_FULL = Object.freeze({
  * Boxes are measured in real Chrome (Times stack) on 2026-11-26:
  *   - the lockup plate (48px mark + wordmark + padding) is 313.7 × 60;
  *   - the BRIEFING chip is 140.9 × 35, centred on the 60px lockup.
+ *
+ * 2026-11-29 (user review of the ERNIE hook): two corrections.
+ *
+ *  1. `briefing.top` was only true while the lockup was drawn. Flex centring
+ *     collapsed the row to the chip's own 35px when `showBrand` was false, so
+ *     the chip actually rendered at y 236 instead of its declared 248.5 (the
+ *     ERNIE hook measured 237-269). Both anchors are now explicit: `top`
+ *     centres on the 60px lockup, `topWithBadge` centres on the 78px kicker
+ *     band the badge pill fills (241.5). `BrandBar` picks by `showBrand`.
+ *  2. On a full-bleed picture there is no 880px edge to align to, and the chip
+ *     sat 16px from a 663px red pill with 200px of dead frame to its right.
+ *     `briefing.bleed*` anchors it to the frame's own 60px margin instead,
+ *     mirroring the left margin. Header-band only: at y 220-298 the TikTok
+ *     search chrome ends at 171 and the right action rail starts at 655, so
+ *     x 880-1020 is clear there (see the calibration at the top of this file).
+ *     Card layouts keep the 880 edge the picture shares.
+ *
  * `badge` is the hook kicker band from MEDIA_LED — both hook layouts draw their
  * badge there, so the slot is shared rather than duplicated per template.
  * Runtime reality is policed by `FixedCollisionAssert`; this table is the
  * declared contract and is test-locked in __tests__/header-slots.test.mjs.
  */
 const HEADER_RIGHT = CANVAS.width - SAFE_ZONES.right; // 880
+const HEADER_FRAME_RIGHT = CANVAS.width - SAFE_ZONES.left; // 1020
 const HEADER_BRIEFING_WIDTH = 141;
 export const HEADER_SLOTS = Object.freeze({
   left: SAFE_ZONES.left,
@@ -529,8 +547,15 @@ export const HEADER_SLOTS = Object.freeze({
   }),
   briefing: Object.freeze({
     left: HEADER_RIGHT - HEADER_BRIEFING_WIDTH,
+    /** Content-band right edge (card layouts share it with the picture). */
+    right: HEADER_RIGHT,
     // (60px lockup − 35px chip) / 2, centred on the brand plate.
     top: BRAND_BAR.top + 12.5,
+    /** Centred on the 78px kicker band the badge pill fills (220-298). */
+    topWithBadge: MEDIA_LED.kicker.top + (MEDIA_LED.kicker.height - 35) / 2,
+    /** Full-bleed frames: mirror the 60px left margin instead of the content edge. */
+    bleedLeft: HEADER_FRAME_RIGHT - HEADER_BRIEFING_WIDTH,
+    bleedRight: HEADER_FRAME_RIGHT,
     width: HEADER_BRIEFING_WIDTH,
     height: 35,
   }),
