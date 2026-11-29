@@ -25,19 +25,16 @@
  * @module highlight-cut
  */
 
-/** Words per second used by the writing guide for word-count budgets. */
-export const WRITING_WORDS_PER_SEC = 2.5;
-
 /**
  * Conservative duration estimate when no measured TTS audio exists. The
  * writing guide's 2.5 w/s is a *script* target; measured ERNIE audio runs at
  * ~2.27 w/s because TTS inserts pauses. Using 2.5 for duration would
  * systemically under-estimate a plan, so the planner uses 2.0 and says so.
  */
-export const FALLBACK_WORDS_PER_SEC = 2.0;
+const FALLBACK_WORDS_PER_SEC = 2.0;
 
 /** Per-scene recording buffer the renderer adds to every TTS clip. */
-export const SCENE_BUFFER_SEC = 0.5;
+const SCENE_BUFFER_SEC = 0.5;
 
 /**
  * The recipe, as data. `maxAudioSec` is the TTS audio budget *before* the
