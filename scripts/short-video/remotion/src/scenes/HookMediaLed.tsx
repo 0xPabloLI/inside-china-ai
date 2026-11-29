@@ -284,7 +284,7 @@ export const HookMediaLed: React.FC<{
         ) : (
           legacyMediaLayer
         )}
-        <BrandBar showBrand={!txt.badge} />
+        <BrandBar showBrand={!txt.badge} bleed={!!media && (fullWidth || !contain)} />
 
         {/* Kicker — badge pill in its own row ABOVE the picture. */}
         {txt.badge && (
