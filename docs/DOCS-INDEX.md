@@ -318,6 +318,7 @@ Deep research reports with citations.
 | `tts-live-kernel-reuse-2026-11-23.md`                | 常驻内核复用实测（#1515）— 2 包/3 次真实重试 63.9/67.6/71.5 s（中位 67.6 s，较 406.3/333.5 s 省 82–84%）；冷启仍 351 s（4 scene，一次 push，排队 0）；gist 传播 26.6 s + 10 s 轮询是 60 s 下限；含协议、FLAC/PCM 双哈希取证、队列/空闲/secret gist 边界与复现命令 |
 | `tts-site-packages-2026-11-23.md`                    | 预装 site-packages 数据集实测（#1520）— 112 个 dist 装进 venv 后打成单文件 `.tar.zst`（2.88 GB，构建 258 s）；内核在 `import torch` 前校验 manifest、用 `zstandard` 流式解压、`python -S` 探针确认自足后跳过全部 pip；挂载缺失/manifest 漂移/解包失败均回落 wheelhouse；含构建、协议、真实冷启数据与复现 |
 | `tts-batch-one-kernel-2026-11-26.md`                 | 单内核多包 TTS 实测（#1528 R2）— 4 包/8 scene 一次 push，254.9 + 84.9 + 55.8 + 63.1 = 458.7 s；门禁 100% 通过；跨包 batch 文本随命令走（`_table` 覆盖 + `setBatchMode`），收尾 stop→COMPLETE；边界：secret gist 带文本、idle 1800 s、pacing/渲染并发/lane 未做 |
+| `highlight-cut-ab-2026-11-29.md`                     | 35–45s 精华剪辑配方与 A/B 设计（#1626）— ERNIE 62.2s 真实 run 离线审计（132 词/58.03s=2.27 w/s，尾段 benchmark+caveat+CTA 占 43.8%，benchmark 单镜 19.7% 仅 1.62 w/s）；计划 37.04s/81 词/2 demo（specs 删、engine 删、尾三镜压缩）；同题双版按 #1398 L2 裁决不可跑，改为 L1 盲评 + 近题配对（n≥6）+ 主题级随机化；未渲染/未发布，词预算降 advisory |
 
 ## Spec/Ticket/Review Lifecycle
 
