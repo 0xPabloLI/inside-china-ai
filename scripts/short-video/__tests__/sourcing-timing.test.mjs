@@ -171,10 +171,14 @@ describe("writeSourcingTiming", () => {
     const blocked = join(dir, "not-a-dir");
     writeFileSync(blocked, "x");
     const warnings = [];
-    const result = writeSourcingTiming(blocked, { coverage: 1 }, {
-      log: () => {},
-      warn: (message) => warnings.push(message),
-    });
+    const result = writeSourcingTiming(
+      blocked,
+      { coverage: 1 },
+      {
+        log: () => {},
+        warn: (message) => warnings.push(message),
+      },
+    );
 
     expect(result.ok).toBe(false);
     expect(result.error).toBeTruthy();
@@ -207,9 +211,7 @@ describe("asset-sourcer wiring (#1627 T1)", () => {
     const result = await main(["--content", "demo"], { contentRoot, outputRoot });
 
     expect(result.reused).toBe(false);
-    const saved = JSON.parse(
-      readFileSync(join(outputRoot, "demo", SOURCING_TIMING_FILE), "utf8"),
-    );
+    const saved = JSON.parse(readFileSync(join(outputRoot, "demo", SOURCING_TIMING_FILE), "utf8"));
     expect(saved).toMatchObject({
       schemaVersion: SOURCING_TIMING_SCHEMA_VERSION,
       contentSlug: "demo",

@@ -104,7 +104,15 @@ export function createSourcingTiming({
      * parallel stage the sum of job ms can exceed the stage wall time, which is
      * exactly why stage `ms` is measured by start/stop, not by summing jobs.
      */
-    recordJob({ stage, source, keyword = null, ms = 0, cacheHit = false, candidates = 0, error = null }) {
+    recordJob({
+      stage,
+      source,
+      keyword = null,
+      ms = 0,
+      cacheHit = false,
+      candidates = 0,
+      error = null,
+    }) {
       if (!enabled || !stage) return;
       const entry = stageEntry(stage);
       entry.jobs += 1;
@@ -238,7 +246,9 @@ export function writeSourcingTiming(outputDir, timingData, logger = console) {
     mkdirSync(outputDir, { recursive: true });
     writeFileSync(tmp, JSON.stringify(timingData, null, 2) + "\n", "utf8");
     renameSync(tmp, target);
-    logger.log?.(`⏱️  Sourcing timing: ${target} (${(timingData.coverage * 100).toFixed(2)}% attributed)`);
+    logger.log?.(
+      `⏱️  Sourcing timing: ${target} (${(timingData.coverage * 100).toFixed(2)}% attributed)`,
+    );
     return { ok: true, path: target };
   } catch (err) {
     try {
