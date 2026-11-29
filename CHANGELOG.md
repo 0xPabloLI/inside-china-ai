@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.127.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.126.0...tanstack_start_ts-v1.127.0) (2026-11-29)
+
+
+### Features
+
+* **short-video:** add asset-order advisory and open CapCut with its demo ([#1621](https://github.com/0xPabloLI/inside-china-ai/issues/1621)) ([#1622](https://github.com/0xPabloLI/inside-china-ai/issues/1622)) ([cf60f4d](https://github.com/0xPabloLI/inside-china-ai/commit/cf60f4d38738ecb2624e7728d80151ff8bfe4506))
+
 ## [1.126.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.125.0...tanstack_start_ts-v1.126.0) (2026-11-29)
 
 
