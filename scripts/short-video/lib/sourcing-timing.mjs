@@ -23,7 +23,6 @@ import { join } from "node:path";
 
 export const SOURCING_TIMING_SCHEMA_VERSION = 1;
 export const SOURCING_TIMING_FILE = "sourcing-timing.json";
-export const SOURCING_TIMING_STAGE_SUM_TOLERANCE = 0.05;
 const MAX_RECORDED_JOBS = 5000;
 
 const round = (value) => Math.round(value);
