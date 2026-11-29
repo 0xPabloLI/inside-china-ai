@@ -3228,16 +3228,16 @@ export function checkMediaFirstContract(scenes) {
         category: CATEGORY,
         check: CHECK,
         detail: `${where}: media-first requires fit "contain" (got "${scene.media.fit ?? "cover"}") — cover crops the sides of a 16:9 source, which is the defect the layout exists to avoid`,
-        fix: 'Add fit: "contain" and fill: "blur".',
+        fix: 'Add fit: "contain" plus an explicit bed: fill "blur" or "flat".',
       });
     }
-    if (scene.media.fill !== "blur") {
+    if (scene.media.fill !== "blur" && scene.media.fill !== "flat") {
       results.push({
         level: "fail",
         category: CATEGORY,
         check: CHECK,
-        detail: `${where}: media-first requires fill "blur" — a contained picture without it leaves visible letterbox bars`,
-        fix: 'Add fill: "blur" beside fit: "contain".',
+        detail: `${where}: media-first requires an explicit bed — fill "blur" (same-source extension) or "flat" (bare canvas); a contained picture with neither leaves visible letterbox bars nobody chose`,
+        fix: 'Add `fill: "blur"` for a full-bleed extension, or `fill: "flat"` to let the picture read as a screen on the canvas.',
       });
     }
     if (scene.media.mode === "card") {

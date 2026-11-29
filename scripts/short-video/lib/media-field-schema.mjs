@@ -131,19 +131,21 @@ export function checkMediaFieldSchema(scenes) {
       });
     }
 
-    // #1524: `fill` is the blurred backdrop behind a contained picture. It
-    // only makes sense on the media-first layout (where the picture spans the
-    // content band) and only with `fit: "contain"` — anything else silently
-    // paints a blur under a cover-cropped picture, which changes nothing the
-    // viewer can name but costs a second decode per scene.
+    // #1524: `fill` is the bed behind a contained picture. It only makes sense
+    // on the media-first layout (where the picture spans the content band) and
+    // only with `fit: "contain"` — anything else silently paints a blur under
+    // a cover-cropped picture, which changes nothing the viewer can name but
+    // costs a second decode per scene. Two values: "blur" (a same-source
+    // blurred copy extends the picture to the canvas edge) and "flat" (the
+    // bare canvas: the picture is a screen, not a wall).
     if (media.fill !== undefined) {
-      if (media.fill !== "blur") {
+      if (media.fill !== "blur" && media.fill !== "flat") {
         results.push({
           level: "fail",
           category: "Media",
           check: `Media field schema: Scene ${scene.id} fill is a known value`,
-          detail: `media.fill must be "blur" (or absent), got ${shown(media.fill)} — nothing else is implemented`,
-          fix: 'Use `fill: "blur"`, or drop the field.',
+          detail: `media.fill must be "blur", "flat" (or absent), got ${shown(media.fill)} — nothing else is implemented`,
+          fix: 'Use `fill: "blur"` for a same-source extension, `fill: "flat"` for the bare canvas, or drop the field.',
         });
       }
       if ((media.fit ?? "cover") !== "contain") {
