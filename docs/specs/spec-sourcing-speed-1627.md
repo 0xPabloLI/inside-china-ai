@@ -1,0 +1,106 @@
+# Spec — Sourcing 提速：先测量，再并行（#1627）
+
+Status: design only（2026-11-29，未实现、无产线代码） · Parent issue: #1627 · Planning scale: S2 · Risk: R3（`scripts/short-video/lib/asset-sourcer.mjs` 外部源、CDP 会话、下载队列、cache 写入与选片顺序）
+
+## Problem Statement
+
+fresh pack 单轮端到端的大头不是渲染，而是 sourcing。真实包 `minimax-h3-image`（2026-11-15）：
+
+| 包 | 总墙钟 | `step-1.5-sourcing` | 占比 |
+| --- | --- | --- | --- |
+| `minimax-h3-image` | 2612.1 s | 2261.8 s | 86.6% |
+
+同轮 b-roll 280.0 s、render 55.3 s、TTS 2.4 s（缓存命中）。sourcing 不动，其他步骤的优化对 fresh pack 的端到端收益都被压在 <13%。
+
+当前 `asset-sourcer.mjs` 的并发拓扑（已逐段核过源码）：
+
+| 段 | 现状 | 结论 |
+| --- | --- | --- |
+| `API_SOURCES` | 按 source `Promise.allSettled`，每个 source 内部按 keyword `Promise.all` | 已全并行，且无上界 |
+| `YTDLP_SOURCES` | `for source → for group → for keyword`，每个 keyword 一次 `yt-dlp` 搜索（`:3825` → `:3833`） | 串行 |
+| `CDP_SOURCES` | `for source → for group → for keyword`，共享 CDP 会话（`:3892` → `:3893`） | 串行，不能盲并 |
+| `CDP_VIDEO_SOURCES` | 同上（`:3988` → `:3990`） | 串行，不能盲并 |
+| Tier 3 | 引擎并行，每个引擎内部 keyword 串行（`:4099` 起） | 半并行 |
+| 下载 | 每个循环里逐条 `await downloadAndRecord(...)`（`:3696` / `:3799` / `:3873` / `:3961` / `:4048` / `:4168`） | 串行 |
+
+**订正**：`#1627` 正文里 `:452` / `:489` 是 keyword 构造器（`buildZhVideoKeywords` / `mergeZhPools`），不是搜索循环；API 搜索本身已经并行。不要把这两处当性能问题。
+
+现在只有 `step-1.5-sourcing` 的总耗时，没有逐 source / 逐 keyword / 下载的耗时，因此 2261.8 s 无法归因——不知道应该并行 YTDLP、下载，还是 CDP。这是本 spec 的第一要务。
+
+## Solution
+
+### Phase 1 — 只补观测，不改行为
+
+在 sourcing 结束时写 `output/<slug>/sourcing-timing.json`（原子写），schema：
+
+```json
+{
+  "schemaVersion": 1,
+  "runAt": "2026-11-29T07:00:00.000Z",
+  "totalMs": 2261800,
+  "stages": {
+    "cachedMedia": { "ms": 0, "jobs": 0 },
+    "api": { "ms": 0, "jobs": 0, "sources": [] },
+    "ytdlp": { "ms": 0, "jobs": 0, "sources": [] },
+    "cdp": { "ms": 0, "jobs": 0, "sources": [] },
+    "cdpVideo": { "ms": 0, "jobs": 0, "sources": [] },
+    "tier3": { "ms": 0, "jobs": 0, "engines": [] },
+    "downloads": { "ms": 0, "count": 0, "failed": 0 }
+  },
+  "jobs": [
+    { "stage": "cdp", "source": "baidu", "keyword": "...", "cacheHit": false, "ms": 18400, "candidates": 12 }
+  ]
+}
+```
+
+- 用 `performance.now()` 在每段入口/出口与每个 search/download 前后打点；不改任何搜索、评分、去重、下载逻辑。
+- `SHORT_VIDEO_SOURCING_METRICS=0` 可关闭（默认写；文件小，一次 run 一个）。
+- 生产 profile 只读 `totalMs`，明细留在文件里；不把长数组塞进 `last-profile.json`。
+- 单测：注入假时钟，断言 stage 求和与 total 的误差 ≤5%；schema 必填字段；失败 job 也落一条 `error`。
+
+### Phase 2 — 只并行测量证明主导且彼此独立的段
+
+1. **YTDLP 搜索池**：并发上界 `SHORT_VIDEO_SOURCING_CONCURRENCY`（默认 2，1 = 旧串行）。每个 job 独立 `yt-dlp` 进程；结果按 keyword 顺序回填，cache 写入串行化。
+2. **下载队列**：同一上界；`downloadAndRecord` 前先原子预留文件名序号（`buildFilename` 的 `j+1` 不能因并发重号），失败逐条隔离，`failed` / `skipped` 计义不变。
+3. **API 上界**：若测量显示 API 段已有大量 429/失败，加同一信号量（默认 4）；否则不动。
+4. **CDP 默认仍串行**。只有 Phase 1 证明 CDP 段占 sourcing ≥60% 且单 keyword 平均 ≥15 s 时，才另开多 tab 研究票；本 spec 不把 CDP 并发当默认路径。
+
+实现放在新的 `lib/concurrency.mjs`（信号量 + 串行队列），`asset-sourcer.mjs` 只改调度，不碰搜索实现。
+
+### 质量不变量
+
+- 候选集合、评分、去重、scene 归属不变；并发只改时序，不改选择。
+- 文件名序号必须唯一；下载顺序可变，但 `assignAssetsToScenes` 仍按 score/tier 排序，最终 patch 应与串行版逐字段一致（真实包 diff）。
+- search cache 的写入必须串行；`cacheHit` 行为与串行版一致。
+- 单条 job 失败不取消同批其他 job；`failed` / `skipped` 条目语义不变。
+
+## Failure & Rollback
+
+- `SHORT_VIDEO_SOURCING_CONCURRENCY=1` 回旧串行，无需回滚代码。
+- 并发下任何 `recordRateLimitSkip` 仍走原路径；限流计数升高即降档。
+- 观测文件写失败只 WARN，不阻断 sourcing。
+
+## Acceptance
+
+- Phase 1：真实包跑一遍，`sourcing-timing.json` 的 stage 求和与 `totalMs` 误差 ≤5%；能读出 API / YTDLP / CDP / 下载四段各自占比。
+- Phase 2：同一真实包 `concurrency=1` vs `2`：主导段墙钟下降 ≥25%，或明确记录负收益并保持 1；素材数量、scene 归属、`media-patch.json` 与串行版一致；`failed`/`skipped` 差值为 0；无新增限流。
+- 单测：信号量上限、序号预留、cache 串行、失败隔离。
+- `verify-video` 与 preflight 口径不变。
+
+## Out of Scope
+
+- 不改 source 列表、keyword 数量、评分阈值、VLM gate、下载去重语义。
+- 不做 CDP 多 tab 并发；不把 sourcing 压到 0。
+- 不改 `media-track.mjs` 的 sourcing 短路（已交付，只覆盖重跑）。
+
+## Tickets / Sequence
+
+1. **T1 观测**（S1 / R2）：`sourcing-timing.json` + 单测；不改行为。
+2. **T2 YTDLP + 下载并发**（S2 / R3）：信号量、序号预留、cache 串行、真实包 A/B。
+3. **T3 CDP 多 tab 研究**（仅当 Phase 1 证明 CDP 主导）：另开票，不阻塞 T2。
+
+## Open Questions
+
+- API 段当前无上界并发，是否已经在真实源上产生 429（先看 Phase 1 的 failed 计数）。
+- YTDLP 两个进程并发时 cookie/代理是否互相踩；需要真实源 A/B。
+- 下载并发是否与 source 搜索争抢同一带宽，导致搜索变慢（看 stage 求和）。
