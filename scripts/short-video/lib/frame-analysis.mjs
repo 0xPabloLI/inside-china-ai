@@ -510,7 +510,9 @@ export function checkMediaBandFill(buf, safeZones, bandBottom = MEDIA_BAND.botto
     // The scene asked to show the whole frame. A flat band top is that
     // intent; picture at the band top means either the runtime ignored the
     // declaration or the letterbox is top-aligned. Both are worth a look, and
-    // the probe cannot tell them apart.
+    // the probe cannot tell them apart. (#1634) fill:"flat" means exactly the
+    // same geometry as an undeclared bed — the frame sits on bare canvas — so
+    // it shares this branch; only the wording changes.
     if (ratio >= MEDIA_BAND_FILL_MIN_ROWS) {
       return {
         level: "warn",
@@ -528,8 +530,9 @@ export function checkMediaBandFill(buf, safeZones, bandBottom = MEDIA_BAND.botto
       level: "pass",
       check: "Media band is filled",
       detail:
-        `fit: "contain" as declared — the band top is flat background ` +
-        `(${pictureRows}/${totalRows} rows carry picture), which is the letterbox the scene asked for`,
+        `fit: "contain"${fill === "flat" ? ' + fill: "flat"' : ""} as declared — the band top is flat ` +
+        `background (${pictureRows}/${totalRows} rows carry picture), which is the ` +
+        `${fill === "flat" ? "bare canvas the scene asked for" : "letterbox the scene asked for"}`,
       metrics,
     };
   }
