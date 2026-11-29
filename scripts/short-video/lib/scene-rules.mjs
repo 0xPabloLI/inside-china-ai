@@ -3267,6 +3267,91 @@ export function checkMediaFirstContract(scenes) {
 }
 
 /**
+ * Motion-evidence layout rule (#1625).
+ *
+ * A landscape (>= 1.5:1) evidence video must own the frame. Before this rule a
+ * 16:9 official demo could be authored as `media-bottom-bar` +
+ * `media.mode: "card"`: the renderer then shrinks it into the 820-wide
+ * evidence card (~24% of the 1080x1920 canvas), which is the "视频里很多视频太
+ * 小" defect the media-first layout (#1524) exists to remove. The layout was
+ * available but optional; this check makes it the contract for motion evidence.
+ *
+ * Scope is landscape only — portrait / 4:3 motion is a separate decision, so
+ * their shape is left untouched. `mode: "card"` is otherwise reserved for
+ * screenshots and charts, not for motion proof.
+ *
+ * New packs FAIL. Packs created before 2026-11-29 are grandfathered to WARN so
+ * re-running an already shipped package is not retroactively failed. An
+ * intentional exception is written on `meta.mediaLayoutExemptions`
+ * (`{ "<scene-id>": "<reason>" }`) and passes with the reason recorded.
+ *
+ * The check needs the source's real shape, which scene-data does not declare:
+ * `verify-video.mjs --pre` probes every video once and passes the measured
+ * dimensions in. Without a probe map the check stays silent, so authoring-only
+ * unit tests and non-media consumers cannot fail on a missing environment.
+ *
+ * @param {Array<object>} scenes
+ * @param {{meta?: object|null, mediaDimensions?: Record<string, {width: number, height: number}>|null}} [opts]
+ * @returns {Array<object>}
+ */
+export function checkMotionEvidenceLayout(scenes, { meta = null, mediaDimensions = null } = {}) {
+  const CHECK_CARD = "video evidence on card";
+  const CHECK_FULL = "motion evidence not full-bleed";
+  const CATEGORY = "Media";
+  const ENFORCED_FROM = "2026-11-29";
+  const results = [];
+  if (!mediaDimensions) return results;
+
+  const createdAt = typeof meta?.createdAt === "string" ? meta.createdAt.slice(0, 10) : "";
+  const enforce = !createdAt || createdAt >= ENFORCED_FROM;
+  const exemptions =
+    meta?.mediaLayoutExemptions && typeof meta.mediaLayoutExemptions === "object"
+      ? meta.mediaLayoutExemptions
+      : {};
+
+  for (const scene of scenes || []) {
+    if (scene?.visualType !== "narrative") continue;
+    if (scene?.media?.type !== "video") continue;
+    if (mediaRoleOf(scene) !== MEDIA_ROLE.EVIDENCE) continue;
+    const dims = mediaDimensions[scene.id] ?? mediaDimensions[String(scene.id)];
+    if (!dims || !(dims.width > 0) || !(dims.height > 0)) continue;
+    const ratio = dims.width / dims.height;
+    if (ratio < 1.5) continue; // portrait / 4:3 motion is out of scope
+    const exemption = exemptions[scene.id] ?? exemptions[String(scene.id)];
+    if (typeof exemption === "string" && exemption.trim()) {
+      results.push({
+        level: "pass",
+        category: CATEGORY,
+        check: CHECK_FULL,
+        detail: `Scene ${scene.id}: landscape video evidence exempt — ${exemption.trim()}`,
+      });
+      continue;
+    }
+    const layout = scene.layout ?? "media-bottom-bar";
+    if (layout === "media-first") {
+      results.push({
+        level: "pass",
+        category: CATEGORY,
+        check: CHECK_FULL,
+        detail: `Scene ${scene.id}: ${dims.width}x${dims.height} motion evidence owns the frame`,
+      });
+      continue;
+    }
+    const onCard = layout === "media-bottom-bar" && scene.media.mode === "card";
+    results.push({
+      level: enforce ? "fail" : "warn",
+      category: CATEGORY,
+      check: onCard ? CHECK_CARD : CHECK_FULL,
+      detail: onCard
+        ? `Scene ${scene.id}: ${dims.width}x${dims.height} (${ratio.toFixed(2)}:1) evidence video sits in the 820-wide card on "${layout}" instead of owning the frame`
+        : `Scene ${scene.id}: ${dims.width}x${dims.height} (${ratio.toFixed(2)}:1) evidence video uses layout "${layout}" — motion evidence must be media-first`,
+      fix: `Use layout "media-first" with fit:"contain" + fill:"blur" and at most company + result rows (card serves screenshots/charts only). For an intentional exception, record ${JSON.stringify(String(scene.id))}: "<reason>" on meta.mediaLayoutExemptions.`,
+    });
+  }
+  return results;
+}
+
+/**
  * Media-page copy density (2026-11-25 user ruling).
  *
  * A full-bleed evidence page is a picture with a short caption, not a four-row
@@ -4018,6 +4103,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     ...checkAssetNeedAnnotation(scenes),
     ...checkMediaFieldSchema(scenes),
     ...checkMediaFirstContract(scenes),
+    ...checkMotionEvidenceLayout(scenes, { meta, mediaDimensions: opts.mediaDimensions }),
     ...checkMediaCopyDensity(scenes, { meta }),
     ...checkSearchHintsSchema(scenes, claimPhrases),
     ...checkMediaStrategyContract(scenes),

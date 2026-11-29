@@ -28,11 +28,13 @@ import { resolveSceneAudio } from "./lib/audio/sync.mjs";
 import { fileURLToPath } from "url";
 import { PNG } from "pngjs";
 import {
+  HOOK_MEDIA_LED_FULL,
   MEDIA_BAND,
   SAFE_ZONES,
   mediaFirstBarTopFor,
   mediaBottomBarTopFor,
 } from "./lib/safe-zones.mjs";
+import { isMediaLedFullWidth } from "./lib/text-slots.mjs";
 import { FPS, sceneTimeline, scheduleTotalFrames, TRANSITION_FRAMES } from "./lib/timeline.mjs";
 import { resolveRun } from "./lib/run-history.mjs";
 import { resolveOutputVideo } from "./lib/assemble.mjs";
@@ -239,14 +241,21 @@ for (let i = 0; i < scenes.length; i++) {
   // under the action rail too. Skip the region checks; text checks look only
   // at the opaque copy panel. Neither layout uses darkening as a gate.
   const isMediaFirst = scene.layout === "media-first";
+  // #1559 full-width media-led hook: the picture is the 1080-wide 16:9 band
+  // (300..908), the copy lives on the plate below it. That is the same
+  // full-bleed contract as media-first — the picture runs under the platform
+  // chrome, and the only text that must stay in the safe box is the plate.
+  const isHookFullWidth = isMediaLedFullWidth(scene);
   const isMediaBottomBar =
     scene.layout === "media-bottom-bar" && scene.media && scene.media.mode !== "card";
   const mediaBandBottom = isMediaBottomBar ? MEDIA_BAND.bottom : null;
   const textRegion = isMediaFirst
     ? { top: mediaFirstBarTopFor(scene.texts ?? {}), bottom: MEDIA_BAND.bottom }
-    : isMediaBottomBar
-      ? { top: mediaBottomBarTopFor(scene.texts ?? {}), bottom: MEDIA_BAND.bottom }
-      : null;
+    : isHookFullWidth
+      ? { top: HOOK_MEDIA_LED_FULL.stripTop, bottom: MEDIA_BAND.bottom }
+      : isMediaBottomBar
+        ? { top: mediaBottomBarTopFor(scene.texts ?? {}), bottom: MEDIA_BAND.bottom }
+        : null;
   const analysisResults = runFrameAnalysis(buf, SAFE_ZONES, {
     mediaBandBottom,
     mediaBandFit: scene.media?.fit ?? "cover",
@@ -258,7 +267,7 @@ for (let i = 0; i < scenes.length; i++) {
     mediaBandFill: scene.media?.fill ?? null,
     // Full-bleed media under the platform chrome is the declaration, not a
     // defect; the pixel text checks look only at the copy panel.
-    skipSafeZoneChecks: isMediaFirst || isMediaBottomBar,
+    skipSafeZoneChecks: isMediaFirst || isHookFullWidth || isMediaBottomBar,
     textRegion,
   });
   for (const r of analysisResults) {

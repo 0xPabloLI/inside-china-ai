@@ -33,7 +33,8 @@ import {
   shouldEnforceCaptionReadability,
 } from "./lib/caption-readability.mjs";
 import { readReport, summarizeBrollReport } from "./lib/b-roll/report.mjs";
-import { validateMedia } from "./lib/media-bg.mjs";
+import { mediaAbsolutePath, validateMedia } from "./lib/media-bg.mjs";
+import { probeMedia } from "./lib/media-probe.mjs";
 import { resolveOutputVideo } from "./lib/assemble.mjs";
 import { expectedBedFromPolicy, resolveAudioMode } from "./lib/audio-policy.mjs";
 import {
@@ -82,6 +83,7 @@ const longForm = args.includes("--long-form");
 
 const SCENE_DATA_PATH = join(__dirname, "content", contentDir, "scene-data.mjs");
 const META_PATH = join(__dirname, "content", contentDir, "meta.mjs");
+const CONTENT_DIR_ABS = join(__dirname, "content", contentDir);
 
 // Load meta.mjs first to get the real pipelineId (main.mjs uses meta.pipelineId for output dir)
 let meta = null;
@@ -429,12 +431,30 @@ if (!preMode && existsSync(SCENE_DURATIONS_PATH)) {
     /* unreadable: fall back to whole-shot persistence; the audio gate names the artifact */
   }
 }
+// #1625: the motion-evidence layout rule needs the source's real shape —
+// scene-data declares the file but not whether it is 16:9. One ffprobe per
+// declared video (~60ms) keeps the shape verdict at preflight instead of
+// trusting an authored convention. A missing/unreadable file is reported by
+// the media background checks; this map simply leaves it unmeasured.
+const mediaDimensions = {};
+for (const scene of scenes) {
+  const media = scene?.media;
+  if (media?.type !== "video" || !media.path) continue;
+  const probe = probeMedia(mediaAbsolutePath(media.path, CONTENT_DIR_ABS));
+  if (!probe?.width || !probe?.height) continue;
+  const rotated = probe.rotation === 90 || probe.rotation === 270;
+  mediaDimensions[scene.id] = rotated
+    ? { width: probe.height, height: probe.width }
+    : { width: probe.width, height: probe.height };
+}
+
 const sceneResults = runAllSceneDataChecks(scenes, seriesMeta, {
   longForm,
   meta,
   metadata: contentMetadata,
   sceneDurations,
   industryContext,
+  mediaDimensions,
 });
 
 // Passing checks collapse to one line per category: the gate is read for what
@@ -545,7 +565,6 @@ if (preMode) {
 }
 
 // ─── Media background checks (shared: pre-render + post-render) ───
-const CONTENT_DIR_ABS = join(__dirname, "content", contentDir);
 const scenesWithMedia = scenes.filter((s) => s.media);
 if (scenesWithMedia.length > 0) {
   console.log("\n🖼️ Media Background Checks");
