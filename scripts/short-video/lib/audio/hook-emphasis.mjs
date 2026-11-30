@@ -42,7 +42,7 @@ import { FFMPEG_BIN } from "../ffmpeg-bins.mjs";
 import { sceneClipDuration } from "../timeline.mjs";
 
 /** Environment switch. Anything except "0"/"false"/"off" enables the treatment. */
-export const HOOK_EMPHASIS_ENV = "HOOK_EMPHASIS";
+const HOOK_EMPHASIS_ENV = "HOOK_EMPHASIS";
 
 /**
  * Tunables for the default treatment. Kept as data so the A/B harness can run
@@ -65,7 +65,7 @@ export const DEFAULT_HOOK_EMPHASIS = Object.freeze({
 });
 
 /** Variants the ablation harness can select (all still target `emphasisDb`). */
-export const HOOK_EMPHASIS_VARIANTS = Object.freeze(["full", "comp", "eq", "gain"]);
+const HOOK_EMPHASIS_VARIANTS = Object.freeze(["full", "comp", "eq", "gain"]);
 
 /**
  * Is the treatment requested for this process?
