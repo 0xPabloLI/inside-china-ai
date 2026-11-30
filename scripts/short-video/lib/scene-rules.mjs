@@ -63,7 +63,7 @@ import {
   HOOK_MEDIA_LED_LAYOUT,
   allowsContainFit,
   assertKnownTextFields,
-  isMediaLedFullWidth,
+  rendersMediaBed,
   resolveRenderLayout,
   slotId,
   slotCharBudget,
@@ -3292,10 +3292,7 @@ export function checkMediaBedConsistency(scenes) {
   for (const scene of scenes || []) {
     const media = scene?.media;
     if (!media || (media.fill !== "blur" && media.fill !== "flat")) continue;
-    const honored =
-      (scene.visualType === "narrative" && scene.layout === "media-first") ||
-      isMediaLedFullWidth(scene);
-    if (!honored) continue;
+    if (!rendersMediaBed(scene)) continue;
     byFill[media.fill].push(scene.id);
   }
   if (byFill.blur.length === 0 || byFill.flat.length === 0) return [];
