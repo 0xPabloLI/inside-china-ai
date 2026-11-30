@@ -1,6 +1,6 @@
 # Spec — Sourcing 提速：先测量，再并行（#1627）
 
-Status: T1 delivered (#1640) · T2 delivered (2026-11-30, this PR) · T3 not triggered（Phase 1 实测 CDP 818.1 s = 31.1% < 60% 门槛） · Parent issue: #1627 · Planning scale: S2 · Risk: R3（`scripts/short-video/lib/asset-sourcer.mjs` 外部源、CDP 会话、下载队列、cache 写入与选片顺序）
+Status: T1 delivered (#1640) · T2 delivered (2026-11-30, PR #1646) · T3 not triggered（Phase 1 实测 CDP 818.1 s = 31.1% < 60% 门槛） · Parent issue: #1627 · Planning scale: S2 · Risk: R3（`scripts/short-video/lib/asset-sourcer.mjs` 外部源、CDP 会话、下载队列、cache 写入与选片顺序）
 
 ## Problem Statement
 
