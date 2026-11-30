@@ -19,15 +19,20 @@
  *   {
  *     "experimentId": "info-layout-v1",
  *     "title": "Native chart vs chart-card",
+ *     "dimensions": [{ "key": "clarity", "label": "Clarity" }],   // optional
  *     "pairs": [
  *       {
  *         "id": "kimi-ipo",
  *         "block": "kimi-ipo",
- *         "a": { "image": "/abs/a.png" },
+ *         "a": { "image": "/abs/a.png" },     // or { "video": "/abs/a.mp4" }
  *         "b": { "image": "/abs/b.png" }
  *       }
  *     ]
  *   }
+ *
+ * Relative media paths resolve against the manifest file, so a packet can be
+ * rebuilt from a committed manifest. A pair's two sides must share one media
+ * kind (image vs video); a video experiment is temporal, not a stills swap.
  */
 
 import {
@@ -38,7 +43,7 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   analyzeBlindReview,
@@ -50,6 +55,8 @@ import { seededBit } from "./lib/experiment-stats.mjs";
 const __filename = fileURLToPath(import.meta.url);
 const DEFAULT_SEED = 20260101;
 const IMAGE_EXT = new Set([".png", ".jpg", ".jpeg", ".webp"]);
+const VIDEO_EXT = new Set([".mp4", ".webm", ".mov"]);
+const DIMENSION_KEY = /^[a-z][a-z0-9_]{0,31}$/;
 
 const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
@@ -61,10 +68,49 @@ function flip(seed, experimentId, pairId) {
   return seededBit(seed, experimentId, pairId) === 1;
 }
 
-function imageExt(file) {
+/** Exactly one of `image` / `video`, resolved against the manifest directory. */
+function sideMedia(media, id, side, baseDir) {
+  const image = typeof media?.image === "string" ? media.image.trim() : "";
+  const video = typeof media?.video === "string" ? media.video.trim() : "";
+  if (!image && !video) {
+    throw new Error(`pair ${id}: missing ${side}.image (${media?.image})`);
+  }
+  if (image && video) {
+    throw new Error(`pair ${id}: ${side} must name exactly one of image / video`);
+  }
+  const kind = image ? "image" : "video";
+  const raw = image || video;
+  const file = isAbsolute(raw) ? raw : resolve(baseDir, raw);
   const ext = extname(file).toLowerCase();
-  if (!IMAGE_EXT.has(ext)) throw new Error(`unsupported image type: ${file}`);
-  return ext;
+  if (!(kind === "image" ? IMAGE_EXT : VIDEO_EXT).has(ext)) {
+    throw new Error(`unsupported ${kind} type: ${file}`);
+  }
+  if (!existsSync(file)) throw new Error(`pair ${id}: missing ${side}.${kind} (${file})`);
+  return { kind, file, ext };
+}
+
+/**
+ * Layout packets use the four chart dimensions; a video experiment needs its
+ * own four (completeness / pace / credibility / memorability), so the manifest
+ * may declare them. `key.json` stores the resolved list and the analysis reads
+ * it from there — the page and the report cannot drift apart.
+ */
+function normalizeDimensions(input) {
+  if (input === undefined) return REVIEW_DIMENSIONS;
+  if (!Array.isArray(input) || input.length === 0) {
+    throw new Error("manifest.dimensions must be a non-empty array when present");
+  }
+  if (input.length > 8) throw new Error("manifest.dimensions supports at most 8 dimensions");
+  const seen = new Set();
+  return input.map((entry, index) => {
+    const key = String(entry?.key ?? "").trim();
+    if (!DIMENSION_KEY.test(key)) {
+      throw new Error(`manifest.dimensions[${index}].key must be a lowercase slug`);
+    }
+    if (seen.has(key)) throw new Error(`manifest.dimensions repeats ${key}`);
+    seen.add(key);
+    return { key, label: String(entry?.label ?? "").trim() || key };
+  });
 }
 
 /**
@@ -73,6 +119,7 @@ function imageExt(file) {
  */
 export function buildReviewPacket({
   manifest,
+  manifestPath,
   outDir,
   seed = DEFAULT_SEED,
   now = new Date().toISOString(),
@@ -82,6 +129,8 @@ export function buildReviewPacket({
   }
   const experimentId = String(manifest.experimentId || "").trim();
   if (!experimentId) throw new Error("manifest.experimentId is required");
+  const baseDir = manifestPath ? dirname(resolve(manifestPath)) : process.cwd();
+  const dimensions = normalizeDimensions(manifest.dimensions);
   const destination = resolve(
     outDir || join(process.cwd(), "output", "experiments", `${experimentId}-review`),
   );
@@ -100,33 +149,35 @@ export function buildReviewPacket({
         `pair id ${JSON.stringify(id)} must be a slug (letters, digits, dot, underscore, hyphen)`,
       );
     }
-    for (const side of ["a", "b"]) {
-      const image = pair[side]?.image;
-      if (!image || !existsSync(image))
-        throw new Error(`pair ${id}: missing ${side}.image (${image})`);
+    const leftMedia = sideMedia(pair.a, id, "a", baseDir);
+    const rightMedia = sideMedia(pair.b, id, "b", baseDir);
+    if (leftMedia.kind !== rightMedia.kind) {
+      throw new Error(`pair ${id}: a and b must share one media kind (image vs video)`);
     }
     const shouldFlip = flip(seed, experimentId, id);
-    const left = shouldFlip ? pair.b : pair.a;
-    const right = shouldFlip ? pair.a : pair.b;
+    const left = shouldFlip ? rightMedia : leftMedia;
+    const right = shouldFlip ? leftMedia : rightMedia;
     const leftVariant = shouldFlip ? "B" : "A";
     const rightVariant = shouldFlip ? "A" : "B";
-    const leftFile = `${id}-left${imageExt(left.image)}`;
-    const rightFile = `${id}-right${imageExt(right.image)}`;
-    copyFileSync(left.image, join(destination, "assets", leftFile));
-    copyFileSync(right.image, join(destination, "assets", rightFile));
+    const leftFile = `${id}-left${left.ext}`;
+    const rightFile = `${id}-right${right.ext}`;
+    copyFileSync(left.file, join(destination, "assets", leftFile));
+    copyFileSync(right.file, join(destination, "assets", rightFile));
     pairs.push({
       id,
       block: pair.block || id,
-      leftImage: `assets/${leftFile}`,
-      rightImage: `assets/${rightFile}`,
+      kind: leftMedia.kind,
+      leftMedia: `assets/${leftFile}`,
+      rightMedia: `assets/${rightFile}`,
     });
     key.push({
       pairId: id,
       block: pair.block || id,
+      kind: leftMedia.kind,
       left: leftVariant,
       right: rightVariant,
-      leftSource: basename(left.image),
-      rightSource: basename(right.image),
+      leftSource: basename(left.file),
+      rightSource: basename(right.file),
     });
   }
 
@@ -149,7 +200,8 @@ export function buildReviewPacket({
   .pair h2 { font-size: 15px; margin: 0 0 12px; color: var(--muted); font-weight: 500; }
   .stills { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .still { margin: 0; }
-  .still img { width: 100%; height: min(74vh, 720px); object-fit: contain; background: #000; border-radius: 8px; border: 1px solid var(--line); }
+  .still img, .still video { width: 100%; height: min(74vh, 720px); object-fit: contain; background: #000; border-radius: 8px; border: 1px solid var(--line); }
+  .still video { display: block; }
   .still figcaption { margin-top: 8px; text-align: center; color: var(--muted); font-size: 13px; }
   .questions { margin-top: 16px; display: grid; gap: 12px; }
   .preference { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; padding: 12px; background: rgba(77,139,255,.08); border: 1px solid rgba(77,139,255,.28); border-radius: 8px; }
@@ -164,7 +216,7 @@ export function buildReviewPacket({
   button { background: var(--brand); color: white; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
   button.secondary { background: transparent; border: 1px solid var(--line); color: var(--text); }
   .done { color: var(--amber); font-weight: 600; }
-  @media (max-width: 760px) { .stills { grid-template-columns: 1fr; } .still img { height: auto; max-height: 70vh; } }
+  @media (max-width: 760px) { .stills { grid-template-columns: 1fr; } .still img, .still video { height: auto; max-height: 70vh; } }
 </style>
 </head>
 <body>
@@ -175,11 +227,12 @@ export function buildReviewPacket({
 <main id="pairs"></main>
 <footer>
   Rate each side independently on 1–7. Left/right order is randomized per pair; the mapping is not shown.
+  Clips play in place — watch each side fully before scoring it.
   Export the JSON when finished and send it to the analyst. Do not open <code>key.json</code>.
 </footer>
 <script>
 const PAIRS = ${data};
-const DIMENSIONS = ${JSON.stringify(REVIEW_DIMENSIONS.map(({ key, label }) => [key, label]))};
+const DIMENSIONS = ${JSON.stringify(dimensions.map(({ key, label }) => [key, label]))};
 const root = document.getElementById("pairs");
 const responses = {};
 
@@ -205,9 +258,13 @@ for (const pair of PAIRS) {
   const section = el("section", { class: "pair", "data-pair": pair.id });
   section.append(el("h2", {}, [pair.block + " · " + pair.id]));
   const stills = el("div", { class: "stills" });
-  for (const [side, src] of [["left", pair.leftImage], ["right", pair.rightImage]]) {
+  for (const [side, src] of [["left", pair.leftMedia], ["right", pair.rightMedia]]) {
     const fig = el("figure", { class: "still" });
-    fig.append(el("img", { src, alt: side + " still" }));
+    if (pair.kind === "video") {
+      fig.append(el("video", { src, controls: "", playsinline: "", preload: "metadata" }));
+    } else {
+      fig.append(el("img", { src, alt: side + " still" }));
+    }
     fig.append(el("figcaption", {}, [side === "left" ? "LEFT" : "RIGHT"]));
     stills.append(fig);
   }
@@ -289,7 +346,7 @@ collect();
   writeFileSync(join(destination, "index.html"), html, "utf8");
   writeFileSync(
     join(destination, "key.json"),
-    `${JSON.stringify({ experimentId, seed, pairs: key }, null, 2)}\n`,
+    `${JSON.stringify({ experimentId, seed, dimensions, pairs: key }, null, 2)}\n`,
     "utf8",
   );
   return {
@@ -394,9 +451,11 @@ function main() {
   }
   if (!options.manifest)
     throw new Error("--manifest is required (or pass --analyze <export.json>)");
-  const manifest = JSON.parse(readFileSync(resolve(options.manifest), "utf8"));
+  const manifestPath = resolve(options.manifest);
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const result = buildReviewPacket({
     manifest,
+    manifestPath,
     outDir: options.out ? resolve(options.out) : undefined,
     seed: options.seed ?? DEFAULT_SEED,
   });

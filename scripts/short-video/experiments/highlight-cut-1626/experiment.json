@@ -1,0 +1,89 @@
+{
+  "id": "highlight-cut-1626",
+  "experimentId": "highlight-cut-1626",
+  "title": "ERNIE 35–45s highlight vs 62.2s control — L1 blind review",
+  "createdAt": "2026-11-30T09:43:44+08:00",
+  "status": "registered",
+  "hypothesis": "A 35–45s highlight cut of the same ERNIE 5.5 Flash script keeps comprehension and credibility while raising average watch time and total play time against the 62.2s control.",
+  "factor": "duration: 35-45s highlight vs 62.2s control",
+  "primaryMetrics": ["avgWatchTimeSec", "totalPlayTimeSec"],
+  "secondaryMetrics": [
+    "fullVideoWatchedRate",
+    "twoSecondRetentionRate",
+    "threeSecondRetentionRate",
+    "sharesPerView",
+    "savesPerView"
+  ],
+  "design": "near-topic-paired",
+  "targetPairs": 6,
+  "alpha": 0.05,
+  "power": 0.8,
+  "seed": 20261130,
+  "variants": {
+    "A": "62.2s control (ernie-55-flash-preview)",
+    "B": "39.4s highlight (ernie-55-flash-highlight)"
+  },
+  "dimensions": [
+    {
+      "key": "completeness",
+      "label": "信息完整 Completeness — facts and conclusion still land?"
+    },
+    {
+      "key": "pace",
+      "label": "节奏 Pace — holds attention without feeling rushed?"
+    },
+    {
+      "key": "credibility",
+      "label": "可信 Credibility — still reads as a sourced claim?"
+    },
+    {
+      "key": "memorability",
+      "label": "记忆点 Memorability — would I remember the demo or the number?"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "ernie-55-flash",
+      "block": "ernie-55-flash",
+      "a": {
+        "video": "../../output/ernie-55-flash-preview/runs/r-20261129T024851-42a625/baidu-ernie-55-flash-preview-v2026-11-29T02-48-51-short.mp4"
+      },
+      "b": {
+        "video": "../../output/ernie-55-flash-highlight/runs/r-20261129T133047-f811e2/baidu-ernie-55-flash-highlight-v2026-11-29T13-30-47-short.mp4"
+      }
+    }
+  ],
+  "l1": {
+    "status": "awaiting-raters",
+    "raters": 2,
+    "pairs": 1,
+    "packetCommand": "node scripts/short-video/experiment-review.mjs --manifest scripts/short-video/experiments/highlight-cut-1626/experiment.json --out output/experiments/highlight-cut-1626-review",
+    "analysisCommand": "node scripts/short-video/experiment-review.mjs --analyze <export.json> --key output/experiments/highlight-cut-1626-review/key.json --labels A=control,B=highlight",
+    "note": "One pair is descriptive only: experiment-review.mjs withholds p-values below 8 pairs and reports ICC n/a for a single rater. A second rater is required to make the agreement check meaningful."
+  },
+  "publishPlan": {
+    "approval": "Explicit user approval is required before any publish; the content-pipeline HITL is not bypassed by this registration.",
+    "pairs": 6,
+    "matching": "same topic family, same weekday/time slot, same hook type",
+    "analysis": "lib/experiment-stats.mjs pairedSummary + pairedPermutation; report exact p=0.031 only at 6/6 same direction; 3 pairs stay descriptive",
+    "reportAfter": [
+      "avgWatchTimeSec",
+      "totalPlayTimeSec",
+      "fullVideoWatchedRate",
+      "twoSecondRetentionRate",
+      "threeSecondRetentionRate"
+    ]
+  },
+  "exclusions": [
+    "Posts flagged by the platform (removed, muted, or under review) are dropped before analysis.",
+    "Pairs published more than 48h apart or outside the pre-registered order are skipped and named.",
+    "Metrics are read at T+72h and again at T+7d as a sensitivity check; there is no peeking before the fixed sample."
+  ],
+  "limitations": [
+    "L1 uses one pack and one pair: it can show a preference direction, not significance.",
+    "The 39.4s cut removes one body demo (W16 engine) as well as duration; a duration-only effect is not isolated. A three-demo 42.2s variant is a documented follow-up, not part of this registration.",
+    "Near-topic pairs are not same-topic pairs: topic and timing differences are the block, so the design detects structural differences only.",
+    "experiment.mjs matched-pair gates (duration gap <=3s, same-topic blocks) do not apply: duration is the treatment here. Analysis runs through lib/experiment-stats.mjs, not experiment.mjs."
+  ],
+  "notes": "Pre-registered before the L1 packet is scored and before any publish (#1637, following #1626). The top-level pairs/dimensions double as the review manifest for experiment-review.mjs; media paths resolve against this file."
+}

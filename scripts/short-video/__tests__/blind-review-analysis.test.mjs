@@ -90,6 +90,47 @@ describe("analyzeBlindReview", () => {
     expect(result.variants).toEqual({ A: "old", B: "new" });
   });
 
+  it("uses the key's custom dimensions when the packet declares them", () => {
+    const key = {
+      experimentId: "highlight-cut-1626",
+      seed: 7,
+      dimensions: [
+        { key: "pace", label: "Pace" },
+        { key: "completeness", label: "Completeness" },
+      ],
+      pairs: [{ pairId: "p1", block: "p1", left: "A", right: "B" }],
+    };
+    const exported = {
+      source: "rater.json",
+      experimentId: "highlight-cut-1626",
+      pairs: {
+        p1: {
+          block: "p1",
+          preference: "right",
+          ratings: {
+            pace: { left: 2, right: 6 },
+            completeness: { left: 5, right: 3 },
+          },
+        },
+      },
+    };
+    const result = analyzeBlindReview({ exports: [exported], key });
+    const pace = result.dimensions.find((entry) => entry.dimension === "pace");
+    expect(pace.meanDiff).toBe(-4);
+    expect(result.dimensions.map((entry) => entry.dimension)).toEqual(["pace", "completeness"]);
+    expect(result.pairsRated).toBe(1);
+    const table = formatBlindReviewReport(result);
+    expect(table).toMatch(/pace/);
+    expect(table).not.toMatch(/clarity/);
+  });
+
+  it("rejects a key with an empty dimensions list", () => {
+    const key = { ...makeKey(2), dimensions: [] };
+    expect(() => analyzeBlindReview({ exports: [makeExport([], { key })], key })).toThrow(
+      /non-empty/,
+    );
+  });
+
   it("excludes ties from the preference share and reports unrated pairs", () => {
     const votes = ["left", "left", "right", "tie"];
     const specs = votes.map((preference, index) => ({

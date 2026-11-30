@@ -43,6 +43,28 @@ export const REVIEW_DIMENSIONS = [
 
 const DIMENSIONS = REVIEW_DIMENSIONS.map((dimension) => dimension.key);
 
+/**
+ * A packet may carry its own dimensions (a 60s-vs-40s video review cannot use
+ * "visual hierarchy"). The key is the single source: when it lists dimensions,
+ * they replace the layout defaults; older keys without the field keep the four
+ * layout dimensions unchanged.
+ */
+function dimensionsFromKey(key) {
+  if (key?.dimensions === undefined) return REVIEW_DIMENSIONS;
+  if (!Array.isArray(key.dimensions) || key.dimensions.length === 0) {
+    throw new Error("key.dimensions must be a non-empty array");
+  }
+  const seen = new Set();
+  return key.dimensions.map((entry, index) => {
+    const dimension = String(typeof entry === "string" ? entry : (entry?.key ?? "")).trim();
+    if (!dimension) throw new Error(`key.dimensions[${index}] has no key`);
+    if (seen.has(dimension)) throw new Error(`key.dimensions repeats ${dimension}`);
+    seen.add(dimension);
+    const label = String(entry?.label ?? dimension).trim() || dimension;
+    return { key: dimension, label };
+  });
+}
+
 function isFiniteNumber(value) {
   return typeof value === "number" && Number.isFinite(value);
 }
@@ -68,7 +90,7 @@ function preferenceVariant(record, keyPair) {
  * "rated" cannot mean "record exists". A pair counts as rated once it carries a
  * preference or at least one score on either side.
  */
-function isRated(record, keyPair) {
+function isRated(record, keyPair, dimensions) {
   if (!record) return false;
   if (
     record.preference === "left" ||
@@ -77,7 +99,7 @@ function isRated(record, keyPair) {
   ) {
     return true;
   }
-  return DIMENSIONS.some(
+  return dimensions.some(
     (dimension) =>
       scoreFor(record, keyPair, dimension, "A") !== null ||
       scoreFor(record, keyPair, dimension, "B") !== null,
@@ -123,15 +145,17 @@ export function analyzeBlindReview({ exports, key, labels = {} } = {}) {
   }
 
   const warnings = [];
+  const dimensionSpecs = dimensionsFromKey(key);
+  const dimensionsInPlay = dimensionSpecs.map((dimension) => dimension.key);
   const unrated = key.pairs.filter((pair) =>
-    exports.every((entry) => !isRated(entry.pairs?.[pair.pairId], pair)),
+    exports.every((entry) => !isRated(entry.pairs?.[pair.pairId], pair, dimensionsInPlay)),
   );
   if (unrated.length > 0) {
     warnings.push(`${unrated.length} pair(s) unrated: ${unrated.map((p) => p.pairId).join(", ")}`);
   }
 
   const dimensions = [];
-  for (const dimension of DIMENSIONS) {
+  for (const dimension of dimensionsInPlay) {
     const a = [];
     const b = [];
     for (const pair of key.pairs) {
@@ -195,7 +219,7 @@ export function analyzeBlindReview({ exports, key, labels = {} } = {}) {
   const shareCi = decisive === 0 ? null : wilsonInterval(votes.A, decisive);
 
   const iccByDimension = {};
-  for (const dimension of DIMENSIONS) {
+  for (const dimension of dimensionsInPlay) {
     const columns = [];
     for (const entry of exports) {
       const column = [];
@@ -276,9 +300,12 @@ export function formatBlindReviewReport(report) {
   );
   lines.push(`labels: A = ${variants.A} · B = ${variants.B}`);
   lines.push("");
+  // Custom dimensions can be longer than "clarity"; widening the first column
+  // keeps the table aligned without truncating the name.
+  const nameWidth = Math.max(15, ...report.dimensions.map((entry) => entry.dimension.length + 1));
   lines.push(
     [
-      "dimension".padEnd(15),
+      "dimension".padEnd(nameWidth),
       "A mean".padStart(7),
       "B mean".padStart(7),
       "A−B".padStart(7),
@@ -294,7 +321,7 @@ export function formatBlindReviewReport(report) {
     const ci = entry.ci ? `[${formatNumber(entry.ci.low)}, ${formatNumber(entry.ci.high)}]` : "—";
     lines.push(
       [
-        name.padEnd(15),
+        name.padEnd(nameWidth),
         formatNumber(entry.meanA).padStart(7),
         formatNumber(entry.meanB).padStart(7),
         formatNumber(entry.meanDiff).padStart(7),
