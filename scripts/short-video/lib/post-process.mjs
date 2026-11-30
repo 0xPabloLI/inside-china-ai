@@ -10,9 +10,14 @@
 
 import { execFileSync, spawnSync } from "child_process";
 import { existsSync, renameSync, unlinkSync } from "fs";
-import { join } from "path";
+import { basename, join } from "path";
 import { measureAudioDrift } from "./audio/sync.mjs";
 import { writeBgmMixMarker } from "./audio/bgm-margin.mjs";
+import {
+  buildHookEmphasisChains,
+  resolveHookEmphasis,
+  planHookEmphasis,
+} from "./audio/hook-emphasis.mjs";
 import { FFMPEG_BIN } from "./ffmpeg-bins.mjs";
 import { ffmpegMeasureCmd, getDurationSync } from "./tts/ffmpeg-cmd.mjs";
 
@@ -522,6 +527,9 @@ export function normalizeLoudness(videoPath, outputPath, target = -16) {
  * @param {number} [options.bgmFadeOutStart] - Seconds; required with bgmPath
  * @param {number} [options.bgmVolume=DEFAULT_BGM_VOLUME]
  * @param {number} [options.loudnessTarget=-16]
+ * @param {{endSeconds: number, makeupDb: number, params?: object}|null}
+ *   [options.hookEmphasis] - #1654 hook treatment (planned by planHookEmphasis);
+ *   null keeps the narration untouched
  * @returns {string[]} ffmpeg argv (without the binary)
  */
 export function buildFinalizeArgs({
@@ -535,6 +543,7 @@ export function buildFinalizeArgs({
   bgmFadeOutStart,
   bgmVolume = DEFAULT_BGM_VOLUME,
   loudnessTarget = -16,
+  hookEmphasis = null,
 }) {
   const useSegments = Array.isArray(segments) && segments.length > 0;
   const args = ["-y"];
@@ -579,14 +588,30 @@ export function buildFinalizeArgs({
   // no head filter, otherwise the filter output feeds the mix.
   const ttsIn = audioFilter ? "[tts]" : audioSource;
   if (audioFilter) chains.push(`${audioSource}${audioFilter}[tts]`);
+  // #1654: hook emphasis rides AFTER the head trim, because its split point is
+  // a timeline boundary (the hook scene's clip length), not a position in the
+  // unaligned source. The body branch is byte-identical to the untreated path.
+  const hookOut = hookEmphasis ? "[ttsHook]" : null;
+  if (hookEmphasis) {
+    for (const chain of buildHookEmphasisChains({
+      input: ttsIn,
+      output: hookOut,
+      hookEndSeconds: hookEmphasis.endSeconds,
+      makeupDb: hookEmphasis.makeupDb,
+      params: hookEmphasis.params,
+    })) {
+      chains.push(chain);
+    }
+  }
+  const narration = hookOut ?? ttsIn;
   const loudnorm = `loudnorm=I=${loudnessTarget}:TP=-1.5:LRA=11`;
   if (useBgm) {
     const fade = `afade=t=in:st=0:d=0.1,afade=t=out:st=${bgmFadeOutStart.toFixed(2)}:d=3,volume=${bgmVolume}`;
     chains.push(`[${bgmIndex}:a]${fade}[bgm]`);
-    chains.push(`${ttsIn}[bgm]amix=inputs=2:duration=first:dropout_transition=0[mix]`);
+    chains.push(`${narration}[bgm]amix=inputs=2:duration=first:dropout_transition=0[mix]`);
     chains.push(`[mix]${loudnorm}[aout]`);
   } else {
-    chains.push(`${ttsIn}${loudnorm}[aout]`);
+    chains.push(`${narration}${loudnorm}[aout]`);
   }
 
   args.push("-filter_complex", chains.join(";"));
@@ -671,6 +696,10 @@ export function concatSegmentsAudio({ segments, fps = 30, outputDir }) {
  *   peak back and repair when out of tolerance (#415 ①)
  * @param {boolean} [options.strictLoudness=false] - throw instead of warning
  *   when the read-back stays out of tolerance
+ * @param {object|boolean|null} [options.hookEmphasis=undefined] - #1654 hook
+ *   treatment. `undefined` resolves the env flag and plans from `realign`;
+ *   `false` forces it off; an object is a pre-planned
+ *   {endSeconds, makeupDb, params} (used by tests and the A/B harness).
  * @returns {string} outputPath
  */
 export function finalizeRenderedVideo({
@@ -685,6 +714,7 @@ export function finalizeRenderedVideo({
   loudnessTarget = -16,
   loudnessReadback = true,
   strictLoudness = false,
+  hookEmphasis = undefined,
 }) {
   const useSegments = Array.isArray(segments) && segments.length > 0;
   let audioFilter = null;
@@ -723,6 +753,40 @@ export function finalizeRenderedVideo({
 
   const useAss = Boolean(assPath && existsSync(assPath));
 
+  // #1654: plan the hook treatment from the first scene's voiceover. The
+  // split boundary is that scene's frame-aligned clip, which is where the
+  // assembled narration hands over to scene 2. Fail-open to untreated audio:
+  // a missing/silent hook must not break a finalize pass, but it is logged.
+  let hookPlan = null;
+  if (hookEmphasis === false) {
+    hookPlan = null;
+  } else if (hookEmphasis && typeof hookEmphasis === "object") {
+    hookPlan = hookEmphasis;
+  } else {
+    const config = resolveHookEmphasis();
+    const hookAudio = realign?.audioPaths?.[0];
+    const hookEntry = realign?.sceneDurations?.[0];
+    // realign.sceneDurations is [{sceneId, duration}] on both render paths.
+    const hookDuration = typeof hookEntry === "number" ? hookEntry : hookEntry?.duration;
+    if (config && hookAudio && hookDuration != null) {
+      hookPlan = planHookEmphasis({
+        audioPath: hookAudio,
+        ttsDuration: hookDuration,
+        fps,
+        params: config,
+      });
+      if (!hookPlan) {
+        console.log(`  ⚠️ Hook emphasis skipped: could not measure ${basename(hookAudio)}`);
+      }
+    }
+  }
+  if (hookPlan) {
+    console.log(
+      `  🎚️ Hook emphasis: +${hookPlan.makeupDb.toFixed(2)} dB over ${hookPlan.endSeconds.toFixed(2)}s ` +
+        `(${hookPlan.params?.variant ?? "full"}; source ${hookPlan.sourceLufs.toFixed(2)} LUFS)`,
+    );
+  }
+
   let bgmFadeOutStart;
   if (bgmPath) {
     const durationSeconds = useSegments
@@ -742,6 +806,7 @@ export function finalizeRenderedVideo({
     bgmFadeOutStart,
     bgmVolume,
     loudnessTarget,
+    hookEmphasis: hookPlan,
   });
 
   const parts = [
@@ -750,6 +815,7 @@ export function finalizeRenderedVideo({
     useSegments ? `${segments.length} segments concatenated` : null,
     "loudness normalized",
     audioFilter ? "head trimmed" : null,
+    hookPlan ? "hook emphasized" : null,
   ].filter(Boolean);
   execFileSync(useAss ? FFMPEG_FULL : FFMPEG_BIN, args, {
     stdio: ["pipe", "pipe", "pipe"],
