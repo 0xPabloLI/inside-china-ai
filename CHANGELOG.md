@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.131.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.130.0...tanstack_start_ts-v1.131.0) (2026-11-30)
+
+
+### Features
+
+* **short-video:** bound sourcing concurrency for yt-dlp search and downloads ([#1627](https://github.com/0xPabloLI/inside-china-ai/issues/1627) T2) ([#1646](https://github.com/0xPabloLI/inside-china-ai/issues/1646)) ([e090279](https://github.com/0xPabloLI/inside-china-ai/commit/e090279c465e98862f2b5c9c2087c24cbcdf423d))
+
 ## [1.130.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.129.0...tanstack_start_ts-v1.130.0) (2026-11-30)
 
 
