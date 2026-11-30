@@ -41,6 +41,33 @@ describe("header mutual-exclusion slots", () => {
     expect(badgeRight).toBeLessThanOrEqual(rightEdge);
   });
 
+  it("anchors the chip to the frame margin when the picture is full-bleed", () => {
+    // A full-bleed picture has no 880px edge for the chip to sit on. The chip
+    // then mirrors the 60px left margin (badge / lockup) instead of floating
+    // inside the content band with 200px of dead frame to its right.
+    const frameRight = CANVAS.width - SAFE_ZONES.left;
+    expect(HEADER_SLOTS.briefing.bleedRight).toBe(frameRight);
+    expect(HEADER_SLOTS.briefing.bleedLeft).toBe(frameRight - HEADER_SLOTS.briefing.width);
+    // Still clear of the badge's slot, with the declared gap.
+    const badgeRight = HEADER_SLOTS.badge.left + HEADER_SLOTS.badge.width;
+    expect(badgeRight + HEADER_SLOTS.gap).toBe(HEADER_SLOTS.briefing.left);
+    expect(badgeRight + HEADER_SLOTS.gap).toBeLessThan(HEADER_SLOTS.briefing.bleedLeft);
+  });
+
+  it("centres the chip on whichever left element owns the slot", () => {
+    // Flex centring collapsed to the chip's own height when the lockup yielded
+    // to a badge (the chip's top fell 12.5px above its declared slot and sat
+    // high against the 71px pill). Both tops are explicit and centre the chip
+    // on the element actually drawn beside it.
+    const centre = (top) => top + HEADER_SLOTS.briefing.height / 2;
+    expect(centre(HEADER_SLOTS.briefing.top)).toBe(
+      HEADER_SLOTS.brand.top + HEADER_SLOTS.brand.height / 2,
+    );
+    expect(centre(HEADER_SLOTS.briefing.topWithBadge)).toBe(
+      MEDIA_LED.kicker.top + MEDIA_LED.kicker.height / 2,
+    );
+  });
+
   it("keeps the brand lockup clear of the chip when no badge is drawn", () => {
     const brandRight = HEADER_SLOTS.brand.left + HEADER_SLOTS.brand.width;
     expect(HEADER_SLOTS.brand.left).toBe(SAFE_ZONES.left);

@@ -261,7 +261,7 @@ Calibrated against real FYP playback screenshots cross-checked with 2026 researc
 | Zone   | Inset (px, 1080×1920 canvas) | Content edge | Meaning                                                                                                       |
 | ------ | ---------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
 | Top    | 220                          | y ≥ 220      | Below this: top tabs/search overlays stay clear. Brand chrome (brandBar top:236) is exempt.                    |
-| Right  | 200                          | x ≤ 880      | Right action rail (avatar/like/comment/save/share/music, y≈655–1775). brandBar right:200 matches.             |
+| Right  | 200                          | x ≤ 880      | Right action rail (y≈655–1775). Content edge; the chip stays here on card layouts.                           |
 | Bottom | 714                          | y ≤ 1206     | Bottom UI: caption, progress bar; also clears the subtitle lane (two lines since `#230`)                      |
 | Left   | 60                           | x ≥ 60       | Left margin (no overlay, but content breathes here)                                                           |
 
@@ -270,6 +270,16 @@ Content band: **x ∈ [60, 880] (width 820px), y ∈ [220, 1206]**. The subtitle
 Enforcement semantics (top / bottom band crossing → FAIL; right band crossing x > 880 → FAIL when the element's bottom is inside the action rail y > 640, WARN above it) are implemented by TextGate/text-geometry on the Remotion side.
 
 Reference implementation: `lib/safe-zones.mjs` (SAFE_ZONES / SUBTITLE_LANE / WATERMARK_POS constants — the single source of truth every other layer derives from).
+
+### Header Anchor (BRIEFING chip)
+
+The BRIEFING chip is chrome, so it follows the picture's right edge rather than one fixed x:
+
+- **Card layouts** — right edge 880, flush with the card's top-right corner, the strongest line in the body.
+- **Full-bleed hooks** — right edge 1020, the 60px frame margin mirroring the badge's left margin. A full-bleed picture has no 880 edge; a chip there sat against a 663px badge with 200px of dead frame to its right. At y 220–298 it is above the action rail (starts y≈655), so it clears the rail.
+- **Vertically** — the chip centres on whichever left element owns the slot: the 60px brand lockup, or the 78px badge band when a hook badge yields the lockup.
+
+Source of truth: `HEADER_SLOTS.briefing` in `lib/safe-zones.mjs` (`right`, `bleedRight`, `topWithBadge`); locked by `__tests__/header-slots.test.mjs`. `BrandBar` takes `bleed`, which the hook layouts set when their picture spans the frame.
 
 ### Watermark Rule
 

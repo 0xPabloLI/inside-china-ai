@@ -9,7 +9,7 @@
  */
 import { staticFile, CanvasImage } from "remotion";
 import { SLOT_FIELDS } from "../../../lib/text-slots.mjs";
-import { BRAND_BAR, HEADER_SLOTS, COLOR, SAFE_ZONES } from "./shared";
+import { BRAND_BAR, CANVAS, HEADER_SLOTS, COLOR, SAFE_ZONES } from "./shared";
 import { TextGate } from "./text-gate";
 import type { ReactNode } from "react";
 
@@ -61,75 +61,94 @@ export const Glow: React.FC<{ color: "red" | "blue" }> = ({ color }) => {
  * glyphs above the media band's picture in both the card and the full-bleed
  * layout, so it never lands on footage.
  */
-export const BrandBar: React.FC<{ showBrand?: boolean }> = ({ showBrand = true }) => (
-  <div
-    data-collision-group="header"
-    style={{
-      position: "absolute",
-      top: HEADER_SLOTS.brand.top,
-      left: HEADER_SLOTS.brand.left,
-      right: SAFE_ZONES.right,
-      display: "flex",
-      alignItems: "center",
-      gap: HEADER_SLOTS.gap,
-    }}
-  >
-    {showBrand && (
-      // Brand and badge are the SAME left slot (#1561): a scene that declares
-      // a kicker badge yields the lockup for that scene. Drawing both is what
-      // produced the ABot-World 0.5 overlap.
-      <div
-        data-collision-box="header.brand"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 16,
-          // The lockup can land on a bright frame (the CapCut demo is a white
-          // tree on snow). This is a text plate, not a picture scrim: it covers
-          // only the mark and the wordmark, never the footage around them.
-          background: "rgba(8,8,18,0.78)",
-          padding: "6px 16px 6px 8px",
-          borderRadius: 10,
-        }}
-      >
-        <CanvasImage
-          src={staticFile("assets/china-ai-news-mark-video.svg")}
-          // objectFit is load-bearing, not decoration: <CanvasImage> renders a
-          // <canvas> sized to the artwork's natural pixels, and a canvas defaults
-          // to object-fit: fill — so a square box squashes this 648×420 mark.
-          // See __tests__/canvas-image-fit-contract.test.mjs.
-          style={{ width: 48, height: 48, objectFit: "contain" }}
-        />
-        <span
-          style={{
-            fontSize: 24,
-            fontWeight: 900,
-            color: COLOR.text,
-            letterSpacing: "3px",
-          }}
-        >
-          CHINA <span style={{ color: COLOR.brand }}>AI</span> NEWS
-        </span>
-      </div>
-    )}
-    <span
-      data-collision-box="header.briefing"
+export const BrandBar: React.FC<{ showBrand?: boolean; bleed?: boolean }> = ({
+  showBrand = true,
+  // Full-bleed picture: no 880px edge exists for the chip to sit on, so it
+  // takes the frame's own 60px margin (see HEADER_SLOTS.briefing.bleed*).
+  bleed = false,
+}) => {
+  const briefingRight = bleed ? HEADER_SLOTS.briefing.bleedRight : HEADER_SLOTS.briefing.right;
+  // The chip centres on whatever occupies the left slot: the 60px lockup, or
+  // the 78px kicker band the badge pill fills. Flex centring used to collapse
+  // to the chip's own height when the lockup yielded, which put it 12.5px high.
+  const briefingTop = showBrand ? HEADER_SLOTS.briefing.top : HEADER_SLOTS.briefing.topWithBadge;
+  return (
+    <div
+      data-collision-group="header"
       style={{
-        marginLeft: "auto",
-        fontSize: 20,
-        fontWeight: 700,
-        color: COLOR.textMuted,
-        letterSpacing: "2px",
-        padding: "5px 12px",
-        background: "rgba(8,8,18,0.78)",
-        border: "1px solid rgba(255,255,255,0.25)",
-        borderRadius: 6,
+        position: "absolute",
+        top: HEADER_SLOTS.brand.top,
+        left: HEADER_SLOTS.brand.left,
+        // The chip is pinned by its own right inset; the row itself must reach
+        // the frame edge so the bleed inset is not a negative offset.
+        right: 0,
+        display: "flex",
+        alignItems: "center",
+        gap: HEADER_SLOTS.gap,
       }}
     >
-      BRIEFING
-    </span>
-  </div>
-);
+      {showBrand && (
+        // Brand and badge are the SAME left slot (#1561): a scene that declares
+        // a kicker badge yields the lockup for that scene. Drawing both is what
+        // produced the ABot-World 0.5 overlap.
+        <div
+          data-collision-box="header.brand"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 16,
+            // The lockup can land on a bright frame (the CapCut demo is a white
+            // tree on snow). This is a text plate, not a picture scrim: it covers
+            // only the mark and the wordmark, never the footage around them.
+            background: "rgba(8,8,18,0.78)",
+            padding: "6px 16px 6px 8px",
+            borderRadius: 10,
+          }}
+        >
+          <CanvasImage
+            src={staticFile("assets/china-ai-news-mark-video.svg")}
+            // objectFit is load-bearing, not decoration: <CanvasImage> renders a
+            // <canvas> sized to the artwork's natural pixels, and a canvas defaults
+            // to object-fit: fill — so a square box squashes this 648×420 mark.
+            // See __tests__/canvas-image-fit-contract.test.mjs.
+            style={{ width: 48, height: 48, objectFit: "contain" }}
+          />
+          <span
+            style={{
+              fontSize: 24,
+              fontWeight: 900,
+              color: COLOR.text,
+              letterSpacing: "3px",
+            }}
+          >
+            CHINA <span style={{ color: COLOR.brand }}>AI</span> NEWS
+          </span>
+        </div>
+      )}
+      <span
+        data-collision-box="header.briefing"
+        style={{
+          // Pinned, not flex-centred: with no lockup the row was only as tall
+          // as this chip, so its declared y was never honoured (measured 236
+          // instead of 248.5 on the ERNIE hook).
+          position: "absolute",
+          right: CANVAS.width - briefingRight,
+          top: briefingTop - HEADER_SLOTS.brand.top,
+          fontSize: 20,
+          fontWeight: 700,
+          color: COLOR.textMuted,
+          letterSpacing: "2px",
+          padding: "5px 12px",
+          background: "rgba(8,8,18,0.78)",
+          border: "1px solid rgba(255,255,255,0.25)",
+          borderRadius: 6,
+        }}
+      >
+        BRIEFING
+      </span>
+    </div>
+  );
+};
 
 /**
  * Badge pill — hook scene badge (NOT the breaking badge). Matches
