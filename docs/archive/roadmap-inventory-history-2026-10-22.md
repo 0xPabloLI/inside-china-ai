@@ -1177,3 +1177,21 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 ## Round CCLXX 下沉（2026-11-29）
 
 - **Round CCLXVI 一句话档案（原文）**：**Round CCLXVI**（`#1580` hashtag 发布前质量门：`lib/hashtag-quality.mjs` 接管 `verify-video --pre` 与发布包；池条目/主主体/首公司/声明模型或 14 个真实类目放行，版本号、次级公司、未声明品牌、活动名自动丢弃并记 `droppedTags`，不足 3 个 FAIL；3 个存量包中 2 个换标签、1 个靠 allowlist 原样通过；全量审计 0 FAIL/4 WARN；**无产出差异**；1B 空）；
+
+## Round CCLXXI 下沉（2026-11-30）
+
+- **Round CCLXX 盘点全段（原文）**：**Last inventory**: 2026-11-29（**Round CCLXX：`#1626` 35–45s 精华剪辑配方**——`highlight-cut` CLI 用实测 TTS 语速审计拍时长/词数/占比；ERNIE 62.2s 尾段三镜 43.8%、benchmark 单镜 19.7% 仅 1.62 w/s，计划 37.04s/81 词/2 demo；同题双版按 #1398 L2 不可跑，改 L1 盲评 + 近题配对；PR #1635，squash `e4b8fb0d`；**无产出差异**；1A 空、1B `#1627`）
+- **Round CCLXVII 一句话档案（原文）**：**Round CCLXVII**（`#1621` 素材排序：新增 `checkAssetOrderPriority` 只进 editorial，报首个媒体场景/首段视频/`image-before-video` 场次，`meta.assetOrderReason` 可豁免；CapCut 8s 获奖 Demo 前移到 hook（2s 起播），舞台照退到 winners；66 PASS/0 FAIL，重渲染 45.0s、113/113 词、0ms 同步；**有产出差异**；1B 空）
+- **Roadmap ledger 回填（2026-11-30，Round CCLXXI）**：PR #1646（squash `e090279c`）：`#1627` T2 sourcing 有界并发交付闭票——新增 `lib/concurrency.mjs`（FIFO 信号量/同键串行/保序下载队列），yt-dlp 搜索默认并发 2（`SHORT_VIDEO_SOURCING_CONCURRENCY=1` 回串行），下载跨六阶段排队且同 URL/同路径串行、按提交顺序合并；真实源 A/B 13 个 YouTube 搜索 66.3 s→29.6 s（−55%）；T3 未触发（CDP 31.1% < 60%）；**无产出差异（enabling fix）**。
+
+### Round CCLXXI 补登：施工 PR 消账（roadmap-ledger）
+
+`roadmap-ledger --gate` 在 Round CCLXXI 换轮时列出 6 条未登记 PR，逐条处置：
+
+- PR #1631（`6b0f7b39`）：`#1627` 的 sourcing 提速 R3 设计稿（docs spec），开票轮未登记施工 PR，本轮补登。
+- PR #1636（`386e2eb7`）：`#1634` 证据视频平底（`fill: "flat"`）交付；`#1634` 已 closed，Tier 表无 open 行可删，补登 PR。
+- PR #1640（`0d6b5aa7`）：`#1627` T1 逐阶段 sourcing 计时探针，T2 的前置交付。
+- PR #1642（`262953fb`）：renovate lock file maintenance，无票面。
+- PR #1643（`2cb3ee91`）：BRIEFING chip 全出血钩子锚定修复，无票面。
+- PR #1644（`7c91d4a6`）：`#1637` 盲评配对 + ERNIE 精华预注册；票保持 open，等 ≥2 位评分者与 HITL 发布，Tier 2 行备注同步。
+
