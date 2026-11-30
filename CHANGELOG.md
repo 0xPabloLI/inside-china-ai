@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.132.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.131.0...tanstack_start_ts-v1.132.0) (2026-11-30)
+
+
+### Features
+
+* **short-video:** 同一支片内底板一致，blur/flat 混用给 WARN ([#1650](https://github.com/0xPabloLI/inside-china-ai/issues/1650)) ([#1653](https://github.com/0xPabloLI/inside-china-ai/issues/1653)) ([49126eb](https://github.com/0xPabloLI/inside-china-ai/commit/49126eb2cf42ae629442e8241f4e7f94898f1dbe))
+
 ## [1.131.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.130.0...tanstack_start_ts-v1.131.0) (2026-11-30)
 
 
