@@ -62,7 +62,8 @@ import {
 import { join, dirname, basename, extname, relative, isAbsolute } from "path";
 import { tmpdir } from "os";
 import { fileURLToPath, pathToFileURL } from "url";
-import { execFileSync } from "child_process";
+import { execFile, execFileSync } from "child_process";
+import { promisify } from "util";
 import { ALL_SOURCES, SOURCE_ATTRIBUTIONS, SUPPORTED_YTDLP_PLATFORMS } from "./source-registry.mjs";
 import { brollSectionSpec } from "./media-window.mjs";
 import { VALID_FITS } from "./media-bg.mjs";
@@ -75,6 +76,13 @@ import {
 } from "./search-results-cache.mjs";
 // #1627 T1: phase/source timing only — never changes what is searched or chosen.
 import { createSourcingTiming, writeSourcingTiming } from "./sourcing-timing.mjs";
+// #1627 T2: bounded concurrency for independent sourcing jobs only.
+import {
+  createDownloadQueue,
+  createKeyedQueue,
+  createSemaphore,
+  createSerialQueue,
+} from "./concurrency.mjs";
 import {
   selectTier3Scenes,
   IMAGE_SEARCH_ENGINES,
@@ -119,6 +127,24 @@ import {
 // consumers can branch. asset-analysis.json carries its own `version: 1`.
 export const ASSET_REPORT_SCHEMA_VERSION = 1;
 export const MEDIA_PATCH_SCHEMA_VERSION = 1;
+
+// #1627 T2: bounded concurrency for independent sourcing jobs. `1` restores
+// the previous serial order; `2` is the measured default (spec `Phase 2`).
+export const DEFAULT_SOURCING_CONCURRENCY = 2;
+
+/**
+ * Resolve the sourcing concurrency knob.
+ *
+ * @param {string|number|null|undefined} raw - `SHORT_VIDEO_SOURCING_CONCURRENCY`
+ * @param {number} [fallback]
+ * @returns {number}
+ */
+export function resolveSourcingConcurrency(raw, fallback = DEFAULT_SOURCING_CONCURRENCY) {
+  if (raw === undefined || raw === null || raw === "") return fallback;
+  const numeric = Math.floor(Number(raw));
+  if (!Number.isFinite(numeric) || numeric < 1) return fallback;
+  return numeric;
+}
 
 import {
   extractSceneClaims,
@@ -2468,6 +2494,34 @@ export function parseYtdlpSearchOutput(output, platform) {
 }
 
 /**
+ * Build the yt-dlp argv shared by the sync and async search paths.
+ *
+ * @param {string} keyword
+ * @param {"youtube"|"bilibili"} platform
+ * @returns {string[]}
+ */
+export function buildYtdlpSearchArgs(keyword, platform) {
+  const searchUrl = platform === "bilibili" ? `bilisearch:${keyword}` : `ytsearch10:${keyword}`;
+  // Bilibili flat entries carry no title in yt-dlp 2026.07.04 (id/url only,
+  // #180) — the relevance gate would reject every candidate on an empty title.
+  // Non-flat search with an item cap returns real titles/durations at ~3s.
+  const modeArgs =
+    platform === "bilibili" ? ["--playlist-items", "1-6", "--no-warnings"] : ["--flat-playlist"];
+  const proxy = resolveYtdlpProxy();
+  return [
+    "--cookies-from-browser",
+    ytdlpCookieSource(),
+    "--user-agent",
+    YTDLP_BROWSER_UA,
+    ...modeArgs,
+    ...(proxy ? ["--proxy", proxy] : []),
+    "--print",
+    "%(id)s\t%(title)s\t%(duration)s",
+    searchUrl,
+  ];
+}
+
+/**
  * Search for videos using yt-dlp.
  *
  * @param {string} keyword - Search keyword
@@ -2483,13 +2537,6 @@ export function searchYtdlp(keyword, platform) {
     return [];
   }
 
-  const searchUrl = platform === "bilibili" ? `bilisearch:${keyword}` : `ytsearch10:${keyword}`;
-  // Bilibili flat entries carry no title in yt-dlp 2026.07.04 (id/url only,
-  // #180) — the relevance gate would reject every candidate on an empty title.
-  // Non-flat search with an item cap returns real titles/durations at ~3s.
-  const modeArgs =
-    platform === "bilibili" ? ["--playlist-items", "1-6", "--no-warnings"] : ["--flat-playlist"];
-
   // Persistent 412 backoff (#ytdlp-guard): bilibili 412s are a rate-limit
   // penalty that outlives sessions — skip the call entirely while penalized.
   const domain = ytdlpDomain(platform, "search");
@@ -2502,22 +2549,10 @@ export function searchYtdlp(keyword, platform) {
     // comes from scene-data claims, which are distilled from scraped news), so
     // a headline carrying shell metacharacters must not reach a shell. Same
     // treatment #319's sweep gave the other measurement paths.
-    const proxy = resolveYtdlpProxy();
-    const output = execFileSync(
-      "yt-dlp",
-      [
-        "--cookies-from-browser",
-        ytdlpCookieSource(),
-        "--user-agent",
-        YTDLP_BROWSER_UA,
-        ...modeArgs,
-        ...(proxy ? ["--proxy", proxy] : []),
-        "--print",
-        "%(id)s\t%(title)s\t%(duration)s",
-        searchUrl,
-      ],
-      { encoding: "utf8", timeout: 120000 },
-    );
+    const output = execFileSync("yt-dlp", buildYtdlpSearchArgs(keyword, platform), {
+      encoding: "utf8",
+      timeout: 120000,
+    });
 
     const candidates = parseYtdlpSearchOutput(output, platform);
     ytdlpRecordSuccess(domain);
@@ -2525,6 +2560,46 @@ export function searchYtdlp(keyword, platform) {
   } catch (e) {
     // 412 = upstream rate-limit penalty (yt-dlp #5083/#14830) — record it so
     // every yt-dlp call for this domain (this session or the next) backs off.
+    if (matchYtdlp412(e)) {
+      ytdlpRecord412(domain);
+    }
+    return [];
+  }
+}
+
+const execFileAsync = promisify(execFile);
+
+/**
+ * Async twin of {@link searchYtdlp} for the bounded search pool (#1627 T2).
+ *
+ * `execFileSync` blocks the event loop, so a semaphore around it could not
+ * overlap two searches. Every gate, argv and parse step is shared with the
+ * sync path; only the process wait is asynchronous.
+ *
+ * @param {string} keyword
+ * @param {"youtube"|"bilibili"} platform
+ * @returns {Promise<Array>}
+ */
+export async function searchYtdlpAsync(keyword, platform) {
+  if (!SUPPORTED_YTDLP_PLATFORMS.has(platform)) {
+    return [];
+  }
+
+  const domain = ytdlpDomain(platform, "search");
+  if (ytdlpGate(domain)) {
+    return [];
+  }
+
+  try {
+    const { stdout } = await execFileAsync("yt-dlp", buildYtdlpSearchArgs(keyword, platform), {
+      encoding: "utf8",
+      timeout: 120000,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    const candidates = parseYtdlpSearchOutput(stdout, platform);
+    ytdlpRecordSuccess(domain);
+    return candidates;
+  } catch (e) {
     if (matchYtdlp412(e)) {
       ytdlpRecord412(domain);
     }
@@ -3393,6 +3468,11 @@ export async function main(args = process.argv.slice(2), options = {}) {
   // Only the standalone runner turns drops into a non-zero exit; in-process
   // callers (media-track) stay non-blocking regardless of this flag.
   const strictYield = args.includes("--strict-yield");
+  // #1627 T2: one knob for the independent-job pools; `1` is the serial
+  // fallback from the spec's Rollback section.
+  const sourcingConcurrency = resolveSourcingConcurrency(
+    process.env.SHORT_VIDEO_SOURCING_CONCURRENCY,
+  );
 
   // #1627 T1: wall-clock attribution for the sourcing step. Collection is
   // additive (no search/scoring/download behaviour changes) and the file write
@@ -3669,6 +3749,20 @@ export async function main(args = process.argv.slice(2), options = {}) {
   // phases return overlapping results (Single Visit Extraction principle).
   const downloadedUrls = new Set();
 
+  // #1627 T2: downloads are independent jobs. The queue keeps one URL or one
+  // destination path from being written by two tasks at once and merges each
+  // batch back into the target arrays in submission order, so a concurrent
+  // phase leaves the report order a serial loop would have produced.
+  const downloadQueue = createDownloadQueue({
+    concurrency: sourcingConcurrency,
+    downloadedUrls,
+    execute: (candidate, opts) => recordTimedDownload(opts.stage, candidate, opts),
+  });
+  // Search-cache persistence is a single-writer resource. `writeFileSync` is
+  // already serial; routing saves through one queue keeps that invariant
+  // explicit when the search pool finishes in a different order.
+  const cacheWriteQueue = createSerialQueue();
+
   // ── Phase 0a: chart-img assets (#1353 follow-up) ──
   // Scenes may declare `chart: { entity: "zhipu", range?: "6M", ... }` — the
   // curated symbol map resolves the entity and the deterministic PNG is
@@ -3743,21 +3837,26 @@ export async function main(args = process.argv.slice(2), options = {}) {
       const ext = candidate.type === "video" ? "mp4" : "jpg";
       const filename = buildFilename("cached-media", primaryKeyword, j + 1, ext);
       const destPath = join(assetsDir, filename);
-      await recordTimedDownload("cachedMedia", candidate, {
-        destPath,
-        contentDir,
-        label: "cached-media",
-        sourceName: "cached-media",
-        keyword: primaryKeyword,
-        downloadedUrls,
-        allAssets,
-        failed,
-        skipped,
+      downloadQueue.schedule({
+        candidate,
+        opts: {
+          stage: "cachedMedia",
+          destPath,
+          contentDir,
+          label: "cached-media",
+          sourceName: "cached-media",
+          keyword: primaryKeyword,
+          downloadedUrls,
+          allAssets,
+          failed,
+          skipped,
+        },
       });
     }
   } else {
     console.log("\n🎬  No cached media found in media-cache.json");
   }
+  await downloadQueue.drain();
   sourcingTiming.stop("cachedMedia");
 
   // ── API sources (parallel) ──
@@ -3857,18 +3956,22 @@ export async function main(args = process.argv.slice(2), options = {}) {
             }
           };
 
-          await recordTimedDownload("api", candidate, {
-            destPath,
-            contentDir,
-            label: candidate.source,
-            sourceName: candidate.source,
-            keyword,
-            downloadOpts: { headers },
-            onDownloaded,
-            downloadedUrls,
-            allAssets,
-            failed,
-            skipped,
+          downloadQueue.schedule({
+            candidate,
+            opts: {
+              stage: "api",
+              destPath,
+              contentDir,
+              label: candidate.source,
+              sourceName: candidate.source,
+              keyword,
+              downloadOpts: { headers },
+              onDownloaded,
+              downloadedUrls,
+              allAssets,
+              failed,
+              skipped,
+            },
           });
         }
       }
@@ -3880,11 +3983,13 @@ export async function main(args = process.argv.slice(2), options = {}) {
       });
     }
   }
+  await downloadQueue.drain();
   sourcingTiming.stop("api");
 
-  // ── yt-dlp sources (serial) ──
+  // ── yt-dlp sources (bounded parallel search, #1627 T2) ──
   console.log("\n🎬 yt-dlp sources:");
   sourcingTiming.start("ytdlp");
+  const ytdlpJobs = [];
   for (const source of YTDLP_SOURCES) {
     // #180: zh-CN sources (bilibili) route to the Chinese company pool;
     // other sources keep the shared keyword groups.
@@ -3894,69 +3999,114 @@ export async function main(args = process.argv.slice(2), options = {}) {
       zhVideoKeywords,
     )) {
       for (const keyword of groupKeywords) {
-        console.log(`  🔍 ${source.label} search: "${keyword}"...`);
-        const jobBegan = sourcingTiming.now();
-        const result = await getOrSearchResults(searchCache, {
-          source: source.name,
-          keyword,
-          search: () => searchYtdlp(keyword, source.platform),
-        });
-        sourcingTiming.recordJob({
-          stage: "ytdlp",
-          source: source.name,
-          keyword,
-          ms: sourcingTiming.now() - jobBegan,
-          cacheHit: result.cacheHit,
-          candidates: result.results.length,
-        });
-        const candidates = result.results;
-        if (!result.cacheHit && candidates.length > 0) {
-          searchCacheDirty = true;
-          saveSearchResultsCache(searchCachePath, searchCache);
-          console.log("     Live search result queued for cache");
-        } else if (result.cacheHit) {
-          console.log("     Reused cached search result");
-        }
-        console.log(`     Found ${candidates.length} candidates`);
-
-        const scored = candidates
-          .map((c) => ({
-            ...c,
-            searchKeyword: keyword,
-            claimSceneId,
-            score: scoreCandidate(c, keyword),
-            source: source.name,
-          }))
-          .sort((a, b) => b.score - a.score)
-          .slice(0, maxPerSource);
-
-        for (let j = 0; j < scored.length; j++) {
-          const candidate = scored[j];
-
-          // T05: Skip candidates with technicalScore < 20 before downloading
-          if (shouldSkipByPreFilter(candidate, keyword, source.name, skipped)) continue;
-
-          // Skip if this URL was already downloaded by a prior phase
-          if (shouldSkipByDedup(candidate, downloadedUrls, source.name, skipped)) continue;
-
-          const filename = buildFilename(source.name, keyword, j + 1, "mp4");
-          const destPath = join(assetsDir, filename);
-
-          await recordTimedDownload("ytdlp", candidate, {
-            destPath,
-            contentDir,
-            label: source.name,
-            sourceName: source.name,
-            keyword,
-            downloadedUrls,
-            allAssets,
-            failed,
-            skipped,
-          });
-        }
+        ytdlpJobs.push({ source, keyword, claimSceneId });
       }
     }
   }
+
+  // Same-key jobs share a queue so a repeated keyword still reads the cache
+  // the first job wrote (the serial loop got that ordering for free); distinct
+  // keywords and platforms overlap up to `sourcingConcurrency`. Search results
+  // are collected before scoring so the download loop below stays in the
+  // original job order.
+  const ytdlpSearchQueue = createKeyedQueue();
+  const ytdlpSearchPool = createSemaphore(sourcingConcurrency);
+  const ytdlpSearches = await Promise.all(
+    ytdlpJobs.map(async (job) => {
+      try {
+        const outcome = await ytdlpSearchQueue.run(`${job.source.name}\u0000${job.keyword}`, () =>
+          ytdlpSearchPool.run(async () => {
+            console.log(`  🔍 ${job.source.label} search: "${job.keyword}"...`);
+            const jobBegan = sourcingTiming.now();
+            // `1` keeps the previous synchronous `execFileSync` path verbatim.
+            const searchFn = sourcingConcurrency === 1 ? searchYtdlp : searchYtdlpAsync;
+            const result = await getOrSearchResults(searchCache, {
+              source: job.source.name,
+              keyword: job.keyword,
+              search: () => searchFn(job.keyword, job.source.platform),
+            });
+            const ms = sourcingTiming.now() - jobBegan;
+            if (!result.cacheHit && result.results.length > 0) {
+              // Inside the key queue: a duplicate job behind this one must see
+              // the fresh entry, exactly like the serial loop did.
+              await cacheWriteQueue.run(() => {
+                searchCacheDirty = true;
+                return saveSearchResultsCache(searchCachePath, searchCache);
+              });
+            }
+            return { result, ms };
+          }),
+        );
+        return { job, result: outcome.result, ms: outcome.ms };
+      } catch (error) {
+        // One broken job loses its own candidates, never the phase.
+        console.error(
+          `  ⚠️  ${job.source.label} search failed (${job.keyword}): ${error?.message || error}`,
+        );
+        return { job, result: { results: [], cacheHit: false }, ms: 0 };
+      }
+    }),
+  );
+
+  for (const { job, result, ms } of ytdlpSearches) {
+    const { source, keyword, claimSceneId } = job;
+    sourcingTiming.recordJob({
+      stage: "ytdlp",
+      source: source.name,
+      keyword,
+      ms,
+      cacheHit: result.cacheHit,
+      candidates: result.results.length,
+    });
+    const candidates = result.results;
+    if (!result.cacheHit && candidates.length > 0) {
+      console.log("     Live search result queued for cache");
+    } else if (result.cacheHit) {
+      console.log("     Reused cached search result");
+    }
+    console.log(`     Found ${candidates.length} candidates`);
+
+    const scored = candidates
+      .map((c) => ({
+        ...c,
+        searchKeyword: keyword,
+        claimSceneId,
+        score: scoreCandidate(c, keyword),
+        source: source.name,
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, maxPerSource);
+
+    for (let j = 0; j < scored.length; j++) {
+      const candidate = scored[j];
+
+      // T05: Skip candidates with technicalScore < 20 before downloading
+      if (shouldSkipByPreFilter(candidate, keyword, source.name, skipped)) continue;
+
+      // Skip if this URL was already downloaded by a prior phase
+      if (shouldSkipByDedup(candidate, downloadedUrls, source.name, skipped)) continue;
+
+      const filename = buildFilename(source.name, keyword, j + 1, "mp4");
+      const destPath = join(assetsDir, filename);
+
+      downloadQueue.schedule({
+        candidate,
+        opts: {
+          stage: "ytdlp",
+          destPath,
+          contentDir,
+          label: source.name,
+          sourceName: source.name,
+          keyword,
+          downloadedUrls,
+          allAssets,
+          failed,
+          skipped,
+        },
+      });
+    }
+  }
+  await downloadQueue.drain();
   sourcingTiming.stop("ytdlp");
 
   // ── CDP sources (serial) ──
@@ -4048,25 +4198,30 @@ export async function main(args = process.argv.slice(2), options = {}) {
             headers["Referer"] = "https://www.qbitai.com/";
           }
 
-          await recordTimedDownload("cdp", candidate, {
-            destPath,
-            contentDir,
-            label: source.name,
-            sourceName: source.name,
-            keyword,
-            downloadOpts: { headers },
-            downloadedUrls,
-            allAssets,
-            failed,
-            skipped,
+          downloadQueue.schedule({
+            candidate,
+            opts: {
+              stage: "cdp",
+              destPath,
+              contentDir,
+              label: source.name,
+              sourceName: source.name,
+              keyword,
+              downloadOpts: { headers },
+              downloadedUrls,
+              allAssets,
+              failed,
+              skipped,
+            },
           });
         }
       }
     }
   }
 
+  await downloadQueue.drain();
   if (searchCacheDirty) {
-    persistSearchResultsCache(searchCachePath, searchCache);
+    await cacheWriteQueue.run(() => persistSearchResultsCache(searchCachePath, searchCache));
   }
   sourcingTiming.stop("cdp");
 
@@ -4118,7 +4273,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
           const candidates = result.results;
           if (source.cacheable !== false && !result.cacheHit && candidates.length > 0) {
             searchCacheDirty = true;
-            saveSearchResultsCache(searchCachePath, searchCache);
+            await cacheWriteQueue.run(() => saveSearchResultsCache(searchCachePath, searchCache));
           }
 
           const scored = normalizeCdpVideoCandidates(candidates, source.name, keyword)
@@ -4141,34 +4296,62 @@ export async function main(args = process.argv.slice(2), options = {}) {
 
             if (candidate.platform) {
               // Embed-derived watch URL — reuse the proven yt-dlp download path.
-              const downloadBegan = sourcingTiming.now();
-              const dl = downloadYtdlp(candidate.url, destPath);
-              sourcingTiming.recordDownload({
-                stage: "cdpVideo",
-                ms: sourcingTiming.now() - downloadBegan,
-                ok: dl.success === true,
+              // Routed through the queue (sync executor) so this entry keeps
+              // its submission position beside the HTTP downloads.
+              downloadQueue.schedule({
+                candidate,
+                opts: {
+                  stage: "cdpVideo",
+                  destPath,
+                  contentDir,
+                  label: source.label,
+                  sourceName: source.name,
+                  keyword,
+                  downloadedUrls,
+                  allAssets,
+                  failed,
+                  skipped,
+                },
+                execute: (cand, taskOpts) => {
+                  const downloadBegan = sourcingTiming.now();
+                  const dl = downloadYtdlp(cand.url, taskOpts.destPath);
+                  sourcingTiming.recordDownload({
+                    stage: "cdpVideo",
+                    ms: sourcingTiming.now() - downloadBegan,
+                    ok: dl.success === true,
+                  });
+                  if (dl.success) {
+                    downloadedUrls.add(cand.url);
+                    taskOpts.allAssets.push({ ...cand, path: dl.path, status: "downloaded" });
+                    console.log(
+                      `    ✅ ${source.label}: ${basename(taskOpts.destPath)} (yt-dlp, score: ${cand.score})`,
+                    );
+                  } else {
+                    taskOpts.failed.push({
+                      source: source.name,
+                      keyword,
+                      url: cand.url,
+                      error: dl.error,
+                    });
+                    console.log(`    ❌ ${source.label}: ${dl.error}`);
+                  }
+                },
               });
-              if (dl.success) {
-                downloadedUrls.add(candidate.url);
-                allAssets.push({ ...candidate, path: dl.path, status: "downloaded" });
-                console.log(
-                  `    ✅ ${source.label}: ${basename(destPath)} (yt-dlp, score: ${candidate.score})`,
-                );
-              } else {
-                failed.push({ source: source.name, keyword, url: candidate.url, error: dl.error });
-                console.log(`    ❌ ${source.label}: ${dl.error}`);
-              }
             } else {
-              await recordTimedDownload("cdpVideo", candidate, {
-                destPath,
-                contentDir,
-                label: source.label,
-                sourceName: source.name,
-                keyword,
-                downloadedUrls,
-                allAssets,
-                failed,
-                skipped,
+              downloadQueue.schedule({
+                candidate,
+                opts: {
+                  stage: "cdpVideo",
+                  destPath,
+                  contentDir,
+                  label: source.label,
+                  sourceName: source.name,
+                  keyword,
+                  downloadedUrls,
+                  allAssets,
+                  failed,
+                  skipped,
+                },
               });
             }
           }
@@ -4176,6 +4359,7 @@ export async function main(args = process.argv.slice(2), options = {}) {
       }
     }
   }
+  await downloadQueue.drain();
   sourcingTiming.stop("cdpVideo");
 
   // ── Tier 3: Progressive (Open Search Engine) Image Search ──
@@ -4298,16 +4482,20 @@ export async function main(args = process.argv.slice(2), options = {}) {
               const filename = buildFilename(source.name, keyword, j + 1, "jpg");
               const destPath = join(assetsDir, filename);
 
-              await recordTimedDownload("tier3", candidate, {
-                destPath,
-                contentDir,
-                label: source.name,
-                sourceName: source.name,
-                keyword,
-                downloadedUrls,
-                allAssets: engineAssets,
-                failed: engineFailed,
-                skipped: engineFailed,
+              downloadQueue.schedule({
+                candidate,
+                opts: {
+                  stage: "tier3",
+                  destPath,
+                  contentDir,
+                  label: source.name,
+                  sourceName: source.name,
+                  keyword,
+                  downloadedUrls,
+                  allAssets: engineAssets,
+                  failed: engineFailed,
+                  skipped: engineFailed,
+                },
               });
             }
           }
@@ -4316,6 +4504,10 @@ export async function main(args = process.argv.slice(2), options = {}) {
         return { assets: engineAssets, failed: engineFailed, cacheDirty: true };
       }),
     );
+
+    // The engines search in parallel; their downloads now share the bounded
+    // queue too, so drain before merging the engine-local buffers.
+    await downloadQueue.drain();
 
     // Merge parallel results back into allAssets, failed, skipped
     for (const result of tier3Results) {

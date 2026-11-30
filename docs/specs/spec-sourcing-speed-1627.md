@@ -1,6 +1,6 @@
 # Spec — Sourcing 提速：先测量，再并行（#1627）
 
-Status: design only（2026-11-29，未实现、无产线代码） · Parent issue: #1627 · Planning scale: S2 · Risk: R3（`scripts/short-video/lib/asset-sourcer.mjs` 外部源、CDP 会话、下载队列、cache 写入与选片顺序）
+Status: T1 delivered (#1640) · T2 delivered (2026-11-30, this PR) · T3 not triggered（Phase 1 实测 CDP 818.1 s = 31.1% < 60% 门槛） · Parent issue: #1627 · Planning scale: S2 · Risk: R3（`scripts/short-video/lib/asset-sourcer.mjs` 外部源、CDP 会话、下载队列、cache 写入与选片顺序）
 
 ## Problem Statement
 
@@ -102,6 +102,13 @@ fresh pack 单轮端到端的大头不是渲染，而是 sourcing。真实包 `m
 - Phase 2：同一真实包 `concurrency=1` vs `2`：主导段墙钟下降 ≥25%，或明确记录负收益并保持 1；素材数量、scene 归属、`media-patch.json` 与串行版一致；`failed`/`skipped` 差值为 0；无新增限流。
 - 单测：信号量上限、序号预留、cache 串行、失败隔离。
 - `verify-video` 与 preflight 口径不变。
+
+## Implementation notes（2026-11-30，T2）
+
+- 真实源 A/B（`minimax-h3-image` 的 13 个 YouTube + 1 个 B 站搜索 job，直接调用生产搜索函数）：串行 66.3 s → 并发 2 29.6 s（−55.3%）。两轮之间 YouTube 排名本身会漂移（首条 id 5/14 不同），不能用跨轮结果逐字段相等当作并发验证；候选数量除 B 站 412 外一致。
+- B 站在串行与并发两种模式下都立即触发 412 持久退避（60 min），并发不是诱因。
+- 下载队列只对 HTTP 直链产生真实重叠；yt-dlp 视频下载仍是同步进程并受 #405 的 6 s item-gap pacing 约束，本票没有改动该协议（改它需要单独裁决）。
+- 默认 `SHORT_VIDEO_SOURCING_CONCURRENCY=2`；`1` 回旧串行。同 URL/同目标路径的下载在队列内串行，结果按提交顺序合并，保持与串行循环相同的数组顺序。
 
 ## Out of Scope
 
