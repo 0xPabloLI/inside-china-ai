@@ -118,3 +118,14 @@ ERNIE 的默认计划（`--plan` 输出）：
 - **词预算 85–100 与实测语速不一致**：2.27 w/s 下 37s 约 84 词，81 词的 ERNIE 计划是正常的；把词预算当硬门会误杀。已在 CLI 里降为 advisory。
 - **「2 条最强 demo」的算术**：票面把 hook 的 Horyuji 算进 2 条 demo；按正文 demo 计，2 条正文 demo 才落进 35–45s，1 条只有 28.9s。下一轮盲评要同时测 2-demo 与 3-demo 两版，避免把「少一条 demo」误当成长度效应。
 - **L1 盲评未执行**：需要先渲染短版；渲染与发布走内容管线 HITL，不在本 session 自动执行。
+
+## 5. L1 执行状态（2026-11-30）
+
+短版已按 §2 配方渲染，L1 包已就绪，等待评分者；未发布，无留存结论。
+
+- **成片**：`ernie-55-flash-highlight` 39.4s / 81 词 / 6 镜，run `r-20261129T133047-f811e2`；verify 0 error / 0 warning，preflight 67 PASS / 0 WARN / 0 FAIL。39.4s 落在 35–45s 带内，比 37.04s 计划长 2.4s；按 2.27 w/s 的实测语速，81 词本身就把下界顶到约 36s。
+- **预注册**：`scripts/short-video/experiments/highlight-cut-1626/experiment.json`（在看评分前写入）。L1 的维度、配对与媒体路径在同一文件；6 对近题试点的配对规则、主/次指标、排除规则一并登记，但发布仍需逐次 HITL 批准。
+- **盲评工具**：`experiment-review.mjs` 支持视频配对（`{ "video": ... }`）与逐实验维度；`key.json` 存维度，`--analyze` 按同一组维度出描述性报告。HTML 里两条片子左右随机、同页可播。
+- **包**：`output/experiments/highlight-cut-1626-review/index.html`（`key.json` 同目录，勿给评分者）。重建命令在 experiment.json 的 `l1.packetCommand`；媒体路径相对该文件解析，清了 `output/` 后需先按配方重渲染。
+- **状态**：awaiting ≥2 raters。1 对 × 2 人只够看方向与评分者一致性，不产生 p 值；6 对试点与发布未启动。
+- **仍未做**：3-demo 42.2s 变体（§4 的混杂控制）未渲染，登记为后续；本轮只回答「2-demo 39.4s vs 62.2s 控制」。

@@ -8,6 +8,9 @@ const TINY_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=",
   "base64",
 );
+// The packet copies clips without probing them, so a few bytes with an .mp4
+// extension are enough to exercise the video path.
+const TINY_MP4 = Buffer.from("00000018667479706d703432000000006d70343269736f6d", "hex");
 
 const dirs = [];
 function fixture() {
@@ -90,5 +93,86 @@ describe("buildReviewPacket", () => {
     const { dir, manifest } = fixture();
     manifest.pairs[0].id = "../escape";
     expect(() => buildReviewPacket({ manifest, outDir: join(dir, "out") })).toThrow(/slug/);
+  });
+
+  it("builds a video pair and stores its kind in the key", () => {
+    const dir = mkdtempSync(join(tmpdir(), "review-video-"));
+    dirs.push(dir);
+    const short = join(dir, "short.mp4");
+    const long = join(dir, "long.mp4");
+    writeFileSync(short, TINY_MP4);
+    writeFileSync(long, TINY_MP4);
+    const manifest = {
+      experimentId: "highlight-cut-1626",
+      title: "35–45s highlight vs 60s control",
+      dimensions: [
+        { key: "completeness", label: "Completeness" },
+        { key: "pace", label: "Pace" },
+        { key: "credibility", label: "Credibility" },
+        { key: "memorability", label: "Memorability" },
+      ],
+      pairs: [{ id: "ernie-55", block: "ernie-55", a: { video: long }, b: { video: short } }],
+    };
+    const result = buildReviewPacket({ manifest, outDir: join(dir, "out"), seed: 11 });
+    const html = readFileSync(result.htmlPath, "utf8");
+    const key = JSON.parse(readFileSync(result.keyPath, "utf8"));
+    expect(html).toContain('el("video"');
+    expect(html).toContain('"kind":"video"');
+    expect(html).toContain("ernie-55-left.mp4");
+    expect(html).toContain("Completeness");
+    expect(html).toContain("Pace");
+    expect(html).not.toContain("Visual hierarchy");
+    expect(key.dimensions.map((dimension) => dimension.key)).toEqual([
+      "completeness",
+      "pace",
+      "credibility",
+      "memorability",
+    ]);
+    expect(key.pairs[0].kind).toBe("video");
+    expect(key.pairs[0].leftSource).toMatch(/^(short|long)\.mp4$/);
+  });
+
+  it("resolves relative media against the manifest file", () => {
+    const { dir, manifest } = fixture();
+    manifest.pairs[0].a = { image: "a.png" };
+    manifest.pairs[0].b = { image: "b.png" };
+    const result = buildReviewPacket({
+      manifest,
+      manifestPath: join(dir, "review-manifest.json"),
+      outDir: join(dir, "out"),
+      seed: 3,
+    });
+    expect(result.pairs).toHaveLength(2);
+  });
+
+  it("rejects a pair whose sides mix image and video", () => {
+    const { dir, manifest } = fixture();
+    const clip = join(dir, "b.mp4");
+    writeFileSync(clip, TINY_MP4);
+    manifest.pairs[0].b = { video: clip };
+    expect(() => buildReviewPacket({ manifest, outDir: join(dir, "out") })).toThrow(
+      /share one media kind/,
+    );
+  });
+
+  it("rejects an unsupported video type", () => {
+    const { dir, manifest } = fixture();
+    const gif = join(dir, "a.mkv");
+    writeFileSync(gif, "matroska");
+    manifest.pairs[0].a = { video: gif };
+    manifest.pairs[0].b = { video: gif };
+    expect(() => buildReviewPacket({ manifest, outDir: join(dir, "out") })).toThrow(
+      /unsupported video/,
+    );
+  });
+
+  it("rejects malformed dimension declarations", () => {
+    const { dir, manifest } = fixture();
+    manifest.dimensions = [{ key: "Pace" }];
+    expect(() => buildReviewPacket({ manifest, outDir: join(dir, "out") })).toThrow(
+      /lowercase slug/,
+    );
+    manifest.dimensions = [{ key: "pace" }, { key: "pace" }];
+    expect(() => buildReviewPacket({ manifest, outDir: join(dir, "out") })).toThrow(/repeats/);
   });
 });
