@@ -37,7 +37,6 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
-  readFileSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -45,13 +44,17 @@ import {
 } from "fs";
 import { basename, join, resolve } from "path";
 import { fileURLToPath } from "url";
-import { FFMPEG_BIN, FFPROBE_BIN } from "./lib/ffmpeg-bins.mjs";
+import { FFMPEG_BIN } from "./lib/ffmpeg-bins.mjs";
 import {
   DEFAULT_HOOK_EMPHASIS,
   buildHookEmphasisChains,
   measureHookSegment,
   planHookEmphasis,
 } from "./lib/audio/hook-emphasis.mjs";
+import { parseLoudnormJson } from "./lib/audio/loudnorm-json.mjs";
+import { buildVoiceoverTrack } from "./lib/audio/track.mjs";
+import { resolveSceneAudioInfo } from "./lib/scene-audio.mjs";
+import { getDurationSync } from "./lib/tts/ffmpeg-cmd.mjs";
 import { sceneClipDuration } from "./lib/timeline.mjs";
 
 const HERE = resolve(fileURLToPath(new URL(".", import.meta.url)));
@@ -156,14 +159,18 @@ function ff(args, label) {
   return result;
 }
 
-function probeDurationSeconds(path) {
-  const result = spawnSync(
-    FFPROBE_BIN,
-    ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", path],
-    { encoding: "utf8" },
-  );
-  const value = Number(result.stdout?.trim());
-  return Number.isFinite(value) ? value : null;
+/**
+ * Duration via the shared probe. `getDurationSync` throws when ffprobe cannot
+ * read a file; returning null (not 0) keeps "unmeasured" from looking like a
+ * perfect |Δduration| = 0 gate pass.
+ */
+export function probeDurationSeconds(path) {
+  try {
+    const value = getDurationSync(path);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 /** EBU R128 measurement (input_*) of a whole file or [start,end] window. */
@@ -178,19 +185,14 @@ function measureLoudness(path, endSeconds = null) {
     ["-hide_banner", "-nostats", "-i", path, "-af", filters.join(","), "-f", "null", "-"],
     { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
   );
-  const match = String(result.stderr ?? "").match(/\{[^{}]*"input_i"[\s\S]*?\}/);
-  if (!match) return null;
-  const data = JSON.parse(match[0]);
-  const num = (value) => {
-    const n = Number(value);
-    return Number.isFinite(n) ? n : null;
-  };
+  const parsed = parseLoudnormJson(`${result.stdout ?? ""}\n${result.stderr ?? ""}`);
+  if (!parsed) return null;
   return {
-    lufs: num(data.input_i),
-    truePeakDb: num(data.input_tp),
-    lra: num(data.input_lra),
-    thresh: num(data.input_thresh),
-    offset: num(data.target_offset),
+    lufs: parsed.lufs,
+    truePeakDb: parsed.truePeakDb,
+    lra: parsed.lra,
+    thresh: parsed.threshold,
+    offset: parsed.offset,
   };
 }
 
@@ -255,51 +257,35 @@ function alignLoudness(controlPath, treatmentPath) {
 
 /**
  * Assemble scenes 1–3 of a run into the narration track finalize would see.
- * Each scene is padded to its frame-aligned clip length first (`apad`), then
- * concatenated — same contract as lib/audio/track.mjs.
+ *
+ * Delegates to `buildVoiceoverTrack` (the same padded-PCM contract finalize
+ * uses) and `resolveSceneAudioInfo` (the shared reader that accepts both the
+ * array and legacy {scenes:[...]} shapes and recorded takes). No second
+ * ffmpeg assembly copy: if the pipeline's contract changes, this follows.
+ *
+ * @param {{runDir: string, outPath: string}} options
+ * @returns {{clips: number[], hookEnd: number, bodyEnd: number, hookAudio: string, hookTtsDuration: number}}
  */
 function assembleNarration({ runDir, outPath }) {
   const audioDir = join(runDir, "audio");
-  const durations = JSON.parse(readFileSync(join(audioDir, "scene-durations.json"), "utf8"));
   const scenes = [1, 2, 3].map((sceneId) => {
-    const entry = durations.find((d) => Number(d.sceneId) === sceneId) ?? durations[sceneId - 1];
-    if (!entry) throw new Error(`scene-durations.json has no scene ${sceneId}`);
-    return { sceneId, duration: Number(entry.duration) };
+    const info = resolveSceneAudioInfo(audioDir, sceneId);
+    if (!info) throw new Error(`no voiceover/duration for scene ${sceneId} in ${audioDir}`);
+    return { sceneId, ...info };
   });
-  const clips = scenes.map((s) => sceneClipDuration(s.duration));
-  const inputs = [];
-  const chains = [];
-  scenes.forEach((scene, index) => {
-    const path = join(audioDir, `scene-${scene.sceneId}.wav`);
-    if (!existsSync(path)) throw new Error(`missing ${path}`);
-    inputs.push("-i", path);
-    chains.push(
-      `[${index}:a]apad=whole_dur=${clips[index].toFixed(6)},asetpts=PTS-STARTPTS[a${index}]`,
-    );
+  const clips = scenes.map((scene) => sceneClipDuration(scene.duration));
+
+  buildVoiceoverTrack({
+    sceneAudioPaths: scenes.map((scene) => scene.audioPath),
+    ttsDurations: scenes.map((scene) => scene.duration),
+    outputPath: outPath,
   });
-  chains.push(`${scenes.map((_, i) => `[a${i}]`).join("")}concat=n=${scenes.length}:v=0:a=1[out]`);
-  ff(
-    [
-      "-y",
-      "-v",
-      "error",
-      ...inputs,
-      "-filter_complex",
-      chains.join(";"),
-      "-map",
-      "[out]",
-      "-c:a",
-      "pcm_s16le",
-      outPath,
-    ],
-    "narration assembly",
-  );
+
   return {
-    scenes,
     clips,
     hookEnd: clips[0],
     bodyEnd: clips.reduce((sum, value) => sum + value, 0),
-    hookAudio: join(audioDir, "scene-1.wav"),
+    hookAudio: scenes[0].audioPath,
     hookTtsDuration: scenes[0].duration,
   };
 }
@@ -495,7 +481,7 @@ function writeBlindPack({ results, packDir }) {
 
 const fmt = (value, digits = 2) => (value == null ? "n/a" : Number(value).toFixed(digits));
 
-function writeReport({ results, outDir, emphasis, packVariant, packDir }) {
+export function writeReport({ results, outDir, emphasis, packVariant, packDir, packError = null }) {
   const byVariant = new Map();
   for (const result of results) {
     if (!byVariant.has(result.variant)) byVariant.set(result.variant, []);
@@ -523,18 +509,21 @@ function writeReport({ results, outDir, emphasis, packVariant, packDir }) {
       "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     );
     for (const row of rows) {
-      const gate = Object.entries(row.gates)
+      const gate = Object.entries(row.gates ?? {})
         .filter(([, ok]) => !ok)
         .map(([name]) => name);
+      // Failed rows carry only slug/variant/error/gates; optional chaining keeps
+      // one bad case from wiping the whole run's evidence (#1654 review).
+      const durationDelta =
+        row.treatment?.duration != null && row.control?.duration != null
+          ? row.treatment.duration - row.control.duration
+          : null;
       lines.push(
         `| ${row.slug} | ${fmt(row.makeupDb)} | ${fmt(row.hookDeltaRelLu)} | ${fmt(
           row.hookDeltaLu,
-        )} | ${fmt(row.bodyDeltaLu)} | ${fmt(row.treatment.whole?.lufs)} | ${fmt(
-          row.treatment.whole?.truePeakDb,
-        )} | ${fmt(
-          (row.treatment.duration ?? 0) - (row.control.duration ?? 0),
-          3,
-        )} | ${gate.length ? gate.join(", ") : "PASS"} |`,
+        )} | ${fmt(row.bodyDeltaLu)} | ${fmt(row.treatment?.whole?.lufs)} | ${fmt(
+          row.treatment?.whole?.truePeakDb,
+        )} | ${fmt(durationDelta, 3)} | ${gate.length ? gate.join(", ") : "PASS"} |`,
       );
     }
     const deltas = rows.map((r) => r.hookDeltaRelLu).filter((v) => v != null);
@@ -542,9 +531,22 @@ function writeReport({ results, outDir, emphasis, packVariant, packDir }) {
     lines.push(
       "",
       `Mean hookΔrel: **${fmt(mean)} LU** over ${deltas.length} cases · ` +
-        `all gates ${rows.every((r) => Object.values(r.gates).every(Boolean)) ? "PASS" : "FAIL"}`,
+        `all gates ${rows.every((r) => Object.values(r.gates ?? {}).every(Boolean)) ? "PASS" : "FAIL"}`,
       "",
     );
+  }
+
+  const errored = results.filter((row) => row.error);
+  if (errored.length) {
+    lines.push("## Errors", "");
+    for (const row of errored) {
+      lines.push(`- **${row.slug} / ${row.variant}**: ${row.error}`);
+    }
+    lines.push("");
+  }
+
+  if (packError) {
+    lines.push("## Blind pack failed", "", `- ${packError}`, "");
   }
 
   if (packDir) {
@@ -570,6 +572,7 @@ function writeReport({ results, outDir, emphasis, packVariant, packDir }) {
         gates: GATES,
         packVariant,
         packDir: packDir || null,
+        packError,
         cases: results.map(({ files, ...rest }) => rest),
       },
       null,
@@ -613,17 +616,25 @@ function main(argv) {
           slug: testCase.slug,
           variant,
           error: error.message,
-          gates: { loudnessOk: false, truePeakOk: false, durationOk: false },
+          gates: { loudnessAligned: false, truePeakOk: false, durationOk: false },
         });
       }
     }
   }
 
   let pack = null;
+  let packError = null;
   if (opts.pack) {
     const packRows = results.filter((r) => r.variant === opts.packVariant && r.files);
     if (packRows.length) {
-      pack = writeBlindPack({ results: packRows, packDir: join(opts.out, "pack") });
+      try {
+        pack = writeBlindPack({ results: packRows, packDir: join(opts.out, "pack") });
+      } catch (error) {
+        // A failed encode must not cost the run its measurements: report the
+        // pack failure and still write report.md/json from `results`.
+        packError = error.message.split("\n")[0];
+        console.log(`  ⚠️ blind pack failed: ${packError}`);
+      }
     }
   }
 
@@ -633,6 +644,7 @@ function main(argv) {
     emphasis: opts.emphasis,
     packVariant: opts.packVariant,
     packDir: pack?.dir ?? null,
+    packError,
   });
 
   // Keep the normalised WAVs the pack was cut from: they are the evidence

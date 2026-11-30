@@ -8,7 +8,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "child_process";
-import { mkdtempSync, rmSync, statSync } from "fs";
+import { mkdtempSync, readFileSync, rmSync, statSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { FFMPEG_BIN, binaryUsable } from "../lib/ffmpeg-bins.mjs";
@@ -19,10 +19,11 @@ import {
   hookEmphasisEnabled,
   measureHookEmphasisMakeup,
   measureHookSegment,
-  parseHookLoudness,
   planHookEmphasis,
   resolveHookEmphasis,
 } from "../lib/audio/hook-emphasis.mjs";
+import { parseLoudnormJson } from "../lib/audio/loudnorm-json.mjs";
+import { writeReport, probeDurationSeconds } from "../hook-emphasis-ab.mjs";
 
 const LOUDNORM_JSON = (lufs, tp = -3, lra = 1) =>
   `\n${JSON.stringify({
@@ -117,10 +118,10 @@ describe("hook emphasis graph construction", () => {
 });
 
 describe("hook emphasis measurement", () => {
-  it("parses the loudnorm input_* block", () => {
-    const parsed = parseHookLoudness(LOUDNORM_JSON(-18.28, -2.3, 0.9));
-    expect(parsed).toEqual({ lufs: -18.28, truePeakDb: -2.3, lra: 0.9 });
-    expect(parseHookLoudness("no json here")).toBeNull();
+  it("parses the loudnorm input_* block through the shared parser", () => {
+    const parsed = parseLoudnormJson(LOUDNORM_JSON(-18.28, -2.3, 0.9));
+    expect(parsed).toMatchObject({ lufs: -18.28, truePeakDb: -2.3, lra: 0.9 });
+    expect(parseLoudnormJson("no json here")).toBeNull();
   });
 
   it("derives makeup so the treated hook lands emphasisDb above the source", () => {
@@ -328,5 +329,126 @@ describe.skipIf(!ffmpegUsable)("hook emphasis on real ffmpeg (#1654)", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("finalize hook-emphasis dispatch (#1654 review)", () => {
+  const realign = {
+    audioPaths: ["/nope/scene-1.wav"],
+    sceneDurations: [{ sceneId: 1, duration: 4.5 }],
+  };
+
+  it("null and false disable the treatment even with HOOK_EMPHASIS=1", async () => {
+    const { resolveFinalizeHookEmphasis } = await import("../lib/post-process.mjs");
+    let measured = 0;
+    const measure = () => {
+      measured += 1;
+      return { endSeconds: 1, makeupDb: 2, params: {} };
+    };
+    expect(
+      resolveFinalizeHookEmphasis({
+        hookEmphasis: null,
+        realign,
+        env: { HOOK_EMPHASIS: "1" },
+        measure,
+      }),
+    ).toBeNull();
+    expect(
+      resolveFinalizeHookEmphasis({
+        hookEmphasis: false,
+        realign,
+        env: { HOOK_EMPHASIS: "1" },
+        measure,
+      }),
+    ).toBeNull();
+    // The explicit switch must not even pay for a measurement pass.
+    expect(measured).toBe(0);
+  });
+
+  it("undefined follows the env flag; an object is passed through as pre-planned", async () => {
+    const { resolveFinalizeHookEmphasis } = await import("../lib/post-process.mjs");
+    expect(resolveFinalizeHookEmphasis({ realign, env: {} })).toBeNull();
+
+    const computed = { endSeconds: 5.1, makeupDb: 3, params: { variant: "full" } };
+    expect(
+      resolveFinalizeHookEmphasis({
+        realign,
+        env: { HOOK_EMPHASIS: "1" },
+        measure: () => computed,
+      }),
+    ).toBe(computed);
+
+    const planned = { endSeconds: 5.1, makeupDb: 3, params: {} };
+    const passthrough = resolveFinalizeHookEmphasis({
+      hookEmphasis: planned,
+      realign,
+      env: { HOOK_EMPHASIS: "1" },
+    });
+    expect(passthrough).toBe(planned);
+    // The documented pre-planned shape has no sourceLufs; the log must survive it.
+    expect(() => planned.sourceLufs?.toFixed(2)).not.toThrow();
+  });
+});
+
+describe("harness evidence survives partial failure (#1654 review)", () => {
+  it("writes report.md/json with an Errors section when a case failed", () => {
+    const dir = mkdtempSync(join(tmpdir(), "hook-report-"));
+    try {
+      const ok = {
+        slug: "ok-case",
+        run: "r-1",
+        variant: "full",
+        hookEndSeconds: 4,
+        makeupDb: 3,
+        control: {
+          hook: { lufs: -16.2 },
+          body: { lufs: -17 },
+          whole: { lufs: -16.1, truePeakDb: -1.5 },
+          duration: 10,
+        },
+        treatment: {
+          hook: { lufs: -15.8 },
+          body: { lufs: -17.6 },
+          whole: { lufs: -16.1, truePeakDb: -1.5 },
+          duration: 10,
+        },
+        hookDeltaRelLu: 1.0,
+        hookDeltaLu: 0.4,
+        bodyDeltaLu: -0.6,
+        gates: { loudnessAligned: true, truePeakOk: true, durationOk: true },
+      };
+      const failed = {
+        slug: "bad-case",
+        variant: "full",
+        error: "no run with hook audio for bad-case",
+        gates: { loudnessAligned: false, truePeakOk: false, durationOk: false },
+      };
+      writeReport({
+        results: [ok, failed],
+        outDir: dir,
+        emphasis: 2,
+        packVariant: "full",
+        packDir: null,
+        packError: "aac encoder missing",
+      });
+
+      const md = readFileSync(join(dir, "report.md"), "utf8");
+      expect(md).toContain("## Errors");
+      expect(md).toContain("no run with hook audio");
+      expect(md).toContain("## Blind pack failed");
+      expect(md).toContain("aac encoder missing");
+      // The failed row is rendered with n/a cells instead of throwing.
+      expect(md).toContain("| bad-case |");
+
+      const json = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
+      expect(json.cases).toHaveLength(2);
+      expect(json.cases.find((row) => row.slug === "bad-case").error).toMatch(/no run/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("returns null rather than 0 when a duration probe fails", () => {
+    expect(probeDurationSeconds("/definitely/not/a/media/file.wav")).toBeNull();
   });
 });

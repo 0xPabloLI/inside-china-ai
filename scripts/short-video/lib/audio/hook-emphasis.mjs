@@ -40,8 +40,9 @@
 import { spawnSync } from "child_process";
 import { FFMPEG_BIN } from "../ffmpeg-bins.mjs";
 import { sceneClipDuration } from "../timeline.mjs";
+import { parseLoudnormJson } from "./loudnorm-json.mjs";
 
-/** Environment switch. Anything except "0"/"false"/"off" enables the treatment. */
+/** Environment switch. Off when unset, empty, or "0"/"false"/"off"/"no" (case-insensitive). */
 const HOOK_EMPHASIS_ENV = "HOOK_EMPHASIS";
 
 /**
@@ -192,28 +193,6 @@ function measureArgs(path, endSeconds, stages = [], startSeconds = 0) {
 }
 
 /**
- * Parse the JSON block loudnorm prints (input_* are the measured values).
- *
- * @param {string} stderr
- * @returns {{lufs: number|null, truePeakDb: number|null, lra: number|null}|null}
- */
-export function parseHookLoudness(stderr) {
-  const match = String(stderr ?? "").match(/\{[^{}]*"input_i"[\s\S]*?\}/);
-  if (!match) return null;
-  let data;
-  try {
-    data = JSON.parse(match[0]);
-  } catch {
-    return null;
-  }
-  const num = (value) => {
-    const n = Number(value);
-    return Number.isFinite(n) ? n : null;
-  };
-  return { lufs: num(data.input_i), truePeakDb: num(data.input_tp), lra: num(data.input_lra) };
-}
-
-/**
  * Measure a hook segment, optionally through the treatment stages.
  *
  * @param {object} options
@@ -233,7 +212,7 @@ export function measureHookSegment({
 }) {
   const result = run(measureArgs(audioPath, hookEndSeconds, stages, startSeconds));
   if (result.status !== 0) return null;
-  return parseHookLoudness(result.stderr);
+  return parseLoudnormJson(result.stderr);
 }
 
 /**

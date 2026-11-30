@@ -1,6 +1,6 @@
 # Hook Emphasis — Take Variance, DSP Treatment and 6-Hook A/B (2026-11)
 
-> **Layer: L2 (research rationale).** 执行规则见 `docs/content-pipeline.md` 的音频段与 `scripts/short-video/lib/audio/hook-emphasis.mjs` 的模块注释；本文保存测量方法、样本与结论。除 §7 的开关说明外，本文不含操作指令。
+> **Layer: L2 (research rationale).** 当前没有 L1 执行规则：该处理默认关闭、尚未进 `content-pipeline`。开关与回滚说明见本文件 §7 与 `scripts/short-video/lib/audio/hook-emphasis.mjs` 的模块注释；本文其余部分保存测量方法、样本与结论。
 
 > **下游票**：#1654（全局 Hook 音频策略——本实验是其 `hook-emphasis` 分支的机械证据；盲听裁决与是否默认开启在该票内完成）。`hook-take-audition` 分支不在本轮范围，仍由 #1654 的评论跟踪。
 
@@ -81,10 +81,10 @@ makeup 分散在 +3.4…+5.4 dB，正是“固定常数会失准”的直接证�
 
 `nio-nwm3-short` 的 `r-20261130T032525-46b3dd` raw 输出走生产 finalize（字幕烧录 + #176 head trim + loudnorm read-back），只切 `HOOK_EMPHASIS`：
 
-| | hook LUFS | body LUFS | hook − body | 整体 | TP |
-| --- | --- | --- | --- | --- | --- |
-| 关闭 | −16.21 | −17.00 | +0.79 | −16.10 | −1.27 |
-| 开启 | −15.80 | −17.67 | **+1.87** | −16.11 | −1.25 |
+|      | hook LUFS | body LUFS | hook − body | 整体   | TP    |
+| ---- | --------- | --------- | ----------- | ------ | ----- |
+| 关闭 | −16.21    | −17.00    | +0.79       | −16.10 | −1.27 |
+| 开启 | −15.80    | −17.67    | **+1.87**   | −16.11 | −1.25 |
 
 整体响度一致（Δ0.01 LU），相对突出度 +1.08 LU；hook +0.41 dB、body −0.67 dB。这是产品验证门的「有产出差异」证据（真实产物，不是单测）。
 

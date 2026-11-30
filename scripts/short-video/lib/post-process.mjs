@@ -18,8 +18,11 @@ import {
   resolveHookEmphasis,
   planHookEmphasis,
 } from "./audio/hook-emphasis.mjs";
+import { parseLoudnormJson } from "./audio/loudnorm-json.mjs";
 import { FFMPEG_BIN } from "./ffmpeg-bins.mjs";
 import { ffmpegMeasureCmd, getDurationSync } from "./tts/ffmpeg-cmd.mjs";
+
+export { parseLoudnormJson };
 
 /**
  * Path to ffmpeg-full (has libass support for ASS subtitle burn-in).
@@ -48,47 +51,6 @@ export const LOUDNESS_LU_TOLERANCE = 0.8;
 export const LOUDNESS_TP_CEILING_DB = -1.0;
 /** Gain beyond this (either direction) makes loudnorm's linear mode unreliable. */
 const LOUDNESS_LINEAR_GAIN_LIMIT = 10;
-
-/**
- * Parse the JSON block loudnorm prints with `print_format=json`.
- *
- * The block carries both the MEASURED values of the analysed file (`input_*`)
- * and the values a second pass would produce (`output_*`). A read-back wants
- * the measured ones; the predicted output is kept as `predicted*` for callers
- * that build a measured second pass without re-measuring.
- *
- * @param {string|null|undefined} text - ffmpeg stdout+stderr noise
- * @returns {{lufs: number|null, truePeakDb: number|null, lra: number|null, threshold: number|null, offset: number|null, predictedLufs: number|null, predictedTruePeakDb: number|null, raw: object}|null}
- */
-export function parseLoudnormJson(text) {
-  const src = String(text ?? "");
-  const match = src.match(/\{[^{}]*"input_i"[\s\S]*?\}/);
-  if (!match) return null;
-
-  let data;
-  try {
-    data = JSON.parse(match[0]);
-  } catch {
-    return null;
-  }
-
-  const num = (value) => {
-    if (value === undefined || value === null || value === "") return null;
-    const n = Number(value);
-    return Number.isFinite(n) ? n : null;
-  };
-
-  return {
-    lufs: num(data.input_i),
-    truePeakDb: num(data.input_tp),
-    lra: num(data.input_lra),
-    threshold: num(data.input_thresh),
-    offset: num(data.target_offset),
-    predictedLufs: num(data.output_i),
-    predictedTruePeakDb: num(data.output_tp),
-    raw: data,
-  };
-}
 
 /**
  * Default runner: capture stdout+stderr without letting a failure throw.
@@ -667,6 +629,44 @@ export function concatSegmentsAudio({ segments, fps = 30, outputDir }) {
 }
 
 /**
+ * Resolve the hook-emphasis plan for one finalize call (#1654).
+ *
+ * Contract shared with buildFinalizeArgs: `null` means "no treatment", same as
+ * `false`. `undefined` is the only value that consults the environment flag
+ * (the production default), so an explicit null from a caller can never be
+ * overridden by HOOK_EMPHASIS=1. An object is a pre-planned
+ * {endSeconds, makeupDb, params} and is passed through unchanged.
+ *
+ * @param {object} options
+ * @param {object|boolean|null|undefined} [options.hookEmphasis]
+ * @param {{audioPaths?: string[], sceneDurations?: Array<{sceneId: number, duration: number}|number>}|null} [options.realign]
+ * @param {number} [options.fps=30]
+ * @param {NodeJS.ProcessEnv} [options.env=process.env]
+ * @param {Function} [options.measure=planHookEmphasis] - injectable for tests
+ * @returns {{endSeconds: number, makeupDb: number, params?: object, sourceLufs?: number}|null}
+ */
+export function resolveFinalizeHookEmphasis({
+  hookEmphasis = undefined,
+  realign = null,
+  fps = 30,
+  env = process.env,
+  measure = planHookEmphasis,
+} = {}) {
+  if (hookEmphasis === false || hookEmphasis === null) return null;
+  if (hookEmphasis && typeof hookEmphasis === "object") return hookEmphasis;
+
+  const config = resolveHookEmphasis(env);
+  const hookAudio = realign?.audioPaths?.[0];
+  const hookEntry = realign?.sceneDurations?.[0];
+  // realign.sceneDurations is [{sceneId, duration}] on both render paths;
+  // accept a bare number as well, which older call sites may still pass.
+  const hookDuration = typeof hookEntry === "number" ? hookEntry : hookEntry?.duration;
+  if (!config || !hookAudio || hookDuration == null) return null;
+
+  return measure({ audioPath: hookAudio, ttsDuration: hookDuration, fps, params: config });
+}
+
+/**
  * Finalize the raw render output in a single ffmpeg pass.
  *
  * Subtitle burn-in, BGM mix, loudness normalization and the #176 audio head
@@ -757,33 +757,18 @@ export function finalizeRenderedVideo({
   // split boundary is that scene's frame-aligned clip, which is where the
   // assembled narration hands over to scene 2. Fail-open to untreated audio:
   // a missing/silent hook must not break a finalize pass, but it is logged.
-  let hookPlan = null;
-  if (hookEmphasis === false) {
-    hookPlan = null;
-  } else if (hookEmphasis && typeof hookEmphasis === "object") {
-    hookPlan = hookEmphasis;
-  } else {
-    const config = resolveHookEmphasis();
-    const hookAudio = realign?.audioPaths?.[0];
-    const hookEntry = realign?.sceneDurations?.[0];
-    // realign.sceneDurations is [{sceneId, duration}] on both render paths.
-    const hookDuration = typeof hookEntry === "number" ? hookEntry : hookEntry?.duration;
-    if (config && hookAudio && hookDuration != null) {
-      hookPlan = planHookEmphasis({
-        audioPath: hookAudio,
-        ttsDuration: hookDuration,
-        fps,
-        params: config,
-      });
-      if (!hookPlan) {
-        console.log(`  ⚠️ Hook emphasis skipped: could not measure ${basename(hookAudio)}`);
-      }
-    }
-  }
+  const hookPlan = resolveFinalizeHookEmphasis({ hookEmphasis, realign, fps });
+  const hookWanted =
+    hookEmphasis === undefined ? Boolean(resolveHookEmphasis()) : Boolean(hookEmphasis);
   if (hookPlan) {
     console.log(
       `  🎚️ Hook emphasis: +${hookPlan.makeupDb.toFixed(2)} dB over ${hookPlan.endSeconds.toFixed(2)}s ` +
-        `(${hookPlan.params?.variant ?? "full"}; source ${hookPlan.sourceLufs.toFixed(2)} LUFS)`,
+        `(${hookPlan.params?.variant ?? "full"}; source ${hookPlan.sourceLufs?.toFixed(2) ?? "n/a"} LUFS)`,
+    );
+  } else if (hookWanted && hookEmphasis === undefined) {
+    const hookAudio = realign?.audioPaths?.[0];
+    console.log(
+      `  ⚠️ Hook emphasis skipped: could not measure ${hookAudio ? basename(hookAudio) : "the hook scene"}`,
     );
   }
 
