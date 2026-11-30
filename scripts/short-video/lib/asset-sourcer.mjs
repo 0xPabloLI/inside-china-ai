@@ -69,6 +69,7 @@ import { brollSectionSpec } from "./media-window.mjs";
 import { VALID_FITS } from "./media-bg.mjs";
 import { allowsContainFit, hasContainBand } from "./text-slots.mjs";
 import {
+  getCachedResultsOrEmpty,
   getCachedSearchResults,
   getOrSearchResults,
   loadSearchResultsCache,
@@ -3714,19 +3715,32 @@ export async function main(args = process.argv.slice(2), options = {}) {
   const searchCachePath = join(contentDir, "search-cache.json");
   const searchCache = loadSearchResultsCache(searchCachePath);
   let searchCacheDirty = false;
+  // #1649: replay from a pinned cache and never fall back to the network. Two
+  // runs then differ only by the behaviour under test (sourcing concurrency),
+  // instead of by live search ranking drift.
+  const searchCacheOnly = process.env.SHORT_VIDEO_SOURCING_CACHE_ONLY === "1";
+  const resolveSearchResults = (sourceName, keyword, search) =>
+    searchCacheOnly
+      ? getCachedResultsOrEmpty(searchCache, { source: sourceName, keyword })
+      : getOrSearchResults(searchCache, { source: sourceName, keyword, search });
+  if (searchCacheOnly) {
+    console.log("  Search cache: replay-only (live search disabled)");
+  }
   console.log(`  Search cache: ${searchCache.entries.length} entries loaded`);
 
   // A working CDP connection is required only when at least one CDP query is
   // not already cached. This lets fully cached runs proceed without Chrome.
-  const cdpSearchRequired = CDP_SOURCES.some((source) =>
-    allKeywords.some(
-      (keyword) =>
-        !getCachedSearchResults(searchCache, {
-          source: source.name,
-          keyword,
-        }),
-    ),
-  );
+  const cdpSearchRequired =
+    !searchCacheOnly &&
+    CDP_SOURCES.some((source) =>
+      allKeywords.some(
+        (keyword) =>
+          !getCachedSearchResults(searchCache, {
+            source: source.name,
+            keyword,
+          }),
+      ),
+    );
   if (cdpSearchRequired) {
     const cdpAvailable = await checkCdpAvailable();
     if (!cdpAvailable) {
@@ -3872,11 +3886,9 @@ export async function main(args = process.argv.slice(2), options = {}) {
         sourceGroups.flatMap((group) =>
           group.keywords.map(async (keyword) => {
             const jobBegan = sourcingTiming.now();
-            const result = await getOrSearchResults(searchCache, {
-              source: source.name,
-              keyword,
-              search: () => searchApiSource(source, keyword, apiKey),
-            });
+            const result = await resolveSearchResults(source.name, keyword, () =>
+              searchApiSource(source, keyword, apiKey),
+            );
             sourcingTiming.recordJob({
               stage: "api",
               source: source.name,
@@ -4020,11 +4032,9 @@ export async function main(args = process.argv.slice(2), options = {}) {
             const jobBegan = sourcingTiming.now();
             // `1` keeps the previous synchronous `execFileSync` path verbatim.
             const searchFn = sourcingConcurrency === 1 ? searchYtdlp : searchYtdlpAsync;
-            const result = await getOrSearchResults(searchCache, {
-              source: job.source.name,
-              keyword: job.keyword,
-              search: () => searchFn(job.keyword, job.source.platform),
-            });
+            const result = await resolveSearchResults(job.source.name, job.keyword, () =>
+              searchFn(job.keyword, job.source.platform),
+            );
             const ms = sourcingTiming.now() - jobBegan;
             if (!result.cacheHit && result.results.length > 0) {
               // Inside the key queue: a duplicate job behind this one must see
@@ -4121,11 +4131,9 @@ export async function main(args = process.argv.slice(2), options = {}) {
         const jobBegan = sourcingTiming.now();
         let result;
         try {
-          result = await getOrSearchResults(searchCache, {
-            source: source.name,
-            keyword,
-            search: () => searchCdpSource(source, keyword),
-          });
+          result = await resolveSearchResults(source.name, keyword, () =>
+            searchCdpSource(source, keyword),
+          );
         } catch (err) {
           sourcingTiming.recordJob({
             stage: "cdp",
@@ -4242,15 +4250,14 @@ export async function main(args = process.argv.slice(2), options = {}) {
           try {
             // #1004: sources whose candidates carry short-lived credentials
             // (xhs xsec_token) skip the cache — replaying a 24h-old result set
-            // would turn every note into `note unreachable`.
+            // would turn every note into `note unreachable`. In replay mode
+            // (#1649) they must not go live either, so they read the cache.
             result =
-              source.cacheable === false
+              source.cacheable === false && !searchCacheOnly
                 ? { cacheHit: false, results: await searchCdpVideoSource(source, keyword) }
-                : await getOrSearchResults(searchCache, {
-                    source: source.name,
-                    keyword: `video:${keyword}`,
-                    search: () => searchCdpVideoSource(source, keyword),
-                  });
+                : await resolveSearchResults(source.name, `video:${keyword}`, () =>
+                    searchCdpVideoSource(source, keyword),
+                  );
           } catch (err) {
             sourcingTiming.recordJob({
               stage: "cdpVideo",
@@ -4418,11 +4425,9 @@ export async function main(args = process.argv.slice(2), options = {}) {
             const jobBegan = sourcingTiming.now();
             let result;
             try {
-              result = await getOrSearchResults(searchCache, {
-                source: source.name,
-                keyword,
-                search: () => source.search(keyword, { apiKey, quotaTracker: tier3QuotaTracker }),
-              });
+              result = await resolveSearchResults(source.name, keyword, () =>
+                source.search(keyword, { apiKey, quotaTracker: tier3QuotaTracker }),
+              );
             } catch (err) {
               sourcingTiming.recordJob({
                 stage: "tier3",

@@ -94,6 +94,19 @@ export async function getOrSearchResults(cache, { source, keyword, search, now =
 }
 
 /**
+ * Resolve a candidate set from the cache only — never calls a search.
+ *
+ * #1649 deterministic replay: two runs over the same pinned cache must see the
+ * same inputs, otherwise the comparison measures live ranking drift instead of
+ * the change under test. A miss returns an empty set (the same shape a genuine
+ * empty search produces) rather than falling back to the network.
+ */
+export async function getCachedResultsOrEmpty(cache, { source, keyword, now = Date.now() }) {
+  const cachedResults = getCachedSearchResults(cache, { source, keyword, now });
+  return { cacheHit: Boolean(cachedResults), results: cachedResults ?? [] };
+}
+
+/**
  * Add or replace one non-empty live-search result set. Empty results are not
  * cached because a temporary API/CDP/yt-dlp failure is indistinguishable from a
  * genuine empty result set at the current search-call boundary.

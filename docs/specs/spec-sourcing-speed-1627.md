@@ -2,6 +2,8 @@
 
 Status: T1 delivered (#1640) · T2 delivered (2026-11-30, PR #1646) · T3 not triggered（Phase 1 实测 CDP 818.1 s = 31.1% < 60% 门槛） · Parent issue: #1627 · Planning scale: S2 · Risk: R3（`scripts/short-video/lib/asset-sourcer.mjs` 外部源、CDP 会话、下载队列、cache 写入与选片顺序）
 
+Replay parity: #1649（固定候选池回放，`media-patch.json` 两轮逐字节一致，见文末「验证：产出中性（#1649）」）
+
 ## Problem Statement
 
 fresh pack 单轮端到端的大头不是渲染，而是 sourcing。真实包 `minimax-h3-image`（2026-11-15）：
@@ -109,6 +111,18 @@ fresh pack 单轮端到端的大头不是渲染，而是 sourcing。真实包 `m
 - B 站在串行与并发两种模式下都立即触发 412 持久退避（60 min），并发不是诱因。
 - 下载队列只对 HTTP 直链产生真实重叠；yt-dlp 视频下载仍是同步进程并受 #405 的 6 s item-gap pacing 约束，本票没有改动该协议（改它需要单独裁决）。
 - 默认 `SHORT_VIDEO_SOURCING_CONCURRENCY=2`；`1` 回旧串行。同 URL/同目标路径的下载在队列内串行，结果按提交顺序合并，保持与串行循环相同的数组顺序。
+
+## 验证：产出中性（#1649）
+
+T2 的 A/B 只能证明「变快」，不能证明「产出不变」——跨轮 live 搜索排名会漂移，用跨轮 patch 差异判断并发是错的。因此补一个固定候选池回放：
+
+- 把真实包复制成回放副本，`search-cache.json` 的 187 条条目时间戳统一钉到同一时刻，`.vlm-cache` / `.focus-cache` / `assets/` 一并复制（VLM 键含文件内容 hash、不含路径，复制后仍可命中）。
+- 新增 `SHORT_VIDEO_SOURCING_CACHE_ONLY=1`：搜索只读缓存、miss 记为空集、跳过 CDP 预检，两轮的网络输入完全一致；配合 `--no-reuse` 关掉 media-patch 跨轮复用。
+- A（`SHORT_VIDEO_SOURCING_CONCURRENCY=1`）与 B（默认 `2`）各跑一遍，逐字段 diff `media-patch.json`（只忽略时钟字段）。
+
+结果（回放副本 25 条 patch）：`media-patch.json` 两轮**逐字节一致**（sha256 `e2c1ddf6`），`asset-analysis.json` 仅 `analyzedAt` 不同；两轮 job 计数完全一致（api 104 / ytdlp 14 / cdp 117 / cdpVideo 39 / tier3 42），下载 75 次（11 失败、39 跳过）也一致。
+
+口径说明：回放副本里有 4 个 CDP keyword 原本就没有缓存条目，cache-only 下记为空集，所以这份 patch 是「固定候选池」下的产出，不代表真实包的绝对选片；它要证明的是同一份输入下并发与串行给出同一份 patch。两轮墙钟（952 s / 380 s）受首轮冷 VLM 影响，不作为提速证据（提速证据见 T2 的真实源 A/B）。
 
 ## Out of Scope
 
