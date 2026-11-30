@@ -9,7 +9,7 @@
 
 ## 当前状态
 
-> **Last inventory**: 2026-11-30（**Round CCLXXII：`#1649` 验证 `#1627` T2 产出中性**——新增 `SHORT_VIDEO_SOURCING_CACHE_ONLY=1` 回放开关（搜索只读缓存、miss 记空集、跳过 CDP 预检）与 `getCachedResultsOrEmpty`；固定候选池回放 `minimax-h3-image`，`concurrency=1` 与默认 `2` 两轮 `media-patch.json` 逐字节一致（25 条，sha256 `e2c1ddf6`），job 计数（api 104 / ytdlp 14 / cdp 117 / cdpVideo 39 / tier3 42）与下载 75 次（11 失败、39 跳过）一致；PR #1651；**无产出差异（enabling fix）**；Track 1A 空、Track 1B 空、Track 3 仅 `#1637`（ready-for-human）与 `#1472`（冻结））
+> **Last inventory**: 2026-11-30（**Round CCLXXII：`#1649` 验证 `#1627` T2 产出中性**——新增 `SHORT_VIDEO_SOURCING_CACHE_ONLY=1` 回放开关（搜索只读缓存、miss 记空集、跳过 CDP 预检）与 `getCachedResultsOrEmpty`；固定候选池回放 `minimax-h3-image`，`concurrency=1` 与默认 `2` 两轮 `media-patch.json` 逐字节一致（25 条，sha256 `e2c1ddf6`），job 计数（api 104 / ytdlp 14 / cdp 117 / cdpVideo 39 / tier3 42）与下载 75 次（11 失败、39 跳过）一致；PR #1651、PR #1653；**无产出差异（enabling fix）**；Track 1A 空、Track 1B 空、Track 3 仅 `#1637`（ready-for-human）与 `#1472`（冻结））
 > **2026-11-09 HITL 裁决**：③ 段 `#738`/`#734`/`#735`/`#739`/`#747` 转 `ready-for-agent`，`#1160`/`#733` 转 `dormant`；② `#320` 已交付闭票（PR #1203，squash `5ffedbc6`）、`#434` 已核查闭票（评论 `6740307743`），② 段清空；`#734` 已于 Round CLXIV 交付闭票（PR #1207，squash `905a2a77`）、`#735` 已于 Round CLXV 交付闭票（PR #1211，squash `00d6bbd6`）、`#739` 已于 Round CLXVI 交付闭票（PR #1216，squash `b0c8a030`）、`#738` 已于 Round CLXVII 交付闭票（PR #1220，squash `cb69029e`）、`#747` 已于 Round CLXVIII 交付闭票（PR #1223，squash `023e7eaa`），③ 段 5 张全部清空；其延后的「新逐词强调手法」按同一裁决另立 **#1224**（won't fix）并换入继任票 **#1228**（2026-11-11 拍板 68px，转 `ready-for-agent`，归 ④ 段）；现行 frontier 见 Step 4。
 > **frontier（三轨制，默认跨轨单入口瀑布见 `### Execution Semantics`）**：
 >
@@ -245,6 +245,7 @@
 
 按 [`triage-labels.md`](agents/triage-labels.md) 定 Phase / Wave / Tier / P后放入Tier表；**只有完成范围/证据/决策分流才转换state**，不能为清零机械摘`needs-triage`。尚不能定位的票只留Inbox，已定位但未就绪者不重复列行。历史台账→[`archive/roadmap-tables-archive-2026-09-24.md`](archive/roadmap-tables-archive-2026-09-24.md)。
 
+> **Round CCLXXIII（2026-11-30）**：`#1652`（`#1537` 遗留）交付闭票（PR #1656）：`push-model-cache-build.sh` 的 `kaggle_call` 丢了 `kaggle` 二进制名，push/status/delete 全部 `FileNotFoundError`、装着 HF 写 token 的私有 kernel 在任何路径都不会被删；补回 CLI 名（`KAGGLE_BIN` 缝）并加 8 例 PATH 桩测试（清理、stale COMPLETE×5、探针失败×5、超时、push 失败、无 token）；**无产出差异（enabling fix）**；1A/1B frontier 仍空。
 > **Round CCLXIX（2026-11-29）**：`#1625` 交付闭票（PR #1630，squash `43708e90`；preflight 0/0、成片 verify 80 PASS/0 WARN/0 FAIL），Tier 1 清空、1A frontier 归空；全宽 media-led hook 的帧审计改按 full-bleed（仅判定变化，像素不变）；③ 不变。
 > **Round CCLXVIII（2026-11-29）**：`#228` 实测复核后收口（无代码 PR）；新开 `#1627`（sourcing 2261.8s/87%，P2·W2B）→ Tier 2；同轮分流 `#1625`（P2 bug，P1·W3C）→ Tier 1、`#1626`（P2 research，P1·W1D）→ Tier 2；frontier 1A `#1625`、1B `#1626`。
 > **Round CCLXVII（2026-11-29）**：`#1621`（素材排序 video 先于 image，`ready-for-agent`·P2）完成分流 → Tier 2 · P2·W1C；同轮分流式交付闭票（PR #1622，squash `cf60f4d3`），不占 frontier；同轮无新登记。
