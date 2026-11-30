@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.132.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.132.0...tanstack_start_ts-v1.132.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **short-video:** restore kaggle CLI call and cover the build-poll gates ([#1652](https://github.com/0xPabloLI/inside-china-ai/issues/1652)) ([beca4b6](https://github.com/0xPabloLI/inside-china-ai/commit/beca4b6643c2e48dfd358a3f84703e828765d171))
+
 ## [1.132.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.131.0...tanstack_start_ts-v1.132.0) (2026-11-30)
 
 
