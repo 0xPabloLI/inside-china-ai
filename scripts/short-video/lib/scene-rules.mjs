@@ -63,6 +63,7 @@ import {
   HOOK_MEDIA_LED_LAYOUT,
   allowsContainFit,
   assertKnownTextFields,
+  rendersMediaBed,
   resolveRenderLayout,
   slotId,
   slotCharBudget,
@@ -3267,6 +3268,48 @@ export function checkMediaFirstContract(scenes) {
 }
 
 /**
+ * Same-package media bed consistency (#1650).
+ *
+ * `media.fill` has two legal beds since #1634 — "blur" (same-source extension)
+ * and "flat" (bare canvas) — and both are legitimate per scene: screen/UI
+ * capture reads better flat, live-action or product renders tolerate blur.
+ * What does not read is both in one film: the backdrop changes mid-cut and the
+ * video looks like two templates stitched together. The choice stays with the
+ * author; this check only notices when the package answers it both ways.
+ *
+ * WARN, not FAIL, and no `createdAt` gate: the bed is an aesthetic call, and a
+ * package that changes bed on purpose (a chapter break) can ignore a warning.
+ * Scenes without `fill` are already failed by checkMediaFirstContract /
+ * checkMediaFieldSchema, so they are not counted twice here.
+ *
+ * @param {Array<object>} scenes
+ * @returns {Array<object>}
+ */
+export function checkMediaBedConsistency(scenes) {
+  const CHECK = "Media bed consistency";
+  const CATEGORY = "Media";
+  const byFill = { blur: [], flat: [] };
+  for (const scene of scenes || []) {
+    const media = scene?.media;
+    if (!media || (media.fill !== "blur" && media.fill !== "flat")) continue;
+    if (!rendersMediaBed(scene)) continue;
+    byFill[media.fill].push(scene.id);
+  }
+  if (byFill.blur.length === 0 || byFill.flat.length === 0) return [];
+  return [
+    {
+      level: "warn",
+      category: CATEGORY,
+      check: CHECK,
+      detail:
+        `Scenes ${byFill.flat.join(", ")} use the flat bed while ${byFill.blur.join(", ")} use blur — the backdrop changes mid-film, ` +
+        `which reads as two templates; pick one bed for the package (flat for screen/UI capture, blur for live-action or rendered product shots)`,
+      fix: "Unify media.fill across the package, or split the two looks into separate videos.",
+    },
+  ];
+}
+
+/**
  * Motion-evidence layout rule (#1625).
  *
  * A landscape (>= 1.5:1) evidence video must own the frame. Before this rule a
@@ -4103,6 +4146,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     ...checkAssetNeedAnnotation(scenes),
     ...checkMediaFieldSchema(scenes),
     ...checkMediaFirstContract(scenes),
+    ...checkMediaBedConsistency(scenes),
     ...checkMotionEvidenceLayout(scenes, { meta, mediaDimensions: opts.mediaDimensions }),
     ...checkMediaCopyDensity(scenes, { meta }),
     ...checkSearchHintsSchema(scenes, claimPhrases),

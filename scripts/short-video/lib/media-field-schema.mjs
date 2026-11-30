@@ -12,7 +12,7 @@
  * `media-field-schema.test.mjs` fails when the two drift apart.
  */
 import { isPlainObject, shown, validateProvenance } from "./media-integrity.mjs";
-import { isMediaLedFullWidth } from "./text-slots.mjs";
+import { isMediaLedFullWidth, rendersMediaBed } from "./text-slots.mjs";
 import { EVIDENCE_AUDIO_MODES } from "./evidence-audio.mjs";
 
 /** Every key a `scene.media` object may carry. Mirrors `MediaField`. */
@@ -157,10 +157,7 @@ export function checkMediaFieldSchema(scenes) {
           fix: 'Add `fit: "contain"`, or drop media.fill and let cover crop the frame.',
         });
       }
-      const blurHonored =
-        (scene.visualType === "narrative" && scene.layout === "media-first") ||
-        isMediaLedFullWidth(scene);
-      if (!blurHonored) {
+      if (!rendersMediaBed(scene)) {
         results.push({
           level: "fail",
           category: "Media",

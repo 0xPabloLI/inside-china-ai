@@ -475,6 +475,22 @@ export function isMediaLedFullWidth(scene) {
 }
 
 /**
+ * Whether a scene's layout actually renders the `media.fill` bed (#1524/#1634).
+ *
+ * Two layouts paint a contained picture on a bed: the narrative `media-first`
+ * frame, and the full-width media-led hook. `checkMediaFieldSchema` fails a
+ * `fill` declared anywhere else as a dead field, so every other consumer — the
+ * same-package consistency warning (#1650) included — must use this one
+ * predicate rather than re-deriving it.
+ */
+export function rendersMediaBed(scene) {
+  return (
+    (scene?.visualType === "narrative" && scene?.layout === "media-first") ||
+    isMediaLedFullWidth(scene)
+  );
+}
+
+/**
  * Visual types whose template owns more than one information layout (#1215).
  * `stat-reveal`, `data`, `contrast`, `context` and `info-card` consume
  * `scene.layout`; the remaining templates do not (narrative has its own set,
