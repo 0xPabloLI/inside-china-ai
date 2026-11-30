@@ -1195,3 +1195,6 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 - PR #1643（`2cb3ee91`）：BRIEFING chip 全出血钩子锚定修复，无票面。
 - PR #1644（`7c91d4a6`）：`#1637` 盲评配对 + ERNIE 精华预注册；票保持 open，等 ≥2 位评分者与 HITL 发布，Tier 2 行备注同步。
 
+## Round CCLXXIV 下沉（2026-11-30）
+
+- **Round CCLXXII 盘点全段（原文）**：**Last inventory**: 2026-11-30（**Round CCLXXII：`#1649` 验证 `#1627` T2 产出中性**——新增 `SHORT_VIDEO_SOURCING_CACHE_ONLY=1` 回放开关（搜索只读缓存、miss 记空集、跳过 CDP 预检）与 `getCachedResultsOrEmpty`；固定候选池回放 `minimax-h3-image`，`concurrency=1` 与默认 `2` 两轮 `media-patch.json` 逐字节一致（25 条，sha256 `e2c1ddf6`），job 计数（api 104 / ytdlp 14 / cdp 117 / cdpVideo 39 / tier3 42）与下载 75 次（11 失败、39 跳过）一致；PR #1651；**无产出差异（enabling fix）**；Track 1A 空、Track 1B 空、Track 3 仅 `#1637`（ready-for-human）与 `#1472`（冻结））
