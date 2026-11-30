@@ -7,6 +7,7 @@ import {
   SEARCH_RESULTS_CACHE_TTL_MS,
   SEARCH_RESULTS_CACHE_VERSION,
   createSearchResultsCache,
+  getCachedResultsOrEmpty,
   getCachedSearchResults,
   loadSearchResultsCache,
   recordSearchResults,
@@ -270,5 +271,61 @@ describe("search results cache", () => {
     expect(saveSearchResultsCache(cachePath, cache)).toEqual({ success: true });
     expect(existsSync(cachePath)).toBe(true);
     expect(JSON.parse(readFileSync(cachePath, "utf8"))).toEqual(cache);
+  });
+
+  // #1649: replay mode reads the cache only, so two runs over the same pinned
+  // cache see identical candidate sets regardless of live search drift.
+  describe("replay-only resolution", () => {
+    it("returns a cached set without touching the network", async () => {
+      const now = Date.UTC(2026, 10, 30, 8, 0, 0);
+      const cache = createSearchResultsCache();
+      recordSearchResults(cache, {
+        source: "xinhua",
+        keyword: "image model",
+        results: [{ title: "News", url: "https://xinhua.example/1", type: "image" }],
+        timestamp: new Date(now - 60_000).toISOString(),
+      });
+
+      const outcome = await getCachedResultsOrEmpty(cache, {
+        source: "xinhua",
+        keyword: "image model",
+        now,
+      });
+
+      expect(outcome.cacheHit).toBe(true);
+      expect(outcome.results).toHaveLength(1);
+      expect(outcome.results[0].url).toBe("https://xinhua.example/1");
+    });
+
+    it("returns an empty set on a miss instead of searching", async () => {
+      const cache = createSearchResultsCache();
+
+      const outcome = await getCachedResultsOrEmpty(cache, {
+        source: "xinhua",
+        keyword: "uncached keyword",
+      });
+
+      expect(outcome).toEqual({ cacheHit: false, results: [] });
+      expect(cache.entries).toHaveLength(0);
+    });
+
+    it("treats an expired entry as a miss", async () => {
+      const now = Date.UTC(2026, 10, 30, 8, 0, 0);
+      const cache = createSearchResultsCache();
+      recordSearchResults(cache, {
+        source: "xinhua",
+        keyword: "image model",
+        results: [{ title: "News", url: "https://xinhua.example/1", type: "image" }],
+        timestamp: new Date(now - SEARCH_RESULTS_CACHE_TTL_MS - 60_000).toISOString(),
+      });
+
+      const outcome = await getCachedResultsOrEmpty(cache, {
+        source: "xinhua",
+        keyword: "image model",
+        now,
+      });
+
+      expect(outcome).toEqual({ cacheHit: false, results: [] });
+    });
   });
 });
