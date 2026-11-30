@@ -27,6 +27,14 @@ KERNEL_ID="xpabloli/1537-colab-model-cache-$(date -u +%Y%m%dt%H%M%S)"
 HF_REPO="${HF_REPO:-0xpabloli/cosyvoice3-colab-cache}"
 TARGET_NAME="${TARGET_NAME:-cosyvoice3-model-cache.tar}"
 
+# Test seams (#1652). Defaults reproduce production exactly: 30 s poll, 2 h
+# budget, logs beside the other short-video artifacts. The tests shrink the
+# first two to 0 and point the third at a temp dir so the polling/cleanup gates
+# can be exercised without waiting.
+POLL_INTERVAL_S="${BUILD_POLL_INTERVAL_S:-30}"
+POLL_BUDGET_S="${BUILD_POLL_BUDGET_S:-7200}"
+LOG_DIR="${BUILD_LOG_DIR:-$HERE/../output}"
+
 if [ "$#" -ne 0 ]; then
   echo "FAIL: this script takes no flags (a build always waits and always deletes its kernel)" >&2
   exit 2
@@ -44,16 +52,25 @@ kaggle_call() {
   local limit="$1"
   shift
   python3 - "$limit" "$@" <<'PY'
+import os
 import subprocess
 import sys
 
 limit = float(sys.argv[1])
+# #1652: the wrapper used to exec `sys.argv[2:]`, which starts at the
+# subcommand ("kernels push"), so every call died with FileNotFoundError and
+# the cleanup delete never ran either. KAGGLE_BIN is a test seam; production
+# keeps the CLI resolved from PATH.
+binary = os.environ.get("KAGGLE_BIN") or "kaggle"
 try:
-    proc = subprocess.run(sys.argv[2:], capture_output=True, text=True, timeout=limit)
+    proc = subprocess.run([binary, *sys.argv[2:]], capture_output=True, text=True, timeout=limit)
 except subprocess.TimeoutExpired as exc:
     out = (exc.stdout or "") + (exc.stderr or "")
     sys.stderr.write(f"kaggle call timed out after {limit:.0f}s\n{out}")
     sys.exit(124)
+except OSError as exc:
+    sys.stderr.write(f"kaggle call could not start {binary}: {exc}\n")
+    sys.exit(127)
 sys.stdout.write(proc.stdout)
 sys.stderr.write(proc.stderr)
 sys.exit(proc.returncode)
@@ -122,12 +139,11 @@ PUSH_ATTEMPTED=1
 kaggle_call 180 kernels push -p "$WORK"
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-LOG_DIR="$HERE/../output"
 LOG_FILE="$LOG_DIR/model-cache-build-$STAMP.log"
 mkdir -p "$LOG_DIR"
 
 echo "==> waiting for $KERNEL_ID (poll 30s, budget 2h)"
-DEADLINE=$(( $(date +%s) + 7200 ))
+DEADLINE=$(( $(date +%s) + POLL_BUDGET_S ))
 INFLIGHT=0
 STALE_COMPLETE=0
 PROBE_FAILS=0
@@ -141,7 +157,7 @@ while :; do
       echo "FAIL: 5 consecutive kaggle status failures" >&2
       exit 1
     fi
-    sleep 30
+    sleep "$POLL_INTERVAL_S"
     continue
   fi
   printf '%s\n' "$STATUS_TEXT" | tail -1
@@ -158,7 +174,7 @@ while :; do
         echo "FAIL: only stale COMPLETE observed for $KERNEL_ID" >&2
         exit 1
       fi
-      sleep 30
+      sleep "$POLL_INTERVAL_S"
       continue
     fi
     kaggle_call 180 kernels logs "$KERNEL_ID" > "$LOG_FILE" 2>&1 || true
@@ -182,5 +198,5 @@ while :; do
     echo "FAIL: timed out waiting for $KERNEL_ID" >&2
     exit 1
   fi
-  sleep 30
+  sleep "$POLL_INTERVAL_S"
 done
