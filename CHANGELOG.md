@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.130.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.129.0...tanstack_start_ts-v1.130.0) (2026-11-30)
+
+
+### Features
+
+* **short-video:** blind-review video pairs and highlight pre-registration ([#1644](https://github.com/0xPabloLI/inside-china-ai/issues/1644)) ([7c91d4a](https://github.com/0xPabloLI/inside-china-ai/commit/7c91d4a6aec677b7b3c0aef5b51929e56007c523))
+
 ## [1.129.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.128.0...tanstack_start_ts-v1.129.0) (2026-11-29)
 
 
