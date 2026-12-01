@@ -510,6 +510,8 @@ hook 之后紧随一张覆盖全部 scene 的预览表。TTS 按 batch 计费—
 
 **缓存失效语义（#786）**：停顿策略改变音频字节，因此 trim 策略（`v1` + 下限毫秒数）进 cache key；旧 approved 音轨的 key 不再匹配 → 降级为 pending → **一次性重生成**（三包约 30 场景量级）。不要用 `SCENE_META_VERSION` 代替：那只会把旧字节降级成 candidate 本地复验后再批准，等于继续用未裁剪的音频。
 
+**Hook take audition（#1654，默认关闭）**：`HOOK_AUDITION=1` 时，**pending** 的 hook 场景会在同一次 TTS batch 里被替换成 `HOOK_AUDITION_TAKES`（默认 4，clamp 2–8）条 clone；测量（LRA / crest / duration fit）后只把 winner 写回 `scene-<id>`（保留引擎扩展名）并送进原 Quality Gate，输家移入 `audio/_hook_audition/` 留证，不写任何 cache sidecar。已 approved / candidate 的 hook 不重跑；flag 未设置时 batch 与旧路径逐字节相同。**默认必须保持关闭**，直到 scorer 通过真人偏好校准（见 `docs/research/take-audition-2026-12.md` §9）。
+
 **Gate 失败语义分流（#271，出片安全门）**：Quality Gate 的失败按家族分流——`quality-gate.mjs` 在每条 evaluation 上标注 `failureClass`，registry 据此路由：
 
 - **pacing 类**（音素正确、仅实测 WPM **偏低**）：**同样进补差环**。原实现只规划 gate-PASS 的场景，慢 take 因此落在「自愈环」与「补差环」的缝隙里直接出片。补差后复检：通过 → 采用；仍低于下限 → **`TTS_PACING_FLOOR_BLOCK` 硬阻断**（**仅自动环**受 1.2× 频谱通量上限约束，故自动补差救不回）。pacing 类不占用重抽预算（同文本同速度重抽抬不动 WPM）。偏高一侧不在此列——Quality Gate 只把偏慢计入 issue、偏快仅作 warning，故 >225 恒为 gate-PASS，由上一段的 #252 reroll → `TTS_PACING_HARD_BLOCK` 覆盖。

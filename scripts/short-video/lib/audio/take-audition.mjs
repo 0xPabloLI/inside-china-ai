@@ -39,11 +39,13 @@
  * point of sampling alternatives is that a defective take does not have to be
  * shipped.
  *
- * Scope: this module samples and ranks. It does not mutate the TTS cache, does
- * not promote a take into a run and does not touch the finalize path — the CLI
- * (`scripts/short-video/hook-take-audition.mjs`) writes its own output folder,
- * and wiring an accepted take back into a run stays a deliberate step until
- * the scorer has been validated against human preference.
+ * Scope: this module samples and ranks. It does not mutate the TTS cache or
+ * promote a take by itself. The pipeline seam is opt-in and default OFF
+ * (`HOOK_AUDITION=1`, #1654): the hook's clones ride in the normal TTS batch,
+ * only the selected take enters the gate, and losing takes land in
+ * `_hook_audition/` for audit — never in the approved cache. The standalone
+ * CLI (`scripts/short-video/hook-take-audition.mjs`) remains the way to sample
+ * one scene without running the pipeline.
  *
  * @module audio/take-audition
  */
@@ -74,11 +76,85 @@ export const DEFAULT_TAKE_AUDITION = Object.freeze({
   weights: Object.freeze({ dynamics: 0.45, punch: 0.35, fit: 0.2 }),
 });
 
+/**
+ * Opt-in pipeline flag (#1654). Default OFF: the scorer has not yet passed the
+ * human-preference calibration, so the production path must stay byte-for-byte
+ * unchanged until the verdict. `HOOK_AUDITION=1` turns the experiment on.
+ */
+export const HOOK_AUDITION_ENV = "HOOK_AUDITION";
+/** Take count for the opt-in pipeline audition; clamped by `resolveTakeCount`. */
+export const HOOK_AUDITION_TAKES_ENV = "HOOK_AUDITION_TAKES";
+
 /** Clamp a requested take count into the supported range. */
 export function resolveTakeCount(value, config = DEFAULT_TAKE_AUDITION) {
   const n = Number(value);
   if (!Number.isFinite(n)) return config.takes;
   return Math.min(config.maxTakes, Math.max(config.minTakes, Math.round(n)));
+}
+
+/**
+ * Is the treatment requested for this process? Mirrors `hookEmphasisEnabled`:
+ * unset, empty/whitespace, 0, false, off and no are all OFF; any other value
+ * turns it on. The explicit OFF vocabulary keeps an operator from enabling it
+ * with `HOOK_AUDITION=0` or `HOOK_AUDITION=false`.
+ *
+ * @param {NodeJS.ProcessEnv} [env=process.env]
+ * @returns {boolean}
+ */
+export function hookAuditionEnabled(env = process.env) {
+  const raw = env[HOOK_AUDITION_ENV];
+  const value = String(raw ?? "")
+    .trim()
+    .toLowerCase();
+  if (value === "") return false;
+  return !["0", "false", "off", "no"].includes(value);
+}
+
+/**
+ * Resolve the pipeline audition config for a run.
+ *
+ * @param {NodeJS.ProcessEnv} [env=process.env]
+ * @returns {{takes: number}|null} null when disabled
+ */
+export function resolveHookAuditionConfig(env = process.env) {
+  if (!hookAuditionEnabled(env)) return null;
+  return { takes: resolveTakeCount(env[HOOK_AUDITION_TAKES_ENV]) };
+}
+
+/**
+ * The production convention for the first scene: `visualType` (or `refStyle`)
+ * is `hook`. `name` is accepted as a fallback for hand-built scenes that omit
+ * both; production scene data always carries one of the two role fields.
+ *
+ * @param {object} scene
+ * @returns {boolean}
+ */
+export function isHookScene(scene) {
+  if (!scene) return false;
+  const role = scene.visualType ?? scene.refStyle;
+  if (typeof role === "string" && role.trim().toLowerCase() === "hook") return true;
+  return typeof scene.name === "string" && scene.name.trim().toLowerCase() === "hook";
+}
+
+/**
+ * Clone one scene under distinct numeric ids so a batch engine samples several
+ * takes in ONE call. The `id * 1000 + n` offset is the audition's long-standing
+ * convention: it keeps clone ids numeric (Kaggle matches scene ids by strict
+ * equality) and far away from production scene ids (1–99).
+ *
+ * @param {object} scene
+ * @param {number} count
+ * @param {number} [speed] - native speed to sample at; omitted keeps the scene's own
+ * @returns {object[]}
+ */
+export function buildTakeClones(scene, count, speed) {
+  const n = resolveTakeCount(count);
+  const sampleSpeed = Number.isFinite(speed) ? speed : undefined;
+  return Array.from({ length: n }, (_, i) => ({
+    ...scene,
+    id: Number(scene.id) * 1000 + i + 1,
+    ...(sampleSpeed ? { ttsSpeed: sampleSpeed } : {}),
+  }));
 }
 
 /**
@@ -315,12 +391,7 @@ export async function auditionTakes(params) {
 
   // Offset ids keep clones distinguishable in the engine's output names while
   // staying numeric (the Kaggle summary matches scene ids by strict equality).
-  const sampleSpeed = Number.isFinite(speed) ? speed : undefined;
-  const clones = Array.from({ length: count }, (_, i) => ({
-    ...scene,
-    id: Number(scene.id) * 1000 + i + 1,
-    ...(sampleSpeed ? { ttsSpeed: sampleSpeed } : {}),
-  }));
+  const clones = buildTakeClones(scene, count, speed);
 
   const candidates = clones.map((clone, i) => ({
     index: i + 1,
