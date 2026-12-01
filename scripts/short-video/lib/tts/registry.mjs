@@ -32,11 +32,18 @@
  * Unified venv: ~/.video-tts-env (Python 3.12) — CosyVoice3 + F5 + whisperx all in one.
  */
 
-import { join } from "path";
+import { join, basename, extname } from "path";
 import { containedPath } from "../path-safety.mjs";
 import { UNKNOWN } from "./ledger.mjs";
 import { createRegenStaging, acceptRegenTake, cleanupRegenStaging } from "./staging.mjs";
 import { hasAudioBytes } from "./audio-file.mjs";
+import {
+  auditionExistingTakes,
+  buildTakeClones,
+  isHookScene,
+  measureTakeAcoustics,
+  resolveHookAuditionConfig,
+} from "../audio/take-audition.mjs";
 import { createCosyVoice3KaggleCudaEngine } from "./cosyvoice3-kaggle-cuda.mjs";
 import { createCosyVoice3ColabCudaEngine } from "./cosyvoice3-colab-cuda.mjs";
 import { createCosyVoice3ModalCudaEngine } from "./cosyvoice3-modal-cuda.mjs";
@@ -76,7 +83,7 @@ import {
   resolveSceneSpeed,
 } from "./pacing.mjs";
 import { DEFAULT_SILENCE_FLOOR_MS } from "./silence-trim.mjs";
-import { existsSync, readFileSync } from "fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, copyFileSync } from "fs";
 
 /**
  * #1514: substep metering for `step-1-tts`.
@@ -270,6 +277,129 @@ function replaceResult(results, res) {
   const idx = results.findIndex((g) => g.sceneId === res.sceneId);
   if (idx >= 0) results[idx] = res;
   else results.push(res);
+}
+
+/**
+ * Pick one hook take out of a batch's clone results (#1654).
+ *
+ * The clones were generated in the SAME engine batch as the body scenes, so
+ * this function is the only place that turns "N takes" back into "one scene
+ * result". It copies the winner onto the hook's production path, moves every
+ * take into `outputDir/_hook_audition/` for audit, and returns a normal result
+ * object. The winner then follows the ordinary gate → settle path: it is never
+ * approved by this function, and losing takes never receive a cache sidecar.
+ *
+ * Fail-open is deliberate: a missing ffprobe/ffmpeg or an unreadable take must
+ * degrade to "ship the first take" (the ordinary gate still judges it), not
+ * abort a run that has already paid for the batch.
+ *
+ * @param {object} params
+ * @param {object} params.hook - the hook scene
+ * @param {number} params.requestedTakes - how many clones went out
+ * @param {object[]} params.takeResults - engine results for the clones
+ * @param {string} params.outputDir
+ * @param {(file: string) => object} params.measure
+ * @param {(line: string) => void} params.log
+ * @param {string} params.stamp - audit folder suffix
+ * @returns {object|null} a normal TTS result, or null when no audio came back
+ */
+function selectHookAuditionTake({
+  hook,
+  requestedTakes,
+  takeResults,
+  outputDir,
+  measure,
+  log,
+  stamp,
+}) {
+  const usable = takeResults
+    .filter((r) => r.audioPath && existsSync(r.audioPath))
+    .sort((a, b) => Number(a.sceneId) - Number(b.sceneId));
+  if (usable.length === 0) return null;
+
+  let ranked = null;
+  let fallback = null;
+  try {
+    ranked = auditionExistingTakes({
+      scene: hook,
+      files: usable.map((r) => r.audioPath),
+      measure,
+    });
+  } catch (err) {
+    fallback = "first-take";
+    log(`  ⚠️ Hook audition ranking failed (${err.message}) — shipping take 1 unranked`);
+  }
+
+  const winner = ranked?.winner ?? null;
+  if (!winner && !fallback) fallback = "no-eligible-take";
+  const chosen = (winner && usable.find((r) => r.audioPath === winner.audioPath)) ?? usable[0];
+
+  // Scene ids are numeric by contract. Refuse to build a path from anything
+  // else instead of letting a malformed content pack steer the copy/audit
+  // sinks (Semgrep path-join-resolve-traversal).
+  const hookId = Number(hook.id);
+  if (!Number.isInteger(hookId) || hookId <= 0) {
+    log(`  ⚠️ Hook audition skipped: non-numeric hook id ${JSON.stringify(hook.id)}`);
+    return null;
+  }
+
+  // Keep the chosen take's extension: production engines write .wav, but the
+  // manual edge-tts/say fallbacks write .mp3. Hard-coding .wav here would
+  // leave the gate probing a file that does not exist.
+  const finalPath = containedPath(outputDir, `scene-${hookId}${extname(chosen.audioPath)}`);
+  try {
+    copyFileSync(chosen.audioPath, finalPath);
+  } catch (err) {
+    // Fail-open contract: if the winner cannot be materialised, let the caller
+    // pay for one ordinary take instead of aborting a run that already has
+    // audio on disk.
+    log(`  ⚠️ Hook audition winner could not be copied (${err.message}) — falling back`);
+    return null;
+  }
+
+  // Keep the losing takes for audit but out of the cache directory: a bare
+  // `scene-1002.wav` would otherwise look like a production scene to tools
+  // that scan the folder, and nothing may ever settle it as approved.
+  const safeStamp = String(stamp ?? "run").replace(/[^0-9A-Za-z_-]/g, "-");
+  const auditDir = containedPath(outputDir, "_hook_audition", `${hookId}-${safeStamp}`);
+  try {
+    mkdirSync(auditDir, { recursive: true });
+    for (const take of usable) {
+      // Move the audio result and any per-take by-product the engine wrote next
+      // to it (`say` leaves `scene-<id>-raw.aiff`; production wav engines do
+      // not). Prefix matching is safe because clone ids are far above scene ids.
+      const prefix = `scene-${take.sceneId}`;
+      const byProducts = readdirSync(outputDir).filter(
+        (name) => name === basename(take.audioPath) || name.startsWith(prefix),
+      );
+      for (const name of new Set([...byProducts, basename(take.audioPath)])) {
+        try {
+          const safeName = basename(name);
+          const from = containedPath(outputDir, safeName);
+          if (!existsSync(from)) continue;
+          renameSync(from, containedPath(auditDir, safeName));
+        } catch {
+          /* fail-open: a leftover take is clutter, not a reason to fail the run */
+        }
+      }
+    }
+  } catch (err) {
+    log(`  ⚠️ Hook audition audit folder unavailable (${err.message}) — winners still shipped`);
+  }
+
+  return {
+    sceneId: hook.id,
+    audioPath: finalPath,
+    duration: winner?.durationSec ?? chosen.duration,
+    ...(chosen.engine ? { engine: chosen.engine } : {}),
+    audition: {
+      takes: requestedTakes,
+      usable: usable.length,
+      winnerIndex: winner?.index ?? 1,
+      score: winner?.score ?? null,
+      ...(fallback ? { fallback } : {}),
+    },
+  };
 }
 
 /**
@@ -677,6 +807,8 @@ export function isFakeEngine(engine) {
  * @param {string} outputDir - Audio output directory
  * @param {TTSEngine} engine
  * @param {object} [options] - see generateTTS
+ * @param {(file: string) => object} [options.hookAuditionMeasure] - test seam
+ *   for the audition ranker; defaults to `measureTakeAcoustics`
  * @returns {Promise<TTSResult[]>}
  */
 export async function generateTTSWithEngine(scenes, outputDir, engine, options = {}) {
@@ -792,6 +924,25 @@ export async function generateTTSWithEngine(scenes, outputDir, engine, options =
   }
 
   const skipQualityGate = options.skipQualityGate ?? (isFakeEngine(engine) || qualityGateSkipped());
+
+  // #1654: opt-in hook take audition. Only a hook that is actually PENDING is
+  // sampled — an approved or candidate take is never re-auditioned, so the
+  // cache/approval boundary (#423) is unchanged. The clones ride in the SAME
+  // engine batch as the body scenes: one kernel push, not N.
+  //
+  // Default OFF. The scorer has not passed the human-preference calibration
+  // yet, so `HOOK_AUDITION` must stay unset for production; when it is, this
+  // block is a no-op and the batch is exactly `toGenerate`.
+  const hookAudition = resolveHookAuditionConfig();
+  const hookAuditionScene = hookAudition ? toGenerate.find(isHookScene) : null;
+  const hookAuditionClones = hookAuditionScene
+    ? buildTakeClones(hookAuditionScene, hookAudition.takes, resolveSceneSpeed(hookAuditionScene))
+    : null;
+  const pendingBatch = hookAuditionClones
+    ? toGenerate.flatMap((scene) =>
+        scene.id === hookAuditionScene.id ? hookAuditionClones : [scene],
+      )
+    : toGenerate;
 
   // Everything this run must (re-)verify: fresh generations plus candidates
   // whose audio already exists on disk (#423).
@@ -927,10 +1078,16 @@ export async function generateTTSWithEngine(scenes, outputDir, engine, options =
     const spendReport = buildTtsPlan({ engine, scenes, plan, useCache });
     for (const line of formatPendingGenerationLog(spendReport)) console.log(line);
   }
+  if (hookAuditionClones) {
+    console.log(
+      `  🎧 Hook audition: scene ${hookAuditionScene.id} × ${hookAuditionClones.length} take(s) ` +
+        `in the same batch (HOOK_AUDITION=1)`,
+    );
+  }
   let generatedResults = [];
   if (toGenerate.length > 0) {
     const engineStartMs = nowMs();
-    generatedResults = await engine.generate(toGenerate, outputDir, {
+    generatedResults = await engine.generate(pendingBatch, outputDir, {
       // #1514: the engine reports its own local post-process segment back, so
       // the remainder (push / queue / kernel / download) can be stated as its
       // own span instead of being folded into "engine returned".
@@ -948,13 +1105,51 @@ export async function generateTTSWithEngine(scenes, outputDir, engine, options =
     const engineExclusiveMs = engineWallMs - loudnessMs;
     recordSpan(tprof, "tts-engine", engineExclusiveMs, {
       ...voice,
-      scenes: toGenerate.length,
+      scenes: pendingBatch.length,
       derivation: "engine wall − post-process",
       engineWallMs: Math.round(engineWallMs),
       queueMs: meter?.queuedMs ?? null,
       kernelMs: meter?.kernelMs ?? null,
     });
-    recordSpan(tprof, "tts-loudness", loudnessMs, { ...voice, scenes: toGenerate.length });
+    recordSpan(tprof, "tts-loudness", loudnessMs, { ...voice, scenes: pendingBatch.length });
+
+    if (hookAuditionClones) {
+      const cloneIds = new Set(hookAuditionClones.map((clone) => String(clone.id)));
+      const takeResults = generatedResults.filter((r) => cloneIds.has(String(r.sceneId)));
+      const otherResults = generatedResults.filter((r) => !cloneIds.has(String(r.sceneId)));
+      const stamp = String(options.runId ?? Date.now()).replace(/[^0-9A-Za-z_-]/g, "-");
+      const winner = selectHookAuditionTake({
+        hook: hookAuditionScene,
+        requestedTakes: hookAuditionClones.length,
+        takeResults,
+        outputDir,
+        measure: options.hookAuditionMeasure ?? measureTakeAcoustics,
+        log: (line) => console.log(line),
+        stamp,
+      });
+      if (winner) {
+        // Keep the contract that every caller (gate, finalize) receives the
+        // run's results in scene order; the audition batch returned body scenes
+        // before the hook clone winner.
+        generatedResults = [...otherResults, winner].sort((a, b) => a.sceneId - b.sceneId);
+        console.log(
+          `  🎧 Hook audition: take ${winner.audition.winnerIndex}/${winner.audition.usable} selected` +
+            (winner.audition.fallback ? ` (${winner.audition.fallback})` : ""),
+        );
+      } else {
+        // No clone audio at all (engine drop / download failure): fall back to
+        // the ordinary single take. This is the only path that pays a second
+        // batch, and it is the path that would have been the whole run before
+        // the audition existed.
+        console.warn(
+          `  ⚠️ Hook audition returned no usable take — regenerating scene ${hookAuditionScene.id} normally`,
+        );
+        const [fallback] = await engine.generate([hookAuditionScene], outputDir, {});
+        generatedResults = [...otherResults, ...(fallback ? [fallback] : [])].sort(
+          (a, b) => a.sceneId - b.sceneId,
+        );
+      }
+    }
   }
 
   // ── Step: TTS Quality Gate & Self-Healing Loop (#225, #230) ──
@@ -1008,6 +1203,11 @@ export async function generateTTSWithEngine(scenes, outputDir, engine, options =
       // estimate is a timeline risk the next run must be able to see.
       ...(result.durationMethod ? { durationMethod: result.durationMethod } : {}),
       ...(result.fallbackFrom ? { fallbackFrom: result.fallbackFrom } : {}),
+      // #1654: provenance for an audition-selected take. It does NOT enter the
+      // cache key — the key remains engine+text+speed, so a same-content re-run
+      // can still reuse the approved take. The field is only a trace of how
+      // this take was chosen.
+      ...(result.audition ? { audition: result.audition } : {}),
       audioPath: result.audioPath,
       ttsSpeed: speed,
     };

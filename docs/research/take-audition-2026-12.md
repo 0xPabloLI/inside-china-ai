@@ -1,8 +1,8 @@
 # Take Audition — 用多 take 采样替代后处理加档（2026-12）
 
-> **Layer: L2 (research rationale).** 目前没有 L1 执行规则：audition 是独立 CLI，不进 `content-pipeline` 主链，不改 TTS 缓存、不 promote take。实现见 `scripts/short-video/lib/audio/take-audition.mjs` 与 `scripts/short-video/hook-take-audition.mjs`；用法与边界以模块注释为准。
+> **Layer: L2 (research rationale).** L1 执行规则见 `docs/content-pipeline.md` 与 `docs/video-production-runbook.md` 的 `HOOK_AUDITION` 段（默认关闭）。实现见 `scripts/short-video/lib/audio/take-audition.mjs` 与 `scripts/short-video/hook-take-audition.mjs`；用法与边界以模块注释为准。
 
-> **下游票**：#1654（全局 Hook 音频策略——`hook-emphasis` 分支已交付并默认关，本文是其 `hook-take-audition` 分支的机械证据）。是否接进主管线、是否用真人偏好校准 scorer，仍在 #1654 跟踪。
+> **下游票**：#1654（全局 Hook 音频策略——`hook-emphasis` 分支已交付并默认关，本文是其 `hook-take-audition` 分支的机械证据）。pipeline 已接上但默认关闭（§9）；是否打开仍取决于 scorer 的真人偏好校准。
 
 ## 1. 为什么把杠杆从 DSP 换成 take
 
@@ -61,13 +61,24 @@ CLI 的默认输出目录是 `output/_hook_take_audition`，引擎据此推导 k
 
 ## 7. 已知边界
 
-- **scorer 没有真人偏好校准。** 权重（.45/.35/.20）是先验，不是拟合结果。一次"最好 vs 最差 take"的盲听能直接检验排序方向；本轮只交付了样本，没有做裁决。
+- **scorer 没有真人偏好校准。** 权重（.45/.35/.20）是先验，不是拟合结果。一次"最好 vs 最差 take"的盲听能直接检验排序方向；本轮只交付了样本，没有做裁决。这是 pipeline seam 默认关闭的唯一原因。
 - **只听一条线。** 抽样的对象是 `scene 1`（hook）；body 场景没有 sampled，因为它们的方差对成片观感影响小、而 take 成本一样。
-- **不接主管线。** 现在不写缓存、不 promote、不做 staging；把 winner 接回 run 需要与 `#423` 的 candidate/approved 边界一起设计，不能顺手改。
+- **默认关闭接线。** `HOOK_AUDITION=1` 时 hook 的 N 条 take 与 body 同一批生成，只有 winner 进 Quality Gate 与 candidate staging；`HOOK_AUDITION` 未设置时路径与旧版逐字节相同（§9）。
 - **单批的失败面更大。** 三条 take 同生共死：kernel 失败则一条都没有；`--from` 只能救"产物已落盘但本地拿不到"的情况。
 
 ## 8. 下一步
 
-1. 用 3 条真 take 做一次小盲听，验证 scorer 的排序方向（最好 vs 最差是否一致）；若不一致，先调权重，再谈接管线。
-2. 若排序方向成立，把 audition 挂到 hook scene 的生成前：默认 4 takes、生产引擎、winner 直接进 candidate staging，而不是落到独立输出目录。
-3. 观察成本：一次 audition = 一次 kernel，与正常批处理同阶；若接进每集，需要在 `docs/content-pipeline.md` 里写清"什么时候跑、跑了要不要人确认"。
+1. 用 3 条真 take 做一次小盲听，验证 scorer 的排序方向（最好 vs 最差是否一致）；若不一致，先调权重，再谈打开默认。
+2. ~~若排序方向成立，把 audition 挂到 hook scene 的生成前~~ —— 已以默认关闭接线完成（§9）；排序方向成立后再把 `HOOK_AUDITION` 打开为默认。
+3. 观察成本：一次 audition = 同一 kernel 内多几个 clone，没有第二次 push；打开前仍需在真实包上记录 token/时长差。
+
+## 9. 默认关闭的 pipeline seam（2026-12-01）
+
+接线点选在 `generateTTSWithEngine` 的 batch 之前，而不是独立 CLI 的另一条路径：
+
+- **只采样 pending hook**：`planTtsScenes` 已经批准或判为 candidate 的 hook 不进 audition——`#423` 的 candidate/approved 边界不变，缓存命中仍是零 GPU。
+- **同一批**：hook 被替换成 `id*1000+n` 的 clone，与 body 场景一起进同一次 `engine.generate()`；audition 不额外买一次 kernel push。
+- **winner 走原验收链**：选中 take 复制回 `scene-<id>.wav`，作为普通 result 进 Quality Gate；只有 gate 通过才写 `scene-<id>.tts-meta.json`，失败则走既有 self-heal/pacing，不直接晋级。
+- **输家不留缓存**：所有 take 移入 `output/<pipelineId>/audio/_hook_audition/<scene>-<runId>/`；clone 不会得到 `tts-meta`/`tts-candidate` sidecar。
+- **失败回退**：ffprobe/ffmpeg 测量失败 → 用第 1 条 take 并标 `fallback: first-take`；整个 batch 没回来音频 → 才为 hook 补一次单条生成。
+- **默认关**：`HOOK_AUDITION` 未设置/空/`0`/`false`/`off`/`no` 均为关；`HOOK_AUDITION_TAKES` clamp 到 2–8，默认 4。测试见 `scripts/short-video/__tests__/hook-audition-pipeline.test.mjs` 与 `take-audition.test.mjs`。
