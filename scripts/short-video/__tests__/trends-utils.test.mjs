@@ -62,6 +62,89 @@ describe("filterChinaAI", () => {
     const result = filterChinaAI(nonMatching);
     expect(result).toEqual([]);
   });
+
+  it("requires a China signal, not just an AI token", () => {
+    const foreignAI = [
+      {
+        title: "Axiom Math says its AI proved the extended Riemann hypothesis",
+        source: "qbitai",
+        url: "http://axiom",
+      },
+      {
+        title: "OpenAI releases a new AI model for math",
+        source: "techcrunch",
+        url: "http://openai",
+      },
+    ];
+    expect(filterChinaAI(foreignAI)).toEqual([]);
+  });
+
+  it("does not treat a Chinese-American founder as a China company", () => {
+    const articles = [
+      {
+        title: "A Chinese-American founder's AI startup raises $20M",
+        snippet: "Axiom Math is based in Palo Alto, California.",
+        source: "qbitai",
+        url: "http://axiom-founder",
+      },
+    ];
+    expect(filterChinaAI(articles)).toEqual([]);
+  });
+
+  it("drops publisher recruiting/event posts that the body text would otherwise let in", () => {
+    const articles = [
+      {
+        title: "量子位编辑作者招聘",
+        snippet: "北京 量子位 | 公众号 QbitAI 我们在招 AI 编辑",
+        source: "qbitai",
+        url: "http://jobs",
+      },
+      {
+        title: "直播预告｜MEET2027 嘉宾阵容",
+        snippet: "北京 AI 大会，欢迎报名",
+        source: "qbitai",
+        url: "http://live",
+      },
+    ];
+    expect(filterChinaAI(articles)).toEqual([]);
+  });
+
+  it("does not let a passing body mention of a Chinese lab satisfy the AI leg", () => {
+    const articles = [
+      {
+        title: "OpenAI's new model wowed investors",
+        snippet:
+          "The launch outperformed China's DeepSeek and Qwen on several benchmarks, analysts said.",
+        source: "qbitai",
+        url: "http://foreign",
+      },
+    ];
+    expect(filterChinaAI(articles)).toEqual([]);
+  });
+
+  it("keeps an industry hiring story that names a Chinese company in the title", () => {
+    const articles = [
+      {
+        title: "字节跳动为AI实验室招聘工程师",
+        snippet: "北京、上海两地开放岗位",
+        source: "qbitai",
+        url: "http://hiring",
+      },
+    ];
+    expect(filterChinaAI(articles)).toHaveLength(1);
+  });
+
+  it("reads the snippet when the title has no China token", () => {
+    const articles = [
+      {
+        title: "TensorOrbit: a new world model beats Genie 4",
+        snippet: "Beijing startup Wuyuan Technology released it this week.",
+        source: "qbitai",
+        url: "http://tensororbit",
+      },
+    ];
+    expect(filterChinaAI(articles)).toHaveLength(1);
+  });
 });
 
 describe("filterRecentTrackedArticles", () => {
@@ -171,6 +254,21 @@ describe("deduplicateTopics", () => {
       "https://bloomberg.com/1",
       "https://techcrunch.com/1",
     ]);
+  });
+
+  it("keeps the longest excerpt when merging duplicate topics", () => {
+    const articles = [
+      { title: "DeepSeek funding paused", source: "qbitai", url: "http://1", snippet: "短摘要" },
+      {
+        title: "DeepSeek funding paused after leaked investor meeting",
+        source: "36kr",
+        url: "http://2",
+        snippet: "这是一段更长的正文摘要，包含中国公司和 AI 模型的关键信息。",
+      },
+    ];
+    const result = deduplicateTopics(articles);
+    expect(result).toHaveLength(1);
+    expect(result[0].summary).toContain("更长的正文摘要");
   });
 
   it("keeps articles with different titles", () => {
@@ -344,6 +442,22 @@ describe("Special characters handling", () => {
 // ─── buildOutputJson ───
 
 describe("buildOutputJson", () => {
+  it("neutralizes markup and link syntax in the excerpt", () => {
+    const out = buildOutputJson([
+      {
+        title: "中国大模型发布",
+        source: "qbitai",
+        url: "http://a",
+        category: "breaking",
+        snippet: "<script>ignored</script> 正文 [点我](http://evil.example)",
+      },
+    ]);
+    const summary = out.topics.breaking[0].summary;
+    expect(summary).not.toContain("<");
+    expect(summary).not.toContain("](");
+    expect(summary).toContain("点我");
+  });
+
   it("builds structured output with metadata", () => {
     const articles = [
       { title: "DeepSeek just announced", source: "qbitai", url: "http://1", category: "breaking" },
@@ -364,6 +478,22 @@ describe("buildOutputJson", () => {
     expect(result.topics.data).toHaveLength(1);
     expect(result.topics.explainer).toHaveLength(1);
     expect(result.topics.fermenting).toHaveLength(0);
+  });
+
+  it("carries a non-empty article excerpt into the topic summary", () => {
+    const articles = [
+      {
+        title: "物原科技发布 TensorOrbit",
+        source: "qbitai",
+        url: "http://1",
+        category: "fermenting",
+        snippet: "北京物原科技发布物理世界模拟器，10 秒生成训练场。".repeat(40),
+      },
+    ];
+    const result = buildOutputJson(articles);
+    const topic = result.topics.fermenting[0];
+    expect(topic.summary).toContain("北京物原科技");
+    expect(topic.summary.length).toBeLessThanOrEqual(500);
   });
 
   // #1355: the per-article pairs must survive into the artifact the brief reads.
@@ -794,7 +924,7 @@ describe("filterChinaAI — enhanced keywords", () => {
     const articles = [
       { title: "AgiBot发布新一代机器人", source: "36kr", url: "http://1" },
       { title: "Unitree发布H2人形机器人", source: "36kr", url: "http://2" },
-      { title: "全世界对AI的信仰都还不够", source: "36kr", url: "http://3" },
+      { title: "中国开发者：全世界对AI的信仰都还不够", source: "36kr", url: "http://3" },
     ];
     expect(filterChinaAI(articles)).toHaveLength(3);
   });

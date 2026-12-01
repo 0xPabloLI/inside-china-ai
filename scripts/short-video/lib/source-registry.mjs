@@ -2372,12 +2372,20 @@ function parseWechatRss(text) {
     const title = getRssTag(item, "title");
     const url = getRssTag(item, "link");
     const publishedAt = getRssTag(item, "pubDate");
-    const description = getRssTag(item, "description") || getRssTag(item, "content:encoded");
+    // WeChat2RSS exposes a one-line <description> (often <50 chars) and the
+    // article body in <content:encoded>. Taking description first made the
+    // China-AI filter blind to everything below the headline: e.g. the
+    // TensorOrbit item's description is "无须传统仿真器或真机，练好后直接部署"
+    // while its content:encoded is >100 KB. Use the longer field and keep
+    // enough text for the filter to see company/geography and AI signals.
+    const description = getRssTag(item, "description");
+    const content = getRssTag(item, "content:encoded");
+    const body = content.length > description.length ? content : description;
     if (!title || !url) continue;
     results.push({
       title,
       url,
-      snippet: description.substring(0, 200),
+      snippet: body.substring(0, 2500),
       publishedAt,
     });
   }
