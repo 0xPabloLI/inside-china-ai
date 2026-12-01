@@ -94,16 +94,20 @@ export function resolveTakeCount(value, config = DEFAULT_TAKE_AUDITION) {
 
 /**
  * Is the treatment requested for this process? Mirrors `hookEmphasisEnabled`:
- * unset/empty/0/false/off/no are all OFF, so an operator cannot enable it by
- * accident through a typo in a value.
+ * unset, empty/whitespace, 0, false, off and no are all OFF; any other value
+ * turns it on. The explicit OFF vocabulary keeps an operator from enabling it
+ * with `HOOK_AUDITION=0` or `HOOK_AUDITION=false`.
  *
  * @param {NodeJS.ProcessEnv} [env=process.env]
  * @returns {boolean}
  */
 export function hookAuditionEnabled(env = process.env) {
   const raw = env[HOOK_AUDITION_ENV];
-  if (raw === undefined || raw === "") return false;
-  return !["0", "false", "off", "no"].includes(String(raw).trim().toLowerCase());
+  const value = String(raw ?? "")
+    .trim()
+    .toLowerCase();
+  if (value === "") return false;
+  return !["0", "false", "off", "no"].includes(value);
 }
 
 /**
@@ -120,7 +124,7 @@ export function resolveHookAuditionConfig(env = process.env) {
 /**
  * The production convention for the first scene: `visualType` (or `refStyle`)
  * is `hook`. `name` is accepted as a fallback for hand-built scenes that omit
- * both, but never as the only signal on a normal narrative scene.
+ * both; production scene data always carries one of the two role fields.
  *
  * @param {object} scene
  * @returns {boolean}

@@ -56,6 +56,7 @@ describe("pipeline opt-in (#1654)", () => {
   it("treats every falsey spelling as OFF and unset as OFF", () => {
     expect(hookAuditionEnabled({})).toBe(false);
     expect(hookAuditionEnabled({ [HOOK_AUDITION_ENV]: "" })).toBe(false);
+    expect(hookAuditionEnabled({ [HOOK_AUDITION_ENV]: "   " })).toBe(false);
     for (const value of ["0", "false", "off", "no", " OFF "]) {
       expect(hookAuditionEnabled({ [HOOK_AUDITION_ENV]: value })).toBe(false);
     }
