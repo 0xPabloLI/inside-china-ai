@@ -8,11 +8,11 @@
  * "returns nulls but the report still says ok".
  */
 import { describe, it, expect } from "vitest";
-import { mkdtempSync, rmSync } from "fs";
+import { existsSync, mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { fileURLToPath } from "url";
-import { binaryUsable, FFMPEG_BIN } from "../lib/ffmpeg-bins.mjs";
+import { binaryUsable, FFPROBE_BIN } from "../lib/ffmpeg-bins.mjs";
 import {
   DEFAULT_TAKE_AUDITION,
   auditionExistingTakes,
@@ -99,10 +99,13 @@ describe("rankTakes (#1654)", () => {
 
 describe("measureTakeAcoustics (#1654)", () => {
   it("reads duration, loudness and crest off a real voice sample", () => {
-    if (!binaryUsable(FFMPEG_BIN)) return;
     const sample = fileURLToPath(
       new URL("../voice-samples/voice-sample-24k-3s.wav", import.meta.url),
     );
+    // The voice samples are local reference material (gitignored), so CI has
+    // no file to measure — the metric code is still covered by the fixtures
+    // above and by the real Kaggle takes in the research doc.
+    if (!existsSync(sample) || !binaryUsable(FFPROBE_BIN)) return;
     const m = measureTakeAcoustics(sample);
     expect(m.error).toBeNull();
     expect(m.durationSec).toBeGreaterThan(2.5);
