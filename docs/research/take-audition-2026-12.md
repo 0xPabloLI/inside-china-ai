@@ -2,7 +2,7 @@
 
 > **Layer: L2 (research rationale).** L1 执行规则见 `docs/content-pipeline.md` 与 `docs/video-production-runbook.md` 的 `HOOK_AUDITION` 段（默认关闭）。实现见 `scripts/short-video/lib/audio/take-audition.mjs` 与 `scripts/short-video/hook-take-audition.mjs`；用法与边界以模块注释为准。
 
-> **下游票**：#1654（全局 Hook 音频策略——`hook-emphasis` 分支已交付并默认关，本文是其 `hook-take-audition` 分支的机械证据）。pipeline 已接上但默认关闭（§9）；是否打开仍取决于 scorer 的真人偏好校准。
+> **下游票**：#1654（全局 Hook 音频策略——`hook-emphasis` 分支已交付并默认关，本文是其 `hook-take-audition` 分支的机械证据）。pipeline 已接上但默认关闭（§9）；三条 take 的真人盲听已记录（§10），排序方向一致但词级重音仍是盲区，默认是否打开是单独的产品决定。
 
 ## 1. 为什么把杠杆从 DSP 换成 take
 
@@ -61,15 +61,15 @@ CLI 的默认输出目录是 `output/_hook_take_audition`，引擎据此推导 k
 
 ## 7. 已知边界
 
-- **scorer 没有真人偏好校准。** 权重（.45/.35/.20）是先验，不是拟合结果。一次"最好 vs 最差 take"的盲听能直接检验排序方向；本轮只交付了样本，没有做裁决。这是 pipeline seam 默认关闭的唯一原因。
+- **scorer 的真人校准只有一组。** 2026-12-01 三条 take 的盲听（§10）验证了排序方向：C 第一与机器分一致，B 末位与其起音伪影一致；但 B 的 "less" 重音更好、C 的开口更好，说明 score 看不到词级重音。权重（.45/.35/.20）仍是先验，不据此拟合；默认保持关。
 - **只听一条线。** 抽样的对象是 `scene 1`（hook）；body 场景没有 sampled，因为它们的方差对成片观感影响小、而 take 成本一样。
 - **默认关闭接线。** `HOOK_AUDITION=1` 时 hook 的 N 条 take 与 body 同一批生成，只有 winner 进 Quality Gate 与 candidate staging；`HOOK_AUDITION` 未设置时路径与旧版逐字节相同（§9）。
 - **单批的失败面更大。** 三条 take 同生共死：kernel 失败则一条都没有；`--from` 只能救"产物已落盘但本地拿不到"的情况。
 
 ## 8. 下一步
 
-1. 用 3 条真 take 做一次小盲听，验证 scorer 的排序方向（最好 vs 最差是否一致）；若不一致，先调权重，再谈打开默认。
-2. ~~若排序方向成立，把 audition 挂到 hook scene 的生成前~~ —— 已以默认关闭接线完成（§9）；排序方向成立后再把 `HOOK_AUDITION` 打开为默认。
+1. ~~用 3 条真 take 做一次小盲听，验证 scorer 的排序方向（最好 vs 最差是否一致）；若不一致，先调权重，再谈打开默认。~~ 已完成（§10）：方向一致；词级重音仍是盲区。
+2. ~~若排序方向成立，把 audition 挂到 hook scene 的生成前~~ —— 已以默认关闭接线完成（§9）；默认是否打开仍是单独的产品决定，当前保持关。
 3. 观察成本：一次 audition = 同一 kernel 内多几个 clone，没有第二次 push；打开前仍需在真实包上记录 token/时长差。
 
 ## 9. 默认关闭的 pipeline seam（2026-12-01）
@@ -82,3 +82,13 @@ CLI 的默认输出目录是 `output/_hook_take_audition`，引擎据此推导 k
 - **输家不留缓存**：所有 take 移入 `output/<pipelineId>/audio/_hook_audition/<scene>-<runId>/`；clone 不会得到 `tts-meta`/`tts-candidate` sidecar。
 - **失败回退**：ffprobe/ffmpeg 测量失败 → 用第 1 条 take 并标 `fallback: first-take`；整个 batch 没回来音频 → 才为 hook 补一次单条生成。
 - **默认关**：`HOOK_AUDITION` 未设置/空/`0`/`false`/`off`/`no` 均为关；`HOOK_AUDITION_TAKES` clamp 到 2–8，默认 4。测试见 `scripts/short-video/__tests__/hook-audition-pipeline.test.mjs` 与 `take-audition.test.mjs`。
+
+## 10. 三条 take 的真人盲听（2026-12-01）
+
+Owner 未看 key，听 `pack-2026-12-01` 的 A/B/C（同文案、同 speed 1.10）：
+
+- **B**：`less` 的重音更好；但 ASR 显示起音多一个 schwa（`Ineo's` / "a-NIO's"），已被 #1666 的起音门 disqualify。
+- **C**：开头 `NIO` 的重音更好；**A 无优势**。
+- **综合**：B 因词面伪影出局，C 对 A 有开口优势 → C 总体胜出，与机器分第一（0.572）一致；B 末位（−0.374）也与伪影一致。
+
+含义：排序方向得到一次真人验证，但 scorer 只测 LRA / crest / fit，看不到 `less` 的词重音——B 的局部优势没有被计分。因此保留先验权重，不据此调参；`HOOK_AUDITION` 继续默认关，默认是否打开是单独的产品决定。
