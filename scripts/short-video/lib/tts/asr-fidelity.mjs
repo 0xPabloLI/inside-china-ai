@@ -32,7 +32,7 @@ const LEADING_FILLERS = new Set(["a", "an", "uh", "um", "er", "ah", "eh", "hmm",
 const VOWELS = new Set(["a", "e", "i", "o", "u"]);
 
 /** Lowercase, strip punctuation and a possessive `'s`, keep letters/digits. */
-export function normalizeSpokenWord(word) {
+function normalizeSpokenWord(word) {
   return String(word ?? "")
     .toLowerCase()
     .replace(/[’']s$/, "")
