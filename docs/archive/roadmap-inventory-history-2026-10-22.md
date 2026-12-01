@@ -1198,3 +1198,8 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 ## Round CCLXXIV 下沉（2026-11-30）
 
 - **Round CCLXXII 盘点全段（原文）**：**Last inventory**: 2026-11-30（**Round CCLXXII：`#1649` 验证 `#1627` T2 产出中性**——新增 `SHORT_VIDEO_SOURCING_CACHE_ONLY=1` 回放开关（搜索只读缓存、miss 记空集、跳过 CDP 预检）与 `getCachedResultsOrEmpty`；固定候选池回放 `minimax-h3-image`，`concurrency=1` 与默认 `2` 两轮 `media-patch.json` 逐字节一致（25 条，sha256 `e2c1ddf6`），job 计数（api 104 / ytdlp 14 / cdp 117 / cdpVideo 39 / tier3 42）与下载 75 次（11 失败、39 跳过）一致；PR #1651；**无产出差异（enabling fix）**；Track 1A 空、Track 1B 空、Track 3 仅 `#1637`（ready-for-human）与 `#1472`（冻结））
+
+## Round CCLXXV 下沉（2026-12-01）
+
+- **Round CCLXXIV 盘点全段（原文）**：**Last inventory**: 2026-11-30（**Round CCLXXIV：`#1654` hook-emphasis 阶段交付**——新增 `lib/audio/hook-emphasis.mjs`（按 scene clip 切分、压缩+presence EQ、计量 makeup 夹 ±12 dB）与 `hook-emphasis-ab.mjs`；6-hook × 4 变体消融全 PASS（full 相对 +1.20 LU、comp +1.36、仅增益 +0.61），真实 finalize 开关 A/B 相对 +1.08 LU、整体 Δ0.01 LU、TP −1.25；默认关、`HOOK_EMPHASIS=1` 开启；PR #1658，squash sha 见 `#1654` 交付记录；**有产出差异（quality improvement）**；盲听 ≥5/6 待裁，1A/1B 空，Track 3 余 `#1654`（ready-for-human）与 `#1472`（冻结））
+- **Round CCLXVIII 一句话档案（原文）**：**Round CCLXVIII**（`#228` 管线提速二期收口：②③ 已交付，④ daemon 无可消除加载、⑥ B-roll 并行/批处理真机负收益（3 图同进程 387.9s vs 串行 335.1s，+16%，峰值 22.7–26.3GB）；票内只读实测、无代码 PR；同轮新开 `#1627` sourcing 票并分流 `#1625`/`#1626`；**无产出差异**；1A `#1625`、1B `#1626`）
