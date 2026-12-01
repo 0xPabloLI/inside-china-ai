@@ -140,6 +140,13 @@ const CHINA_AI_KEYWORDS = [
   "达闼",
   "CloudMinds",
   ...ssotRoboticsAliases(),
+  // 2026-12-01: TensorWorld / Wuyuan / TensorOrbit. The release headline
+  // often names the product without an "AI" token; company/product names keep
+  // the story in the China pool without accepting generic "world model" noise.
+  "物原",
+  "物原科技",
+  "TensorWorld",
+  "TensorOrbit",
   // #51 V1a: Product/Model names
   "豆包",
   "元宝",
@@ -163,6 +170,72 @@ const CHINA_AI_KEYWORDS = [
   "具身智能",
   "智算中心",
   "算力基础设施",
+];
+
+// "China AI" is a conjunction, not a single keyword. The old filter put
+// generic AI terms ("ai", "大模型", "芯片", "agent") in the same list as China
+// company names and then accepted any single hit, so a US company with "AI"
+// in its headline passed. Keep the China signal separate: an article must
+// match at least one China entity/geography token AND one AI token.
+const CHINA_GEO_KEYWORDS = [
+  "china",
+  "中国",
+  "国产",
+  "北京",
+  "上海",
+  "深圳",
+  "杭州",
+  "广州",
+  "海淀",
+  "中关村",
+  "清华",
+  "北大",
+  "粤港澳",
+  "长三角",
+  "香港",
+  "beijing",
+  "shanghai",
+  "shenzhen",
+  "hangzhou",
+  "guangzhou",
+  "haidian",
+  "zhongguancun",
+  "tsinghua",
+  "chinese ai",
+  "chinese startup",
+  "chinese company",
+  "chinese lab",
+  "chinese team",
+  "chinese model",
+  "chinese firm",
+];
+
+const GENERIC_AI_KEYWORDS = new Set([
+  "ai",
+  "artificial intelligence",
+  "人工智能",
+  "大模型",
+  "chip",
+  "semiconductor",
+  "芯片",
+  "算力",
+  "蒸馏",
+  "微调",
+  "推理",
+  "训练",
+  "开源模型",
+  "智能体",
+  "agent",
+  "rag",
+  "多模态",
+  "具身智能",
+  "智算中心",
+  "算力基础设施",
+]);
+
+const CHINA_SIGNAL_KEYWORDS = [
+  ...CHINA_AI_KEYWORDS.filter((kw) => !GENERIC_AI_KEYWORDS.has(kw.toLowerCase())),
+  ...CHINA_GEO_KEYWORDS,
 ];
 
 // ─── Classification keyword tables ───
@@ -244,10 +317,33 @@ export function filterRecentTrackedArticles(articles, tracking, now = new Date()
   });
 }
 
+// Reading the body made publisher boilerplate part of the signal: a WeChat
+// account's dateline ("北京") and self-promotion ("量子位 | 公众号 QbitAI")
+// can satisfy the China check for a recruiting post. Drop the obvious
+// non-news titles before either signal is read.
+const NON_NEWS_TITLE_PATTERNS = [
+  /(招聘|诚聘|招人|招募)(编辑|作者|记者|运营|工程师|实习生)?[！!。]?$/,
+  /加入我们|简历投递|欢迎投递/,
+  /^(直播预告|活动预告|活动报名|嘉宾阵容|议程)/,
+];
+
+function isNonNewsTitle(title = "") {
+  return NON_NEWS_TITLE_PATTERNS.some((re) => re.test(title.trim()));
+}
+
 export function filterChinaAI(articles) {
   return articles.filter((article) => {
-    const title = (article.title || "").toLowerCase();
-    return CHINA_AI_KEYWORDS.some((kw) => titleMatchesKeyword(title, kw));
+    if (isNonNewsTitle(article.title)) return false;
+    // Read the title plus any snippet the source returned. A title-only check
+    // drops Chinese stories whose headline names the product but not "AI",
+    // and lets foreign AI companies through on the single "AI" token.
+    const text = [article.title, article.snippet, article.summary, article.description]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    const hasChina = CHINA_SIGNAL_KEYWORDS.some((kw) => titleMatchesKeyword(text, kw));
+    const hasAI = CHINA_AI_KEYWORDS.some((kw) => titleMatchesKeyword(text, kw));
+    return hasChina && hasAI;
   });
 }
 
@@ -444,6 +540,13 @@ export function deduplicateTopics(articles) {
         if (article.title.length > existing.title.length) {
           existing.title = article.title;
         }
+        // A topic may be assembled from a title-only source first and a
+        // body-bearing source second. Keep the longest excerpt so the brief
+        // and the next-stage scorer see what the article actually says.
+        const incomingSummary = article.summary || article.snippet || "";
+        if (incomingSummary.length > (existing.summary || "").length) {
+          existing.summary = incomingSummary;
+        }
         syncTopicMembership(existing);
         merged = true;
         break;
@@ -451,12 +554,14 @@ export function deduplicateTopics(articles) {
     }
     if (!merged) {
       const refs = [{ title: article.title, url: article.url, source: article.source }];
+      const summary = article.summary || article.snippet || "";
       result.push({
         title: article.title,
         sources: [article.source],
         urls: [article.url],
         refs,
         category: article.category,
+        ...(summary ? { summary } : {}),
       });
     }
   }
@@ -505,7 +610,9 @@ export function buildOutputJson(articles) {
             (ref) => ref.url,
           ),
         keywords: extractKeywords(article.title),
-        summary: "",
+        // Bounded excerpt for the next-stage brief; WeChat bodies can be
+        // thousands of characters and the topic JSON is read on every run.
+        summary: (article.summary || article.snippet || "").substring(0, 500),
       };
 
       // T03 (#55): Extract imageUrl from article for cross-stage image caching.

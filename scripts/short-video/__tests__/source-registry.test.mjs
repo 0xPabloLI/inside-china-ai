@@ -154,6 +154,21 @@ describe("Wechat RSS sources", () => {
     ]);
   });
 
+  it("prefers the full content:encoded body over a short description", () => {
+    const parser = WECHAT_RSS_SOURCES[0].apiSearch.parser;
+    const body = "量子位报道，北京物原科技发布 TensorOrbit 物理世界模拟器。".repeat(80);
+    const items = parser(`<?xml version="1.0"?><rss><channel><item>
+      <title>物理智能进入Scaling时间</title>
+      <link>https://mp.weixin.qq.com/s/tensororbit</link>
+      <description>无须传统仿真器或真机</description>
+      <content:encoded><![CDATA[<p>${body}</p>]]></content:encoded>
+      <pubDate>Mon, 30 Nov 2026 13:10:00 +0800</pubDate>
+    </item></channel></rss>`);
+    expect(items).toHaveLength(1);
+    expect(items[0].snippet).toContain("北京物原科技");
+    expect(items[0].snippet.length).toBeGreaterThan(1000);
+  });
+
   it("registers the self-hosted 动察Beating feed as local-only tracked context", () => {
     const source = WECHAT_RSS_SOURCES.find((s) => s.name === "wechat_dongchabeating_rss");
     expect(source).toBeDefined();
