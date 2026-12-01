@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.135.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.134.0...tanstack_start_ts-v1.135.0) (2026-12-01)
+
+
+### Features
+
+* **short-video:** keep every hook picture clear of text — gate covers images, 11 packs migrated ([#1661](https://github.com/0xPabloLI/inside-china-ai/issues/1661)) ([#1668](https://github.com/0xPabloLI/inside-china-ai/issues/1668)) ([020b217](https://github.com/0xPabloLI/inside-china-ai/commit/020b2178f8df98107fbd915b964a4af9d389a998))
+
+
+### Bug Fixes
+
+* **short-video:** catch added onset syllables in the ASR word gate ([#1666](https://github.com/0xPabloLI/inside-china-ai/issues/1666)) ([#1667](https://github.com/0xPabloLI/inside-china-ai/issues/1667)) ([0a37118](https://github.com/0xPabloLI/inside-china-ai/commit/0a3711813ab1fd97d31f505cbd9dcee3112fc2e9))
+
 ## [1.134.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.133.0...tanstack_start_ts-v1.134.0) (2026-12-01)
 
 
