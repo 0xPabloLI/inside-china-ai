@@ -205,17 +205,18 @@ export function judgeUrlProbeForSource(source, probe = {}) {
  * probe condemned the whole source. The recheck must not let the page speak for
  * a layer the source does not depend on.
  *
- * Reads the enriched capability (`method` / `apiSearch`), so it needs no
- * registry change: `enrichWithCapabilities` copies `accessMethod.primary` into
- * `capabilities.articles.method` and keeps `apiSearch` there.
+ * Reads the enriched capability only (Rule #199 2.6 — no new pre-enrichment
+ * `?? source.x` fallback reads): `enrichWithCapabilities` copies
+ * `accessMethod.primary` into `capabilities.articles.method` and keeps
+ * `apiSearch` there, and every production caller reaches this module with
+ * enriched sources.
  *
  * @param {object} [source]
  * @returns {boolean}
  */
 function isApiPrimarySource(source) {
   const cap = source?.capabilities?.articles;
-  const method = cap?.method ?? source?.accessMethod?.primary;
-  return method === "api" && Boolean(cap?.apiSearch ?? source?.apiSearch);
+  return cap?.method === "api" && Boolean(cap?.apiSearch);
 }
 
 /**
