@@ -1224,3 +1224,8 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 - **Round CCLXXVIII 盘点全段（原文）**：**Last inventory**: 2026-12-01（**Round CCLXXVIII：`#1661` hook 素材不压文字交付**——`Hook video overlay` 扩为 `Hook media overlay`（图片/视频/原生 K 线同判据），hero-center / `mode:"card"` / `mode:"fullscreen"` / media-led+cover 全 FAIL；11 个入库包迁 media-led+contain 或 `media:null`，4 个未入库包工作区同步；`plannedHookFit` 恒 contain，自动搜源不再产 cover hook；669 项测试、15 包 preflight 无 Hook media FAIL；PR #1668 / squash `020b2178`；**无产出差异（未重渲）**；1A/1B 空）
 - **Round CCLXXV 一句话档案（原文）**：**Round CCLXXV**（`#1654` 盲听裁决：2.0 dB 档组内不可辨（听 2 组、0 偏好），默认保持关、不加档，范围收窄到 `hook-take-audition`；PR #1662；**无产出差异**；1A 空、1B 空）
 - **补登（Round CCLXXIX 核算）**：`#1650` 同一支片内底板一致（blur/flat 混用给 WARN）由 PR #1653（squash `49126eb2`）交付；此前只在 #1650 评论留痕，未进 tracker。
+
+## Round CCLXXX 下沉（2026-12-01）
+
+- **Round CCLXXIX 盘点全段（原文）**：**Last inventory**: 2026-12-01（**Round CCLXXIX：`#1671` API-primary 源不再被 CDP 页探针判死**——`planQuarantineRecheck` 对 `capabilities.articles.method==="api"` 且有 `apiSearch` 的源跳过页探针、改一次受监督采集；真机 weibo_hot 零探针、线上 60s API 50 条、隔离清除（13 次零结果→0）；PR #1672 / squash `01d228a4`；**无产出差异（enabling fix）**；1A/1B 空）
+- **Round CCLXXVI 一句话档案（原文）**：**Round CCLXXVI**（`#1654` take audition 阶段交付：新增采样/排序模块与 CLI，z 分数混合 LRA/crest/fit + WPM/漂移硬门，一次批处理克隆 take 并继承生产 speed；真机 3 take LRA 1.20–3.70 LU，方差大于后处理加档；同轮修 Kaggle slug 下划线 poll 404；PR #1664；**无产出差异**；1A/1B 空）
