@@ -165,7 +165,7 @@ describe("assignAssetsToScenes — relevance gate", () => {
     expect(result[0].reason).toMatch(/unavailable/i);
   });
 
-  it("stacks the relevance gate on top of the hook gates (score + declared fit)", () => {
+  it("stacks the relevance gate on top of the hook score gate; fit no longer gates (#1661)", () => {
     const relevantButWeak = img({
       claimSceneId: 1,
       relevanceScore: 95,
@@ -177,9 +177,9 @@ describe("assignAssetsToScenes — relevance gate", () => {
     // for other scenes either (claim-bound) → unassigned
     expect(result[0].status).toBe("unassigned");
 
-    // The fit half of the gate is now driven by the pack's declared body
-    // composition (#963). An undeclared pack has no authoritative fit to
-    // reject against; a declared-cover pack still does.
+    // The fit half of the old gate followed the pack's declared body
+    // composition (#963). #1661 made the hook always compose to contain, so a
+    // declared-cover body no longer rejects the hook asset.
     const containAsset = img({ claimSceneId: 1, relevanceScore: 95, score: 90, fit: "contain" });
     const declaredCover = [
       { id: 1, visualType: "hook" },
@@ -190,7 +190,8 @@ describe("assignAssetsToScenes — relevance gate", () => {
       },
     ];
     const result2 = assignAssetsToScenes([containAsset], declaredCover, THRESHOLD);
-    expect(result2[0].status).toBe("unassigned");
+    expect(result2[0].status).toBe("assigned");
+    expect(result2[0].media.fit).toBe("contain");
   });
 });
 

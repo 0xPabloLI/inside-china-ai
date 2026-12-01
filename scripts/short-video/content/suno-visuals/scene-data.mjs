@@ -8,7 +8,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
-    layout: "hero-center",
+    layout: "media-led",
     arcRole: "establisher",
     narrativeRole: "S",
     mediaStrategy: "asset",
@@ -17,7 +17,7 @@ export const scenes = [
       type: "video",
       path: "assets/hero.mp4",
       source: "Suno Visuals official hero clip, 2026-11-22",
-      mode: "card",
+      fit: "contain",
       animation: "none",
       overlay: 0.55,
       volume: 0,
@@ -26,14 +26,8 @@ export const scenes = [
     voiceover: "Suno's new music videos are powered by a Chinese model.",
     texts: {
       badge: "CHINA AI",
-      subject: "SUNO VISUALS",
+      subject: "MINIMAX INSIDE SUNO",
       bigNumber: "H3",
-      numberLabel: "MINIMAX MODEL INSIDE SUNO",
-      stats: [
-        { num: "100M+", unit: "", label: "MUSIC CREATORS" },
-        { num: "15s", unit: "", label: "MAX CLIP" },
-      ],
-      source: "SUNO FAQ / QBITAI",
     },
   },
   {

@@ -252,13 +252,14 @@ export function checkFinalMedia({ scenes, contentDir, probeVideo }) {
     // declared layout never renders.
     if (scene.visualType === "hook") {
       // Native candle chart (#1405): the hook's picture is a baked series the
-      // renderer draws, so there is no landed file for this gate to require —
-      // but only for the one shape the grammar blesses. A hook that still says
-      // `chart: "candle"` with its layout edited away (or with nothing baked)
-      // renders no chart at all, so it keeps the normal hook checks here;
-      // render-only/rerender paths never run the info grammar, and this gate is
-      // their last chance.
-      if (layout === HOOK_MEDIA_LED_LAYOUT && scene.info?.chart === "candle") continue;
+      // A media-led candle hook needs no landed file — the renderer draws the
+      // baked series — but only when no fullscreen binding wins the dispatch
+      // first (#1661 review). A stale `mode:"fullscreen"` paints the raster
+      // over the burned subtitle lane, so it falls through to the same hook
+      // checks as every other picture.
+      if (layout === HOOK_MEDIA_LED_LAYOUT && scene.info?.chart === "candle") {
+        if (scene.media?.mode !== "fullscreen") continue;
+      }
       if (scene.media === null) {
         if (layout === HOOK_MEDIA_LED_LAYOUT) {
           failures.push({ sceneId: scene.id, layout, reason: "explicit-null-on-media-led-hook" });

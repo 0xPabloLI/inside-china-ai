@@ -387,20 +387,21 @@ export function isLandscapeAsset(asset) {
  * The fit an auto-sourced hook composes to, for a pack (`scenes`).
  *
  * One seam for both writers: `recommendScene` (the suggestion written into
- * asset-analysis.json) and `assignAssetsToScenes` (the binding). The scrim
- * depends on this fit (media-led: 0.15 contain / 0.5 cover), so a second copy
- * of the rule here would put the two seams back on different numbers — the
- * drift #1305 retired.
+ * asset-analysis.json) and `assignAssetsToScenes` (the binding).
  *
- * @param {object} asset
- * @param {Array<object>} scenes
- * @returns {"cover" | "contain"}
+ * 2026-12-01 (#1661): every rendered hook picture composes to contain. Cover
+ * is no longer a legal hook shape — the picture must own its band or the copy
+ * strip and the burned subtitle lane land on it — so the old rule (follow the
+ * declared body fit, else the source aspect) only produced bindings the final
+ * media gate now rejects. The body keeps its own fit; it no longer decides the
+ * hook's.
+ *
+ * @param {object} _asset
+ * @param {Array<object>} _scenes
+ * @returns {"contain"}
  */
-export function plannedHookFit(asset, scenes = []) {
-  // A pack that declares body fits has already answered the hook question;
-  // one that does not composes the hook from its own source aspect.
-  if (declaredBodyFit(scenes) != null) return hookRequiredFitFor(scenes);
-  return isLandscapeAsset(asset) ? "contain" : asset.fit || "cover";
+export function plannedHookFit(_asset, _scenes = []) {
+  return "contain";
 }
 
 // `hasContainBand` / `allowsContainFit` moved to lib/text-slots.mjs (#1075):
@@ -1286,11 +1287,8 @@ export function assignAssetsToScenes(assets, scenes, opts = {}) {
       ? opts.relevanceThreshold
       : DEFAULT_RELEVANCE_THRESHOLD;
   const reusedCap = typeof opts.reusedCap === "number" ? opts.reusedCap : 0.4;
-  // Read once each: the body's composition does not change while assigning.
-  const hookRequiredFit = hookRequiredFitFor(scenes);
-  // A pack that declares body fits has already answered the hook question;
-  // one that does not composes each hook from its own source aspect.
-  const hookFitDeclared = declaredBodyFit(scenes) != null;
+  // A hook composes to contain regardless of the body's declared fit (#1661);
+  // `plannedHookFit` is the single seam for both writers.
   const hookFitFor = (asset) => plannedHookFit(asset, scenes);
 
   // #294: satisfiability belongs to the scene's candidate pool, not to one
@@ -1449,13 +1447,8 @@ export function assignAssetsToScenes(assets, scenes, opts = {}) {
         NO_MEDIA_TYPES.has(target.visualType)
       ) {
         reason = `claim scene ${target.id} unavailable (occupied/manual media/no-media type)`;
-      } else if (
-        target.visualType === "hook" &&
-        ((asset.score || 0) < HOOK_MIN_SCORE || (hookFitDeclared && asset.fit !== hookRequiredFit))
-      ) {
-        reason = hookFitDeclared
-          ? `hook gates not met (score>=${HOOK_MIN_SCORE} + fit=${hookRequiredFit})`
-          : `hook gates not met (score>=${HOOK_MIN_SCORE})`;
+      } else if (target.visualType === "hook" && (asset.score || 0) < HOOK_MIN_SCORE) {
+        reason = `hook gates not met (score>=${HOOK_MIN_SCORE})`;
       }
 
       if (reason) {

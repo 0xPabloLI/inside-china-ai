@@ -9,7 +9,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
-    layout: "hero-center",
+    layout: "media-led",
     arcRole: "establisher",
     narrativeRole: "S",
     mediaStrategy: "asset",
@@ -18,7 +18,7 @@ export const scenes = [
       type: "video",
       path: "assets/agnes-mars-demo-01.mp4",
       source: "Agnes official Mars rescue demo, 2026-11-20",
-      mode: "card",
+      fit: "contain",
       animation: "none",
       overlay: 0.55,
       volume: 0,
@@ -27,14 +27,8 @@ export const scenes = [
     voiceover: "China's Agnes now runs a 9B judgment model inside an open agent stack.",
     texts: {
       badge: "CHINA AI",
-      subject: "AGNES",
+      subject: "AGNES · SYS1",
       bigNumber: "9B",
-      numberLabel: "SYS1 JUDGMENT MODEL",
-      stats: [
-        { num: "6/9", unit: "", label: "BENCHMARK FIRSTS" },
-        { num: "21.7%", unit: "", label: "ALE PASS RATE" },
-      ],
-      source: "AGNES / QBITAI",
     },
   },
   {
