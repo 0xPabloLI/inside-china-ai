@@ -246,6 +246,7 @@
 
 按 [`triage-labels.md`](agents/triage-labels.md) 定 Phase / Wave / Tier / P后放入Tier表；**只有完成范围/证据/决策分流才转换state**，不能为清零机械摘`needs-triage`。尚不能定位的票只留Inbox，已定位但未就绪者不重复列行。历史台账→[`archive/roadmap-tables-archive-2026-09-24.md`](archive/roadmap-tables-archive-2026-09-24.md)。
 
+> **Round CCLXXIX（2026-12-01）**：`#1671` 交付闭票（PR #1672，squash `01d228a4`）——隔离复查对 API-primary 源（`capabilities.articles.method==="api"` 且有 `apiSearch`）不再发 CDP 页探针，改一次受监督采集；真机 weibo_hot 零探针、线上 60s API 50 条、隔离清除（13 次零结果→0）；**无产出差异（enabling fix）**；1A/1B 空。同轮补登 PR #1667 / #1664 / #1653。
 > **Round CCLXXVIII（2026-12-01）**：`#1661` 交付闭票——`Hook media overlay` 从视频扩到所有会渲染的 hook 素材（含原生 K 线的 layout 与 fullscreen 检查），hero-center / card / fullscreen / media-led+cover 全 FAIL；11 个入库包迁 media-led+contain 或 `media:null`，4 个未入库包工作区同步；`plannedHookFit` 恒 contain，自动搜源不再产 cover hook；669 项测试全绿；1A/1B 空。
 > **Round CCLXXVII（2026-12-01）**：`#1666` 交付闭票——ASR 词面门只查「没说」不查「多说」，13 词 hook 多一个起音仍得 92.9%；新增 `lib/tts/asr-fidelity.mjs` 只查句首（独立填充词 / 元音前缀融进首词），pipeline 命中转 acoustic retry，audition 新增 `--asr auto|on|off` 并在打分前 disqualify；真机剔除 `Ineo's` take、生产 `Inyo's` take 由 passed→failed；8 条已批准 take 误杀 1（即该条）；1A/1B 空。
 > **Round CCLXXVI（2026-12-01）**：`#1654` 的 `hook-take-audition` 分支交付独立采样器与 CLI（不接主管线）：一次批处理克隆 N take、按生产 speed 采样、z 分数（LRA/crest/fit）排序 + WPM 与时长漂移硬门，`--from` 可复排已有产物；真机 3 take 4.10–4.76 s、LRA 1.20–3.70 LU；同轮修 `sanitizeKaggleSlugPart` 下划线导致 Kaggle poll 整轮 404；1A/1B 空。
