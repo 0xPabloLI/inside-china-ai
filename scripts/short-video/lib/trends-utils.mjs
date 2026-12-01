@@ -321,10 +321,17 @@ export function filterRecentTrackedArticles(articles, tracking, now = new Date()
 // account's dateline ("北京") and self-promotion ("量子位 | 公众号 QbitAI")
 // can satisfy the China check for a recruiting post. Drop the obvious
 // non-news titles before either signal is read.
+const NON_GENERIC_AI_KEYWORDS = CHINA_AI_KEYWORDS.filter(
+  (kw) => !GENERIC_AI_KEYWORDS.has(kw.toLowerCase()),
+);
+
 const NON_NEWS_TITLE_PATTERNS = [
-  /(招聘|诚聘|招人|招募)(编辑|作者|记者|运营|工程师|实习生)?[！!。]?$/,
+  // Publisher self-promotion only: a generic "招聘工程师" headline can be a
+  // real industry hiring story ("字节跳动为AI实验室招聘工程师"), so the media
+  // brand has to lead the title for the recruiting pattern to fire.
+  /^(量子位|机器之心|新智元|极客公园|智东西|36氪|QbitAI|AI科技评论)[^。！!]{0,12}(招聘|诚聘|招人|招募)(编辑|作者|记者|运营|工程师|实习生)?[！!。]?$/,
   /加入我们|简历投递|欢迎投递/,
-  /^(直播预告|活动预告|活动报名|嘉宾阵容|议程)/,
+  /^(直播预告|活动预告|活动报名|嘉宾阵容|活动议程|议程速览)/,
 ];
 
 function isNonNewsTitle(title = "") {
@@ -337,13 +344,20 @@ export function filterChinaAI(articles) {
     // Read the title plus any snippet the source returned. A title-only check
     // drops Chinese stories whose headline names the product but not "AI",
     // and lets foreign AI companies through on the single "AI" token.
+    const title = (article.title || "").toLowerCase();
     const text = [article.title, article.snippet, article.summary, article.description]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
     const hasChina = CHINA_SIGNAL_KEYWORDS.some((kw) => titleMatchesKeyword(text, kw));
-    const hasAI = CHINA_AI_KEYWORDS.some((kw) => titleMatchesKeyword(text, kw));
-    return hasChina && hasAI;
+    // Entity tokens ("deepseek", "qwen", ...) sit in both lists, so a passing
+    // body mention could satisfy the China and AI legs at once ("OpenAI's new
+    // model ... outperforming China's DeepSeek"). Generic AI words count
+    // anywhere; entity names only count in the title, where the story is
+    // actually about them.
+    const hasGenericAI = [...GENERIC_AI_KEYWORDS].some((kw) => titleMatchesKeyword(text, kw));
+    const hasEntityAI = NON_GENERIC_AI_KEYWORDS.some((kw) => titleMatchesKeyword(title, kw));
+    return hasChina && (hasGenericAI || hasEntityAI);
   });
 }
 

@@ -109,11 +109,36 @@ describe("filterChinaAI", () => {
     expect(filterChinaAI(articles)).toEqual([]);
   });
 
+  it("does not let a passing body mention of a Chinese lab satisfy the AI leg", () => {
+    const articles = [
+      {
+        title: "OpenAI's new model wowed investors",
+        snippet:
+          "The launch outperformed China's DeepSeek and Qwen on several benchmarks, analysts said.",
+        source: "qbitai",
+        url: "http://foreign",
+      },
+    ];
+    expect(filterChinaAI(articles)).toEqual([]);
+  });
+
+  it("keeps an industry hiring story that names a Chinese company in the title", () => {
+    const articles = [
+      {
+        title: "字节跳动为AI实验室招聘工程师",
+        snippet: "北京、上海两地开放岗位",
+        source: "qbitai",
+        url: "http://hiring",
+      },
+    ];
+    expect(filterChinaAI(articles)).toHaveLength(1);
+  });
+
   it("reads the snippet when the title has no China token", () => {
     const articles = [
       {
-        title: "A new world model beats Genie 4",
-        snippet: "Beijing startup Wuyuan Technology released TensorOrbit.",
+        title: "TensorOrbit: a new world model beats Genie 4",
+        snippet: "Beijing startup Wuyuan Technology released it this week.",
         source: "qbitai",
         url: "http://tensororbit",
       },
