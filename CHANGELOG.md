@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.133.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.132.1...tanstack_start_ts-v1.133.0) (2026-12-01)
+
+
+### Features
+
+* **short-video:** measured hook-emphasis DSP behind a flag + 6-hook A/B ([#1654](https://github.com/0xPabloLI/inside-china-ai/issues/1654)) ([c19e36a](https://github.com/0xPabloLI/inside-china-ai/commit/c19e36a12586950bb31d39d17e4e7cb03f961d4f))
+
 ## [1.132.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.132.0...tanstack_start_ts-v1.132.1) (2026-11-30)
 
 
