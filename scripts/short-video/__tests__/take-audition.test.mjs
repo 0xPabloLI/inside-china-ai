@@ -13,9 +13,11 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { fileURLToPath } from "url";
 import { binaryUsable, FFPROBE_BIN } from "../lib/ffmpeg-bins.mjs";
+import { assessAsrFidelity } from "../lib/tts/asr-fidelity.mjs";
 import {
   DEFAULT_TAKE_AUDITION,
   auditionExistingTakes,
+  applyAsrFidelity,
   auditionTakes,
   measureTakeAcoustics,
   rankTakes,
@@ -227,5 +229,90 @@ describe("auditionExistingTakes (#1654)", () => {
     });
     expect(result.ranked.find((r) => r.index === 1).disqualified).toMatch(/pacing/);
     expect(result.winner.index).toBe(2);
+  });
+});
+
+describe("ASR onset fidelity (#1666)", () => {
+  const line = "NIO's new world model needs 36 times less attention compute on the car.";
+  const clean = "NIO's new world model needs 36 times less attention compute on the car.";
+
+  it("accepts a clean transcript", () => {
+    expect(assessAsrFidelity(line, clean)).toEqual({ ok: true, issues: [] });
+  });
+
+  it("flags a leading vowel fused into the first word", () => {
+    const verdict = assessAsrFidelity(
+      line,
+      "Ineo's new world model needs 36 times less attention compute on the car.",
+    );
+    expect(verdict.ok).toBe(false);
+    expect(verdict.issues[0].code).toBe("onset-insertion");
+  });
+
+  it("flags a standalone filler before the first word", () => {
+    const verdict = assessAsrFidelity(
+      line,
+      "A NIO's new world model needs 36 times less attention compute on the car.",
+    );
+    expect(verdict.ok).toBe(false);
+    expect(verdict.issues[0].code).toBe("leading-filler");
+  });
+
+  it("does not flag a plausible mishearing that keeps the onset consonant", () => {
+    expect(
+      assessAsrFidelity(
+        line,
+        "Neo's new world model needs 36 times less attention compute on the car.",
+      ).ok,
+    ).toBe(true);
+  });
+
+  it("does not flag a Chinese line", () => {
+    expect(assessAsrFidelity("英伟达发布新模型", "英伟达发布新模型").ok).toBe(true);
+  });
+
+  it("rankTakes refuses a take that said something else", () => {
+    const { ranked, winner } = rankTakes([
+      take({ index: 1, textIssues: [{ code: "onset-insertion", detail: "extra vowel" }] }),
+      take({ index: 2, lra: 1 }),
+    ]);
+    expect(ranked.find((r) => r.index === 1).disqualified).toMatch(/said something else/);
+    expect(winner.index).toBe(2);
+  });
+
+  it("applyAsrFidelity disqualifies the bad take and reranks", async () => {
+    const scene = { id: 1, voiceover: line };
+    const result = {
+      candidates: [
+        take({ index: 1, audioPath: "/tmp/one.wav", lra: 6 }),
+        take({ index: 2, audioPath: "/tmp/two.wav", lra: 1 }),
+      ],
+    };
+    const transcripts = {
+      "/tmp/one.wav": "Ineo's new world model needs 36 times less attention compute on the car.",
+      "/tmp/two.wav": clean,
+    };
+    const reranked = await applyAsrFidelity({
+      result,
+      scene,
+      transcribe: async (file) => ({ ok: true, text: transcripts[file] }),
+    });
+    expect(reranked.candidates[0].textIssues[0].code).toBe("onset-insertion");
+    expect(reranked.ranked.find((r) => r.index === 1).disqualified).toMatch(/said something else/);
+    expect(reranked.winner.index).toBe(2);
+  });
+
+  it("applyAsrFidelity leaves an unverified take in the ranking", async () => {
+    const scene = { id: 1, voiceover: line };
+    const result = {
+      candidates: [take({ index: 1, audioPath: "/tmp/one.wav" })],
+    };
+    const reranked = await applyAsrFidelity({
+      result,
+      scene,
+      transcribe: async () => ({ ok: false, errorCode: "whisper unavailable" }),
+    });
+    expect(reranked.candidates[0].asr.ok).toBe(false);
+    expect(reranked.winner.index).toBe(1);
   });
 });
