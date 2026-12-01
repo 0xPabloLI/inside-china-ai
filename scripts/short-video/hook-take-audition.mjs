@@ -118,8 +118,14 @@ function fmt(value, digits = 2) {
 async function makeTranscriber(mode, outDir) {
   if (mode === "off") return null;
   const { transcribeVideo } = await import("./lib/video-understand.mjs");
-  return async (file, entry) => {
-    const outputDir = join(outDir, "asr", `take-${entry.index}`);
+  // Per-call counter, not the entry's index: the directory name must not be
+  // derived from an object that a future caller could populate from input
+  // (Semgrep path-traversal taint, alerts 949/950). Calls are sequential, so
+  // the counter and the take order are the same thing.
+  let call = 0;
+  return async (file) => {
+    call += 1;
+    const outputDir = join(outDir, "asr", `take-${call}`);
     mkdirSync(outputDir, { recursive: true });
     const res = await transcribeVideo(file, { outputDir, language: "en" });
     if (!res) return { ok: false, errorCode: "whisper unavailable" };
