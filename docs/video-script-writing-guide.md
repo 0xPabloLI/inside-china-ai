@@ -287,15 +287,16 @@ Grounded after Scene 3: [+ Doubao Work capabilities]
 
 Hook 媒体是**逐包人工策展**，不靠通用搜源（`asset-sourcer` 结构上跳过 hook）。每条视频的 hook 封面必须对应本集主题（公司/产品/事件）：优先官方主视觉、模型海报、真页面截图；其次暗调、高对比、有动势的库存图/视频。
 
-**绑定配方**：把选定文件放进 `scripts/short-video/content/{slug}/assets/`，在 scene 1 写：
+**绑定配方**：把选定文件放进 `scripts/short-video/content/{slug}/assets/`，scene 1 写 `layout: "media-led"`（图片/视频同一形状），`media` 里 `fit: "contain"`：
 
 ```js
+layout: "media-led",
 media: {
   type: "image",          // 或 "video"
   path: "assets/<file>",  // 相对 content/{slug}/，不是全局 assets/
   source: "<出处>",       // 归因；缺失 preflight 与最终 gate 都会 WARN
   animation: "ken-burns",
-  fit: "cover",
+  fit: "contain",
 }
 ```
 
@@ -303,7 +304,7 @@ media: {
 
 **开场顺序（#1542 + #1621）**：包内只要绑定了 motion clip，第一段必须出现在 scene 1–2，且不得排在静图之后；hook 直接使用该 clip 的整段或 0.5–1.5s teaser（完整 demo 只在装不下时长时留后段）。同一 claim 同时有 video 和 image 证据时 video 先上，静图作补充；第一个媒体场景优先动态素材。确实不能前置时在 `meta.mjs` 写 `assetOrderReason` 或 `hookVisualPriorityReason`（剧透 / 事实不匹配 / 版权或原声限制）；MRL-2 只报 editorial，不阻断渲染。
 
-**可读性**：素材不再压暗，也没有 `overlay` 字段可写。文字要么放在独立文字带/实色面板上，要么不与素材同框。`fit` 只接受 `cover`（缺省）与 `contain`（`fill`/`none`/拼错值 preflight FAIL）。**hook 里会渲染的素材（图片/视频）必须 `layout: "media-led"` + `fit: "contain"`（2026-11-25 规则，2026-12-01 扩到静图，#1661）**：hero-center 的文案块、证据卡、fullscreen、以及 media-led 的 `cover` 都会让文案或烧录字幕压在画面上，`Hook media overlay` 在预检与 final media gate 直接 FAIL；纯文字 hook 写 `media: null`。hook 与正文同构：正文声明多数为 contain 的 pack，hook 也用 contain；未声明正文 `fit` 的 pack，hook 按自身源宽高比取 contain/cover（#963，口径见 `docs/media-asset-management.md` → 第三方横屏素材的默认构图）。不要设置 `mode: "fullscreen"` 来让大字压住满屏素材：fullscreen 只用于「整屏画面 + 只有 source 标注」的拍。
+**可读性**：素材不再压暗，也没有 `overlay` 字段可写。文字要么放在独立文字带/实色面板上，要么不与素材同框。`fit` 只接受 `cover`（正文缺省）与 `contain`（`fill`/`none`/拼错值 preflight FAIL）。**hook 里会渲染的素材（图片/视频）必须 `layout: "media-led"` + `fit: "contain"`（2026-11-25 规则，2026-12-01 扩到静图，#1661）**：hero-center 的文案块、证据卡、fullscreen、以及 media-led 的 `cover` 都会让文案或烧录字幕压在画面上，`Hook media overlay` 在预检与 final media gate 直接 FAIL；纯文字 hook 写 `media: null`。正文的 `fit` 不再决定 hook：hook 一律 contain，正文按自身声明走（#963 的「hook 与正文同构」自 #1661 起作废，正文口径见 `docs/media-asset-management.md` → 第三方横屏素材的默认构图）。不要设置 `mode: "fullscreen"` 来让大字压住满屏素材：fullscreen 只用于「整屏画面 + 只有 source 标注」的拍。
 
 **素材库现实**：`scripts/short-video/assets/` 是全局库（约 275 文件 / 297MB，含暗调通用背景），但 `catalog.yml` 目前只有 7 条、RAG 只能搜到这 7 条。完整素材库与索引是 #310，不在本票范围；手工挑图时按文件名浏览、打开确认，不要假设 RAG 能搜到。
 

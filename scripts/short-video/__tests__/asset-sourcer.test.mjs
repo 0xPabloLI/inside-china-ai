@@ -48,6 +48,7 @@ import {
   loadCachedMedia,
   toCachedMediaCandidate,
   hookRequiredFitFor,
+  plannedHookFit,
   declaredBodyFit,
   parseResolutionDimensions,
   assetAspectRatio,
@@ -1869,14 +1870,21 @@ describe("assignAssetsToScenes", () => {
     }
   });
 
-  it("#357: images keep ken-burns (the zoom change is video-only)", () => {
-    for (const vt of ["hook", "narrative", "info-card"]) {
+  it("#357: body images keep ken-burns; a contain hook fades (#1661)", () => {
+    for (const vt of ["narrative", "info-card"]) {
       const scenes = [makeScene(2, vt)];
       const assets = [claimed("b.jpg", "image", 90, 2, { fit: "cover" })];
       const result = assignAssetsToScenes(assets, scenes);
       const assigned = result.find((r) => r.status === "assigned");
       expect(assigned?.media.animation, `${vt}+image`).toBe("ken-burns");
     }
+    const hookResult = assignAssetsToScenes(
+      [claimed("b.jpg", "image", 90, 1, { fit: "cover" })],
+      [makeScene(1, "hook")],
+    );
+    const assigned = hookResult.find((r) => r.status === "assigned");
+    expect(assigned?.media.fit).toBe("contain");
+    expect(assigned?.media.animation).toBe("fade");
   });
 
   it("sets correct animation for info-card+image (ken-burns)", () => {
@@ -1923,28 +1931,29 @@ describe("assignAssetsToScenes", () => {
     // no fit set
     const result = assignAssetsToScenes(assets, scenes);
     expect(result[0].status).toBe("assigned");
-    expect(result[0].media.fit).toBe("cover");
+    expect(result[0].media.fit).toBe("contain");
   });
 
-  it("still gates a declared-body pack on the hook asset's declared fit", () => {
+  it("no longer gates a declared-body pack on the hook asset's declared fit (#1661)", () => {
     const scenes = [
       makeScene(1, "hook"),
       { id: 2, visualType: "narrative", media: { type: "video", path: "body.mp4", fit: "cover" } },
     ];
     const assets = [claimed("a1.jpg", "image", 90, 1, { fit: "contain" })];
     const result = assignAssetsToScenes(assets, scenes);
-    expect(result[0].status).toBe("unassigned");
-    expect(result[0].reason).toMatch(/hook gates/i); // claim-bound: no spill to narrative
+    // Hook fit is decided by the hook rule (always contain), not by the body.
+    expect(result[0].status).toBe("assigned");
+    expect(result[0].media.fit).toBe("contain");
   });
 
-  it("hook assignment uses ken-burns animation and no dim", () => {
+  it("hook assignment uses fade animation, contain fit and no dim", () => {
     const scenes = [makeScene(1, "hook")];
     const assets = [claimed("a1.jpg", "image", 90, 1, { fit: "cover" })];
     const result = assignAssetsToScenes(assets, scenes);
     const assigned = result.find((r) => r.status === "assigned");
-    expect(assigned.media.animation).toBe("ken-burns");
+    expect(assigned.media.animation).toBe("fade");
     expect(assigned.media.overlay).toBeUndefined();
-    expect(assigned.media.fit).toBe("cover");
+    expect(assigned.media.fit).toBe("contain");
   });
 
   it("sets correct animation for narrative+image (ken-burns)", () => {
@@ -2161,7 +2170,7 @@ describe("landscape composition default (#963)", () => {
     expect(hook.media.fit).toBe("contain");
   });
 
-  it("keeps a portrait hook on cover over a contain body", () => {
+  it("composes a portrait hook to contain even over a cover body (#1661)", () => {
     const result = assignAssetsToScenes(
       [
         asset("hook.jpg", "image", 1, { width: 1080, height: 1920, fit: "cover" }),
@@ -2170,7 +2179,7 @@ describe("landscape composition default (#963)", () => {
       [scene(1, "hook"), scene(2, "narrative")],
     );
     const hook = assigned(result).find((r) => r.visualType === "hook");
-    expect(hook.media.fit).toBe("cover");
+    expect(hook.media.fit).toBe("contain");
   });
 
   it("keeps the hook's own composition when no body was assigned", () => {
@@ -3324,5 +3333,30 @@ describe("hookRequiredFitFor", () => {
     expect(hookRequiredFitFor([scene("narrative", "cover"), scene("narrative", "contain")])).toBe(
       "cover",
     );
+  });
+});
+
+/**
+ * #1661: a rendered hook picture must own its band, so auto-sourced hook media
+ * always composes to contain. The old rule returned cover for portrait/square
+ * sources and for cover bodies — bindings the final media gate now rejects.
+ */
+describe("plannedHookFit", () => {
+  const asset = (over = {}) => ({ type: "image", width: 1080, height: 1920, ...over });
+
+  it("composes a portrait source to contain", () => {
+    expect(plannedHookFit(asset())).toBe("contain");
+  });
+
+  it("composes a square source to contain even when the asset fit says cover", () => {
+    expect(plannedHookFit(asset({ width: 1080, height: 1080, fit: "cover" }))).toBe("contain");
+  });
+
+  it("ignores the body's declared cover fit", () => {
+    expect(
+      plannedHookFit(asset({ width: 1920, height: 1080 }), [
+        { visualType: "narrative", media: { fit: "cover" } },
+      ]),
+    ).toBe("contain");
   });
 });

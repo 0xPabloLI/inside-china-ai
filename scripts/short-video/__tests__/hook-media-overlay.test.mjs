@@ -112,3 +112,40 @@ describe("hook media overlay", () => {
     expect(results.filter((r) => r.check === "Hook media overlay")).toEqual([]);
   });
 });
+
+describe("native candle hooks stay inside the same gate (#1661 review)", () => {
+  const candle = (patch = {}) =>
+    hook({
+      info: { relationship: "change-over-time", chart: "candle" },
+      ...patch,
+    });
+
+  it("passes the one blessed shape — media-led, no raster", () => {
+    const results = checkHookMediaContract([candle()]);
+    expect(results.filter((r) => r.level === "fail")).toEqual([]);
+    expect(results.some((r) => r.detail.includes("native candle chart"))).toBe(true);
+  });
+
+  it("fails a candle hook whose layout was edited away — the chart renders nowhere", () => {
+    const results = checkHookMediaContract([candle({ layout: "hero-center" })]);
+    const failure = results.find((r) => r.level === "fail");
+    expect(failure).toBeTruthy();
+    expect(failure.detail).toContain('layout:"media-led"');
+  });
+
+  it("fails a stale fullscreen binding — the raster wins the dispatch before the chart", () => {
+    const m = media({ mode: "fullscreen" });
+    const results = checkHookMediaContract([candle({ media: m })]);
+    const failure = results.find((r) => r.check === "Hook media overlay" && r.level === "fail");
+    expect(failure).toBeTruthy();
+    expect(failure.detail).toContain("fullscreen");
+  });
+
+  it("keeps the stale-raster warning when a non-fullscreen file is bound", () => {
+    const results = checkHookMediaContract([candle({ media: media() })]);
+    expect(results.filter((r) => r.level === "fail")).toEqual([]);
+    expect(results.some((r) => r.level === "warn" && r.detail.includes("renders instead"))).toBe(
+      true,
+    );
+  });
+});
