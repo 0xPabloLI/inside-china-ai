@@ -400,6 +400,7 @@ const CN_MODEL_SUBJECT_KEYWORDS = [
   "kimi",
   "豆包",
   "doubao",
+  "元宝",
   "混元",
   "hunyuan",
   "glm-4",
@@ -439,6 +440,12 @@ const FOREIGN_AUTHORITY_RE = new RegExp(
 const CN_FOREIGN_ACTOR_RE =
   /^(?:美国|欧洲|欧盟|日本|韩国|印度|英国|德国|法国|以色列|沙特|阿联酋|加拿大|澳大利亚)[^，。！？]{0,6}(?:基金|风投|投资者|公司|机构|媒体|分析师|研究员|开发者|用户)/;
 
+// Same carve-out in Chinese: 监管机构 contains 机构, so the actor regex above
+// would otherwise condemn "美国监管机构调查DeepSeek" — the exact story the
+// English authority list exists to keep.
+const CN_FOREIGN_AUTHORITY_RE =
+  /^(?:美国|欧洲|欧盟|日本|韩国|印度|英国|德国|法国|以色列|沙特|阿联酋|加拿大|澳大利亚)[^，。！？]{0,6}(?:监管机构|监管|法院|政府|议会|委员会|反垄断)/;
+
 /** Title subject = the first clause, where the actor sits. */
 function subjectHead(text, maxLength = 60) {
   const raw = String(text || "")
@@ -451,9 +458,27 @@ function subjectHead(text, maxLength = 60) {
 }
 
 /**
+ * Candidate subject spans, in reading order. Chinese feeds format headlines as
+ * 媒体名：标题; the publisher before the colon is not the actor, so the clause
+ * after the colon is tried when the first one names nobody.
+ */
+function subjectCandidates(text) {
+  const raw = String(text || "").trim();
+  const head = subjectHead(raw);
+  const colon = raw.search(/[：:]/);
+  if (colon < 0) return [head];
+  const tail = subjectHead(raw.slice(colon + 1));
+  return tail && tail !== head ? [head, tail] : [head];
+}
+
+/**
  * Index of the first keyword hit, so callers can compare which name comes
  * first in the sentence. English keywords match on word boundaries (an "ai"
  * hit inside "said" would otherwise look like a subject), Chinese on substring.
+ *
+ * The boundary scan is hand-rolled instead of building a RegExp per keyword:
+ * the pattern is data-driven, and a constructed regex is both a Semgrep
+ * non-literal-RegExp finding and a ReDoS surface.
  */
 function firstKeywordIndex(text, keywords) {
   let best = -1;
@@ -461,8 +486,19 @@ function firstKeywordIndex(text, keywords) {
     const lowerKeyword = keyword.toLowerCase();
     let index = -1;
     if (/^[a-z0-9]+$/i.test(keyword)) {
-      const match = new RegExp(`(?<![a-z0-9])${lowerKeyword}(?![a-z0-9])`, "i").exec(text);
-      index = match ? match.index : -1;
+      const isWordChar = (ch) => !!ch && /[a-z0-9]/i.test(ch);
+      let from = 0;
+      while (from <= text.length - lowerKeyword.length) {
+        const hit = text.indexOf(lowerKeyword, from);
+        if (hit < 0) break;
+        const before = hit > 0 ? text[hit - 1] : "";
+        const after = text[hit + lowerKeyword.length];
+        if (!isWordChar(before) && !isWordChar(after)) {
+          index = hit;
+          break;
+        }
+        from = hit + 1;
+      }
     } else {
       index = text.indexOf(lowerKeyword);
     }
@@ -491,11 +527,13 @@ export function classifySubjectCountry(article = {}) {
   // the headline must LEAD with the foreign actor and name no Chinese actor.
   if (firstKeywordIndex(titleLower, CN_ACTOR_KEYWORDS) >= 0) return "cn";
 
-  const head = subjectHead(title);
-  if (CN_FOREIGN_ACTOR_RE.test(head)) return "foreign";
-  if (FOREIGN_AUTHORITY_RE.test(head)) return "unknown";
-  if (FOREIGN_COMPANY_RE.test(head) || FOREIGN_MARKET_ACTOR_RE.test(head)) return "foreign";
-  if (firstKeywordIndex(head.toLowerCase(), CN_MODEL_SUBJECT_KEYWORDS) >= 0) return "cn";
+  const candidates = subjectCandidates(title);
+  for (const head of candidates) {
+    if (CN_FOREIGN_AUTHORITY_RE.test(head) || FOREIGN_AUTHORITY_RE.test(head)) return "unknown";
+    if (CN_FOREIGN_ACTOR_RE.test(head)) return "foreign";
+    if (FOREIGN_COMPANY_RE.test(head) || FOREIGN_MARKET_ACTOR_RE.test(head)) return "foreign";
+  }
+  if (firstKeywordIndex(candidates[0].toLowerCase(), CN_MODEL_SUBJECT_KEYWORDS) >= 0) return "cn";
 
   const body = [article.snippet, article.summary, article.description].filter(Boolean).join(" ");
   const firstSentence = subjectHead((body.split(/[。！？!?]/)[0] || "").split(/\.\s/)[0], 80);
@@ -823,8 +861,10 @@ export function buildOutputJson(articles, opts = {}) {
       }
 
       // #1683: the selection agent reviews the subject call instead of
-      // re-deriving it from the headline.
-      topicEntry.subjectCountry = article.subjectCountry || classifySubjectCountry(article);
+      // re-deriving it from the headline. Always derived here — filterChinaAI
+      // runs classifySubjectCountry but stays side-effect free, so no earlier
+      // stage stamps the field.
+      topicEntry.subjectCountry = classifySubjectCountry(article);
 
       topics[category].push(topicEntry);
     }

@@ -1178,6 +1178,19 @@ describe("classifySubjectCountry", () => {
     ).toBe("cn");
     expect(classify(title, { snippet: "An American lab released it this week." })).toBe("unknown");
   });
+
+  it("keeps Chinese-language regulator headlines out of the foreign bucket", () => {
+    expect(classify("美国监管机构调查DeepSeek")).toBe("unknown");
+    expect(classify("欧盟监管机构对DeepSeek发起调查")).toBe("unknown");
+  });
+
+  it("reads past a 媒体名：标题 publisher prefix", () => {
+    expect(classify("华尔街日报：美国基金投资了DeepSeek的欧洲竞品")).toBe("foreign");
+  });
+
+  it("treats Yuanbao (元宝) as a model, not an actor", () => {
+    expect(classify("美国基金投资了使用元宝的欧洲公司")).toBe("foreign");
+  });
 });
 
 describe("filterChinaAI — subject gate (#1683)", () => {
