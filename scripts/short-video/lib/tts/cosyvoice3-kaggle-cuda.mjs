@@ -308,11 +308,17 @@ function fnv1aHex(str) {
  * @returns {string} sanitized slug part ("" if nothing survives)
  */
 export function sanitizeKaggleSlugPart(raw) {
+  // Underscores are NOT valid in a Kaggle kernel slug: push() accepts the
+  // metadata title but Kaggle stores the kernel under a slug where "_" became
+  // "-" (and a leading "_" is dropped). Every later `kernels status <ref>`
+  // then 404s as "permission denied" and the poll loop goes blind for the
+  // whole run — the 2026-12-01 take-audition run (#1654) burned its dead-probe
+  // budget this way because its output folder was `_hook_take_audition`.
   return String(raw ?? "")
     .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/[^a-z0-9]+/g, "-")
     .replace(/-{2,}/g, "-")
-    .replace(/^[-_]+|[-_]+$/g, "");
+    .replace(/^[-]+|[-]+$/g, "");
 }
 
 /**

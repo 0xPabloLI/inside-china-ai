@@ -156,6 +156,18 @@ function readJsonSafe(path) {
 }
 
 /**
+ * Read a scene's APPROVED take sidecar (or null when absent/corrupt).
+ *
+ * Exported for callers that need the take's recorded `ttsSpeed` without
+ * replaying the cache — the take audition (#1654) samples new takes at the
+ * speed production actually uses, otherwise every sample would be invalidated
+ * by the pacing loop's compensation.
+ */
+export function readSceneMeta(outputDir, sceneId) {
+  return readJsonSafe(sceneMetaPath(outputDir, sceneId));
+}
+
+/**
  * Atomic JSON write: temp file + rename, so a crash mid-write cannot leave a
  * half-written sidecar for the next run to parse.
  */
