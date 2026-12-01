@@ -1419,12 +1419,14 @@ async function main() {
         // #285: the source is login-gated, so no probe ran and there is no
         // verdict to trust. #888 extends the same branch to a declared
         // probe-unauthoritative source (bare fetch geo/cookie-redirected).
+        // #1671 extends it again to an API-primary source: its registered CDP
+        // page is only a fallback, so a 404/403 there cannot condemn the API.
         // Spend the recheck window on one supervised collection instead — a
         // real result clears the quarantine via updateSourceHealth, another
         // zero keeps it. Releasing preemptively would hand every such source a
         // free streak reset each cycle.
         console.log(
-          `🔓 ${source.name} cannot be judged by the bare probe (login-gated or geo/cookie-redirected, #285/#888) — running one supervised attempt; a result clears the quarantine, another zero keeps it`,
+          `🔓 ${source.name} cannot be judged by the bare probe (${recheck.verdict.detail}) — running one supervised attempt; a result clears the quarantine, another zero keeps it`,
         );
       }
     }
