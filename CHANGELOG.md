@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.134.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.133.0...tanstack_start_ts-v1.134.0) (2026-12-01)
+
+
+### Features
+
+* **short-video:** hook take audition — sample N takes, rank by measurement ([#1654](https://github.com/0xPabloLI/inside-china-ai/issues/1654)) ([ab78ca7](https://github.com/0xPabloLI/inside-china-ai/commit/ab78ca7793cea35a8b2e69994e79e5bbc67e8e50))
+
 ## [1.133.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.132.1...tanstack_start_ts-v1.133.0) (2026-12-01)
 
 
