@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.137.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.136.0...tanstack_start_ts-v1.137.0) (2026-12-01)
+
+
+### Features
+
+* **short-video:** wire hook take audition behind HOOK_AUDITION ([#1654](https://github.com/0xPabloLI/inside-china-ai/issues/1654)) ([#1676](https://github.com/0xPabloLI/inside-china-ai/issues/1676)) ([aad15b5](https://github.com/0xPabloLI/inside-china-ai/commit/aad15b5347197ee7007033aa9b5f6a227841e6fc))
+
 ## [1.136.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.135.1...tanstack_start_ts-v1.136.0) (2026-12-01)
 
 
