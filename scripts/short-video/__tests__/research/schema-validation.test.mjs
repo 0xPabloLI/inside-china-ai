@@ -181,6 +181,24 @@ describe("validateDiscovery", () => {
     expect(result.errors.some((e) => e.includes("name"))).toBe(true);
   });
 
+  it("passes with unconfiguredSources present (#1663)", () => {
+    const result = validateDiscovery({
+      ...validDiscovery,
+      unconfiguredSources: [{ name: "gnews", missingKey: "GNEWS_API_KEY" }],
+    });
+    expect(result.valid).toBe(true);
+    expect(result.errors).toHaveLength(0);
+  });
+
+  it("fails when unconfiguredSources item lacks missingKey", () => {
+    const result = validateDiscovery({
+      ...validDiscovery,
+      unconfiguredSources: [{ name: "gnews" }],
+    });
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.includes("missingKey"))).toBe(true);
+  });
+
   it("passes with evidenceGroups present (optional, issue #97)", () => {
     const result = validateDiscovery({
       ...validDiscovery,

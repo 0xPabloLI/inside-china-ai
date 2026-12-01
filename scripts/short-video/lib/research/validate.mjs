@@ -239,6 +239,25 @@ export function validateDiscovery(obj) {
     }
   }
 
+  // Validate unconfiguredSources structure (#1663) — same item contract as
+  // failedSources, with the missing key instead of a failure reason.
+  if (Array.isArray(obj.unconfiguredSources)) {
+    for (let i = 0; i < obj.unconfiguredSources.length; i++) {
+      const us = obj.unconfiguredSources[i];
+      const prefix = `unconfiguredSources[${i}]`;
+      if (!us || typeof us !== "object") {
+        errors.push(`${prefix} must be a plain object`);
+        continue;
+      }
+      if (!isNonEmptyString(us.name)) {
+        errors.push(`${prefix}.name must be a non-empty string`);
+      }
+      if (!isNonEmptyString(us.missingKey)) {
+        errors.push(`${prefix}.missingKey must be a non-empty string`);
+      }
+    }
+  }
+
   // Check sourceCount matches sources.length
   if (typeof obj.sourceCount === "number" && Array.isArray(obj.sources)) {
     if (obj.sourceCount !== obj.sources.length) {

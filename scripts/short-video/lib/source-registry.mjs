@@ -516,6 +516,7 @@ export const NEWS_SOURCES = [
     name: "xinhua",
     label: "新华网页面搜索",
     category: "news",
+    locale: "zh-CN",
     supportsKeyword: true,
     accessMethod: {
       primary: "cdp",
@@ -556,6 +557,7 @@ export const NEWS_SOURCES = [
     name: "thepaper",
     label: "澎湃新闻搜索",
     category: "news",
+    locale: "zh-CN",
     supportsKeyword: true,
     accessMethod: {
       primary: "cdp",
@@ -590,6 +592,7 @@ export const NEWS_SOURCES = [
     name: "leiphone",
     label: "雷锋网搜索",
     category: "news",
+    locale: "zh-CN",
     supportsKeyword: true,
     accessMethod: {
       primary: "cdp",
@@ -615,6 +618,7 @@ export const NEWS_SOURCES = [
     name: "zhidx",
     label: "智东西搜索",
     category: "news",
+    locale: "zh-CN",
     supportsKeyword: true,
     accessMethod: {
       primary: "api",
@@ -2037,6 +2041,11 @@ export const GENERAL_SEARCH_SOURCES = [
     category: "general",
     needsAuth: false,
     supportsKeyword: true,
+    // #1663: both URL builders below append the fixed English qualifier
+    // ("… China AI"), so the keyword argument carries the Chinese side. This
+    // declaration keeps trend mode on "AI大模型 China AI" instead of turning
+    // the locale default into a second "China AI".
+    locale: "zh-CN",
     accessMethod: {
       primary: "api",
       notes:
@@ -4139,3 +4148,26 @@ export function keyReadiness(sources = ALL_SOURCES) {
  * Default search keywords for self-media sources that require a keyword.
  */
 export const DEFAULT_KEYWORDS = ["AI大模型", "China AI"];
+
+/**
+ * #1663: pick the locale-matched keyword for a source.
+ *
+ * Trend mode has no operator-supplied keyword, so every keyword-capable source
+ * used to be searched with DEFAULT_KEYWORDS[0] ("AI大模型") — English API
+ * engines (Hacker News, GNews, Currents) answered zero for a Chinese query and
+ * the health ledger recorded that mismatch as a zero-result run. The rule was
+ * already implemented twice (selector-health.mjs and source-url-sweep.mjs);
+ * this is its canonical home so a third caller cannot drift into a third copy.
+ *
+ * Sources that declare `supportsKeyword: false` take no query at all and get
+ * an empty string (their URL builders ignore the term anyway).
+ *
+ * @param {object} [source]
+ * @param {string} zhKeyword
+ * @param {string} enKeyword
+ * @returns {string}
+ */
+export function keywordForSource(source, zhKeyword, enKeyword) {
+  if (source?.supportsKeyword === false) return "";
+  return (source?.locale ?? "en") === "zh-CN" ? zhKeyword : enKeyword;
+}

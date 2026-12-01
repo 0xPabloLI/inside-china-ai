@@ -527,8 +527,13 @@ export function deriveZeroResultSources(attempts) {
   }
   const zero = [];
   for (const [source, events] of bySource) {
+    // #1663: an `unconfigured` event means the source's askable layer never
+    // ran (its key is absent) — that is a configuration state, not a dead
+    // selector, so the source is not a zero-result source for this run even
+    // if a fallback layer also returned nothing.
+    if (events.some((e) => e.reason === "unconfigured")) continue;
     const totalResults = events.reduce((sum, e) => sum + (e.count ?? 0), 0);
-    if (totalResults === 0 && events.length > 0) {
+    if (totalResults === 0) {
       zero.push({ source, attempts: events, totalResults });
     }
   }

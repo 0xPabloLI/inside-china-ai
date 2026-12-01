@@ -29,7 +29,7 @@ import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 
 import { loadEnv } from "./lib/load-env.mjs";
-import { ALL_SOURCES, resolveApiHeaders } from "./lib/source-registry.mjs";
+import { ALL_SOURCES, keywordForSource, resolveApiHeaders } from "./lib/source-registry.mjs";
 import {
   classifyProbe,
   countKeywordHits,
@@ -93,11 +93,8 @@ export function selectSweepTargets(sources = ALL_SOURCES) {
   );
 }
 
-/** Empty keyword for sources whose URL carries no query term. */
-export function keywordForSource(source, zhKeyword, enKeyword) {
-  if (source.supportsKeyword === false) return "";
-  return (source.locale ?? "en") === "zh-CN" ? zhKeyword : enKeyword;
-}
+/** Canonical implementation lives in lib/source-registry.mjs (#1663). */
+export { keywordForSource };
 
 async function probe(url, extraHeaders = null, timeoutMs = TIMEOUT_MS) {
   const controller = new AbortController();

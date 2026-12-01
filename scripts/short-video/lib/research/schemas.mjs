@@ -63,7 +63,7 @@ export const DISCOVERY_SCHEMA = {
     "sources",
     "sourceCount",
   ],
-  optional: ["failedSources", "runMetadata", "evidenceGroups"],
+  optional: ["failedSources", "unconfiguredSources", "runMetadata", "evidenceGroups"],
   fields: {
     schemaVersion: { type: "string" },
     contentId: { type: "string" },
@@ -72,6 +72,7 @@ export const DISCOVERY_SCHEMA = {
     locale: { type: "string" },
     sources: { type: "array" },
     failedSources: { type: "array" },
+    unconfiguredSources: { type: "array" },
     sourceCount: { type: "number" },
     runMetadata: { type: "object" },
     evidenceGroups: { type: "object" },

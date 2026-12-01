@@ -85,12 +85,6 @@ export function selectCheckableSources(sources = ALL_SOURCES) {
   });
 }
 
-/** Locale-matched keyword — a Chinese keyword on an English engine reads as
- * "zero results" without being a selector failure. */
-export function keywordForSource(source, zhKeyword, enKeyword) {
-  return (source.locale ?? "en") === "zh-CN" ? zhKeyword : enKeyword;
-}
-
 /** Live-test an apiSearch source: fetch + parser, count parsed results.
  *
  * #269 (2026-09-23): axis 3 used to be *less* credential-aware than axis 1
