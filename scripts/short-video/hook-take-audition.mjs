@@ -36,7 +36,8 @@
  * competitive hook take — use it to exercise the plumbing, not to pick a winner.
  */
 
-import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
 import { basename, dirname, join, resolve } from "path";
 import { FFMPEG_BIN } from "./lib/ffmpeg-bins.mjs";
 import { realpathSync } from "fs";
@@ -115,23 +116,24 @@ function fmt(value, digits = 2) {
  * that is a *capability* signal, not a take defect, so it becomes `ok: false`
  * and the caller decides whether to warn (`auto`) or stop (`on`).
  */
-async function makeTranscriber(mode, outDir) {
+async function makeTranscriber(mode) {
   if (mode === "off") return null;
   const { transcribeVideo } = await import("./lib/video-understand.mjs");
-  // Per-call counter, not the entry's index: the directory name must not be
-  // derived from an object that a future caller could populate from input
-  // (Semgrep path-traversal taint, alerts 949/950). Calls are sequential, so
-  // the counter and the take order are the same thing.
-  let call = 0;
+  // Temp dir from os.tmpdir(), not a path built from --out: whisper only needs
+  // a scratch directory for audio.wav/transcript.json, and deriving it from a
+  // CLI argument keeps tripping Semgrep's path-traversal taint (alerts
+  // 949/950/951). The transcript text is kept in the report, so nothing is lost.
   return async (file) => {
-    call += 1;
-    const outputDir = join(outDir, "asr", `take-${call}`);
-    mkdirSync(outputDir, { recursive: true });
-    const res = await transcribeVideo(file, { outputDir, language: "en" });
-    if (!res) return { ok: false, errorCode: "whisper unavailable" };
-    const text = (res.fullText ?? (res.segments ?? []).map((s) => s.text).join(" ")).trim();
-    if (!text) return { ok: false, errorCode: "empty transcript" };
-    return { ok: true, text };
+    const outputDir = mkdtempSync(join(tmpdir(), "audition-asr-"));
+    try {
+      const res = await transcribeVideo(file, { outputDir, language: "en" });
+      if (!res) return { ok: false, errorCode: "whisper unavailable" };
+      const text = (res.fullText ?? (res.segments ?? []).map((s) => s.text).join(" ")).trim();
+      if (!text) return { ok: false, errorCode: "empty transcript" };
+      return { ok: true, text };
+    } finally {
+      rmSync(outputDir, { recursive: true, force: true });
+    }
   };
 }
 
@@ -329,7 +331,7 @@ async function main(argv) {
     console.error(`❌ --asr must be auto | on | off (got "${asrMode}")`);
     return 1;
   }
-  const transcriber = await makeTranscriber(asrMode, outDir);
+  const transcriber = await makeTranscriber(asrMode);
   if (transcriber) {
     result = await applyAsrFidelity({
       result,
