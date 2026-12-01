@@ -16,11 +16,17 @@ import { binaryUsable, FFPROBE_BIN } from "../lib/ffmpeg-bins.mjs";
 import { assessAsrFidelity } from "../lib/tts/asr-fidelity.mjs";
 import {
   DEFAULT_TAKE_AUDITION,
+  HOOK_AUDITION_ENV,
+  HOOK_AUDITION_TAKES_ENV,
   auditionExistingTakes,
   applyAsrFidelity,
   auditionTakes,
+  buildTakeClones,
+  hookAuditionEnabled,
+  isHookScene,
   measureTakeAcoustics,
   rankTakes,
+  resolveHookAuditionConfig,
   resolveTakeCount,
 } from "../lib/audio/take-audition.mjs";
 
@@ -43,6 +49,43 @@ describe("resolveTakeCount (#1654)", () => {
     expect(resolveTakeCount(1)).toBe(DEFAULT_TAKE_AUDITION.minTakes);
     expect(resolveTakeCount(99)).toBe(DEFAULT_TAKE_AUDITION.maxTakes);
     expect(resolveTakeCount("3")).toBe(3);
+  });
+});
+
+describe("pipeline opt-in (#1654)", () => {
+  it("treats every falsey spelling as OFF and unset as OFF", () => {
+    expect(hookAuditionEnabled({})).toBe(false);
+    expect(hookAuditionEnabled({ [HOOK_AUDITION_ENV]: "" })).toBe(false);
+    for (const value of ["0", "false", "off", "no", " OFF "]) {
+      expect(hookAuditionEnabled({ [HOOK_AUDITION_ENV]: value })).toBe(false);
+    }
+    expect(hookAuditionEnabled({ [HOOK_AUDITION_ENV]: "1" })).toBe(true);
+    expect(hookAuditionEnabled({ [HOOK_AUDITION_ENV]: "on" })).toBe(true);
+  });
+
+  it("resolves the take count only when enabled", () => {
+    expect(resolveHookAuditionConfig({})).toBeNull();
+    expect(resolveHookAuditionConfig({ [HOOK_AUDITION_ENV]: "1" })).toEqual({
+      takes: DEFAULT_TAKE_AUDITION.takes,
+    });
+    expect(
+      resolveHookAuditionConfig({ [HOOK_AUDITION_ENV]: "1", [HOOK_AUDITION_TAKES_ENV]: "3" }),
+    ).toEqual({ takes: 3 });
+  });
+
+  it("recognises the hook by visualType/refStyle/name, never by id alone", () => {
+    expect(isHookScene({ id: 1, visualType: "hook" })).toBe(true);
+    expect(isHookScene({ id: 1, refStyle: "hook" })).toBe(true);
+    expect(isHookScene({ id: 1, name: "hook" })).toBe(true);
+    expect(isHookScene({ id: 1, visualType: "narrative" })).toBe(false);
+    expect(isHookScene({ id: 1 })).toBe(false);
+  });
+
+  it("builds numeric clone ids and carries the sampled speed", () => {
+    const clones = buildTakeClones({ id: 1, voiceover: "line" }, 3, 1.1);
+    expect(clones.map((c) => c.id)).toEqual([1001, 1002, 1003]);
+    expect(clones.every((c) => c.ttsSpeed === 1.1)).toBe(true);
+    expect(clones.every((c) => c.voiceover === "line")).toBe(true);
   });
 });
 
