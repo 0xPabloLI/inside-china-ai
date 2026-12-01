@@ -1229,3 +1229,8 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 - **Round CCLXXIX 盘点全段（原文）**：**Last inventory**: 2026-12-01（**Round CCLXXIX：`#1671` API-primary 源不再被 CDP 页探针判死**——`planQuarantineRecheck` 对 `capabilities.articles.method==="api"` 且有 `apiSearch` 的源跳过页探针、改一次受监督采集；真机 weibo_hot 零探针、线上 60s API 50 条、隔离清除（13 次零结果→0）；PR #1672 / squash `01d228a4`；**无产出差异（enabling fix）**；1A/1B 空）
 - **Round CCLXXVI 一句话档案（原文）**：**Round CCLXXVI**（`#1654` take audition 阶段交付：新增采样/排序模块与 CLI，z 分数混合 LRA/crest/fit + WPM/漂移硬门，一次批处理克隆 take 并继承生产 speed；真机 3 take LRA 1.20–3.70 LU，方差大于后处理加档；同轮修 Kaggle slug 下划线 poll 404；PR #1664；**无产出差异**；1A/1B 空）
+
+## Round CCLXXXI 下沉（2026-12-01）
+
+- **Round CCLXXX 盘点全段（原文）**：**Last inventory**: 2026-12-01（**Round CCLXXX：`#1654` hook take audition 接进主管线，默认关**——pending hook 同批 clone N take、真实 LRA/crest/fit 排序，仅 winner 复制回 `scene-<id>` 进原 Quality Gate；输家入 `_hook_audition/`、不写 cache sidecar；测量失败回退第 1 条；`HOOK_AUDITION` 未设置时逐字节不变；PR #1676 / squash `aad15b53`；**无产出差异（enabling fix）**；票仍 open（盲听校准未过）；1A/1B 空）
+- **Round CCLXXVII 一句话档案（原文）**：**Round CCLXXVII**（`#1667`/`#1666` 起音词面门：`assessAsrFidelity` 只查句首（独立填充词 / 元音前缀融进首词），pipeline 命中 → acoustic retry，audition `--asr` 命中 → disqualify；真机剔除 `Ineo's` take、生产 `Inyo's` take 同判；**有产出差异**；1A/1B 空）
