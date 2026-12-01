@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.136.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.135.1...tanstack_start_ts-v1.136.0) (2026-12-01)
+
+
+### Features
+
+* **trends:** carry WeChat article bodies into the topic pool ([#1675](https://github.com/0xPabloLI/inside-china-ai/issues/1675)) ([90f2b60](https://github.com/0xPabloLI/inside-china-ai/commit/90f2b608a3b13b686c84b5e2649ea74081b2630c))
+
 ## [1.135.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.135.0...tanstack_start_ts-v1.135.1) (2026-12-01)
 
 
