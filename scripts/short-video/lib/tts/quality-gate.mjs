@@ -26,6 +26,7 @@ import {
 import { FAILURE_CLASS, asrOptOutEnabled } from "./failure-class.mjs";
 import { validateInstructSignature } from "./instruct.mjs";
 import { cleanText, measureSceneWpm, tokenize } from "./text-tokens.mjs";
+import { assessAsrFidelity } from "./asr-fidelity.mjs";
 
 // #786: the tokenizer moved to ./text-tokens.mjs so the registry can judge an
 // already-approved cached take with the SAME words-per-minute the gate measures,
@@ -865,6 +866,16 @@ export async function evaluateSceneTts(scene, audioPath, durationSec, options = 
     }
     for (const event of new Set(varianceEvents)) warnings.push(event);
 
+    // 3b. Onset fidelity (#1666) — the guards below only prove that no word is
+    // MISSING. A leading syllable the engine added never lowers the similarity
+    // score enough to matter (13/14 = 92.9% on a 13-word hook), so it needs
+    // its own check. Text-only and onset-only by design: whisper spells proper
+    // nouns loosely everywhere else, but the first word is heard from silence.
+    const fidelity = assessAsrFidelity(expectedSpokenText, asrText);
+    for (const finding of fidelity.issues) {
+      issues.push(`Onset artifact [${finding.code}]: ${finding.detail}`);
+    }
+
     // 4. Critical Token & Tail Boundary Verification
     const { criticalWords, tailWords } = extractGuardedTokens(expectedSpokenText);
 
@@ -914,6 +925,9 @@ export async function evaluateSceneTts(scene, audioPath, durationSec, options = 
       expectedText: expectedSpokenText,
       issues,
       warnings,
+      // #1666: onset-only view of what the ASR heard, for callers that want to
+      // separate "added material" from the similarity score.
+      asrFidelity: fidelity,
       // #271: the registry routes on this — pacing → compensation loop,
       // acoustic → reroll then fail-closed, infra → stop (#415 ①).
       failureClass: classifyFailure(issues),

@@ -25,11 +25,19 @@
  *             added pauses or slowed down, and both break the clip budget.
  *
  * The score is a z-score mix of those three across the candidate set, so it is
- * relative by construction: `tak audition` answers "which of these takes",
+ * relative by construction: `take audition` answers "which of these takes",
  * never "is this take good in absolute terms". Two hard filters run before
  * scoring, both copied from the pipeline's own gates rather than re-invented:
  * WPM must sit inside [150, 225] (quality-gate band) and duration must not
  * drift more than 25 % from the median.
+ *
+ * #1666 added a third hard filter that the acoustic score cannot see: WHAT the
+ * take says. The pipeline's similarity gate only proves that no expected word
+ * is missing, so a take that adds a syllable ("Ineo's" for "NIO's") passes at
+ * 92.9 % and would win on LRA. `applyAsrFidelity` transcribes each candidate,
+ * flags added onset material, and disqualifies it before scoring — the whole
+ * point of sampling alternatives is that a defective take does not have to be
+ * shipped.
  *
  * Scope: this module samples and ranks. It does not mutate the TTS cache, does
  * not promote a take into a run and does not touch the finalize path — the CLI
@@ -46,6 +54,7 @@ import { join } from "path";
 import { FFMPEG_BIN, FFPROBE_BIN } from "../ffmpeg-bins.mjs";
 import { parseLoudnormJson } from "./loudnorm-json.mjs";
 import { measureSceneWpm } from "../tts/text-tokens.mjs";
+import { assessAsrFidelity } from "../tts/asr-fidelity.mjs";
 
 /**
  * Defaults for an audition round. `takes` is a cost dial, not a quality dial:
@@ -209,6 +218,15 @@ export function rankTakes(entries, options = {}) {
     }
     if (!Number.isFinite(entry.durationSec) || !Number.isFinite(entry.lra)) {
       row.disqualified = "missing duration or LRA";
+      return row;
+    }
+    // #1666: a take that says extra words is not a candidate at any score.
+    // The pipeline gate only proves nothing is missing; a leading syllable
+    // costs a 13-word hook 7% similarity and sails through at 92.9%.
+    if (Array.isArray(entry.textIssues) && entry.textIssues.length > 0) {
+      row.disqualified = `said something else — ${entry.textIssues
+        .map((issue) => issue.detail)
+        .join("; ")}`;
       return row;
     }
     if (Number.isFinite(entry.wpm) && (entry.wpm < minWpm || entry.wpm > maxWpm)) {
@@ -393,6 +411,59 @@ export function auditionExistingTakes({ scene, files, measure = measureTakeAcous
     return entry;
   });
   return { ...rankTakes(candidates), candidates };
+}
+
+/**
+ * Verify WHAT each candidate says, then re-rank with text failures applied.
+ *
+ * Split from `auditionTakes` on purpose: generation and measurement must stay
+ * usable without an ASR stack (CI has no whisper model, and a scorer-only
+ * re-run should not pay for transcription). The caller decides whether ASR
+ * runs and what an unavailable ASR means — this function only records the
+ * verdict per take and reranks.
+ *
+ * A take whose transcript shows added onset material is disqualified, not
+ * merely warned: the whole point of auditioning is to throw the bad sample
+ * away while alternatives exist. ASR *failures* (no binary, no model, empty
+ * transcript) never disqualify — an unverified take is a report line, and the
+ * CLI decides whether that is fatal.
+ *
+ * @param {object} params
+ * @param {{candidates: object[], ranked: object[], winner: object|null, medianDurationSec: number|null}} params.result
+ * @param {object} params.scene
+ * @param {(file: string, entry: object) => Promise<{ok: boolean, text?: string, errorCode?: string}>} params.transcribe
+ * @param {(line: string) => void} [params.log]
+ * @returns {Promise<object>} the re-ranked audition result
+ */
+export async function applyAsrFidelity({ result, scene, transcribe, log = () => {} }) {
+  const expectedText = scene.ttsText || scene.voiceoverTts || scene.voiceover || "";
+  const candidates = result.candidates ?? [];
+
+  for (const entry of candidates) {
+    if (!entry.audioPath || entry.error) continue;
+    let asr;
+    try {
+      asr = await transcribe(entry.audioPath, entry);
+    } catch (err) {
+      asr = { ok: false, errorCode: `asr_error: ${err.message}` };
+    }
+    if (!asr?.ok) {
+      entry.asr = { ok: false, errorCode: asr?.errorCode ?? "asr_failed" };
+      log(`  take ${entry.index}: ASR unavailable — words not verified`);
+      continue;
+    }
+    const fidelity = assessAsrFidelity(expectedText, asr.text);
+    entry.asr = { ok: true, text: asr.text, fidelity };
+    entry.textIssues = fidelity.issues;
+    log(
+      fidelity.ok
+        ? `  take ${entry.index}: ✓ words "${asr.text}"`
+        : `  take ${entry.index}: ✗ ${fidelity.issues.map((issue) => issue.detail).join("; ")}`,
+    );
+  }
+
+  const ranked = rankTakes(candidates);
+  return { ...ranked, candidates };
 }
 
 function fmt(value) {
