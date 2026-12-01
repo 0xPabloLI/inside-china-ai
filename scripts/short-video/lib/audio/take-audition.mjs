@@ -82,11 +82,13 @@ export function resolveTakeCount(value, config = DEFAULT_TAKE_AUDITION) {
  * would be a second implementation of the metric that already drifts elsewhere.
  *
  * @param {string} audioPath
- * @param {{ffmpegBin?: string}} [options]
  * @returns {{durationSec: number|null, lufs: number|null, lra: number|null, truePeakDb: number|null, crestDb: number|null, error: string|null}}
  */
-export function measureTakeAcoustics(audioPath, options = {}) {
-  const ffmpeg = options.ffmpegBin ?? FFMPEG_BIN;
+export function measureTakeAcoustics(audioPath) {
+  // The binary is a module constant, never a caller argument: semgrep's
+  // child_process rule (and the pipeline's own no-shell rule) treats a
+  // binary passed through a function parameter as a command-injection seam.
+  const ffmpeg = FFMPEG_BIN;
   const out = {
     durationSec: null,
     lufs: null,
