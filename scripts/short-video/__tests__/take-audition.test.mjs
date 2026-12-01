@@ -100,7 +100,9 @@ describe("rankTakes (#1654)", () => {
 describe("measureTakeAcoustics (#1654)", () => {
   it("reads duration, loudness and crest off a real voice sample", () => {
     if (!binaryUsable(FFMPEG_BIN)) return;
-    const sample = fileURLToPath(new URL("../voice-samples/voice-sample-24k-3s.wav", import.meta.url));
+    const sample = fileURLToPath(
+      new URL("../voice-samples/voice-sample-24k-3s.wav", import.meta.url),
+    );
     const m = measureTakeAcoustics(sample);
     expect(m.error).toBeNull();
     expect(m.durationSec).toBeGreaterThan(2.5);
@@ -127,7 +129,11 @@ describe("auditionTakes orchestration (#1654)", () => {
       { durationSec: 4.9, lra: 3.2, crestDb: 12, lufs: -16 },
     ];
     const result = await auditionTakes({
-      scene: { id: 1, voiceover: "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen" },
+      scene: {
+        id: 1,
+        voiceover:
+          "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen",
+      },
       outputDir: outDir,
       takes: 3,
       engine: {
@@ -194,7 +200,11 @@ describe("auditionExistingTakes (#1654)", () => {
       "scene-1003.wav": { durationSec: 5.1, lra: 1.0, crestDb: 11, lufs: -22 },
     };
     const result = auditionExistingTakes({
-      scene: { id: 1, voiceover: "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen" },
+      scene: {
+        id: 1,
+        voiceover:
+          "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen",
+      },
       files: Object.keys(metrics),
       measure: (file) => metrics[file],
     });

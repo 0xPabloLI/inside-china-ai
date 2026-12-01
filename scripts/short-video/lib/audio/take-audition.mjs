@@ -105,7 +105,17 @@ export function measureTakeAcoustics(audioPath, options = {}) {
 
   const loud = spawnSync(
     ffmpeg,
-    ["-hide_banner", "-nostats", "-i", audioPath, "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+    [
+      "-hide_banner",
+      "-nostats",
+      "-i",
+      audioPath,
+      "-af",
+      "loudnorm=print_format=json",
+      "-f",
+      "null",
+      "-",
+    ],
     { encoding: "utf-8" },
   );
   const parsed = parseLoudnormJson(`${loud.stdout ?? ""}${loud.stderr ?? ""}`);
@@ -209,8 +219,7 @@ export function rankTakes(entries, options = {}) {
   scored.forEach((row, i) => {
     const fit = sortedFit(row.durationSec, med, config.durationDriftLimit);
     row.parts = { dynamics: zLra[i], punch: zCrest[i], fit };
-    row.score =
-      weights.dynamics * zLra[i] + weights.punch * zCrest[i] + weights.fit * fit;
+    row.score = weights.dynamics * zLra[i] + weights.punch * zCrest[i] + weights.fit * fit;
   });
 
   const ranked = [...rows].sort((a, b) => {

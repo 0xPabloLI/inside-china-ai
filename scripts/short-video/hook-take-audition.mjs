@@ -60,7 +60,10 @@ async function loadScenes(slug) {
   // `content/<slug>` is local data and is not part of the repo (it is
   // gitignored), so a worktree checkout has no content folder at all. Accept a
   // path to the folder as well as a slug resolved next to this script.
-  const dir = slug.includes("/") || existsSync(resolve(slug)) ? resolve(slug) : join(SCRIPT_DIR, "content", slug);
+  const dir =
+    slug.includes("/") || existsSync(resolve(slug))
+      ? resolve(slug)
+      : join(SCRIPT_DIR, "content", slug);
   const modPath = join(dir, "scene-data.mjs");
   const mod = await import(modPath);
   if (!Array.isArray(mod.scenes) || mod.scenes.length === 0) {
@@ -79,7 +82,8 @@ async function loadScenes(slug) {
 function resolveAuditionSpeed({ explicit, scene, contentDir, slugName }) {
   if (explicit != null && explicit !== "") {
     const value = Number(explicit);
-    if (!Number.isFinite(value) || value <= 0) throw new Error(`--speed ${explicit} is not a number`);
+    if (!Number.isFinite(value) || value <= 0)
+      throw new Error(`--speed ${explicit} is not a number`);
     return value;
   }
   const sceneSpeed = Number(scene.ttsSpeed);
@@ -187,9 +191,7 @@ async function main(argv) {
 
   const { scenes, dir: contentDir } = await loadScenes(slug);
   const sceneId = getArg(argv, "scene");
-  const scene = sceneId
-    ? scenes.find((s) => String(s.id) === String(sceneId))
-    : scenes[0];
+  const scene = sceneId ? scenes.find((s) => String(s.id) === String(sceneId)) : scenes[0];
   if (!scene) {
     console.error(`❌ scene ${sceneId} not found in ${slug}`);
     return 1;
@@ -265,10 +267,10 @@ async function main(argv) {
     }
   } else {
     result = await auditionTakes({
-    scene,
-    engine,
-    outputDir: outDir,
-    takes,
+      scene,
+      engine,
+      outputDir: outDir,
+      takes,
       speed,
       log: (line) => console.log(line),
     });
