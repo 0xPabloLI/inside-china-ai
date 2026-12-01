@@ -140,6 +140,13 @@ const CHINA_AI_KEYWORDS = [
   "达闼",
   "CloudMinds",
   ...ssotRoboticsAliases(),
+  // 2026-12-01: TensorWorld / Wuyuan / TensorOrbit. The release headline
+  // often names the product without an "AI" token; company/product names keep
+  // the story in the China pool without accepting generic "world model" noise.
+  "物原",
+  "物原科技",
+  "TensorWorld",
+  "TensorOrbit",
   // #51 V1a: Product/Model names
   "豆包",
   "元宝",
@@ -163,6 +170,82 @@ const CHINA_AI_KEYWORDS = [
   "具身智能",
   "智算中心",
   "算力基础设施",
+];
+
+// "China AI" is a conjunction, not a single keyword. The old filter put
+// generic AI terms ("ai", "大模型", "芯片", "agent") in the same list as China
+// company names and then accepted any single hit, so a US company with "AI"
+// in its headline passed. Keep the China signal separate: an article must
+// match at least one China entity/geography token AND one AI token.
+const CHINA_GEO_KEYWORDS = [
+  "china",
+  "中国",
+  "国产",
+  "北京",
+  "上海",
+  "深圳",
+  "杭州",
+  "广州",
+  "海淀",
+  "中关村",
+  "清华",
+  "北大",
+  "粤港澳",
+  "长三角",
+  "香港",
+  "beijing",
+  "shanghai",
+  "shenzhen",
+  "hangzhou",
+  "guangzhou",
+  "haidian",
+  "zhongguancun",
+  "tsinghua",
+  "chinese ai",
+  "chinese startup",
+  "chinese company",
+  "chinese lab",
+  "chinese team",
+  "chinese model",
+  "chinese firm",
+];
+
+const GENERIC_AI_KEYWORDS = new Set([
+  "ai",
+  "artificial intelligence",
+  "人工智能",
+  "大模型",
+  "chip",
+  "semiconductor",
+  "芯片",
+  "算力",
+  "蒸馏",
+  "微调",
+  "推理",
+  "训练",
+  "开源模型",
+  "智能体",
+  "agent",
+  "rag",
+  "多模态",
+  "具身智能",
+  "智算中心",
+  "算力基础设施",
+]);
+
+// The generic terms above must also live in CHINA_AI_KEYWORDS: that table stays
+// the owner, this set only marks which of its entries are generic. Drift here
+// would silently make a generic AI word count as a China signal, so fail loudly
+// at load instead.
+for (const kw of GENERIC_AI_KEYWORDS) {
+  if (!CHINA_AI_KEYWORDS.includes(kw)) {
+    throw new Error(`GENERIC_AI_KEYWORDS entry missing from CHINA_AI_KEYWORDS: ${kw}`);
+  }
+}
+
+const CHINA_SIGNAL_KEYWORDS = [
+  ...CHINA_AI_KEYWORDS.filter((kw) => !GENERIC_AI_KEYWORDS.has(kw.toLowerCase())),
+  ...CHINA_GEO_KEYWORDS,
 ];
 
 // ─── Classification keyword tables ───
@@ -225,12 +308,6 @@ function titleMatchesKeyword(title, kw) {
 }
 
 /**
- * Filter articles to only those related to China AI.
- *
- * @param {Array} articles - Array of { title, source, url }
- * @returns {Array} Filtered articles
- */
-/**
  * Keep entries whose publication date falls within a source-local freshness window.
  * Sources without a tracking window retain their current behavior unchanged.
  */
@@ -244,10 +321,57 @@ export function filterRecentTrackedArticles(articles, tracking, now = new Date()
   });
 }
 
+// Reading the body made publisher boilerplate part of the signal: a WeChat
+// account's dateline ("北京") and self-promotion ("量子位 | 公众号 QbitAI")
+// can satisfy the China check for a recruiting post. Drop the obvious
+// non-news titles before either signal is read.
+const NON_GENERIC_AI_KEYWORDS = CHINA_AI_KEYWORDS.filter(
+  (kw) => !GENERIC_AI_KEYWORDS.has(kw.toLowerCase()),
+);
+
+const NON_NEWS_TITLE_PATTERNS = [
+  // Publisher self-promotion only: a generic "招聘工程师" headline can be a
+  // real industry hiring story ("字节跳动为AI实验室招聘工程师"), so the media
+  // brand has to lead the title for the recruiting pattern to fire.
+  /^(量子位|机器之心|新智元|极客公园|智东西|36氪|QbitAI|AI科技评论)[^。！!]{0,12}(招聘|诚聘|招人|招募)(编辑|作者|记者|运营|工程师|实习生)?[！!。]?$/,
+  /加入我们|简历投递|欢迎投递/,
+  /^(直播预告|活动预告|活动报名|嘉宾阵容|活动议程|议程速览)/,
+];
+
+function isNonNewsTitle(title = "") {
+  return NON_NEWS_TITLE_PATTERNS.some((re) => re.test(title.trim()));
+}
+
+/**
+ * Filter articles to only those related to China AI: a China signal AND an AI
+ * signal. Signals are read from title, snippet, summary and description, so a
+ * caller passing title-only articles gets stricter results than one passing
+ * body-bearing ones. Entity names count for the AI leg only when they appear in
+ * the title; generic AI words count anywhere.
+ *
+ * @param {Array} articles - Array of { title, source, url, snippet?, summary?, description? }
+ * @returns {Array} Filtered articles
+ */
 export function filterChinaAI(articles) {
   return articles.filter((article) => {
+    if (isNonNewsTitle(article.title)) return false;
+    // Read the title plus any snippet the source returned. A title-only check
+    // drops Chinese stories whose headline names the product but not "AI",
+    // and lets foreign AI companies through on the single "AI" token.
     const title = (article.title || "").toLowerCase();
-    return CHINA_AI_KEYWORDS.some((kw) => titleMatchesKeyword(title, kw));
+    const text = [article.title, article.snippet, article.summary, article.description]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    const hasChina = CHINA_SIGNAL_KEYWORDS.some((kw) => titleMatchesKeyword(text, kw));
+    // Entity tokens ("deepseek", "qwen", ...) sit in both lists, so a passing
+    // body mention could satisfy the China and AI legs at once ("OpenAI's new
+    // model ... outperforming China's DeepSeek"). Generic AI words count
+    // anywhere; entity names only count in the title, where the story is
+    // actually about them.
+    const hasGenericAI = [...GENERIC_AI_KEYWORDS].some((kw) => titleMatchesKeyword(text, kw));
+    const hasEntityAI = NON_GENERIC_AI_KEYWORDS.some((kw) => titleMatchesKeyword(title, kw));
+    return hasChina && (hasGenericAI || hasEntityAI);
   });
 }
 
@@ -423,8 +547,9 @@ function syncTopicMembership(topic) {
  * (#1355). `sources` / `urls` are derived from `refs`, with `urls[0]` pointing
  * at the article the surviving title came from.
  *
- * @param {Array} articles - Array of { title, source, url }
- * @returns {Array} Deduplicated articles with { title, sources[], urls[], refs[] }
+ * @param {Array} articles - Array of { title, source, url, summary?, snippet? }
+ * @returns {Array} Deduplicated articles with { title, sources[], urls[], refs[], summary? };
+ *   `summary` is absent when no contributing article carried an excerpt
  */
 export function deduplicateTopics(articles) {
   const JACCARD_THRESHOLD = 0.8;
@@ -444,6 +569,13 @@ export function deduplicateTopics(articles) {
         if (article.title.length > existing.title.length) {
           existing.title = article.title;
         }
+        // A topic may be assembled from a title-only source first and a
+        // body-bearing source second. Keep the longest excerpt so the brief
+        // and the next-stage scorer see what the article actually says.
+        const incomingSummary = article.summary || article.snippet || "";
+        if (incomingSummary.length > (existing.summary || "").length) {
+          existing.summary = incomingSummary;
+        }
         syncTopicMembership(existing);
         merged = true;
         break;
@@ -451,12 +583,14 @@ export function deduplicateTopics(articles) {
     }
     if (!merged) {
       const refs = [{ title: article.title, url: article.url, source: article.source }];
+      const summary = article.summary || article.snippet || "";
       result.push({
         title: article.title,
         sources: [article.source],
         urls: [article.url],
         refs,
         category: article.category,
+        ...(summary ? { summary } : {}),
       });
     }
   }
@@ -467,9 +601,27 @@ export function deduplicateTopics(articles) {
 /**
  * Build the final output JSON structure.
  *
- * @param {Array} articles - Array of { title, source, url, category }
+ * @param {Array} articles - Array of { title, source, url, category, summary?, snippet? }
  * @returns {Object} { scrapedAt, totalTopics, sourceStats, topics: { breaking, fermenting, data, explainer } }
  */
+/**
+ * Neutralize third-party body text before it reaches the topic JSON the content
+ * agent reads. Entity decoding can leave literal markup ("<script>") and
+ * markdown/link syntax survives decoding, so both are stripped here rather than
+ * trusted downstream.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function sanitizeExcerpt(text) {
+  return text
+    .replace(/<[^>]*>/g, " ")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function buildOutputJson(articles) {
   const sourceStats = {};
   const topics = {
@@ -505,7 +657,9 @@ export function buildOutputJson(articles) {
             (ref) => ref.url,
           ),
         keywords: extractKeywords(article.title),
-        summary: "",
+        // Bounded excerpt for the next-stage brief; WeChat bodies can be
+        // thousands of characters and the topic JSON is read on every run.
+        summary: sanitizeExcerpt((article.summary || article.snippet || "").substring(0, 500)),
       };
 
       // T03 (#55): Extract imageUrl from article for cross-stage image caching.
