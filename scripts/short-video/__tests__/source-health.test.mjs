@@ -86,6 +86,37 @@ describe("deriveZeroResultSources", () => {
     ];
     expect(deriveZeroResultSources(attempts)).toEqual([]);
   });
+
+  // #1663: a keyed source with no key never ran — "unconfigured" is a
+  // configuration state, not a dead selector, and must not read as a zero.
+  it("does not count an unconfigured source as a zero-result source", () => {
+    const attempts = [
+      {
+        source: "gnews",
+        layer: "config",
+        count: null,
+        reason: "unconfigured",
+        missingKey: "GNEWS_API_KEY",
+      },
+      { source: "36kr_search", layer: "api", count: 0, reason: "zero-results" },
+    ];
+    const zero = deriveZeroResultSources(attempts);
+    expect(zero.map((z) => z.source)).toEqual(["36kr_search"]);
+  });
+
+  it("keeps an unconfigured source out of the list even when a fallback layer also returned zero", () => {
+    const attempts = [
+      {
+        source: "gnews",
+        layer: "config",
+        count: null,
+        reason: "unconfigured",
+        missingKey: "GNEWS_API_KEY",
+      },
+      { source: "gnews", layer: "cdp", count: 0, reason: "zero-results" },
+    ];
+    expect(deriveZeroResultSources(attempts)).toEqual([]);
+  });
 });
 
 describe("collectFromSource layer trajectory (stubbed layers)", () => {

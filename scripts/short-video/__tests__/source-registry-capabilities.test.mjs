@@ -54,6 +54,17 @@ describe("capabilities field presence", () => {
       }
     }
   });
+
+  // #1663: trend mode now derives its default query from `locale`; a Chinese
+  // search source without the declaration would silently be searched with the
+  // English default ("China AI") and read as a zero-result source.
+  it("Chinese-language search sources declare locale zh-CN", () => {
+    for (const name of ["xinhua", "thepaper", "leiphone", "zhidx"]) {
+      const source = ALL_SOURCES.find((s) => s.name === name);
+      expect(source, name).toBeDefined();
+      expect(source.locale, name).toBe("zh-CN");
+    }
+  });
 });
 
 // ─── Stock media sources ───
