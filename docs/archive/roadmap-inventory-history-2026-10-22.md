@@ -1218,3 +1218,9 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 - **Round CCLXXVII 盘点全段（原文）**：**Last inventory**: 2026-12-01（**Round CCLXXVII：`#1666` 起音词面门交付**——新增 `lib/tts/asr-fidelity.mjs`（独立填充词 / 元音前缀融进首词，只查句首）；`evaluateSceneTts` 命中即 `Onset artifact` → acoustic retry，`hook-take-audition` 的 `--asr auto|on|off` 在打分前 disqualify；真机 3 take 重排剔除 `Ineo's` 那条、生产 `Inyo's` take 由 passed→failed，8 条已批准 take 误杀 1（即该条）；PR 与 squash sha 见 `#1666` 交付记录；**有产出差异（错误 take 不再放行）**；1A/1B 空）
 - **Round CCLXXII 一句话档案（原文）**：**Round CCLXXII**（`#1649` 验证 `#1627` T2 产出中性：新增 `SHORT_VIDEO_SOURCING_CACHE_ONLY=1`（搜索只读缓存、miss 记空集、跳过 CDP 预检）与 `getCachedResultsOrEmpty`；固定候选池回放 `minimax-h3-image`，并发 1 与 2 两轮 `media-patch.json` 逐字节一致（25 条，sha256 `e2c1ddf6`）、job 与下载计数一致；PR #1651；**无产出差异（enabling fix）**；1A 空、1B 空、③ 仅 `#1637`/`#1472`）
+
+## Round CCLXXIX 下沉（2026-12-01）
+
+- **Round CCLXXVIII 盘点全段（原文）**：**Last inventory**: 2026-12-01（**Round CCLXXVIII：`#1661` hook 素材不压文字交付**——`Hook video overlay` 扩为 `Hook media overlay`（图片/视频/原生 K 线同判据），hero-center / `mode:"card"` / `mode:"fullscreen"` / media-led+cover 全 FAIL；11 个入库包迁 media-led+contain 或 `media:null`，4 个未入库包工作区同步；`plannedHookFit` 恒 contain，自动搜源不再产 cover hook；669 项测试、15 包 preflight 无 Hook media FAIL；PR #1668 / squash `020b2178`；**无产出差异（未重渲）**；1A/1B 空）
+- **Round CCLXXV 一句话档案（原文）**：**Round CCLXXV**（`#1654` 盲听裁决：2.0 dB 档组内不可辨（听 2 组、0 偏好），默认保持关、不加档，范围收窄到 `hook-take-audition`；PR #1662；**无产出差异**；1A 空、1B 空）
+- **补登（Round CCLXXIX 核算）**：`#1650` 同一支片内底板一致（blur/flat 混用给 WARN）由 PR #1653（squash `49126eb2`）交付；此前只在 #1650 评论留痕，未进 tracker。
