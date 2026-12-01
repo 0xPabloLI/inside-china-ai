@@ -1424,7 +1424,7 @@ async function main() {
         // zero keeps it. Releasing preemptively would hand every such source a
         // free streak reset each cycle.
         console.log(
-          `🔓 ${source.name} cannot be judged by the bare probe (login-gated or geo/cookie-redirected, #285/#888) — running one supervised attempt; a result clears the quarantine, another zero keeps it`,
+          `🔓 ${source.name} cannot be judged by the bare probe (${recheck.verdict.detail}) — running one supervised attempt; a result clears the quarantine, another zero keeps it`,
         );
       }
     }

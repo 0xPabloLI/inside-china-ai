@@ -439,6 +439,54 @@ describe("planQuarantineRecheck (#285 — the recheck must not misjudge login-ga
     expect(plan.action).toBe("attempt");
     expect(plan.releaseNow).toBe(false);
   });
+
+  it("#1671: an API-primary source is not condemned by its dead CDP page", async () => {
+    const calls = [];
+    const plan = await planQuarantineRecheck({
+      // weibo_hot shape: 60s API is the primary layer, s.weibo.com/top/summary
+      // answers 404 behind the login wall and is only a fallback page.
+      source: {
+        name: "weibo_hot",
+        needsAuth: false,
+        capabilities: {
+          articles: {
+            method: "api",
+            apiSearch: { url: () => "https://60s.viki.moe/v2/weibo" },
+          },
+        },
+      },
+      searchUrl: "https://s.weibo.com/top/summary",
+      probeFn: async (u) => {
+        calls.push(u);
+        return { httpStatus: 404, finalUrl: u };
+      },
+    });
+    // No page probe was fired: the fallback page cannot speak for the API…
+    expect(calls).toEqual([]);
+    // …so the window buys one supervised API attempt, and the quarantine is
+    // not released until that attempt actually returns articles.
+    expect(plan.verdict.dead).toBe(false);
+    expect(plan.verdict.probeSkipped).toBe(true);
+    expect(plan.action).toBe("attempt");
+    expect(plan.releaseNow).toBe(false);
+    expect(plan.probe.recheck).toBe(true);
+  });
+
+  it("#1671: an API-primary claim without apiSearch still probes the page", async () => {
+    const calls = [];
+    const plan = await planQuarantineRecheck({
+      // method says api, but there is no API layer to fall back to — the page
+      // is the only thing that can run, so the probe keeps its authority.
+      source: { name: "broken-api", capabilities: { articles: { method: "api" } } },
+      searchUrl: "https://example.com/search?q=x",
+      probeFn: async (u) => {
+        calls.push(u);
+        return { httpStatus: 404, finalUrl: u };
+      },
+    });
+    expect(calls).toEqual(["https://example.com/search?q=x"]);
+    expect(plan.action).toBe("skip");
+  });
 });
 
 // ─── collectFromSource wiring (stubbed layers) ───
