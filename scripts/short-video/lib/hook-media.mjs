@@ -8,16 +8,20 @@
  * final media gate (`final-media-gate.mjs`, after sourcing/generation). Both
  * must apply the same fit/source contract — render-only / rerender /
  * realign-render only see the latter, so a `fit:"contain"` hook must not slip
- * through there.
+ * through there. The contract also forbids a rendered clip or still from
+ * sitting under text (2026-11-30 video, 2026-12-01 all hook media, #1661):
+ * only media-led + contain gives the picture its own band.
  *
- * Pure: no filesystem. The one import is the slot contract's layout constant
- * so the media-led branches cannot desync from a rename of the layout string.
+ * Pure: no filesystem. The imports are the slot contract's layout constants /
+ * predicates and the media-role predicate, so the media-led branches cannot
+ * desync from a rename of the layout string or the role vocabulary.
  * `media` is a non-null MediaField object (the callers handle the missing /
  * `media: null` cases).
  *
  * @module hook-media
  */
-import { HOOK_MEDIA_LED_LAYOUT, isMediaLedFullWidth } from "./text-slots.mjs";
+import { HOOK_MEDIA_LED_LAYOUT, isMediaLedFullWidth, isMediaLedHook } from "./text-slots.mjs";
+import { MEDIA_ROLE, mediaRoleOf } from "./media-role.mjs";
 
 /** Fits a hook may declare.
  *
@@ -147,6 +151,56 @@ export function checkHookMediaQuality(media, context = {}) {
         "video evidence uses the legacy 820 band (fullWidth:false) — a 16:9 demo would show 820×461 inside the frame",
       fix: "Remove fullWidth:false to fill the canvas width, or record why the source cannot take the full-width band.",
     });
+  }
+
+  // 2026-11-25 user rule, applied to video on 2026-11-30 and to every hook
+  // medium on 2026-12-01 (#1661): a hook never lets text cover its picture —
+  // not the badge/subject/number block, not the burned subtitle lane
+  // (y 1336-1520).
+  //
+  // Only one hook geometry gives the picture its own band: media-led with
+  // fit:"contain". Hero-center's hero block (y 298-840) and support block
+  // (y 840-1150) straddle the frame, so a cover picture sits under all of them
+  // and a contained one has its middle under the hero block; mode:"card" draws
+  // the card (y 300-986) straight through the same rows. Media-led cover fills
+  // the frame too, so its copy strip lands on the picture. The picture must
+  // therefore resolve to media-led + contain; a text-only hook is the other
+  // legal shape (`media: null`), not text layered on a picture.
+  //
+  // This lives in the shared hook contract on purpose: preflight
+  // (checkHookMediaContract) and every render entry point (final-media-gate)
+  // must judge the same shape, or render-only/rerender paths would wave
+  // through a covered picture that preflight rejected.
+  //
+  // `fullscreen` is part of the "renderer will paint it" test because
+  // ShortVideo.tsx dispatches it before the hook's media-role gate; every other
+  // non-evidence binding is dropped by renderableMedia and paints no picture.
+  const fullscreen = m.mode === "fullscreen";
+  if (scene && m.type && (mediaRoleOf(scene) === MEDIA_ROLE.EVIDENCE || fullscreen)) {
+    // An invalid fit is already a failure of its own ("Hook media fit"); judge
+    // the layout only for fits the renderer accepts, or the same bad value
+    // would be reported twice under two names.
+    const fit = m.fit ?? "cover";
+    if (fit === "cover" || fit === "contain") {
+      // `mode:"fullscreen"` wins the dispatch in ShortVideo.tsx before any hook
+      // layout, so even a media-led declaration renders the picture edge to edge
+      // — the burned subtitle lane and the source label still sit on it.
+      const mediaLed = isMediaLedHook(scene);
+      const contained = fit === "contain";
+      if (fullscreen || !mediaLed || !contained) {
+        failures.push({
+          check: "Hook media overlay",
+          detail: fullscreen
+            ? `hook ${m.type} renders in media.mode:"fullscreen" — the burned subtitle lane and the source label sit on the picture`
+            : !mediaLed
+              ? `hook ${m.type} evidence renders on hero-center (or a card) — the badge/subject/number block and the burned subtitle lane sit over the picture`
+              : `media-led hook ${m.type} uses fit "${fit}" — cover fills the frame, so the copy strip and the subtitle lane land on the picture`,
+          fix:
+            'Set layout:"media-led", mediaRole:"evidence" and fit:"contain" — the picture gets its own band ' +
+            "(1080x608 full-width by default) with every text row above or below it; media-led keeps subject + bigNumber only. For a text-led hook, drop the picture (`media: null`) instead of layering copy on it.",
+        });
+      }
+    }
   }
 
   if (!m.source) {

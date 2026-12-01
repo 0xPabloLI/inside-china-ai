@@ -7,7 +7,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
-    layout: "hero-center",
+    layout: "media-led",
     hookFamily: "result-first",
     narrativeRole: "S",
     arcRole: "establisher",
@@ -18,7 +18,7 @@ export const scenes = [
       type: "video",
       path: "assets/seres-hook.mp4",
       source: "Seres official Xiaosai 02 factory video, 2026",
-      fit: "cover",
+      fit: "contain",
       animation: "none",
       overlay: 0.6,
       volume: 0,
@@ -27,14 +27,8 @@ export const scenes = [
       "China's newest lighthouse factory runs three thousand robots, and humanoid inspectors.",
     texts: {
       badge: "CHINA AI · SMART FACTORY",
-      subject: "SERES · LONGXING",
+      subject: "SERES ROBOTS",
       bigNumber: "3,000",
-      numberLabel: "INDUSTRIAL ROBOTS",
-      stats: [
-        { num: "100%", unit: "", label: "KEY STEPS AUTOMATED" },
-        { num: "100%", unit: "", label: "QUALITY INSPECTION" },
-      ],
-      source: "MIIT / SERES · NOV 2026",
     },
   },
   {

@@ -143,6 +143,7 @@ Full fill-in-the-blank templates (P1a-P6b): `docs/research/tiktok-hook-patterns-
 - [ ] One clear ask per video (save / comment / follow), not stacked CTAs
 - [ ] Rotate patterns across videos — avoid using the same pattern 3+ times in a row
 - [ ] **Motion-first ordering (#1542, #1621)**: if the pack binds a motion clip, its first use lands in scene 1-2 and no still comes before it; the clip opens directly (full or 0.5-1.5s teaser), or `meta.hookVisualPriorityReason` / `meta.assetOrderReason` declares why not
+- [ ] **Hook media never sits under text (2026-11-25; all media 2026-12-01, #1661)**: a rendered hook picture — image or video — uses `layout: "media-led"` + `fit: "contain"` so it owns its band; hero-center, card mode, fullscreen and media-led `cover` all put the copy block or burned subtitles on it and fail `Hook media overlay`. A text-only hook writes `media: null`
 - [ ] If no template fits the story, write your own hook — just pass the preflight checks above
 
 **Hook-first design**: The first 1 second must be visually striking — bold text, breaking news badge, or large number on screen. The first 3 seconds determine 70% of completion rate; the hook segment itself targets 4.5–5s (`docs/content-pipeline.md` → hook 时长口径). Do not waste the openers on logos or slow fades.
