@@ -43,9 +43,8 @@
 import { spawnSync } from "child_process";
 import { mkdirSync } from "fs";
 import { join } from "path";
-import { FFMPEG_BIN } from "../ffmpeg-bins.mjs";
+import { FFMPEG_BIN, FFPROBE_BIN } from "../ffmpeg-bins.mjs";
 import { parseLoudnormJson } from "./loudnorm-json.mjs";
-import { getDurationSync } from "../tts/ffmpeg-cmd.mjs";
 import { measureSceneWpm } from "../tts/text-tokens.mjs";
 
 /**
@@ -98,8 +97,18 @@ export function measureTakeAcoustics(audioPath) {
     error: null,
   };
 
+  // FFPROBE_BIN, not the `ffprobe` the TTS timer shells out to: CI has
+  // ffmpeg-full installed but not on PATH, and a bare `ffprobe` there turns
+  // this into "probe failed" for every take.
   try {
-    out.durationSec = getDurationSync(audioPath);
+    const raw = spawnSync(
+      FFPROBE_BIN,
+      ["-i", audioPath, "-show_entries", "format=duration", "-v", "quiet", "-of", "csv=p=0"],
+      { encoding: "utf-8" },
+    );
+    if (raw.status !== 0) throw new Error(String(raw.stderr ?? "").trim() || `exit ${raw.status}`);
+    out.durationSec = Number.parseFloat(String(raw.stdout).trim());
+    if (!Number.isFinite(out.durationSec)) throw new Error("unparseable duration");
   } catch (err) {
     out.error = `probe failed: ${err.message}`;
     return out;
