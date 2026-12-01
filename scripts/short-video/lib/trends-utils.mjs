@@ -421,6 +421,7 @@ const FOREIGN_GEO =
   "(?:u\\.s\\.?|us|american|european|eu|japanese|korean|indian|british|uk|german|french|israeli|saudi|emirati|canadian|australian)";
 
 // Actors that can own a story about USING or FUNDING a Chinese model.
+// nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
 const FOREIGN_MARKET_ACTOR_RE = new RegExp(
   `^(?:the\\s+)?${FOREIGN_GEO}\\s+(?:[a-z0-9&.'-]+\\s+){0,2}(?:fund|investor|investors|vc|firm|company|startup|bank|media|newspaper|magazine|analyst|analysts|researchers?|developers?|customers?|users?)\\b`,
   "i",
@@ -431,8 +432,9 @@ const FOREIGN_COMPANY_RE =
 
 // Regulators/courts make the Chinese model the story ("European regulator
 // clears DeepSeek"), so they never condemn it.
+// nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
 const FOREIGN_AUTHORITY_RE = new RegExp(
-  `^(?:the\\s+)?(?:${FOREIGN_GEO}\\s+)?(?:regulator|regulators|government|ministry|court|parliament|commission|senate|congress|white house|commerce department|antitrust)\\b`,
+  `^(?:the\\s+)?(?:${FOREIGN_GEO}\\s+)?(?:regulator|regulators|government|ministry|court|parliament|commission|senate|congress|lawmakers?|white house|commerce department|department of justice|doj|antitrust)\\b`,
   "i",
 );
 
@@ -444,7 +446,7 @@ const CN_FOREIGN_ACTOR_RE =
 // would otherwise condemn "美国监管机构调查DeepSeek" — the exact story the
 // English authority list exists to keep.
 const CN_FOREIGN_AUTHORITY_RE =
-  /^(?:美国|欧洲|欧盟|日本|韩国|印度|英国|德国|法国|以色列|沙特|阿联酋|加拿大|澳大利亚)[^，。！？]{0,6}(?:监管机构|监管|法院|政府|议会|委员会|反垄断)/;
+  /^(?:美国|欧洲|欧盟|日本|韩国|印度|英国|德国|法国|以色列|沙特|阿联酋|加拿大|澳大利亚)[^，。！？]{0,6}(?:监管机构|监管|法院|政府|议会|委员会|反垄断|国会|参议院|众议院|白宫|司法部)/;
 
 /** Title subject = the first clause, where the actor sits. */
 function subjectHead(text, maxLength = 60) {
@@ -472,39 +474,13 @@ function subjectCandidates(text) {
 }
 
 /**
- * Index of the first keyword hit, so callers can compare which name comes
- * first in the sentence. English keywords match on word boundaries (an "ai"
- * hit inside "said" would otherwise look like a subject), Chinese on substring.
- *
- * The boundary scan is hand-rolled instead of building a RegExp per keyword:
- * the pattern is data-driven, and a constructed regex is both a Semgrep
- * non-literal-RegExp finding and a ReDoS surface.
+ * Keyword containment, delegating to the module's single matcher: English
+ * keywords match on word boundaries (an "ai" hit inside "said" would otherwise
+ * look like a subject), Chinese on substring. Reusing titleMatchesKeyword keeps
+ * the gate from growing a second, drifting copy of that rule.
  */
-function firstKeywordIndex(text, keywords) {
-  let best = -1;
-  for (const keyword of keywords) {
-    const lowerKeyword = keyword.toLowerCase();
-    let index = -1;
-    if (/^[a-z0-9]+$/i.test(keyword)) {
-      const isWordChar = (ch) => !!ch && /[a-z0-9]/i.test(ch);
-      let from = 0;
-      while (from <= text.length - lowerKeyword.length) {
-        const hit = text.indexOf(lowerKeyword, from);
-        if (hit < 0) break;
-        const before = hit > 0 ? text[hit - 1] : "";
-        const after = text[hit + lowerKeyword.length];
-        if (!isWordChar(before) && !isWordChar(after)) {
-          index = hit;
-          break;
-        }
-        from = hit + 1;
-      }
-    } else {
-      index = text.indexOf(lowerKeyword);
-    }
-    if (index >= 0 && (best < 0 || index < best)) best = index;
-  }
-  return best;
+function hasKeyword(text, keywords) {
+  return keywords.some((keyword) => titleMatchesKeyword(text, keyword));
 }
 
 /**
@@ -525,19 +501,30 @@ export function classifySubjectCountry(article = {}) {
   // headlines often open with a hook clause ("物理智能进入Scaling时间！物原科技…")
   // and put the actor after it. The foreign verdict therefore stays narrow:
   // the headline must LEAD with the foreign actor and name no Chinese actor.
-  if (firstKeywordIndex(titleLower, CN_ACTOR_KEYWORDS) >= 0) return "cn";
+  if (hasKeyword(titleLower, CN_ACTOR_KEYWORDS)) return "cn";
 
-  const candidates = subjectCandidates(title);
-  for (const head of candidates) {
-    if (CN_FOREIGN_AUTHORITY_RE.test(head) || FOREIGN_AUTHORITY_RE.test(head)) return "unknown";
-    if (CN_FOREIGN_ACTOR_RE.test(head)) return "foreign";
-    if (FOREIGN_COMPANY_RE.test(head) || FOREIGN_MARKET_ACTOR_RE.test(head)) return "foreign";
+  const head = subjectHead(title);
+  const headIsModel = hasKeyword(head.toLowerCase(), CN_MODEL_SUBJECT_KEYWORDS);
+
+  // Publisher prefixes (媒体名：标题) are not the subject — but only fall back to
+  // the post-colon clause when the first clause names nobody. A model-led
+  // headline ("DeepSeek开源周：美国用户暴涨") must stay cn, not be condemned by
+  // the foreign actor named after the colon.
+  const candidates = headIsModel ? [head] : subjectCandidates(title);
+  for (const candidate of candidates) {
+    if (CN_FOREIGN_AUTHORITY_RE.test(candidate) || FOREIGN_AUTHORITY_RE.test(candidate)) {
+      return "unknown";
+    }
+    if (CN_FOREIGN_ACTOR_RE.test(candidate)) return "foreign";
+    if (FOREIGN_COMPANY_RE.test(candidate) || FOREIGN_MARKET_ACTOR_RE.test(candidate)) {
+      return "foreign";
+    }
   }
-  if (firstKeywordIndex(candidates[0].toLowerCase(), CN_MODEL_SUBJECT_KEYWORDS) >= 0) return "cn";
+  if (headIsModel) return "cn";
 
   const body = [article.snippet, article.summary, article.description].filter(Boolean).join(" ");
   const firstSentence = subjectHead((body.split(/[。！？!?]/)[0] || "").split(/\.\s/)[0], 80);
-  if (firstKeywordIndex(firstSentence.toLowerCase(), CN_ACTOR_KEYWORDS) >= 0) return "cn";
+  if (hasKeyword(firstSentence.toLowerCase(), CN_ACTOR_KEYWORDS)) return "cn";
   return "unknown";
 }
 

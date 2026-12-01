@@ -1191,6 +1191,18 @@ describe("classifySubjectCountry", () => {
   it("treats Yuanbao (元宝) as a model, not an actor", () => {
     expect(classify("美国基金投资了使用元宝的欧洲公司")).toBe("foreign");
   });
+
+  it("keeps a model-led headline cn even when the clause after the colon is foreign", () => {
+    expect(classify("DeepSeek开源周：美国用户暴涨")).toBe("cn");
+    expect(classify("DeepSeek冲击波：美国基金押注欧洲竞品")).toBe("cn");
+  });
+
+  it("treats legislatures and justice departments as authorities, in both languages", () => {
+    expect(classify("美国国会调查DeepSeek")).toBe("unknown");
+    expect(classify("美国司法部调查DeepSeek")).toBe("unknown");
+    expect(classify("US Congress opens investigation into DeepSeek")).toBe("unknown");
+    expect(classify("US lawmakers seek DeepSeek ban")).toBe("unknown");
+  });
 });
 
 describe("filterChinaAI — subject gate (#1683)", () => {
