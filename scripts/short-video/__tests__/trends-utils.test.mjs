@@ -442,6 +442,22 @@ describe("Special characters handling", () => {
 // ─── buildOutputJson ───
 
 describe("buildOutputJson", () => {
+  it("neutralizes markup and link syntax in the excerpt", () => {
+    const out = buildOutputJson([
+      {
+        title: "中国大模型发布",
+        source: "qbitai",
+        url: "http://a",
+        category: "breaking",
+        snippet: "<script>ignored</script> 正文 [点我](http://evil.example)",
+      },
+    ]);
+    const summary = out.topics.breaking[0].summary;
+    expect(summary).not.toContain("<");
+    expect(summary).not.toContain("](");
+    expect(summary).toContain("点我");
+  });
+
   it("builds structured output with metadata", () => {
     const articles = [
       { title: "DeepSeek just announced", source: "qbitai", url: "http://1", category: "breaking" },

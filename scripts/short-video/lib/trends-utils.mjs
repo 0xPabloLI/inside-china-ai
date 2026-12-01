@@ -233,6 +233,16 @@ const GENERIC_AI_KEYWORDS = new Set([
   "算力基础设施",
 ]);
 
+// The generic terms above must also live in CHINA_AI_KEYWORDS: that table stays
+// the owner, this set only marks which of its entries are generic. Drift here
+// would silently make a generic AI word count as a China signal, so fail loudly
+// at load instead.
+for (const kw of GENERIC_AI_KEYWORDS) {
+  if (!CHINA_AI_KEYWORDS.includes(kw)) {
+    throw new Error(`GENERIC_AI_KEYWORDS entry missing from CHINA_AI_KEYWORDS: ${kw}`);
+  }
+}
+
 const CHINA_SIGNAL_KEYWORDS = [
   ...CHINA_AI_KEYWORDS.filter((kw) => !GENERIC_AI_KEYWORDS.has(kw.toLowerCase())),
   ...CHINA_GEO_KEYWORDS,
@@ -298,12 +308,6 @@ function titleMatchesKeyword(title, kw) {
 }
 
 /**
- * Filter articles to only those related to China AI.
- *
- * @param {Array} articles - Array of { title, source, url }
- * @returns {Array} Filtered articles
- */
-/**
  * Keep entries whose publication date falls within a source-local freshness window.
  * Sources without a tracking window retain their current behavior unchanged.
  */
@@ -338,6 +342,16 @@ function isNonNewsTitle(title = "") {
   return NON_NEWS_TITLE_PATTERNS.some((re) => re.test(title.trim()));
 }
 
+/**
+ * Filter articles to only those related to China AI: a China signal AND an AI
+ * signal. Signals are read from title, snippet, summary and description, so a
+ * caller passing title-only articles gets stricter results than one passing
+ * body-bearing ones. Entity names count for the AI leg only when they appear in
+ * the title; generic AI words count anywhere.
+ *
+ * @param {Array} articles - Array of { title, source, url, snippet?, summary?, description? }
+ * @returns {Array} Filtered articles
+ */
 export function filterChinaAI(articles) {
   return articles.filter((article) => {
     if (isNonNewsTitle(article.title)) return false;
@@ -533,8 +547,9 @@ function syncTopicMembership(topic) {
  * (#1355). `sources` / `urls` are derived from `refs`, with `urls[0]` pointing
  * at the article the surviving title came from.
  *
- * @param {Array} articles - Array of { title, source, url }
- * @returns {Array} Deduplicated articles with { title, sources[], urls[], refs[] }
+ * @param {Array} articles - Array of { title, source, url, summary?, snippet? }
+ * @returns {Array} Deduplicated articles with { title, sources[], urls[], refs[], summary? };
+ *   `summary` is absent when no contributing article carried an excerpt
  */
 export function deduplicateTopics(articles) {
   const JACCARD_THRESHOLD = 0.8;
@@ -586,9 +601,27 @@ export function deduplicateTopics(articles) {
 /**
  * Build the final output JSON structure.
  *
- * @param {Array} articles - Array of { title, source, url, category }
+ * @param {Array} articles - Array of { title, source, url, category, summary?, snippet? }
  * @returns {Object} { scrapedAt, totalTopics, sourceStats, topics: { breaking, fermenting, data, explainer } }
  */
+/**
+ * Neutralize third-party body text before it reaches the topic JSON the content
+ * agent reads. Entity decoding can leave literal markup ("<script>") and
+ * markdown/link syntax survives decoding, so both are stripped here rather than
+ * trusted downstream.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function sanitizeExcerpt(text) {
+  return text
+    .replace(/<[^>]*>/g, " ")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function buildOutputJson(articles) {
   const sourceStats = {};
   const topics = {
@@ -626,7 +659,7 @@ export function buildOutputJson(articles) {
         keywords: extractKeywords(article.title),
         // Bounded excerpt for the next-stage brief; WeChat bodies can be
         // thousands of characters and the topic JSON is read on every run.
-        summary: (article.summary || article.snippet || "").substring(0, 500),
+        summary: sanitizeExcerpt((article.summary || article.snippet || "").substring(0, 500)),
       };
 
       // T03 (#55): Extract imageUrl from article for cross-stage image caching.
