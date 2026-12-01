@@ -348,6 +348,48 @@ describe("hook media quality at the final gate (#299)", () => {
     expect(result.warnings).toHaveLength(0);
     rmSync(dir, { recursive: true, force: true });
   });
+
+  it("still skips a clean media-led candle hook (#1661 review)", () => {
+    const dir = makeContentDir([]);
+    const result = checkFinalMedia({
+      scenes: [
+        {
+          id: 11,
+          visualType: "hook",
+          layout: "media-led",
+          info: { chart: "candle" },
+        },
+      ],
+      contentDir: dir,
+    });
+    expect(result.pass).toBe(true);
+    expect(result.failures).toEqual([]);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("FAILS a candle hook with a stale fullscreen binding (#1661 review)", () => {
+    const dir = makeContentDir(["present.jpg"]);
+    const result = checkFinalMedia({
+      scenes: [
+        {
+          id: 12,
+          visualType: "hook",
+          layout: "media-led",
+          mediaRole: "evidence",
+          info: { chart: "candle" },
+          media: hookMedia({ mode: "fullscreen", fit: "contain" }),
+        },
+      ],
+      contentDir: dir,
+    });
+    expect(result.pass).toBe(false);
+    expect(
+      result.failures.some(
+        (f) => f.reason === "hook-media-quality" && f.detail.includes("fullscreen"),
+      ),
+    ).toBe(true);
+    rmSync(dir, { recursive: true, force: true });
+  });
 });
 
 describe("reportFinalMediaWarnings", () => {

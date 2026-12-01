@@ -8,7 +8,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
-    layout: "hero-center",
+    layout: "media-led",
     arcRole: "establisher",
     narrativeRole: "S",
     mediaStrategy: "asset",
@@ -17,7 +17,7 @@ export const scenes = [
       type: "video",
       path: "assets/linger-story.mp4",
       source: "Linger official story clip, 28.5s, 2026-11-22",
-      mode: "card",
+      fit: "contain",
       animation: "none",
       overlay: 0.55,
       volume: 0,
@@ -26,14 +26,8 @@ export const scenes = [
     voiceover: "A former DeepSeek project lead just put a 125B agent on a 12GB graphics card.",
     texts: {
       badge: "DEEPSEEK ALUMNI",
-      subject: "LINGER",
+      subject: "LINGER · 12GB GPU",
       bigNumber: "125B",
-      numberLabel: "MODEL ON A 12GB GPU",
-      stats: [
-        { num: "45.5", unit: "tok/s", label: "ON RTX 3060" },
-        { num: "3.4K", unit: "", label: "GITHUB STARS" },
-      ],
-      source: "LINGER / 36KR",
     },
   },
   {

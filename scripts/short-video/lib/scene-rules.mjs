@@ -1690,6 +1690,46 @@ export function checkHookMediaContract(scenes) {
         detail: "native candle chart — baked series, no raster media",
       },
     ];
+    // #1661 review: the chart only draws in the media-led band. A hook whose
+    // layout was edited away declares a chart that never renders (the final
+    // media gate already fails it as missing hook media), and a stale
+    // fullscreen binding paints the raster before HookMediaLed ever sees the
+    // chart — both escape this early return unless judged here.
+    if (hook.layout !== HOOK_MEDIA_LED_LAYOUT) {
+      results.push({
+        level: "fail",
+        category: CATEGORY,
+        check: CHECK,
+        detail: `native candle chart only renders on layout:"${HOOK_MEDIA_LED_LAYOUT}" — this hook declares layout:"${hook.layout}" and would render text-only`,
+        fix: `Set layout:"${HOOK_MEDIA_LED_LAYOUT}", or remove info.chart and declare the hook's picture explicitly`,
+      });
+      return results;
+    }
+    if (hook.media?.mode === "fullscreen") {
+      const quality = checkHookMediaQuality(hook.media, {
+        layout: hook.layout,
+        scene: hook,
+      });
+      for (const failure of quality.failures) {
+        results.push({
+          level: "fail",
+          category: CATEGORY,
+          check: failure.check,
+          detail: failure.detail,
+          fix: failure.fix,
+        });
+      }
+      for (const warning of quality.warnings) {
+        results.push({
+          level: "warn",
+          category: CATEGORY,
+          check: warning.check,
+          detail: warning.detail,
+          fix: warning.fix,
+        });
+      }
+      return results;
+    }
     if (hook.media?.path) {
       results.push({
         level: "warn",

@@ -17,26 +17,25 @@
  * (the model card's own table), 6 self-report caveat (reflection), 8 peak
  * (wish-based coding), 9 loop closure, 10 CTA.
  *
- * Visual strategy: three scenes carry the artifact a claim rests on, as a real
- * capture of the live page — the official model card itself (hook), the model
- * card's benchmark table (scene 3), and the official API billing docs
- * (scene 7). Nothing here is a mocked or reconstructed product page. The other
- * seven scenes stay CSS-only (`media: null`) because they carry analysis (what
- * launched, the head-to-head split, the biggest jump, the self-report caveat,
- * the demo summary, the loop closure, the CTA) rather than evidence.
+ * Visual strategy: two scenes carry the artifact a claim rests on, as a real
+ * capture of the live page — the model card's benchmark table (scene 3) and
+ * the official API billing docs (scene 7). Nothing here is a mocked or
+ * reconstructed product page. The rest stay CSS-only (`media: null`): the hook
+ * because a 718x2719 card element is unreadable in a contained hook band
+ * (#1661), the others because they carry analysis (what launched, the
+ * head-to-head split, the biggest jump, the self-report caveat, the demo
+ * summary, the loop closure, the CTA) rather than evidence.
  *
- * Evidence captures (2026-10-22, #848): the three images are raw element
+ * Evidence captures (2026-10-22, #848): the bound images are raw element
  * captures from the live pages, not hand-composed banners. Recipes live in
  * `evidence-captures.json`; each media block carries `media.evidence: true`
  * and the provider-measured `media.provenance`. Missing assets are re-captured
  * by Stage 1.5a from the recipes.
  *
- * Layout note: all three evidence scenes use `media.mode: "card"` (#663) —
- * the raw capture renders inside a framed card locked to [60,220,820,594]
- * (brand bar above, subtitle lane below). Scenes 3/7 are `media-bottom-bar`
- * narratives whose card sits above the text bar; the hook's card sits behind
- * the hook text under a 0.7 dim, cover-cropped from the page top so the
- * title and the table's first rows read behind the headline.
+ * Layout note: scenes 3/7 use `media.mode: "card"` (#663) — the raw capture
+ * renders inside a framed card locked to [60,220,820,594] (brand bar above,
+ * subtitle lane below). Scenes 3/7 are `media-bottom-bar` narratives whose card
+ * sits above the text bar.
  *
  * Text budget constraint (found by MRL-3 on this pack): `media-bottom-bar`'s
  * four rows share one 302px content box (contract width 724px), so each of
@@ -66,33 +65,11 @@ export const scenes = [
     narrativeRole: "S",
     retentionMechanism: null,
     mediaStrategy: "asset",
-    // The hook's evidence: the live HF model card, framed in the #663 card,
-    // cover-cropped from the page top so the title and the table's first rows
-    // sit behind the hook text under a 0.55 dim.
-    media: {
-      type: "image",
-      path: "assets/evidence-hf-model-card.png",
-      source: "Hugging Face model card: DeepSeek-V4.1-Flash-1017",
-      animation: "fade",
-      mode: "card",
-      fit: "cover",
-      cropFocus: { x: 0.5, y: 0 },
-      // 70% dim: the raw page is a light surface, and white hook text needs
-      // the card darkened to near-background before contrast holds (0.55
-      // left the page mid-gray and washed the headline out).
-      overlay: 0.7,
-      // DSF-1 capture: keep the file as captured so evidence and provenance
-      // stay the same object.
-      upscale: false,
-      evidence: true,
-      provenance: {
-        sourceUrl: "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017",
-        selector: "section:has(.model-card-content)",
-        rect: { x: 16, y: 239, w: 718, h: 2718.797 },
-        clip: { x: 16, y: 239, w: 718, h: 2718.797 },
-        scale: 1,
-      },
-    },
+    // 2026-12-01 (#1661): the hook is text-only. The model card is a 718x2719
+    // element capture; a contained hook band would show it ~160px wide, and
+    // hero-center would put the headline back over the page. The artifact
+    // still carries the claim in scenes 3 and 7.
+    media: null,
     voiceover: "China's DeepSeek just beat GPT-5.6 on nine of eleven benchmarks.",
     texts: {
       badge: "OCTOBER 17, 2026",

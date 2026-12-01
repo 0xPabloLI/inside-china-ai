@@ -40,17 +40,19 @@ export const HOOK_LAYOUTS = {
     label: "数字先行（hero-center bigNumber）",
     when: "开场事实本身是一个跨档数字（2.8T 总参、1M 上下文、234ms 首包）",
     prerequisite: "数字是具体量级，且有可溯源事实（meta.dataPoints 或行业账本的 current 事实）",
-    disallowed: "约数/数十倍这类含糊量级、型号铭牌（GPT-5.5 / V4.1 / H100）、属于背景的数字",
+    disallowed:
+      "约数/数十倍这类含糊量级、型号铭牌（GPT-5.5 / V4.1 / H100）、属于背景的数字、任何会渲染的素材（图片/视频；hook 必须 media-led + contain，文案不得压住画面）",
   },
   "claim-led": {
     label: "主张先行（hero-center hookText + revealText）",
     when: "新闻点是一句可证伪的判断（「首个开源 3T 级」「不降级」）",
     prerequisite: "主张在正文 30 秒内被证据兑现",
-    disallowed: "需要两段以上铺垫才能成立的主张",
+    disallowed:
+      "需要两段以上铺垫才能成立的主张、任何会渲染的素材（图片/视频；hook 必须 media-led + contain）",
   },
   "media-led": {
     label: "素材先行（layout: media-led）",
-    when: "画面即证据（官方 demo、K 线、模型卡截图、实拍对比）",
+    when: '画面即证据（官方 demo、K 线、模型卡截图、实拍对比）；hook 里任何会渲染的素材都强制本版式 + fit:"contain"（2026-12-01，#1661）',
     prerequisite: "素材是 evidence 角色（或原生 K 线）且 provenance 可追",
     disallowed: "氛围图、品牌 logo、图文无互证的装饰素材",
   },
