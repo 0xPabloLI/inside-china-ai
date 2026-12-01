@@ -1234,3 +1234,8 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 - **Round CCLXXX 盘点全段（原文）**：**Last inventory**: 2026-12-01（**Round CCLXXX：`#1654` hook take audition 接进主管线，默认关**——pending hook 同批 clone N take、真实 LRA/crest/fit 排序，仅 winner 复制回 `scene-<id>` 进原 Quality Gate；输家入 `_hook_audition/`、不写 cache sidecar；测量失败回退第 1 条；`HOOK_AUDITION` 未设置时逐字节不变；PR #1676 / squash `aad15b53`；**无产出差异（enabling fix）**；票仍 open（盲听校准未过）；1A/1B 空）
 - **Round CCLXXVII 一句话档案（原文）**：**Round CCLXXVII**（`#1667`/`#1666` 起音词面门：`assessAsrFidelity` 只查句首（独立填充词 / 元音前缀融进首词），pipeline 命中 → acoustic retry，audition `--asr` 命中 → disqualify；真机剔除 `Ineo's` take、生产 `Inyo's` take 同判；**有产出差异**；1A/1B 空）
+
+## Round CCLXXXII 下沉（2026-12-01）
+
+- **Round CCLXXXI 盘点全段（原文）**：**Last inventory**: 2026-12-01（**Round CCLXXXI：`#1654` 盲听校准落档并闭票**——B 的 `less` 重音更好、C 的 `NIO` 开口更好、A 无优势；B 起音多 schwa 被 #1666 淘汰，C 总体胜出且与机器分第一一致；n=1 只验证方向、词级重音仍是盲区，`HOOK_AUDITION` 保持默认关（opt-in）；PR #1680 / squash `f0a982e2`；**无产出差异（docs/closeout）**；1A/1B 空）
+- **Round CCLXXVIII 一句话档案（原文）**：**Round CCLXXVIII**（`#1661` hook 素材不压文字：`Hook media overlay` 覆盖图片/视频/原生 K 线，hero-center/card/fullscreen/media-led+cover 全 FAIL；11 个入库包 + 4 个未入库包迁移；`plannedHookFit` 恒 contain；PR #1668；**无产出差异（未重渲）**；1A/1B 空）
