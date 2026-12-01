@@ -334,10 +334,19 @@ function selectHookAuditionTake({
   if (!winner && !fallback) fallback = "no-eligible-take";
   const chosen = (winner && usable.find((r) => r.audioPath === winner.audioPath)) ?? usable[0];
 
+  // Scene ids are numeric by contract. Refuse to build a path from anything
+  // else instead of letting a malformed content pack steer the copy/audit
+  // sinks (Semgrep path-join-resolve-traversal).
+  const hookId = Number(hook.id);
+  if (!Number.isInteger(hookId) || hookId <= 0) {
+    log(`  ⚠️ Hook audition skipped: non-numeric hook id ${JSON.stringify(hook.id)}`);
+    return null;
+  }
+
   // Keep the chosen take's extension: production engines write .wav, but the
   // manual edge-tts/say fallbacks write .mp3. Hard-coding .wav here would
   // leave the gate probing a file that does not exist.
-  const finalPath = join(outputDir, `scene-${hook.id}${extname(chosen.audioPath)}`);
+  const finalPath = containedPath(outputDir, `scene-${hookId}${extname(chosen.audioPath)}`);
   try {
     copyFileSync(chosen.audioPath, finalPath);
   } catch (err) {
@@ -351,7 +360,8 @@ function selectHookAuditionTake({
   // Keep the losing takes for audit but out of the cache directory: a bare
   // `scene-1002.wav` would otherwise look like a production scene to tools
   // that scan the folder, and nothing may ever settle it as approved.
-  const auditDir = join(outputDir, "_hook_audition", `${hook.id}-${stamp}`);
+  const safeStamp = String(stamp ?? "run").replace(/[^0-9A-Za-z_-]/g, "-");
+  const auditDir = containedPath(outputDir, "_hook_audition", `${hookId}-${safeStamp}`);
   try {
     mkdirSync(auditDir, { recursive: true });
     for (const take of usable) {
@@ -363,10 +373,11 @@ function selectHookAuditionTake({
         (name) => name === basename(take.audioPath) || name.startsWith(prefix),
       );
       for (const name of new Set([...byProducts, basename(take.audioPath)])) {
-        const from = join(outputDir, name);
-        if (!existsSync(from)) continue;
         try {
-          renameSync(from, join(auditDir, name));
+          const safeName = basename(name);
+          const from = containedPath(outputDir, safeName);
+          if (!existsSync(from)) continue;
+          renameSync(from, containedPath(auditDir, safeName));
         } catch {
           /* fail-open: a leftover take is clutter, not a reason to fail the run */
         }
