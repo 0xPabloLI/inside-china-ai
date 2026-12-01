@@ -212,7 +212,7 @@ export function judgeUrlProbeForSource(source, probe = {}) {
  * @param {object} [source]
  * @returns {boolean}
  */
-export function isApiPrimarySource(source) {
+function isApiPrimarySource(source) {
   const cap = source?.capabilities?.articles;
   const method = cap?.method ?? source?.accessMethod?.primary;
   return method === "api" && Boolean(cap?.apiSearch ?? source?.apiSearch);
