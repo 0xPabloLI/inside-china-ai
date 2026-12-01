@@ -2041,6 +2041,11 @@ export const GENERAL_SEARCH_SOURCES = [
     category: "general",
     needsAuth: false,
     supportsKeyword: true,
+    // #1663: both URL builders below append the fixed English qualifier
+    // ("… China AI"), so the keyword argument carries the Chinese side. This
+    // declaration keeps trend mode on "AI大模型 China AI" instead of turning
+    // the locale default into a second "China AI".
+    locale: "zh-CN",
     accessMethod: {
       primary: "api",
       notes:

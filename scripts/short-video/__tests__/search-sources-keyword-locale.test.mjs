@@ -20,7 +20,7 @@ import {
   resolveSearchKeyword,
   healthEntryForSource,
 } from "../search-sources.mjs";
-import { keywordForSource } from "../lib/source-registry.mjs";
+import { ALL_SOURCES, keywordForSource } from "../lib/source-registry.mjs";
 import { updateSourceHealth } from "../lib/source-health.mjs";
 
 const ENV = "TEST_SOURCE_1663_MISSING_KEY";
@@ -95,6 +95,21 @@ describe("resolveSearchKeyword", () => {
 
   it("keeps the null fallback for a source whose URL carries no keyword", () => {
     expect(resolveSearchKeyword({ supportsKeyword: false })).toBe(null);
+  });
+
+  // Droid review finding on PR #1681: searxng's URL builders append a fixed
+  // " China AI" suffix (#92 bilingual query). Without its zh-CN declaration
+  // the locale default is "China AI", making trend-mode queries read
+  // "China AI China AI".
+  it("does not double the English qualifier searxng appends itself", () => {
+    const searxng = ALL_SOURCES.find((s) => s.name === "searxng_search");
+    const keyword = resolveSearchKeyword(searxng, null);
+    expect(keyword).toBe("AI大模型");
+    const apiUrl = searxng.apiSearch.url(keyword);
+    const cdpUrl = searxng.url(keyword);
+    for (const url of [apiUrl, cdpUrl]) {
+      expect(url.match(/China%20AI/g) || []).toHaveLength(1);
+    }
   });
 });
 
