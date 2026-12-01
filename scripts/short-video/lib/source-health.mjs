@@ -194,7 +194,33 @@ export function judgeUrlProbeForSource(source, probe = {}) {
 }
 
 /**
- * #285/#888: decide what a quarantine recheck for this source may do.
+ * #1671: is this source's *primary* layer an API, with the CDP page only as a
+ * fallback?
+ *
+ * The quarantine recheck probes the registered CDP search URL. For an
+ * API-primary source that URL is not the source: a page that answers 404/403
+ * behind a login wall says nothing about an API that is alive. `weibo_hot` is
+ * the demonstration — 60s API HTTP 200 with 50 hot items, `s.weibo.com`
+ * answering 404, and 13 consecutive `dead-url-recheck` zeros because the page
+ * probe condemned the whole source. The recheck must not let the page speak for
+ * a layer the source does not depend on.
+ *
+ * Reads the enriched capability only (Rule #199 2.6 — no new pre-enrichment
+ * `?? source.x` fallback reads): `enrichWithCapabilities` copies
+ * `accessMethod.primary` into `capabilities.articles.method` and keeps
+ * `apiSearch` there, and every production caller reaches this module with
+ * enriched sources.
+ *
+ * @param {object} [source]
+ * @returns {boolean}
+ */
+function isApiPrimarySource(source) {
+  const cap = source?.capabilities?.articles;
+  return cap?.method === "api" && Boolean(cap?.apiSearch);
+}
+
+/**
+ * #285/#888/#1671: decide what a quarantine recheck for this source may do.
  *
  * Three outcomes, all fail-open in the direction of actually trying:
  *
@@ -203,8 +229,9 @@ export function judgeUrlProbeForSource(source, probe = {}) {
  * - `attempt` + `releaseNow: true` — the probe says the URL is alive, so the
  *   prior quarantine is lifted and the source is retried.
  * - `attempt` + `releaseNow: false` — the probe cannot speak for this source
- *   (login-gated, or geo/cookie-redirected as declared by
- *   `probeAuthoritative: false`), so no probe is fired (`probeFn` untouched)
+ *   (login-gated, geo/cookie-redirected as declared by
+ *   `probeAuthoritative: false`, or API-primary as declared by
+ *   {@link isApiPrimarySource}), so no probe is fired (`probeFn` untouched)
  *   and no verdict exists. The recheck window is spent on one supervised
  *   collection instead: if it yields articles the health fold clears the
  *   quarantine, and if it does not the streak — and the quarantine — stay
@@ -228,6 +255,31 @@ export async function planQuarantineRecheck({ source, searchUrl, probeFn } = {})
       probe: {
         at: Date.now(),
         url: null,
+        httpStatus: null,
+        finalUrl: null,
+        ...verdict,
+        recheck: true,
+      },
+    };
+  }
+  if (isApiPrimarySource(source)) {
+    // #1671: the CDP page is a fallback for this source, so its 404/403 cannot
+    // condemn the API. Spend the window on one supervised collection and let
+    // the health fold decide on real output (articles clear the quarantine, a
+    // zero keeps it).
+    const verdict = {
+      dead: false,
+      reason: null,
+      detail: "API-primary source — the CDP page probe cannot judge it (#1671)",
+      probeSkipped: true,
+    };
+    return {
+      action: "attempt",
+      releaseNow: false,
+      verdict,
+      probe: {
+        at: Date.now(),
+        url: searchUrl,
         httpStatus: null,
         finalUrl: null,
         ...verdict,
