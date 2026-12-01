@@ -1896,9 +1896,10 @@ describe("assignAssetsToScenes", () => {
   });
 
   // ── Hook media auto-assignment (spec-hook-media-support.md D4) ──
-  // Hook gates (score>=60 + fit=cover) apply through the claim path.
+  // Hook gates: score>=60 through the claim path; fit is composed to contain
+  // by the hook rule (#1661), not inherited from the body.
 
-  it("assigns to hook scene when score>=60 and fit=cover", () => {
+  it("assigns to hook scene when score>=60", () => {
     const scenes = [makeScene(1, "hook"), makeScene(2, "narrative")];
     const assets = [claimed("a1.jpg", "image", 90, 1, { fit: "cover" })];
     const result = assignAssetsToScenes(assets, scenes);
