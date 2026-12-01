@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.135.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.135.0...tanstack_start_ts-v1.135.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **short-video:** stop the CDP page probe from condemning API-primary sources ([#1671](https://github.com/0xPabloLI/inside-china-ai/issues/1671)) ([01d228a](https://github.com/0xPabloLI/inside-china-ai/commit/01d228a4d2802502aa08adfede9371b25240d3b0))
+
 ## [1.135.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.134.0...tanstack_start_ts-v1.135.0) (2026-12-01)
 
 
