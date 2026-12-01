@@ -23,6 +23,9 @@
  *   --out      Output root; a `<slug>-<timestamp>` folder is created inside.
  *   --from     Re-rank takes already on disk (e.g. a kernel's `output/` dir)
  *              instead of generating: no engine call, no cache, no GPU.
+ *   --asr      Word check on every take: `auto` (default, skip with a warning
+ *              when whisper is unavailable), `on` (fail when it cannot run),
+ *              `off`. Catches added onset material the similarity gate misses.
  *
  * Exit code: 0 when at least one take survived the hard filters, 1 otherwise.
  *
@@ -43,6 +46,7 @@ import { postProcessBatch } from "./lib/tts/post-process.mjs";
 import { resolveSilenceFloorMs } from "./lib/tts/silence-trim.mjs";
 import {
   DEFAULT_TAKE_AUDITION,
+  applyAsrFidelity,
   auditionExistingTakes,
   auditionTakes,
   resolveTakeCount,
@@ -104,6 +108,27 @@ function fmt(value, digits = 2) {
   return Number.isFinite(value) ? value.toFixed(digits) : "n/a";
 }
 
+/**
+ * ASR adapter for the audition (`--asr`).
+ *
+ * `transcribeVideo` returns null when whisper-cli or its model is missing —
+ * that is a *capability* signal, not a take defect, so it becomes `ok: false`
+ * and the caller decides whether to warn (`auto`) or stop (`on`).
+ */
+async function makeTranscriber(mode, outDir) {
+  if (mode === "off") return null;
+  const { transcribeVideo } = await import("./lib/video-understand.mjs");
+  return async (file, entry) => {
+    const outputDir = join(outDir, "asr", `take-${entry.index}`);
+    mkdirSync(outputDir, { recursive: true });
+    const res = await transcribeVideo(file, { outputDir, language: "en" });
+    if (!res) return { ok: false, errorCode: "whisper unavailable" };
+    const text = (res.fullText ?? (res.segments ?? []).map((s) => s.text).join(" ")).trim();
+    if (!text) return { ok: false, errorCode: "empty transcript" };
+    return { ok: true, text };
+  };
+}
+
 function writeReport({ outDir, slug, scene, engineName, result, takes, speed }) {
   const { ranked, winner, medianDurationSec } = result;
   const lines = [
@@ -126,6 +151,20 @@ function writeReport({ outDir, slug, scene, engineName, result, takes, speed }) 
     "Score = 0.45·z(LRA) + 0.35·z(crest) + 0.20·fit(duration); z-scores are computed",
     "across this candidate set, so the score only ranks these takes against each other.",
     "",
+    ...(ranked.some((r) => r.asr)
+      ? [
+          "## Words the takes actually said (#1666)",
+          "",
+          ...ranked.map((r) =>
+            r.asr
+              ? `- take ${r.index}: ${r.asr.ok ? `"${r.asr.text}"` : `ASR unavailable (${r.asr.errorCode})`}`
+              : `- take ${r.index}: not checked`,
+          ),
+          "",
+          "A take whose transcript shows an added leading syllable is disqualified before scoring.",
+          "",
+        ]
+      : []),
   ];
   writeFileSync(join(outDir, "report.md"), lines.join("\n"));
 
@@ -147,6 +186,7 @@ function writeReport({ outDir, slug, scene, engineName, result, takes, speed }) 
           lra: winner.lra,
           crestDb: winner.crestDb,
           score: winner.score,
+          asr: winner.asr ?? null,
         }
       : null,
     takes: ranked.map((r) => ({
@@ -160,6 +200,8 @@ function writeReport({ outDir, slug, scene, engineName, result, takes, speed }) 
       crestDb: r.crestDb,
       score: r.score,
       parts: r.parts,
+      asr: r.asr ?? null,
+      textIssues: r.textIssues ?? [],
       disqualified: r.disqualified,
     })),
   };
@@ -274,6 +316,31 @@ async function main(argv) {
       speed,
       log: (line) => console.log(line),
     });
+  }
+
+  const asrMode = getArg(argv, "asr", "auto");
+  if (!["auto", "on", "off"].includes(asrMode)) {
+    console.error(`❌ --asr must be auto | on | off (got "${asrMode}")`);
+    return 1;
+  }
+  const transcriber = await makeTranscriber(asrMode, outDir);
+  if (transcriber) {
+    result = await applyAsrFidelity({
+      result,
+      scene,
+      transcribe: transcriber,
+      log: (line) => console.log(line),
+    });
+    const verified = result.candidates.filter((c) => c.asr?.ok).length;
+    if (verified === 0) {
+      const message =
+        "ASR could not verify any take (whisper-cli / model unavailable) — words were not checked";
+      if (asrMode === "on") {
+        console.error(`\n❌ ${message}`);
+        return 1;
+      }
+      console.warn(`\n⚠️  ${message}; re-run with --asr on to make this fatal`);
+    }
   }
 
   const report = writeReport({
