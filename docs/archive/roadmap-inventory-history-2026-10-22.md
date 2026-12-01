@@ -1213,3 +1213,8 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 - **Round CCLXXVI 盘点全段（原文）**：**Last inventory**: 2026-12-01（**Round CCLXXVI：`#1654` take audition 阶段交付**——新增 `lib/audio/take-audition.mjs`（LRA/crest/时长 fit 的 z 分数排序 + WPM 150–225 与 25% 漂移硬门）、`hook-take-audition.mjs`（一次批处理克隆采样、继承生产 speed、`--from` 复排）与 14 例测试；真机 3 take 4.10/4.24/4.76 s、LRA 1.20–3.70 LU，方差远大于 2.0 dB 后处理档；同轮修 Kaggle slug 下划线导致 poll 整轮 404；PR 与 squash sha 见 `#1654` 交付记录；**无产出差异（enabling sampler，未接主管线）**；1A/1B 空，Track 3 余 `#1654`（ready-for-agent）与 `#1472`（冻结））
 - **Round CCLXXI 一句话档案（原文）**：**Round CCLXXI**（`#1627` T2 sourcing 有界并发：新增 `lib/concurrency.mjs`（FIFO 信号量/同键串行/保序下载队列），yt-dlp 搜索默认并发 2、`SHORT_VIDEO_SOURCING_CONCURRENCY=1` 回串行，下载跨六阶段排队且同 URL/同路径串行、按提交顺序合并；真实源 A/B 13 个 YouTube 搜索 66.3 s→29.6 s（−55%）；PR #1646，squash `e090279c`；**无产出差异（enabling fix）**；1A 空、1B `#1627` 闭票（T3 未触发））
+
+## Round CCLXXVIII 下沉（2026-12-01）
+
+- **Round CCLXXVII 盘点全段（原文）**：**Last inventory**: 2026-12-01（**Round CCLXXVII：`#1666` 起音词面门交付**——新增 `lib/tts/asr-fidelity.mjs`（独立填充词 / 元音前缀融进首词，只查句首）；`evaluateSceneTts` 命中即 `Onset artifact` → acoustic retry，`hook-take-audition` 的 `--asr auto|on|off` 在打分前 disqualify；真机 3 take 重排剔除 `Ineo's` 那条、生产 `Inyo's` take 由 passed→failed，8 条已批准 take 误杀 1（即该条）；PR 与 squash sha 见 `#1666` 交付记录；**有产出差异（错误 take 不再放行）**；1A/1B 空）
+- **Round CCLXXII 一句话档案（原文）**：**Round CCLXXII**（`#1649` 验证 `#1627` T2 产出中性：新增 `SHORT_VIDEO_SOURCING_CACHE_ONLY=1`（搜索只读缓存、miss 记空集、跳过 CDP 预检）与 `getCachedResultsOrEmpty`；固定候选池回放 `minimax-h3-image`，并发 1 与 2 两轮 `media-patch.json` 逐字节一致（25 条，sha256 `e2c1ddf6`）、job 与下载计数一致；PR #1651；**无产出差异（enabling fix）**；1A 空、1B 空、③ 仅 `#1637`/`#1472`）
