@@ -7,6 +7,7 @@ import {
   cleanTitle,
   filterRecentTrackedArticles,
   dedupByUrl,
+  classifySubjectCountry,
 } from "../lib/trends-utils.mjs";
 
 // ─── Mock article data ───
@@ -1140,5 +1141,106 @@ describe("dedupByUrl", () => {
     const classified = filtered.map((a) => ({ ...a, category: classifyTopic(a.title) }));
     const dedupedTopics = deduplicateTopics(classified);
     expect(dedupedTopics).toHaveLength(2);
+  });
+});
+
+// ─── #1683: subject country ───
+
+describe("classifySubjectCountry", () => {
+  const classify = (title, extra = {}) => classifySubjectCountry({ title, ...extra });
+
+  it("marks a Chinese company headline as cn", () => {
+    expect(classify("字节跳动发布最新AI大模型")).toBe("cn");
+    expect(classify("Tencent invests $10B in AI infrastructure")).toBe("cn");
+  });
+
+  it("marks a foreign fund whose Chinese model is only the tool as foreign", () => {
+    expect(classify("American fund backs European startup using DeepSeek")).toBe("foreign");
+    expect(classify("美国基金投资了一家使用DeepSeek的欧洲公司")).toBe("foreign");
+  });
+
+  it("keeps a Chinese company even when a US fund leads the round", () => {
+    expect(classify("US fund leads $50M round in Chinese startup Zhipu")).toBe("cn");
+  });
+
+  it("does not condemn a regulator story — the Chinese model is the subject", () => {
+    expect(classify("European regulator clears DeepSeek")).toBe("unknown");
+  });
+
+  it("returns unknown when the title names no subject", () => {
+    expect(classify("AI benchmark scores jump again")).toBe("unknown");
+  });
+
+  it("uses the first body sentence only to confirm cn, never to condemn", () => {
+    const title = "New world model tops the leaderboard";
+    expect(
+      classify(title, { snippet: "Beijing startup Wuyuan Technology released it this week." }),
+    ).toBe("cn");
+    expect(classify(title, { snippet: "An American lab released it this week." })).toBe("unknown");
+  });
+});
+
+describe("filterChinaAI — subject gate (#1683)", () => {
+  it("drops a foreign-subject story whose only China signal is a model mention", () => {
+    const articles = [
+      {
+        title: "American fund backs European startup using DeepSeek",
+        snippet: "The round values the company at $2B.",
+        source: "techcrunch",
+        url: "http://foreign-subject",
+      },
+    ];
+    expect(filterChinaAI(articles)).toEqual([]);
+  });
+
+  it("keeps a foreign round into a Chinese company", () => {
+    const articles = [
+      {
+        title: "US fund leads $50M round in Chinese startup Zhipu",
+        snippet: "Beijing-based Zhipu will spend it on its GLM models.",
+        source: "techcrunch",
+        url: "http://cn-subject",
+      },
+    ];
+    expect(filterChinaAI(articles)).toHaveLength(1);
+  });
+
+  it("keeps an unclassifiable subject (fail-open)", () => {
+    const articles = [
+      {
+        title: "AI benchmark scores jump again",
+        snippet: "Beijing startup Wuyuan Technology released the numbers.",
+        source: "qbitai",
+        url: "http://unknown-subject",
+      },
+    ];
+    expect(filterChinaAI(articles)).toHaveLength(1);
+  });
+});
+
+describe("buildOutputJson — subjectCountry (#1683)", () => {
+  it("carries the subject country into the topic record", () => {
+    const result = buildOutputJson([
+      {
+        title: "字节跳动发布最新AI大模型",
+        source: "36kr",
+        url: "https://36kr.com/1",
+        category: "breaking",
+        subjectCountry: "cn",
+      },
+    ]);
+    expect(result.topics.breaking[0].subjectCountry).toBe("cn");
+  });
+
+  it("derives the subject country when the caller did not set it", () => {
+    const result = buildOutputJson([
+      {
+        title: "American fund backs European startup using DeepSeek",
+        source: "techcrunch",
+        url: "https://techcrunch.com/1",
+        category: "data",
+      },
+    ]);
+    expect(result.topics.data[0].subjectCountry).toBe("foreign");
   });
 });

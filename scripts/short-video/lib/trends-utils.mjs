@@ -371,8 +371,136 @@ export function filterChinaAI(articles) {
     // actually about them.
     const hasGenericAI = [...GENERIC_AI_KEYWORDS].some((kw) => titleMatchesKeyword(text, kw));
     const hasEntityAI = NON_GENERIC_AI_KEYWORDS.some((kw) => titleMatchesKeyword(title, kw));
-    return hasChina && (hasGenericAI || hasEntityAI);
+    if (!hasChina || !(hasGenericAI || hasEntityAI)) return false;
+    // #1683: a passing keyword is not enough — the story has to be ABOUT the
+    // Chinese thing. "American fund backs European startup using DeepSeek"
+    // carries a China token while its subject is foreign. Unknown subjects stay
+    // in (fail-open): the cost of a stray topic is a bad pitch, the cost of a
+    // dropped one is a lost story.
+    return classifySubjectCountry(article) !== "foreign";
   });
+}
+
+// ─── #1683: subject country ───
+
+/**
+ * Model/product names are objects, not actors. "using DeepSeek" describes a
+ * tool; a model-only China signal never makes the story Chinese, while a
+ * company/geography/person at the head of the title does.
+ */
+const CN_MODEL_SUBJECT_KEYWORDS = [
+  "deepseek",
+  "深度求索",
+  "qwen",
+  "通义千问",
+  "通义",
+  "ernie",
+  "文心一言",
+  "文心",
+  "kimi",
+  "豆包",
+  "doubao",
+  "混元",
+  "hunyuan",
+  "glm-4",
+  "chatglm",
+  "盘古",
+  "星火",
+  "天工",
+  "ernie bot",
+  "spark desk",
+];
+
+/** Chinese actors: companies, people, geography and policy terms. */
+const CN_ACTOR_KEYWORDS = CHINA_SIGNAL_KEYWORDS.filter(
+  (kw) => !CN_MODEL_SUBJECT_KEYWORDS.includes(kw.toLowerCase()),
+);
+
+const FOREIGN_GEO =
+  "(?:u\\.s\\.?|us|american|european|eu|japanese|korean|indian|british|uk|german|french|israeli|saudi|emirati|canadian|australian)";
+
+// Actors that can own a story about USING or FUNDING a Chinese model.
+const FOREIGN_MARKET_ACTOR_RE = new RegExp(
+  `^(?:the\\s+)?${FOREIGN_GEO}\\s+(?:[a-z0-9&.'-]+\\s+){0,2}(?:fund|investor|investors|vc|firm|company|startup|bank|media|newspaper|magazine|analyst|analysts|researchers?|developers?|customers?|users?)\\b`,
+  "i",
+);
+
+const FOREIGN_COMPANY_RE =
+  /^(?:the\s+)?(?:openai|google|alphabet|meta|facebook|microsoft|nvidia|apple|amazon|anthropic|mistral|xai|samsung|tesla|intel|amd|qualcomm|softbank|a16z|sequoia|y combinator|ibm|oracle|salesforce|adobe|deepmind|stability ai|midjourney)\b/i;
+
+// Regulators/courts make the Chinese model the story ("European regulator
+// clears DeepSeek"), so they never condemn it.
+const FOREIGN_AUTHORITY_RE = new RegExp(
+  `^(?:the\\s+)?(?:${FOREIGN_GEO}\\s+)?(?:regulator|regulators|government|ministry|court|parliament|commission|senate|congress|white house|commerce department|antitrust)\\b`,
+  "i",
+);
+
+// Chinese headlines put the actor first without a space: 美国基金投资了…
+const CN_FOREIGN_ACTOR_RE =
+  /^(?:美国|欧洲|欧盟|日本|韩国|印度|英国|德国|法国|以色列|沙特|阿联酋|加拿大|澳大利亚)[^，。！？]{0,6}(?:基金|风投|投资者|公司|机构|媒体|分析师|研究员|开发者|用户)/;
+
+/** Title subject = the first clause, where the actor sits. */
+function subjectHead(text, maxLength = 60) {
+  const raw = String(text || "")
+    .trim()
+    .replace(/^[「『“"'(（[]+/, "")
+    // Time/filler openers are not the subject: "刚刚，Meta 爆改…" is a Meta story.
+    .replace(/^(?:刚刚|最新|突发|独家|重磅|快讯|今天|今日)[，,：:！!\s]+/, "");
+  const clause = raw.split(/[：:｜|—–,，。！？!?;；]/)[0] || raw;
+  return clause.slice(0, maxLength).trim();
+}
+
+/**
+ * Index of the first keyword hit, so callers can compare which name comes
+ * first in the sentence. English keywords match on word boundaries (an "ai"
+ * hit inside "said" would otherwise look like a subject), Chinese on substring.
+ */
+function firstKeywordIndex(text, keywords) {
+  let best = -1;
+  for (const keyword of keywords) {
+    const lowerKeyword = keyword.toLowerCase();
+    let index = -1;
+    if (/^[a-z0-9]+$/i.test(keyword)) {
+      const match = new RegExp(`(?<![a-z0-9])${lowerKeyword}(?![a-z0-9])`, "i").exec(text);
+      index = match ? match.index : -1;
+    } else {
+      index = text.indexOf(lowerKeyword);
+    }
+    if (index >= 0 && (best < 0 || index < best)) best = index;
+  }
+  return best;
+}
+
+/**
+ * Decide whether a story's subject is Chinese, foreign or neither (#1683).
+ *
+ * Reads the title's actor first; the first body sentence may only CONFIRM a
+ * Chinese subject — a foreign actor there never removes the article, because a
+ * body first sentence routinely opens with the publisher or a source
+ * ("OpenAI said ... Chinese researchers built it").
+ *
+ * @param {Object} article - { title, snippet?, summary?, description? }
+ * @returns {"cn" | "foreign" | "unknown"}
+ */
+export function classifySubjectCountry(article = {}) {
+  const title = String(article.title || "");
+  const titleLower = title.toLowerCase();
+  // Any Chinese actor in the headline outranks a foreign lead-in: Chinese
+  // headlines often open with a hook clause ("物理智能进入Scaling时间！物原科技…")
+  // and put the actor after it. The foreign verdict therefore stays narrow:
+  // the headline must LEAD with the foreign actor and name no Chinese actor.
+  if (firstKeywordIndex(titleLower, CN_ACTOR_KEYWORDS) >= 0) return "cn";
+
+  const head = subjectHead(title);
+  if (CN_FOREIGN_ACTOR_RE.test(head)) return "foreign";
+  if (FOREIGN_AUTHORITY_RE.test(head)) return "unknown";
+  if (FOREIGN_COMPANY_RE.test(head) || FOREIGN_MARKET_ACTOR_RE.test(head)) return "foreign";
+  if (firstKeywordIndex(head.toLowerCase(), CN_MODEL_SUBJECT_KEYWORDS) >= 0) return "cn";
+
+  const body = [article.snippet, article.summary, article.description].filter(Boolean).join(" ");
+  const firstSentence = subjectHead((body.split(/[。！？!?]/)[0] || "").split(/\.\s/)[0], 80);
+  if (firstKeywordIndex(firstSentence.toLowerCase(), CN_ACTOR_KEYWORDS) >= 0) return "cn";
+  return "unknown";
 }
 
 /**
@@ -693,6 +821,10 @@ export function buildOutputJson(articles, opts = {}) {
       if (article.metadata) {
         topicEntry.metadata = { ...article.metadata };
       }
+
+      // #1683: the selection agent reviews the subject call instead of
+      // re-deriving it from the headline.
+      topicEntry.subjectCountry = article.subjectCountry || classifySubjectCountry(article);
 
       topics[category].push(topicEntry);
     }
