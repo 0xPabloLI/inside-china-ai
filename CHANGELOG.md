@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.137.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.137.0...tanstack_start_ts-v1.137.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **trends:** distinguish unconfigured sources and locale-match trend queries ([#1663](https://github.com/0xPabloLI/inside-china-ai/issues/1663)) ([#1681](https://github.com/0xPabloLI/inside-china-ai/issues/1681)) ([9d9f10e](https://github.com/0xPabloLI/inside-china-ai/commit/9d9f10e4a1c61337d9a2333e6c99d96369d8d45d))
+
 ## [1.137.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.136.0...tanstack_start_ts-v1.137.0) (2026-12-01)
 
 
