@@ -458,6 +458,33 @@ describe("buildOutputJson", () => {
     expect(summary).toContain("点我");
   });
 
+  // #1663: sourceStats is post-filter/post-dedup by construction; the funnel
+  // makes the earlier counts readable instead of letting "0 topics" read as
+  // "nothing was fetched".
+  it("carries the trend funnel counts when the caller provides them", () => {
+    const result = buildOutputJson(
+      [
+        {
+          title: "DeepSeek just announced",
+          source: "qbitai",
+          url: "http://1",
+          category: "breaking",
+        },
+      ],
+      { funnel: { fetchedCount: 120, afterChinaFilterCount: 41, afterDedupCount: 33 } },
+    );
+    expect(result.funnel).toEqual({
+      fetchedCount: 120,
+      afterChinaFilterCount: 41,
+      afterDedupCount: 33,
+    });
+    expect(result.totalTopics).toBe(1);
+  });
+
+  it("omits the funnel key when no counts are provided", () => {
+    expect(buildOutputJson([]).funnel).toBeUndefined();
+  });
+
   it("builds structured output with metadata", () => {
     const articles = [
       { title: "DeepSeek just announced", source: "qbitai", url: "http://1", category: "breaking" },

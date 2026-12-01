@@ -36,6 +36,7 @@ import { fileURLToPath } from "url";
 import { runGh } from "./lib/gh-cli.mjs";
 import {
   ALL_SOURCES,
+  keywordForSource,
   missingApiKey,
   resolveApiHeaders,
   resolveLoginGate,
@@ -86,10 +87,9 @@ export function selectCheckableSources(sources = ALL_SOURCES) {
 }
 
 /** Locale-matched keyword — a Chinese keyword on an English engine reads as
- * "zero results" without being a selector failure. */
-export function keywordForSource(source, zhKeyword, enKeyword) {
-  return (source.locale ?? "en") === "zh-CN" ? zhKeyword : enKeyword;
-}
+ * "zero results" without being a selector failure.
+ * Canonical implementation lives in lib/source-registry.mjs (#1663). */
+export { keywordForSource };
 
 /** Live-test an apiSearch source: fetch + parser, count parsed results.
  *

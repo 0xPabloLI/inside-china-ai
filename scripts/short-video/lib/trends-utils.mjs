@@ -602,6 +602,11 @@ export function deduplicateTopics(articles) {
  * Build the final output JSON structure.
  *
  * @param {Array} articles - Array of { title, source, url, category, summary?, snippet? }
+ * @param {Object} [opts]
+ * @param {{fetchedCount: number, afterChinaFilterCount: number, afterDedupCount: number}} [opts.funnel]
+ *   #1663: the run's fetch → China-filter → dedup counts. `sourceStats` only
+ *   describes the final topics, so without this a zero-topic run is
+ *   indistinguishable from a run that never fetched anything.
  * @returns {Object} { scrapedAt, totalTopics, sourceStats, topics: { breaking, fermenting, data, explainer } }
  */
 /**
@@ -622,7 +627,7 @@ function sanitizeExcerpt(text) {
     .trim();
 }
 
-export function buildOutputJson(articles) {
+export function buildOutputJson(articles, opts = {}) {
   const sourceStats = {};
   const topics = {
     breaking: [],
@@ -696,6 +701,7 @@ export function buildOutputJson(articles) {
   return {
     scrapedAt: new Date().toISOString(),
     totalTopics: articles.length,
+    ...(opts?.funnel ? { funnel: opts.funnel } : {}),
     sourceStats,
     topics,
   };

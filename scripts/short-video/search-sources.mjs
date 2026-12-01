@@ -76,7 +76,13 @@ import {
   filterRecentTrackedArticles,
   dedupByUrl,
 } from "./lib/trends-utils.mjs";
-import { ALL_SOURCES, DEFAULT_KEYWORDS, resolveLoginGate } from "./lib/source-registry.mjs";
+import {
+  ALL_SOURCES,
+  DEFAULT_KEYWORDS,
+  keywordForSource,
+  missingApiKey,
+  resolveLoginGate,
+} from "./lib/source-registry.mjs";
 import { writeUsedTopicsArtifact } from "./lib/used-topics.mjs";
 import { ensureSearxng } from "../searxng/lifecycle.mjs";
 import {
@@ -761,6 +767,68 @@ export function applyRelevanceGuard(keyword, articles, sourceLabel) {
   return [];
 }
 
+/**
+ * #1663: the keyword this source should be searched with.
+ *
+ * An explicit operator keyword wins everywhere. In trend mode (no keyword) the
+ * source's locale decides the default: English engines get the English default
+ * ("China AI") instead of the Chinese one, which used to read back as a
+ * zero-result source (#1663: hackernews_search answered `nbHits: 0` for
+ * `query=AI大模型` and had hits for `query=China AI`). A source that declares
+ * `supportsKeyword: false` keeps the null fallback so its URL builder behaves
+ * exactly as before.
+ *
+ * The relevance guard still receives the ORIGINAL keyword: trend mode has no
+ * keyword by design and its large result sets must keep passing (#269).
+ *
+ * @param {Object} source - source definition
+ * @param {string|null} keyword
+ * @returns {string|null}
+ */
+export function resolveSearchKeyword(source, keyword) {
+  if (keyword) return keyword;
+  if (source?.supportsKeyword === false) return null;
+  return keywordForSource(source, DEFAULT_KEYWORDS[0], DEFAULT_KEYWORDS[1]);
+}
+
+/**
+ * #1663: a keyed API source whose key is absent was never asked. The run must
+ * record that as `unconfigured` instead of folding it into the zero-result
+ * streak that drives review/quarantine — gnews and currents sat on
+ * `dead-url-recheck ×13/×8` purely because nobody had configured their keys.
+ *
+ * @param {Object} source - source definition
+ * @returns {{name: string, missingKey: string}|null}
+ */
+export function unconfiguredSource(source) {
+  const missingKey = missingApiKey(source?.capabilities?.articles);
+  return missingKey ? { name: source.name, missingKey } : null;
+}
+
+/**
+ * #1663: the source-health ledger entry for one source, or null when the run
+ * cannot speak for it. An unconfigured source never enters
+ * `source-health.json`: no zero run, no streak increment, no quarantine, and
+ * no silent streak reset through a fallback delivery.
+ *
+ * Extracted from the collection loop so the invariant is testable without a
+ * live run.
+ *
+ * @param {{name: string}} source
+ * @param {{unconfigured?: boolean, count?: number, zeroReason?: string, probe?: object}} [outcome]
+ * @returns {{name: string, count: number, zeroReason?: string, probe?: object}|null}
+ */
+export function healthEntryForSource(source, outcome = {}) {
+  if (outcome.unconfigured) return null;
+  const { count = 0, zeroReason, probe } = outcome;
+  return {
+    name: source.name,
+    count,
+    ...(zeroReason ? { zeroReason } : {}),
+    ...(probe ? { probe } : {}),
+  };
+}
+
 export async function collectFromSource(source, keyword, recorder = null, deps = {}) {
   const {
     collectApi = collectFromApi,
@@ -801,17 +869,34 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
     }
   };
 
+  // #1663: a keyed source with no key cannot run its API layer. Label the
+  // trajectory `unconfigured` (a configuration state, not a dead selector)
+  // and skip only that layer — a CDP/site fallback may still deliver. The run
+  // loop keeps such a source out of the zero-result streak entirely.
+  const unconfigured = unconfiguredSource(source);
+  if (unconfigured) {
+    console.warn(
+      `  🔑 ${source.label}: ${unconfigured.missingKey} is not set — API layer skipped (unconfigured, not a zero-result run)`,
+    );
+    record("config", null, "unconfigured", { missingKey: unconfigured.missingKey });
+  }
+
+  // #1663: trend mode (no operator keyword) searches each source in its own
+  // locale. The guard below keeps the original keyword so its documented
+  // "trend mode always passes" behavior is unchanged.
+  const searchKeyword = resolveSearchKeyword(source, keyword);
+
   // #269 Phase 1: pre-flight probe of the source's own search URL before the
   // CDP layer opens a tab. Cached per URL within the run; verdicts are judged
-  // by judgeUrlProbeForSource (fail-open on network errors, and never against
-  // a source the bare probe cannot speak for — login-gated #285 or
+  // by judgeUrlProbeForSource (fail-open on network errors, and never against a
+  // source the bare probe cannot speak for — login-gated #285 or
   // geo/cookie-redirected #888). A dead URL skips the CDP layer with reason
   // "dead-url" so googleSiteFallback/mcpFallback take over.
   // The verdict is a function of (source, url) but the cache is keyed by URL
   // alone: safe only because the caller-level isProbeAuthoritative() gate below
   // means a non-authoritative source never writes or reads this cache.
   async function probeSearchUrlGate() {
-    const searchUrl = buildSourceSearchUrl(source, keyword);
+    const searchUrl = buildSourceSearchUrl(source, searchKeyword);
     if (!searchUrl) return null;
     if (!probeCache.has(searchUrl)) {
       const raw = await probeFn(searchUrl);
@@ -841,11 +926,13 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
   const apiFallback = cap?.apiFallback ?? source.apiFallback;
   const useCleanTitle = cap?.useCleanTitle ?? source.useCleanTitle;
 
-  // Step 0: Try API direct-connect (if configured — Issue #34)
+  // Step 0: Try API direct-connect (if configured — Issue #34). #1663: a
+  // missing key means the request would go out unauthenticated and read back
+  // as a source failure — skip the layer, keep the fallback chain.
   let articles = [];
-  if (apiSearch) {
+  if (apiSearch && !unconfigured) {
     try {
-      articles = await collectApi(source, keyword);
+      articles = await collectApi(source, searchKeyword);
     } catch (e) {
       record("api", null, "api-parse-error");
       throw e;
@@ -856,7 +943,7 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
   // Step 0.5 (Issue #66): If API failed AND the CDP url is the same endpoint
   // as the API url, skip CDP — same URL, same result, pure browser waste.
   // Sources without an API are unaffected (shouldSkipCdpOnApiFail returns false).
-  if (articles.length === 0 && !shouldSkipCdpOnApiFail(source, keyword)) {
+  if (articles.length === 0 && !shouldSkipCdpOnApiFail(source, searchKeyword)) {
     // #269 Phase 1: pre-flight probe before Layer 1 CDP. Only meaningful when
     // CDP is actually available (otherwise the layer no-ops anyway) and only
     // for sources that register their own search URL.
@@ -893,7 +980,7 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
         },
       });
     } else {
-      const { articles: cdpArticles, status } = await collectCdp(source, keyword);
+      const { articles: cdpArticles, status } = await collectCdp(source, searchKeyword);
       const extractedCount = cdpArticles.length;
       articles = applyCdpPostGuards(keyword, cdpArticles, source.label);
       const guardInvalidated = articles.length === 0 && extractedCount > 0;
@@ -909,7 +996,7 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
         guardInvalidated ? { extracted: extractedCount } : undefined,
       );
     }
-  } else if (articles.length === 0 && apiSearch) {
+  } else if (articles.length === 0 && apiSearch && !unconfigured) {
     // #200: same-endpoint skip — by design there is no next layer after the
     // API; the explicit reason keeps this from reading as "all layers dead".
     // #1240: API-only sources reach this branch too (no CDP layer exists);
@@ -939,7 +1026,7 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
         articles: { ...(cap ?? {}), apiSearch: apiSiteFallback },
       },
     };
-    const raw = await collectApi(fallbackSource, keyword);
+    const raw = await collectApi(fallbackSource, searchKeyword);
     // Same relevance guard the CDP layers get: SearXNG drops `site:` on some
     // engines, so a result set can be large and entirely off-topic.
     articles = applyRelevanceGuard(keyword, raw, `${source.label} (api fallback)`);
@@ -983,7 +1070,7 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
         },
       },
     };
-    const { articles: fbArticles, status } = await collectCdp(fallbackSource, keyword);
+    const { articles: fbArticles, status } = await collectCdp(fallbackSource, searchKeyword);
     const fbExtractedCount = fbArticles.length;
     // #269 Phase 1: the fallback uses the same scrape-anything collectCdp path
     // (run-1 evidence: Google's consent/anti-bot page fed the shared script's
@@ -1010,7 +1097,7 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
   // by the pool) and mcp_grok_search (independent Grok web-search source,
   // query shaped by its registry promptTemplate).
   if (articles.length === 0 && apiFallback) {
-    articles = await collectBigsong(source, keyword, apiFallback);
+    articles = await collectBigsong(source, searchKeyword, apiFallback);
     record("api-fallback", articles.length, articles.length === 0 ? "zero-results" : undefined);
   }
 
@@ -1025,7 +1112,7 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
     // days; Jina skips fail-closed. Default 7 days (ruling); a source's own
     // tracking window (月报类 30 天) overrides so the engine fetch and the
     // downstream freshness filter share one bound.
-    const poolResult = await searchPoolFn(keyword || DEFAULT_KEYWORDS[0], {
+    const poolResult = await searchPoolFn(searchKeyword || DEFAULT_KEYWORDS[0], {
       news: { days: source.tracking?.freshnessWindowDays ?? 7 },
     });
     for (const attempt of poolResult.attempts) {
@@ -1049,7 +1136,7 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
   // collect-from-source-chain.test.mjs "runs the pool before MCP for
   // pool-eligible sources, then MCP on empty pool".
   if (articles.length === 0 && mcpFallback) {
-    articles = await collectMcp(source, keyword);
+    articles = await collectMcp(source, searchKeyword);
     record("mcp", articles.length, articles.length === 0 ? "zero-results" : undefined);
   }
 
@@ -1204,7 +1291,7 @@ export function deriveCollectionMethod(source) {
  * @returns {Object} discovery document (schema 1.1.0)
  */
 export function buildDiscoveryOutput(articles, failedSources, options) {
-  const { contentId, runId, keyword, sources, sourceAttempts } = options || {};
+  const { contentId, runId, keyword, sources, sourceAttempts, unconfiguredSources } = options || {};
   const groups = groupSourcesByEvidenceRole(sources || []);
   const sourceByName = new Map((sources || []).map((s) => [s.name, s]));
 
@@ -1247,6 +1334,9 @@ export function buildDiscoveryOutput(articles, failedSources, options) {
       name: f.name,
       reason: f.reason || "unknown",
     })),
+    // #1663: keyed sources the run could not ask. Kept separate from
+    // failedSources so a missing credential never reads as a broken source.
+    ...(unconfiguredSources?.length ? { unconfiguredSources } : {}),
     evidenceGroups: {
       directEvidence: groups.directEvidence.map((s) => s.name),
       trackedFeedContext: groups.trackedFeedContext.map((s) => s.name),
@@ -1363,6 +1453,9 @@ async function main() {
   // silent class — sources that complete but return nothing.
   const sourceAttempts = [];
   const healthRunEntries = [];
+  // #1663: sources that never ran for lack of a key. They stay out of
+  // source-health.json entirely — no zero run, no streak, no quarantine.
+  const unconfiguredSources = [];
 
   // #269 Phase 1: load the health log BEFORE the loop so quarantined sources
   // can be skipped, and keep one shared per-run probe cache across sources.
@@ -1372,11 +1465,20 @@ async function main() {
   const probeCache = new Map();
 
   for (const source of sources) {
+    // #1663: keyed source with no key — its API layer cannot run, so this
+    // source's outcome is a configuration gap, not a zero result. The
+    // fallback chain still runs (a site/CDP layer may deliver); the health
+    // ledger entry is suppressed below so the streak never accrues.
+    const unconfigured = unconfiguredSource(source);
+    if (unconfigured) {
+      unconfiguredSources.push(unconfigured);
+    }
+
     // #269 Phase 1: quarantine gate — quarantined sources are skipped outright
     // until a manual clear (delete the entry/flag in source-health.json) or a
     // passing probe recheck after QUARANTINE_RECHECK_DAYS (one per run).
     const qState = isQuarantined(prevHealthLog?.sources?.[source.name], runNow);
-    if (qState.quarantined && !qState.recheckDue) {
+    if (!unconfigured && qState.quarantined && !qState.recheckDue) {
       console.log(
         `⏭️  Skipping ${source.name} — quarantined since ${new Date(prevHealthLog.sources[source.name].quarantinedAt).toISOString().slice(0, 10)} (${prevHealthLog.sources[source.name].quarantineReason ?? "zero-results"}, #269)`,
       );
@@ -1388,8 +1490,11 @@ async function main() {
       });
       continue;
     }
-    if (qState.quarantined && qState.recheckDue) {
-      const searchUrl = buildSourceSearchUrl(source, keywordArg);
+    if (!unconfigured && qState.quarantined && qState.recheckDue) {
+      // #1663: the recheck must probe the same locale-matched URL the
+      // collection would have used, or an English source is probed with a
+      // Chinese query and re-read as dead.
+      const searchUrl = buildSourceSearchUrl(source, resolveSearchKeyword(source, keywordArg));
       const recheck = await planQuarantineRecheck({ source, searchUrl, probeFn: probeSourceUrl });
       if (recheck.action === "skip") {
         console.log(
@@ -1460,12 +1565,16 @@ async function main() {
         fetchedArticles.length === 0
           ? [...sourceAttempts].reverse().find((e) => e.source === source.name && e.reason)?.reason
           : undefined;
-      healthRunEntries.push({
-        name: source.name,
+      // #1663: an unconfigured source never ran its API layer, so this run
+      // says nothing about the source's health — leave the ledger untouched
+      // (a fallback delivery must not silently reset a real streak either).
+      const healthEntry = healthEntryForSource(source, {
+        unconfigured: Boolean(unconfigured),
         count: fetchedArticles.length,
-        ...(zeroReason ? { zeroReason } : {}),
-        ...(probeEvent ? { probe: probeEvent.probe } : {}),
+        zeroReason,
+        probe: probeEvent?.probe,
       });
+      if (healthEntry) healthRunEntries.push(healthEntry);
       if (isResearchMode) {
         resultsBySource[source.name] = {
           label: source.label,
@@ -1523,6 +1632,13 @@ async function main() {
   if (failedSources.length > 0) {
     console.warn(`⚠️  Failed sources: ${failedSources.map((f) => f.name).join(", ")}`);
   }
+  if (unconfiguredSources.length > 0) {
+    console.warn(
+      `🔑 Unconfigured sources (missing key, NOT counted as zero-result runs): ${unconfiguredSources
+        .map((u) => `${u.name} (${u.missingKey})`)
+        .join(", ")}`,
+    );
+  }
   if (searchCacheDirty && saveSearchResultsCache(searchCachePath, searchCache)) {
     console.log("  💾 Search results cached for asset sourcing (24h TTL, #198)");
   }
@@ -1552,6 +1668,7 @@ async function main() {
         keyword: keywordArg,
         sources: articlesCapableSources,
         sourceAttempts,
+        unconfiguredSources,
       });
 
       writeResearchArtifact(contentIdArg, runId, RESEARCH_ARTIFACTS.DISCOVERY, discovery);
@@ -1615,8 +1732,16 @@ async function main() {
   const deduplicated = deduplicateTopics(classified);
   console.log(`🔁 After dedup: ${deduplicated.length} unique topics`);
 
-  // Build output
-  const output = buildOutputJson(deduplicated);
+  // Build output. #1663: sourceStats is post-filter/post-dedup by
+  // construction, so the earlier counts ride alongside it as a funnel instead
+  // of letting "0 topics" read as "nothing was fetched".
+  const output = buildOutputJson(deduplicated, {
+    funnel: {
+      fetchedCount: beforeDedup,
+      afterChinaFilterCount: filtered.length,
+      afterDedupCount: deduplicated.length,
+    },
+  });
 
   // Warn if fewer than 5 topics
   if (output.totalTopics < 5) {
@@ -1631,7 +1756,10 @@ async function main() {
 
   console.log(`\n📁 Output written: ${TREND_OUTPUT_PATH}`);
   console.log(`   Total topics: ${output.totalTopics}`);
-  console.log(`   Sources: ${JSON.stringify(output.sourceStats)}`);
+  console.log(
+    `   Funnel: ${beforeDedup} fetched → ${filtered.length} China AI → ${deduplicated.length} topics`,
+  );
+  console.log(`   Topic sources (post-filter/dedup): ${JSON.stringify(output.sourceStats)}`);
 
   // Exclusion material for the selection step: which topics already exist as
   // content packages, so they never re-enter the Video-ready shortlist.
