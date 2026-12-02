@@ -9,7 +9,7 @@
 
 ## 当前状态
 
-> **Last inventory**: 2026-12-02（**Round CCLXXXIII：`#1683` 趋势主体国别判定闭票**——关键词命中后再判标题主语：外国基金/公司/媒体与英文监管/法院开头、且标题未点名中国 actor 的报道记 `foreign` 拦掉，判不准 `unknown` 保留（fail-open），每条 topic 增 `subjectCountry`；真机量子位 20 条：关键词 16 → 主体门 15；PR #1687 / squash `15ac9f51`；**有产出差异（quality）**；1A 空、1B 接 `#1682`）
+> **Last inventory**: 2026-12-02（**Round CCLXXXIII：`#1683` 趋势主体国别判定闭票**——关键词命中后再判标题主语：外国基金/公司/媒体开头、且标题未点名中国 actor 的报道记 `foreign` 拦掉；监管/法院开头与判不准的一律 `unknown` 保留（fail-open），每条 topic 增 `subjectCountry`；真机量子位 20 条：关键词 16 → 主体门 15；PR #1687 / squash `15ac9f51`；**有产出差异（quality）**；1A 空、1B 接 `#1682`）
 > **2026-11-09 HITL 裁决**：③ 段 `#738`/`#734`/`#735`/`#739`/`#747` 转 `ready-for-agent`，`#1160`/`#733` 转 `dormant`；② `#320` 已交付闭票（PR #1203，squash `5ffedbc6`）、`#434` 已核查闭票（评论 `6740307743`），② 段清空；`#734` 已于 Round CLXIV 交付闭票（PR #1207，squash `905a2a77`）、`#735` 已于 Round CLXV 交付闭票（PR #1211，squash `00d6bbd6`）、`#739` 已于 Round CLXVI 交付闭票（PR #1216，squash `b0c8a030`）、`#738` 已于 Round CLXVII 交付闭票（PR #1220，squash `cb69029e`）、`#747` 已于 Round CLXVIII 交付闭票（PR #1223，squash `023e7eaa`），③ 段 5 张全部清空；其延后的「新逐词强调手法」按同一裁决另立 **#1224**（won't fix）并换入继任票 **#1228**（2026-11-11 拍板 68px，转 `ready-for-agent`，归 ④ 段）；现行 frontier 见 Step 4。
 > **frontier（三轨制，默认跨轨单入口瀑布见 `### Execution Semantics`）**：
 >
@@ -246,7 +246,7 @@
 
 按 [`triage-labels.md`](agents/triage-labels.md) 定 Phase / Wave / Tier / P后放入Tier表；**只有完成范围/证据/决策分流才转换state**，不能为清零机械摘`needs-triage`。尚不能定位的票只留Inbox，已定位但未就绪者不重复列行。历史台账→[`archive/roadmap-tables-archive-2026-09-24.md`](archive/roadmap-tables-archive-2026-09-24.md)。
 
-> **Round CCLXXXIII（2026-12-02）**：`#1683` 趋势主体国别判定交付闭票（PR #1687，squash `15ac9f51`）——`filterChinaAI` 关键词命中后再判标题主语，外国基金/公司/媒体或英文监管/法院开头、且标题未点名中国公司/人物/地点的报道记 `subjectCountry: foreign` 拦掉（真机量子位 feed：关键词 16 → 主体门 15，拦「刚刚，Meta 爆改升级 Scaling Law」）；判不准一律 `unknown` 保留、正文首句只确认 `cn` 不用于拦人；每条 topic 记 `subjectCountry`；**有产出差异（quality）**；同轮 `#1682`（WeChat2RSS 增量归档）分流 Tier 2 · P2·W2B、接 1B 队首；1A 空。
+> **Round CCLXXXIII（2026-12-02）**：`#1683` 趋势主体国别判定交付闭票（PR #1687，squash `15ac9f51`）——`filterChinaAI` 关键词命中后再判标题主语，外国基金/公司/媒体开头、且标题未点名中国公司/人物/地点的报道记 `subjectCountry: foreign` 拦掉（监管/法院开头不拦）（真机量子位 feed：关键词 16 → 主体门 15，拦「刚刚，Meta 爆改升级 Scaling Law」）；判不准一律 `unknown` 保留、正文首句只确认 `cn` 不用于拦人；每条 topic 记 `subjectCountry`；**有产出差异（quality）**；同轮 `#1682`（WeChat2RSS 增量归档）分流 Tier 2 · P2·W2B、接 1B 队首；1A 空。
 > **Round CCLXXXII（2026-12-01）**：`#1663` 趋势源审计第二切片交付闭票（PR #1681，squash `9d9f10e4`）——趋势模式按源 `locale` 选默认查询词（英文源 `China AI`；HN 真机 nbHits 0→3440、返回 10 条）；缺 key 的 gnews/currents 记 `config:unconfigured`，不再进零结果 streak 或隔离复检（既有 ×13/×8 冻结不增）；`trending-topics.json` 增 `funnel`（fetched→China AI→dedup）；同轮补登 PR #1675；**无产出差异（enabling fix）**；剩余「每 feed 增量归档」「主体是否中国公司」拆 #1682/#1683；1A/1B 空。
 > **Round CCLXXXI（2026-12-01）**：`#1654` 盲听校准落档并闭票——B 的 `less` 重音更好、C 的 `NIO` 开口更好、A 无优势；B 起音多 schwa 被 #1666 淘汰，C 总体胜出且与机器分第一一致；n=1 只验证方向、词级重音仍盲，默认保持关（opt-in）；PR #1680；**无产出差异**；1A/1B 空。
 > **Round CCLXXX（2026-12-01）**：`#1654` 的 hook take audition 接进主管线、默认关（PR #1676，squash `aad15b53`）——pending hook 同批 clone N take，winner 进原 gate，输家入审计目录；`HOOK_AUDITION` 未设置时逐字节不变；**无产出差异（enabling fix）**；票仍 open（盲听校准未过）；1A/1B 空。
