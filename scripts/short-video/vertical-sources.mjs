@@ -71,7 +71,9 @@ const printList = (items, out) => {
   const withSource = items.filter((item) => item.source_count > 0).length;
   out(`${items.length} entities · ${withSource} with a source · ${ready} vertical-ready`);
   for (const item of items) {
-    const top = item.top ? `${item.top.priority} ${item.top.platform} ${item.top.handle ?? ""}` : "needs_discovery";
+    const top = item.top
+      ? `${item.top.priority} ${item.top.platform} ${item.top.handle ?? ""}`
+      : "needs_discovery";
     out(`- ${item.name} (${item.id}) · ${item.source_count} source(s) · ${top}`);
   }
 };

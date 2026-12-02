@@ -42,7 +42,14 @@ describe("vertical-sources registry", () => {
           {
             id: "x",
             name: "X",
-            sources: [{ platform: "youtube", url: "https://example.com", priority: "P9", status: "verified" }],
+            sources: [
+              {
+                platform: "youtube",
+                url: "https://example.com",
+                priority: "P9",
+                status: "verified",
+              },
+            ],
           },
         ],
       }),

@@ -12,12 +12,7 @@
     {
       "id": "agibot",
       "name": "AgiBot",
-      "aliases": [
-        "AgiBot",
-        "智元",
-        "智元机器人",
-        "AgiBot Technology"
-      ],
+      "aliases": ["AgiBot", "智元", "智元机器人", "AgiBot Technology"],
       "sources": [
         {
           "platform": "youtube",
@@ -36,10 +31,7 @@
     {
       "id": "huawei",
       "name": "Huawei",
-      "aliases": [
-        "Huawei",
-        "华为"
-      ],
+      "aliases": ["Huawei", "华为"],
       "sources": [
         {
           "platform": "youtube",
@@ -58,11 +50,7 @@
     {
       "id": "nio",
       "name": "NIO",
-      "aliases": [
-        "NIO",
-        "蔚来",
-        "蔚来汽车"
-      ],
+      "aliases": ["NIO", "蔚来", "蔚来汽车"],
       "sources": [
         {
           "platform": "youtube",
@@ -81,11 +69,7 @@
     {
       "id": "unitree",
       "name": "Unitree",
-      "aliases": [
-        "Unitree",
-        "宇树",
-        "宇树科技"
-      ],
+      "aliases": ["Unitree", "宇树", "宇树科技"],
       "sources": [
         {
           "platform": "youtube",
@@ -104,10 +88,7 @@
     {
       "id": "byd",
       "name": "BYD",
-      "aliases": [
-        "BYD",
-        "比亚迪"
-      ],
+      "aliases": ["BYD", "比亚迪"],
       "sources": [
         {
           "platform": "youtube",
@@ -126,11 +107,7 @@
     {
       "id": "li-auto",
       "name": "Li Auto",
-      "aliases": [
-        "Li Auto",
-        "理想",
-        "理想汽车"
-      ],
+      "aliases": ["Li Auto", "理想", "理想汽车"],
       "sources": [
         {
           "platform": "youtube",
@@ -149,10 +126,7 @@
     {
       "id": "xiaomi",
       "name": "Xiaomi",
-      "aliases": [
-        "Xiaomi",
-        "小米"
-      ],
+      "aliases": ["Xiaomi", "小米"],
       "sources": [
         {
           "platform": "youtube",
@@ -171,11 +145,7 @@
     {
       "id": "alibaba",
       "name": "Alibaba",
-      "aliases": [
-        "Alibaba",
-        "阿里巴巴",
-        "阿里"
-      ],
+      "aliases": ["Alibaba", "阿里巴巴", "阿里"],
       "sources": [
         {
           "platform": "youtube",
@@ -194,10 +164,7 @@
     {
       "id": "dji",
       "name": "DJI",
-      "aliases": [
-        "DJI",
-        "大疆"
-      ],
+      "aliases": ["DJI", "大疆"],
       "sources": [
         {
           "platform": "youtube",
@@ -216,10 +183,7 @@
     {
       "id": "ubtech",
       "name": "UBTECH",
-      "aliases": [
-        "UBTECH",
-        "优必选"
-      ],
+      "aliases": ["UBTECH", "优必选"],
       "sources": [
         {
           "platform": "youtube",
@@ -238,187 +202,121 @@
     {
       "id": "tencent",
       "name": "Tencent",
-      "aliases": [
-        "Tencent",
-        "腾讯"
-      ],
+      "aliases": ["Tencent", "腾讯"],
       "sources": []
     },
     {
       "id": "baidu",
       "name": "Baidu",
-      "aliases": [
-        "Baidu",
-        "百度"
-      ],
+      "aliases": ["Baidu", "百度"],
       "sources": []
     },
     {
       "id": "bytedance",
       "name": "ByteDance",
-      "aliases": [
-        "ByteDance",
-        "字节跳动",
-        "字节"
-      ],
+      "aliases": ["ByteDance", "字节跳动", "字节"],
       "sources": []
     },
     {
       "id": "sensetime",
       "name": "SenseTime",
-      "aliases": [
-        "SenseTime",
-        "商汤"
-      ],
+      "aliases": ["SenseTime", "商汤"],
       "sources": []
     },
     {
       "id": "fourier",
       "name": "Fourier",
-      "aliases": [
-        "Fourier",
-        "傅利叶",
-        "傅利叶智能"
-      ],
+      "aliases": ["Fourier", "傅利叶", "傅利叶智能"],
       "sources": []
     },
     {
       "id": "galbot",
       "name": "Galbot",
-      "aliases": [
-        "Galbot",
-        "银河通用"
-      ],
+      "aliases": ["Galbot", "银河通用"],
       "sources": []
     },
     {
       "id": "kepler",
       "name": "Kepler",
-      "aliases": [
-        "Kepler",
-        "开普勒",
-        "开普勒机器人"
-      ],
+      "aliases": ["Kepler", "开普勒", "开普勒机器人"],
       "sources": []
     },
     {
       "id": "moonshot",
       "name": "Moonshot AI",
-      "aliases": [
-        "Moonshot",
-        "月之暗面",
-        "Kimi"
-      ],
+      "aliases": ["Moonshot", "月之暗面", "Kimi"],
       "sources": []
     },
     {
       "id": "zhipu",
       "name": "Zhipu AI",
-      "aliases": [
-        "Zhipu",
-        "智谱",
-        "智谱AI"
-      ],
+      "aliases": ["Zhipu", "智谱", "智谱AI"],
       "sources": []
     },
     {
       "id": "minimax",
       "name": "MiniMax",
-      "aliases": [
-        "MiniMax",
-        "稀宇科技"
-      ],
+      "aliases": ["MiniMax", "稀宇科技"],
       "sources": []
     },
     {
       "id": "deepseek",
       "name": "DeepSeek",
-      "aliases": [
-        "DeepSeek",
-        "深度求索"
-      ],
+      "aliases": ["DeepSeek", "深度求索"],
       "sources": []
     },
     {
       "id": "stepfun",
       "name": "StepFun",
-      "aliases": [
-        "StepFun",
-        "阶跃星辰"
-      ],
+      "aliases": ["StepFun", "阶跃星辰"],
       "sources": []
     },
     {
       "id": "01-ai",
       "name": "01.AI",
-      "aliases": [
-        "01.AI",
-        "零一万物"
-      ],
+      "aliases": ["01.AI", "零一万物"],
       "sources": []
     },
     {
       "id": "baichuan",
       "name": "Baichuan",
-      "aliases": [
-        "Baichuan",
-        "百川智能"
-      ],
+      "aliases": ["Baichuan", "百川智能"],
       "sources": []
     },
     {
       "id": "iflytek",
       "name": "iFlytek",
-      "aliases": [
-        "iFlytek",
-        "科大讯飞",
-        "讯飞"
-      ],
+      "aliases": ["iFlytek", "科大讯飞", "讯飞"],
       "sources": []
     },
     {
       "id": "horizon-robotics",
       "name": "Horizon Robotics",
-      "aliases": [
-        "Horizon Robotics",
-        "地平线"
-      ],
+      "aliases": ["Horizon Robotics", "地平线"],
       "sources": []
     },
     {
       "id": "black-sesame",
       "name": "Black Sesame",
-      "aliases": [
-        "Black Sesame",
-        "黑芝麻智能"
-      ],
+      "aliases": ["Black Sesame", "黑芝麻智能"],
       "sources": []
     },
     {
       "id": "hesai",
       "name": "Hesai",
-      "aliases": [
-        "Hesai",
-        "禾赛"
-      ],
+      "aliases": ["Hesai", "禾赛"],
       "sources": []
     },
     {
       "id": "robosense",
       "name": "RoboSense",
-      "aliases": [
-        "RoboSense",
-        "速腾聚创"
-      ],
+      "aliases": ["RoboSense", "速腾聚创"],
       "sources": []
     },
     {
       "id": "cambricon",
       "name": "Cambricon",
-      "aliases": [
-        "Cambricon",
-        "寒武纪"
-      ],
+      "aliases": ["Cambricon", "寒武纪"],
       "sources": []
     }
   ]

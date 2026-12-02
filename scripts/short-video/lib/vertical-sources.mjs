@@ -56,13 +56,19 @@ export function parseRegistry(raw) {
     if (!Array.isArray(entity.sources)) entity.sources = [];
     for (const source of entity.sources) {
       if (!source?.platform || !source?.url) {
-        throw new Error(`vertical-sources registry: ${entity.id} has a source without platform/url`);
+        throw new Error(
+          `vertical-sources registry: ${entity.id} has a source without platform/url`,
+        );
       }
       if (!PRIORITY_VALUES.has(source.priority)) {
-        throw new Error(`vertical-sources registry: ${entity.id} has unknown priority ${source.priority}`);
+        throw new Error(
+          `vertical-sources registry: ${entity.id} has unknown priority ${source.priority}`,
+        );
       }
       if (!STATUS_VALUES.has(source.status)) {
-        throw new Error(`vertical-sources registry: ${entity.id} has unknown status ${source.status}`);
+        throw new Error(
+          `vertical-sources registry: ${entity.id} has unknown status ${source.status}`,
+        );
       }
     }
   }
