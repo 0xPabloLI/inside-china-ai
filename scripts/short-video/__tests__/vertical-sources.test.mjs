@@ -46,6 +46,7 @@ describe("vertical-sources registry", () => {
         expect(source.native_ratio).toBeLessThanOrEqual(1);
         expect(source.sample_size).toBeGreaterThan(0);
         expect(source.native_count).toBeLessThanOrEqual(source.sample_size);
+        expect(source.native_ratio).toBeCloseTo(source.native_count / source.sample_size, 2);
       }
     }
   });
@@ -148,6 +149,10 @@ describe("ranking and coverage fixtures", () => {
       { priority: "P1", status: "verified", native_ratio: 0.8, sample_size: 3 },
     ]);
     expect(shallow.vertical_ready).toBe(false);
+    const unsampled = summarizeCoverage([
+      { priority: "P1", status: "verified", native_ratio: 0.8 },
+    ]);
+    expect(unsampled.vertical_ready).toBe(false);
     const deepEnough = summarizeCoverage([
       { priority: "P1", status: "verified", native_ratio: 0.8, sample_size: 10 },
     ]);
@@ -170,6 +175,7 @@ describe("CLI", () => {
     expect(code).toBe(0);
     expect(lines.join("\n")).toContain("AgiBot (agibot)");
     expect(lines.join("\n")).toContain("vertical_ready=true");
+    expect(lines.join("\n")).toContain("17/28 shorts");
   });
 
   it("prints needs_discovery instead of failing", async () => {

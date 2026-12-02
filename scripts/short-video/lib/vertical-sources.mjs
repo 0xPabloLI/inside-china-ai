@@ -7,7 +7,8 @@
  * native vertical?" — it never searches, downloads or trusts a candidate.
  *
  * Priority is about source fitness, not about the story:
- *   P0 official native vertical · P1 official mixed (per-post check)
+ *   P0 official vertical mainstay (sample >= 20, native ratio >= 85%)
+ *   P1 official vertical usable (ratio >= 50%, including shallow/stale accounts)
  *   P2 official channel, ratio not sampled · P3 official horizontal
  *   P4 licensed media/creator/UGC
  */
@@ -96,7 +97,8 @@ export function summarizeCoverage(sources) {
       (source.priority === "P0" || source.priority === "P1") &&
       source.status === "verified" &&
       (source.native_ratio ?? 0) >= 0.5 &&
-      (typeof source.sample_size !== "number" || source.sample_size >= 5),
+      typeof source.sample_size === "number" &&
+      source.sample_size >= 5,
   );
   const horizontalOnly =
     sources.length > 0 &&

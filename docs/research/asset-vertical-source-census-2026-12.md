@@ -34,6 +34,9 @@
 
 「抽样」是频道 Shorts 页最近最多 30 条；「可判」是成功拿到 2 秒片段并完成画幅判定的条数；20 条因平台限制未判，按 `unknown` 排除，不计入比例。
 
+「最新上传」来自频道 RSS（最近 15 条）与 Shorts 页元数据，不逐条回填 CSV；CSV 的 `upload_date` 仅在有元数据时填，空值不代表未上传。
+CSV 的 `company` 沿用采集键 `LiAuto`；与注册表/报告的 `Li Auto` 是同一实体，join 前做一次映射。
+
 ## 2. 方法
 
 1. 取每个频道 `/shorts` 页最近最多 30 条，记录 `id / title / url`。
@@ -57,10 +60,10 @@
 
 - `native_ratio`：Shorts 面原生比例（0–1）。
 - `sample_size`：可判样本数；`native_count`：其中原生条数。
-- `sample_surface: "shorts"`：明确比例的口径。
+- `sample_surface: "shorts"`：明确比例的口径；CLI 用它在 `(native/sample <surface>)` 后缀里显示。
 - `priority` / `status` / `last_checked` / `notes`：按上表更新。
 
-`vertical_ready` 仍是保守判定：`P0/P1` + `status=verified` + `native_ratio ≥ 0.5`。因此当前是 **7 家 ready**，NIO（stale）、Unitree/UBTECH（样本不足）不算。
+`vertical_ready` 是保守判定：`P0/P1` + `status=verified` + `native_ratio ≥ 0.5` + **数值型 `sample_size ≥ 5`**（缺 `sample_size` 视为未抽样，不 ready）。因此当前是 **7 家 ready**，NIO（stale）、Unitree/UBTECH（样本不足）不算。
 
 ## 5. 边界
 
