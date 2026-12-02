@@ -23,12 +23,12 @@
 
 | 公司 | 频道 | 抽样 | 竖屏容器 | 原生竖屏 | 可用 b-roll | 带中文 | 观察 |
 |---|---|---:|---:|---:|---:|---:|---|
-| AgiBot | YouTube @AGIBOTofficial | 10 | 10 | **8** | 4 | 1 | Shorts 更新稳定；图形卡多（4 条），实拍以舞台/门店/展台为主 |
+| AgiBot | YouTube @AGIBOTofficial | 10 | 10 | **8** | 3 | 1 | Shorts 更新稳定；图形卡多（4 条），实拍以舞台/门店/展台为主 |
 | Unitree | YouTube @unitreerobotics | 10 | 3 | **2** | 2 | 0 | 只有 3 条 Shorts（含 2019 年 XDog）；7 条是 16:9 长片，不能直接进 9:16 |
 | NIO | YouTube NIO | 10 | 7 | **7** | 4 | 1 | 竖屏比例高，但样本偏旧（2023–2025）；含 1 条 4:3 中文 UI 录屏、2 条方形产品镜头 |
 | Huawei | YouTube @Huawei | 10 | 10 | **8** | 5 | 0 | 10 条全竖屏容器、更新最近（2026-11-18 ~ 12-02）；2 条是横屏产品片段嵌在 9:16 画布里 |
 
-**总计**：40 条中 25 条原生竖屏（62.5%），15 条可直接做 9:16 b-roll（`usable_9x16=yes` 且 `content_type=b-roll`）；另 6 条可用作全屏图形卡。5 条横屏套竖框的 id：`eLL3_P3N8Gs`、`4kVQa1OEJdk`、`q6j6FWr07Io`、`njMJzd1vuoc`、`wj8WNM1WHhc`。
+**总计**：40 条中 25 条原生竖屏（62.5%），14 条可直接做 9:16 b-roll（`usable_9x16=yes` 且 `content_type=b-roll`）；另 7 条可用作全屏图形卡。5 条横屏套竖框的 id：`eLL3_P3N8Gs`、`4kVQa1OEJdk`、`q6j6FWr07Io`、`njMJzd1vuoc`、`wj8WNM1WHhc`。
 
 ## 3. 清单怎么读
 
@@ -43,7 +43,7 @@
 
 1. **先接三家**：AgiBot、Huawei、NIO 的 Shorts 页，每家先锁 10–30 条原生竖屏；这三家已经证明有稳定供给。NIO 先确认账号是否仍活跃，样本偏旧。
 2. **Unitree 不挖 archive**：它的官方竖屏只有 2 条可用，继续翻长片不如走「手机竖拍 + 授权 UGC」；这家的 16:9 长片按横屏用，不硬转竖屏。
-3. **入口指标而不是新 gate**：把 `native_vertical_count` 接进 `asset-gaps`，按公司/题材报缺口；采集时先查这个数，再决定是否需要手机竖拍。
+3. **入口指标按既有计划走**：`native_vertical_count` 的字段与统计口径以 [`asset-vertical-localization-2026-12.md`](asset-vertical-localization-2026-12.md) §5.2 为准，本文件不另立一份；这里只补操作细节——采集时先查这个数，再决定是否需要手机竖拍。
 4. **两步下载**：先元数据 + 2 秒低清判画幅（本文件的做法），确认授权与可用性后再拉全片；避免为判断画幅下载几十条正片。
 5. **语言分工**：全球频道英文优先，直接进英文片；中文烧字只出现在门店实拍/UI 录屏，按「遮字或换卡」处理，不做全片翻译。
 
