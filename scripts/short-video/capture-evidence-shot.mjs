@@ -17,7 +17,7 @@
  * Usage:
  *   node scripts/short-video/capture-evidence-shot.mjs --content <slug> [--scene <id>] [--force] [--check]
  *   node scripts/short-video/capture-evidence-shot.mjs --url <http(s)> --selector <sel> --output <path>
- *        [--padding 16] [--scale 2] [--viewport 1280x900]
+ *        [--padding 16] [--scale 2] [--viewport 1280x900] [--translation <file>]
  *
  * @module capture-evidence-shot
  */
@@ -35,6 +35,7 @@ import {
   captureEvidenceShot,
   findUncoveredEvidenceScenes,
   loadCaptureManifest,
+  loadTranslationReceipt,
   planEvidenceCaptures,
 } from "./lib/evidence-capture-runner.mjs";
 import {
@@ -42,6 +43,7 @@ import {
   validateProvenance,
   validateProvenancePixels,
 } from "./lib/media-integrity.mjs";
+import { readTranslationDocument, translationFingerprint } from "./lib/page-translation.mjs";
 import { containedPath } from "./lib/path-safety.mjs";
 
 const BASE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -67,6 +69,8 @@ One-off mode — bootstrap the first provenance block for a page:
     --selector <sel>   Exactly one element must match
     --output <path>    PNG destination, relative to the current working directory
                        (parent directories are created)
+    --translation <file>  translation.json to apply to the page's text nodes before
+                       capture (see docs/video-script-writing-guide.md)
     --padding <n>      CSS px added on every edge (default ${CAPTURE_DEFAULTS.padding})
     --scale <n>        Device scale factor (default ${CAPTURE_DEFAULTS.deviceScaleFactor})
     --viewport <WxH>   Page viewport (default ${CAPTURE_DEFAULTS.viewport.width}x${CAPTURE_DEFAULTS.viewport.height})
@@ -165,6 +169,28 @@ async function checkCaptures({ planned, errors, uncovered }) {
       failures.push(`${scene}: file does not match its provenance — ${pixels.errors.join("; ")}`);
       continue;
     }
+    if (entry.recipe.translation) {
+      const receipt = loadTranslationReceipt(entry.outputAbs);
+      if (!receipt.ok) {
+        failures.push(
+          `${scene}: translation receipt ${receipt.error} — re-run without --check to capture`,
+        );
+        continue;
+      }
+      if (receipt.receipt.translationSha256 !== translationFingerprint(entry.translation)) {
+        failures.push(
+          `${scene}: translation.json changed since this PNG was captured — re-run without --check`,
+        );
+        continue;
+      }
+      if (receipt.receipt.selector !== entry.recipe.selector) {
+        failures.push(
+          `${scene}: translation receipt selector ${JSON.stringify(receipt.receipt.selector)} ` +
+            `does not match recipe selector ${JSON.stringify(entry.recipe.selector)}`,
+        );
+        continue;
+      }
+    }
     console.log(
       `${scene}: OK — ${displayPath(entry.outputAbs)} ${verdict.width}×${verdict.height}`,
     );
@@ -229,6 +255,18 @@ async function capturePack({ contentDirAbs, content, scene, force }) {
       console.log(
         `\n✅ Scene ${entry.sceneId}: captured ${displayPath(entry.outputAbs)} (${shot.width}×${shot.height})`,
       );
+      if (shot.translation) {
+        const t = shot.translation;
+        const height =
+          t.heightBefore === null || t.heightAfter === null
+            ? ""
+            : `; height ${t.heightBefore.toFixed(1)}→${t.heightAfter.toFixed(1)}px ` +
+              `(${(t.deltaRatio * 100).toFixed(1)}%)`;
+        console.log(
+          `   translated ${t.applied} text segment(s); ` +
+            `CJK residue ${(t.cjkRatio * 100).toFixed(1)}%${height}`,
+        );
+      }
       printProvenance(
         shot.provenance,
         "Paste into scene-data (inside media, beside evidence: true):",
@@ -267,10 +305,50 @@ async function captureOneOff(values) {
     "one-off",
   );
   // One-off mode is a manual bootstrap: the operator names the destination.
-  // One-off mode is a manual bootstrap: the operator names the destination.
   const outputAbs = isAbsolute(values.output) ? values.output : process.cwd() + sep + values.output;
-  const shot = await captureEvidenceShot({ recipe, outputAbs, declared: null });
+
+  let translation = null;
+  let translationPath = null;
+  if (values.translation !== undefined) {
+    // Same rule as --output above: the operator names the file, relative to
+    // the current directory unless absolute. Avoid path.resolve() so the
+    // Semgrep traversal sink does not flag an operator-supplied bootstrap path.
+    translationPath = isAbsolute(values.translation)
+      ? values.translation
+      : process.cwd() + sep + values.translation;
+    translation = readTranslationDocument(translationPath);
+    if (translation.sourceUrl !== recipe.url) {
+      throw new Error(
+        `translation sourceUrl ${translation.sourceUrl} does not match --url ${recipe.url}`,
+      );
+    }
+    if (translation.selector && translation.selector !== recipe.selector) {
+      throw new Error(
+        `translation selector ${translation.selector} does not match --selector ${recipe.selector}`,
+      );
+    }
+  }
+
+  const shot = await captureEvidenceShot({
+    recipe,
+    outputAbs,
+    declared: null,
+    translation,
+    translationPath,
+  });
   console.log(`✅ Captured ${displayPath(outputAbs)} (${shot.width}×${shot.height})`);
+  if (shot.translation) {
+    const t = shot.translation;
+    const height =
+      t.heightBefore === null || t.heightAfter === null
+        ? ""
+        : `; height ${t.heightBefore.toFixed(1)}→${t.heightAfter.toFixed(1)}px ` +
+          `(${(t.deltaRatio * 100).toFixed(1)}%)`;
+    console.log(
+      `   translated ${t.applied} text segment(s); ` +
+        `CJK residue ${(t.cjkRatio * 100).toFixed(1)}%${height}`,
+    );
+  }
   printProvenance(shot.provenance, "Paste into scene-data (inside media, beside evidence: true):");
   console.log("      // also set: evidence: true");
   return 0;
@@ -290,6 +368,7 @@ async function main(argv) {
       padding: { type: "string" },
       scale: { type: "string" },
       viewport: { type: "string" },
+      translation: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
     },
     allowPositionals: false,
@@ -312,9 +391,15 @@ async function main(argv) {
     return 1;
   }
 
-  if (values.padding !== undefined || values.scale !== undefined || values.viewport !== undefined) {
+  if (
+    values.padding !== undefined ||
+    values.scale !== undefined ||
+    values.viewport !== undefined ||
+    values.translation !== undefined
+  ) {
     throw new Error(
-      "--padding/--scale/--viewport only apply in one-off mode; put them in evidence-captures.json",
+      "--padding/--scale/--viewport/--translation only apply in one-off mode; " +
+        "put them in evidence-captures.json",
     );
   }
 

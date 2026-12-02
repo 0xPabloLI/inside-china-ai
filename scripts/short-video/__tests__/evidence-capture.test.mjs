@@ -37,12 +37,19 @@ describe("normalizeCaptureRecipe", () => {
     expect(normalizeCaptureRecipe(recipe(), 7)).toEqual({
       url: "https://example.com/model-card",
       selector: "table",
+      translation: null,
       padding: 16,
       deviceScaleFactor: 2,
       viewport: { width: 1280, height: 900 },
       waitUntil: "load",
       timeoutMs: 30000,
     });
+  });
+
+  it("keeps a pack-relative translation document path", () => {
+    expect(
+      normalizeCaptureRecipe(recipe({ translation: "translations/scene-3.json" }), 3),
+    ).toMatchObject({ translation: "translations/scene-3.json" });
   });
 
   it("keeps explicit values, including a zero padding", () => {
@@ -92,6 +99,12 @@ describe("normalizeCaptureRecipe", () => {
     ["a non-http url", { url: "ftp://example.com/x", selector: "table" }, /http\(s\)/],
     ["an unparseable url", { url: "not a url", selector: "table" }, /not a valid URL/],
     ["a blank selector", recipe({ selector: "   " }), /selector/],
+    ["a blank translation path", recipe({ translation: "   " }), /translation/],
+    [
+      "an absolute translation path",
+      recipe({ translation: "/tmp/x.json" }),
+      /inside the content pack/,
+    ],
     ["a negative padding", recipe({ padding: -1 }), /padding/],
     ["a string padding", recipe({ padding: "16" }), /padding/],
     ["an infinite padding", recipe({ padding: Infinity }), /padding/],

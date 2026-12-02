@@ -35,14 +35,73 @@ import {
   normalizeCaptureRecipe,
 } from "./evidence-capture.mjs";
 import { inspectMediaFile, shown, validateProvenancePixels } from "./media-integrity.mjs";
+import {
+  applyTranslationToPage,
+  loadTranslationDocument,
+  translationFingerprint,
+} from "./page-translation.mjs";
 import { containedPath } from "./path-safety.mjs";
 
 const MANIFEST_FILE = "evidence-captures.json";
+const RECEIPT_SUFFIX = ".translation-receipt.json";
 
 /** Slack for sub-pixel layout noise between the declared and measured boxes. */
 const GEOMETRY_TOLERANCE_PX = 0.5;
 
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+/** Sidecar path for the translation receipt that accompanies one PNG. */
+export function translationReceiptPath(outputAbs) {
+  return `${outputAbs}${RECEIPT_SUFFIX}`;
+}
+
+/**
+ * Read the receipt written beside a translated capture.
+ *
+ * The receipt is evidence about evidence: it records which translation hash
+ * produced the pixels. A missing or unreadable receipt is a check failure when
+ * the recipe declares a translation, not "legacy capture, ignore".
+ *
+ * @param {string} outputAbs - PNG path
+ * @returns {{ok: boolean, receipt: object|null, error: string|null}}
+ */
+export function loadTranslationReceipt(outputAbs) {
+  const path = translationReceiptPath(outputAbs);
+  if (!existsSync(path)) {
+    return { ok: false, receipt: null, error: `missing ${RECEIPT_SUFFIX}` };
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    return { ok: false, receipt: null, error: `invalid JSON: ${error.message}` };
+  }
+  if (!isObject(parsed)) {
+    return { ok: false, receipt: null, error: `must be an object, got ${shown(parsed)}` };
+  }
+  return { ok: true, receipt: parsed, error: null };
+}
+
+/**
+ * Write the receipt atomically beside a capture.
+ *
+ * @param {string} outputAbs - PNG path
+ * @param {object} receipt
+ */
+export function writeTranslationReceipt(outputAbs, receipt) {
+  const path = translationReceiptPath(outputAbs);
+  const tmp = `${path}.${process.pid}-${Date.now()}.tmp`;
+  try {
+    writeFileSync(tmp, `${JSON.stringify(receipt, null, 2)}\n`);
+    renameSync(tmp, path);
+  } finally {
+    try {
+      unlinkSync(tmp);
+    } catch {
+      // Renamed into place, or the write never happened.
+    }
+  }
+}
 
 /**
  * Read `content/<slug>/evidence-captures.json`, or null when the pack has none.
@@ -103,7 +162,7 @@ export function findUncoveredEvidenceScenes(scenes, manifest) {
  * @param {Record<string, object>|null} input.manifest - parsed manifest
  * @param {boolean} [input.force=false] - plan existing outputs too
  * @param {(path: string) => boolean} [input.exists] - injectable file probe
- * @returns {{planned: Array<{sceneId: number|string, recipe: object, outputAbs: string, declared: object}>,
+ * @returns {{planned: Array<{sceneId: number|string, recipe: object, outputAbs: string, declared: object, translation: object|null}>,
  *            skipped: Array<{sceneId: number|string, outputAbs: string, reason: string}>,
  *            errors: string[]}}
  */
@@ -171,6 +230,34 @@ export function planEvidenceCaptures({
       errors.push(e.message);
       continue;
     }
+
+    // The translation document is part of the capture contract: if it is
+    // missing or belongs to a different page, the screenshot would silently be
+    // Chinese (or a translation of the wrong article). Resolve it at plan time
+    // so `--check` catches this without launching a browser.
+    let translation = null;
+    if (recipe.translation) {
+      try {
+        translation = loadTranslationDocument(contentDirAbs, recipe.translation);
+      } catch (e) {
+        errors.push(`scene ${shown(sceneId)}: ${e.message}`);
+        continue;
+      }
+      if (translation.sourceUrl !== recipe.url) {
+        errors.push(
+          `scene ${shown(sceneId)}: translation sourceUrl ${shown(translation.sourceUrl)} ` +
+            `does not match recipe url ${shown(recipe.url)}`,
+        );
+        continue;
+      }
+      if (translation.selector && translation.selector !== recipe.selector) {
+        errors.push(
+          `scene ${shown(sceneId)}: translation selector ${shown(translation.selector)} ` +
+            `does not match recipe selector ${shown(recipe.selector)}`,
+        );
+        continue;
+      }
+    }
     // The manifest is what a future run will re-capture; the provenance is what
     // this scene claims. If they describe different pages/elements, a
     // `--check` against the existing file would pass while the next re-capture
@@ -197,10 +284,26 @@ export function planEvidenceCaptures({
       continue;
     }
     if (!force && exists(outputAbs)) {
-      skipped.push({ sceneId, outputAbs, reason: "exists" });
-      continue;
+      let staleReason = null;
+      if (translation) {
+        const verdict = loadTranslationReceipt(outputAbs);
+        if (!verdict.ok) {
+          staleReason = verdict.error;
+        } else if (verdict.receipt.translationSha256 !== translationFingerprint(translation)) {
+          staleReason = "translation.json changed since this PNG was captured";
+        } else if (verdict.receipt.selector !== recipe.selector) {
+          staleReason = "receipt selector differs from the recipe selector";
+        }
+      }
+      if (!staleReason) {
+        skipped.push({ sceneId, outputAbs, reason: "exists" });
+        continue;
+      }
+      // A translated capture whose receipt does not match is stale: the PNG
+      // may show the previous wording. Re-capture instead of silently keeping
+      // a picture the current translation did not produce.
     }
-    planned.push({ sceneId, recipe, outputAbs, declared: scene.media.provenance });
+    planned.push({ sceneId, recipe, outputAbs, declared: scene.media.provenance, translation });
   }
 
   return { planned, skipped, errors };
@@ -236,9 +339,10 @@ export async function launchEvidenceBrowser() {
  * @param {object} recipe - normalized capture recipe
  * @param {object|null} declared - provenance already in scene data
  * @param {string} outputAbs - final absolute path
- * @returns {Promise<{provenance: object, width: number, height: number}>}
+ * @param {object|null} [translation] - normalized text-layer translation document
+ * @returns {Promise<{provenance: object, width: number, height: number, translation: object|null}>}
  */
-export async function captureFromPage(page, recipe, declared, outputAbs) {
+export async function captureFromPage(page, recipe, declared, outputAbs, translation = null) {
   const { url, selector, padding, deviceScaleFactor, waitUntil, timeoutMs } = recipe;
   await page.goto(url, { waitUntil, timeout: timeoutMs });
 
@@ -268,12 +372,28 @@ export async function captureFromPage(page, recipe, declared, outputAbs) {
   await locator.waitFor({ state: "visible", timeout: timeoutMs });
   await locator.scrollIntoViewIfNeeded();
 
+  // Replace only text nodes, in place: images keep the site's own referer,
+  // layout stays the site's, and no translation toolbar is injected. This runs
+  // before the rect is measured because an English line can wrap differently.
+  let translationStats = null;
+  let heightBefore = null;
+  if (translation) {
+    heightBefore = await locator.evaluate((el) => el.getBoundingClientRect().height);
+    translationStats = await applyTranslationToPage(page, selector, translation);
+  }
+
   // Page coordinates, not `boundingBox()`: the latter is viewport-relative and
   // would record a different clip after scrolling a tall page.
   const rect = await locator.evaluate((el) => {
     const r = el.getBoundingClientRect();
     return { x: r.x + window.scrollX, y: r.y + window.scrollY, w: r.width, h: r.height };
   });
+
+  if (translationStats) {
+    translationStats.heightBefore = heightBefore;
+    translationStats.heightAfter = rect.h;
+    translationStats.deltaRatio = heightBefore > 0 ? (rect.h - heightBefore) / heightBefore : 0;
+  }
   const clip = buildClip(rect, padding);
   const measured = buildProvenance({
     sourceUrl: url,
@@ -323,7 +443,12 @@ export async function captureFromPage(page, recipe, declared, outputAbs) {
     // Same-directory rename keeps the final path atomic: the gate never sees a
     // half-written PNG, even if the process dies mid-capture.
     renameSync(tmp, outputAbs);
-    return { provenance: measured, width: verdict.width, height: verdict.height };
+    return {
+      provenance: measured,
+      width: verdict.width,
+      height: verdict.height,
+      translation: translationStats,
+    };
   } finally {
     try {
       unlinkSync(tmp);
@@ -349,10 +474,19 @@ const closeQuietly = async (target) => {
  * @param {object} input.recipe - normalized recipe
  * @param {string} input.outputAbs - final absolute path
  * @param {object|null} [input.declared] - provenance already in scene data
+ * @param {object|null} [input.translation] - normalized text-layer translation document
+ * @param {string|null} [input.translationPath] - path to record in the receipt (one-off mode)
  * @param {{launchBrowser?: () => Promise<object>}} [input.deps]
- * @returns {Promise<{provenance: object, width: number, height: number}>}
+ * @returns {Promise<{provenance: object, width: number, height: number, translation: object|null}>}
  */
-export async function captureEvidenceShot({ recipe, outputAbs, declared, deps = {} }) {
+export async function captureEvidenceShot({
+  recipe,
+  outputAbs,
+  declared,
+  translation = null,
+  translationPath = null,
+  deps = {},
+}) {
   const launchBrowser = deps.launchBrowser ?? launchEvidenceBrowser;
   const browser = await launchBrowser();
   let page;
@@ -361,7 +495,23 @@ export async function captureEvidenceShot({ recipe, outputAbs, declared, deps = 
       viewport: recipe.viewport,
       deviceScaleFactor: recipe.deviceScaleFactor,
     });
-    return await captureFromPage(page, recipe, declared, outputAbs);
+    const shot = await captureFromPage(page, recipe, declared, outputAbs, translation);
+    if (translation) {
+      writeTranslationReceipt(outputAbs, {
+        version: 1,
+        translationPath: translationPath ?? recipe.translation ?? null,
+        translationSha256: translationFingerprint(translation),
+        sourceUrl: translation.sourceUrl,
+        selector: recipe.selector,
+        typography: translation.typography,
+        capturedAt: new Date().toISOString(),
+        applied: shot.translation?.applied ?? 0,
+        cjkRatio: shot.translation?.cjkRatio ?? 0,
+        heightBefore: shot.translation?.heightBefore ?? null,
+        heightAfter: shot.translation?.heightAfter ?? null,
+      });
+    }
+    return shot;
   } finally {
     await closeQuietly(page);
     await closeQuietly(browser);
