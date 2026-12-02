@@ -18,7 +18,10 @@ import {
   loadCaptureManifest,
   planEvidenceCaptures,
   runEvidenceCaptures,
+  translationReceiptPath,
+  writeTranslationReceipt,
 } from "../lib/evidence-capture-runner.mjs";
+import { normalizeTranslationDocument, translationFingerprint } from "../lib/page-translation.mjs";
 
 const RECT = { x: 0, y: 284, w: 932, h: 453 };
 const CLIP = buildClip(RECT, 16);
@@ -42,6 +45,17 @@ const provenanceFor = (rect = RECT, padding = 16) =>
     clip: buildClip(rect, padding),
     scale: SCALE,
   });
+
+const translationFor = (over = {}) => ({
+  version: 1,
+  sourceUrl: RECIPE_ENTRY.url,
+  sourceLang: "zh-CN",
+  targetLang: "en",
+  translator: "agent:test",
+  translatedAt: "2026-12-02T20:00:00+08:00",
+  segments: [{ source: "更新日志", target: "Changelog" }],
+  ...over,
+});
 
 function pngBytes(width, height) {
   const png = new PNG({ width, height });
@@ -175,6 +189,115 @@ describe("evidence-capture-runner", () => {
         },
       });
       expect(plan.planned[0].declared).toEqual(provenanceFor());
+    });
+
+    it("loads a translation document declared in the recipe", () => {
+      const dir = pack();
+      writeFileSync(join(dir, "scene-3.json"), JSON.stringify(translationFor()), "utf8");
+      const plan = planEvidenceCaptures({
+        scenes: [evidenceScene(3)],
+        contentDirAbs: dir,
+        manifest: {
+          3: { url: RECIPE_ENTRY.url, selector: "table", translation: "scene-3.json" },
+        },
+      });
+      expect(plan.errors).toEqual([]);
+      expect(plan.planned[0].translation).toMatchObject({
+        sourceUrl: RECIPE_ENTRY.url,
+        targetLang: "en",
+      });
+    });
+
+    it("rejects a translation document for a different page", () => {
+      const dir = pack();
+      writeFileSync(
+        join(dir, "scene-3.json"),
+        JSON.stringify(translationFor({ sourceUrl: "https://example.com/other" })),
+        "utf8",
+      );
+      const plan = planEvidenceCaptures({
+        scenes: [evidenceScene(3)],
+        contentDirAbs: dir,
+        manifest: {
+          3: { url: RECIPE_ENTRY.url, selector: "table", translation: "scene-3.json" },
+        },
+      });
+      expect(plan.planned).toEqual([]);
+      expect(plan.errors.join(" ")).toMatch(/does not match recipe url/);
+    });
+
+    it("rejects a missing translation file at plan time", () => {
+      const dir = pack();
+      const plan = planEvidenceCaptures({
+        scenes: [evidenceScene(3)],
+        contentDirAbs: dir,
+        manifest: {
+          3: { url: RECIPE_ENTRY.url, selector: "table", translation: "missing.json" },
+        },
+      });
+      expect(plan.planned).toEqual([]);
+      expect(plan.errors.join(" ")).toMatch(/does not exist in the content pack/);
+    });
+
+    it("rejects a translation selector that differs from the recipe", () => {
+      const dir = pack();
+      writeFileSync(
+        join(dir, "scene-3.json"),
+        JSON.stringify(translationFor({ selector: ".article h1" })),
+        "utf8",
+      );
+      const plan = planEvidenceCaptures({
+        scenes: [evidenceScene(3)],
+        contentDirAbs: dir,
+        manifest: {
+          3: { url: RECIPE_ENTRY.url, selector: "table", translation: "scene-3.json" },
+        },
+      });
+      expect(plan.planned).toEqual([]);
+      expect(plan.errors.join(" ")).toMatch(
+        /translation selector .* does not match recipe selector/,
+      );
+    });
+
+    it("re-captures a translated PNG when its receipt is missing", () => {
+      const dir = pack();
+      const outputAbs = resolve(dir, "assets/scene-3.png");
+      writeFileSync(outputAbs, pngBytes(10, 10));
+      writeFileSync(join(dir, "scene-3.json"), JSON.stringify(translationFor()), "utf8");
+      const plan = planEvidenceCaptures({
+        scenes: [evidenceScene(3)],
+        contentDirAbs: dir,
+        manifest: {
+          3: { url: RECIPE_ENTRY.url, selector: "table", translation: "scene-3.json" },
+        },
+      });
+      expect(plan.errors).toEqual([]);
+      expect(plan.skipped).toEqual([]);
+      expect(plan.planned).toHaveLength(1);
+    });
+
+    it("skips a translated PNG whose receipt matches the current translation", () => {
+      const dir = pack();
+      const outputAbs = resolve(dir, "assets/scene-3.png");
+      const translation = translationFor();
+      writeFileSync(outputAbs, pngBytes(10, 10));
+      writeFileSync(join(dir, "scene-3.json"), JSON.stringify(translation), "utf8");
+      writeTranslationReceipt(outputAbs, {
+        version: 1,
+        translationSha256: translationFingerprint(normalizeTranslationDocument(translation)),
+        selector: "table",
+      });
+      const plan = planEvidenceCaptures({
+        scenes: [evidenceScene(3)],
+        contentDirAbs: dir,
+        manifest: {
+          3: { url: RECIPE_ENTRY.url, selector: "table", translation: "scene-3.json" },
+        },
+      });
+      expect(plan.errors).toEqual([]);
+      expect(plan.planned).toEqual([]);
+      expect(plan.skipped).toHaveLength(1);
+      expect(translationReceiptPath(outputAbs)).toMatch(/translation-receipt\.json$/);
     });
 
     it("reports an unknown scene id", () => {

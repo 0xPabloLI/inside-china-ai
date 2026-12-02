@@ -87,6 +87,11 @@ Before writing scene-data, review this checklist. Every item here will be verifi
 - [ ] **No** "sources say" without specific attribution — use named sources
 - [ ] Every number/data point in voiceover has a verifiable source
 
+**Evidence Screenshots (2026-12-02 user verdict)**:
+
+- [ ] A page capture in an English video shows the site's **English** version; if the site has none, capture a **text-layer translated view** through `capture-evidence-shot.mjs` + `translation.json` (real page, only text nodes replaced — the Google Translate mirror is not the primary route). Never ship a Chinese-UI screenshot; record the original URL + translation file + capture date in `docs/refs/source-materials/<slug>-sources.md` and `catalog.yml`
+- [ ] Translation gate passed: every segment matched its declared occurrence count, CJK ratio ≤2%, source numbers preserved, glossary terms carry an official-source URL; a failed gate writes nothing. A translated page is a translated view, not the site's own English copy — label it that way when the scene claims what the site says
+
 **Share-worthy Content**:
 
 - [ ] **≥50% of scenes** contain concrete numbers/data points
