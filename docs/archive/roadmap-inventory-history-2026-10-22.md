@@ -1244,3 +1244,8 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 - **Round CCLXXXII 盘点全段（原文）**：**Last inventory**: 2026-12-01（**Round CCLXXXII：`#1663` 趋势源审计第二切片闭票**——趋势模式按源 `locale` 选默认词（英文源 `China AI`，HN 真机 nbHits 0→3440、返回 10 条；`searxng_search` 声明 zh-CN 以免双语后缀重复）；缺 key 的 gnews/currents 记 `config:unconfigured`，不进零结果 streak 或隔离复检（既有 ×13/×8 冻结不增）；`trending-topics.json` 增 `funnel` 三计数；PR #1681 / squash `9d9f10e4`；**无产出差异（enabling fix）**；余项拆 #1682/#1683；1A/1B 空）
 - **Round CCLXXIX 一句话档案（原文）**：**Round CCLXXIX**（`#1671` API-primary 源免于 CDP 页探针：复查改一次受监督采集，weibo_hot 线上 50 条、隔离清除；PR #1672；**无产出差异（enabling fix）**；1A/1B 空）
+
+## Round CCLXXXIV 下沉（2026-12-02）
+
+- **Round CCLXXXIII 盘点全段（原文）**：**Last inventory**: 2026-12-02（**Round CCLXXXIII：`#1683` 趋势主体国别判定闭票**——关键词命中后再判标题主语：外国基金/公司/媒体开头、且标题未点名中国 actor 的报道记 `foreign` 拦掉；监管/法院开头与判不准的一律 `unknown` 保留（fail-open），每条 topic 增 `subjectCountry`；真机量子位 20 条：关键词 16 → 主体门 15；PR #1687 / squash `15ac9f51`；**有产出差异（quality）**；1A 空、1B 接 `#1682`）
+- **Round CCLXXX 一句话档案（原文）**：**Round CCLXXX**（`#1654` hook take audition 接进主管线：pending hook 同批 clone N take、LRA/crest/fit 排序，仅 winner 进原 gate，输家入审计目录；`HOOK_AUDITION` 默认关、未设置时逐字节不变；PR #1676，squash `aad15b53`；**无产出差异（enabling fix）**；票仍 open（盲听校准未过）；1A/1B 空）
