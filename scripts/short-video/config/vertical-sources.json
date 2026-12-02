@@ -2,8 +2,8 @@
   "version": 1,
   "updated": "2026-12-02",
   "priority_legend": {
-    "P0": "官方原生竖屏（已验证）",
-    "P1": "官方混合（竖屏需逐条验）",
+    "P0": "官方竖屏主力（样本 ≥20，原生比例 ≥85%）",
+    "P1": "官方竖屏可用（比例 ≥50%，含样本不足/停更账号）",
     "P2": "官方频道（比例未抽）",
     "P3": "官方横屏（按横屏用）",
     "P4": "授权媒体/创作者/UGC"
@@ -18,13 +18,16 @@
           "platform": "youtube",
           "handle": "@AGIBOTofficial",
           "url": "https://www.youtube.com/@AGIBOTofficial",
-          "priority": "P0",
+          "priority": "P1",
           "native": "mixed",
-          "native_ratio": 0.8,
+          "native_ratio": 0.61,
           "status": "verified",
           "rights": "editorial_credit",
           "last_checked": "2026-12-02",
-          "notes": "10 条 Shorts 中 8 条原生；2026-08 后更新转疏"
+          "notes": "30 条 Shorts 中 28 条可判，17 条原生；11 条为横屏嵌竖框",
+          "sample_size": 28,
+          "native_count": 17,
+          "sample_surface": "shorts"
         }
       ]
     },
@@ -38,12 +41,15 @@
           "handle": "@Huawei",
           "url": "https://www.youtube.com/@Huawei",
           "priority": "P0",
-          "native": "mixed",
-          "native_ratio": 0.8,
+          "native": "native",
+          "native_ratio": 0.92,
           "status": "verified",
           "rights": "editorial_credit",
           "last_checked": "2026-12-02",
-          "notes": "10 条 / 14 天，约日更；2 条为横屏嵌竖框"
+          "notes": "26 条可判，24 条原生；2 条横屏嵌竖框；约日更",
+          "sample_size": 26,
+          "native_count": 24,
+          "sample_surface": "shorts"
         }
       ]
     },
@@ -58,11 +64,14 @@
           "url": "https://www.youtube.com/channel/UCKS0tJydbBb6mfQTGP9I_lA",
           "priority": "P1",
           "native": "mixed",
-          "native_ratio": 0.7,
+          "native_ratio": 0.75,
           "status": "stale",
           "rights": "editorial_credit",
-          "last_checked": "2025-07-24",
-          "notes": "YouTube Shorts 停更；中文平台待 Phase 2B 核"
+          "last_checked": "2026-12-02",
+          "notes": "Shorts 停更（最新 2026-06-17）；16 条可判 12 条原生；中文平台待 Phase 2B 核",
+          "sample_size": 16,
+          "native_count": 12,
+          "sample_surface": "shorts"
         }
       ]
     },
@@ -77,11 +86,14 @@
           "url": "https://www.youtube.com/@unitreerobotics",
           "priority": "P1",
           "native": "mixed",
-          "native_ratio": 0.2,
-          "status": "verified",
+          "native_ratio": 0.67,
+          "status": "verified_channel",
           "rights": "editorial_credit",
           "last_checked": "2026-12-02",
-          "notes": "仅 3 条 Shorts；主阵地是 16:9 长片"
+          "notes": "仅 3 条 Shorts，2 条原生；主阵地是 16:9 长片",
+          "sample_size": 3,
+          "native_count": 2,
+          "sample_surface": "shorts"
         }
       ]
     },
@@ -94,13 +106,16 @@
           "platform": "youtube",
           "handle": "@BYDGlobal",
           "url": "https://www.youtube.com/@BYDGlobal",
-          "priority": "P2",
-          "native": "unknown",
-          "native_ratio": null,
-          "status": "verified_channel",
+          "priority": "P0",
+          "native": "native",
+          "native_ratio": 0.88,
+          "status": "verified",
           "rights": "editorial_credit",
           "last_checked": "2026-12-02",
-          "notes": "频道已核实；竖屏比例未抽"
+          "notes": "26 条可判，23 条原生；3 条横屏嵌竖框",
+          "sample_size": 26,
+          "native_count": 23,
+          "sample_surface": "shorts"
         }
       ]
     },
@@ -113,13 +128,16 @@
           "platform": "youtube",
           "handle": "@LiAutoGlobal",
           "url": "https://www.youtube.com/@LiAutoGlobal",
-          "priority": "P2",
-          "native": "unknown",
-          "native_ratio": null,
-          "status": "verified_channel",
+          "priority": "P1",
+          "native": "native",
+          "native_ratio": 0.89,
+          "status": "verified",
           "rights": "editorial_credit",
           "last_checked": "2026-12-02",
-          "notes": "频道已核实；竖屏比例未抽"
+          "notes": "18 条可判，16 条原生；2 条横屏/方形嵌竖框",
+          "sample_size": 18,
+          "native_count": 16,
+          "sample_surface": "shorts"
         }
       ]
     },
@@ -132,13 +150,16 @@
           "platform": "youtube",
           "handle": "@Xiaomi",
           "url": "https://www.youtube.com/@Xiaomi",
-          "priority": "P2",
-          "native": "unknown",
-          "native_ratio": null,
-          "status": "verified_channel",
+          "priority": "P0",
+          "native": "native",
+          "native_ratio": 0.97,
+          "status": "verified",
           "rights": "editorial_credit",
           "last_checked": "2026-12-02",
-          "notes": "频道已核实；竖屏比例未抽"
+          "notes": "30 条全部可判，29 条原生；1 条方形嵌竖框",
+          "sample_size": 30,
+          "native_count": 29,
+          "sample_surface": "shorts"
         }
       ]
     },
@@ -151,13 +172,16 @@
           "platform": "youtube",
           "handle": "@AlibabaGroup",
           "url": "https://www.youtube.com/@AlibabaGroup",
-          "priority": "P2",
-          "native": "unknown",
-          "native_ratio": null,
-          "status": "verified_channel",
+          "priority": "P0",
+          "native": "native",
+          "native_ratio": 1.0,
+          "status": "verified",
           "rights": "editorial_credit",
           "last_checked": "2026-12-02",
-          "notes": "频道已核实；竖屏比例未抽"
+          "notes": "27 条可判，全部原生",
+          "sample_size": 27,
+          "native_count": 27,
+          "sample_surface": "shorts"
         }
       ]
     },
@@ -170,13 +194,16 @@
           "platform": "youtube",
           "handle": "@DJI",
           "url": "https://www.youtube.com/@DJI",
-          "priority": "P2",
-          "native": "unknown",
-          "native_ratio": null,
-          "status": "verified_channel",
+          "priority": "P0",
+          "native": "native",
+          "native_ratio": 1.0,
+          "status": "verified",
           "rights": "editorial_credit",
           "last_checked": "2026-12-02",
-          "notes": "频道已核实；竖屏比例未抽"
+          "notes": "25 条可判，全部原生",
+          "sample_size": 25,
+          "native_count": 25,
+          "sample_surface": "shorts"
         }
       ]
     },
@@ -189,13 +216,16 @@
           "platform": "youtube",
           "handle": "@UBTechRobotics",
           "url": "https://www.youtube.com/@UBTechRobotics",
-          "priority": "P2",
-          "native": "unknown",
-          "native_ratio": null,
+          "priority": "P1",
+          "native": "mixed",
+          "native_ratio": 0.67,
           "status": "verified_channel",
           "rights": "editorial_credit",
           "last_checked": "2026-12-02",
-          "notes": "频道已核实；竖屏比例未抽"
+          "notes": "仅 3 条 Shorts，2 条原生；1 条横屏嵌竖框",
+          "sample_size": 3,
+          "native_count": 2,
+          "sample_surface": "shorts"
         }
       ]
     },

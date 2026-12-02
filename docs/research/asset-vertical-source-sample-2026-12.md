@@ -3,6 +3,7 @@
 > **下游票**：#1696（本文件只做来源抽样与清单，不下载正片、不改采集/渲染管线；Phase 3 字段与 gate 另开实施票）
 > 抽样日期：2026-12-02 · 样本：4 家 × 10 条 = 40 条官方 YouTube 帖
 > 明细：[`asset-vertical-source-sample-2026-12.csv`](asset-vertical-source-sample-2026-12.csv)
+> 2026-12-02 扩展：十频道 222 条普查见 [`asset-vertical-source-census-2026-12.md`](asset-vertical-source-census-2026-12.md)，结论以扩展版为准；本文件保留 4 频道 40 条方法样本。
 
 ## 0. 结论先行
 
