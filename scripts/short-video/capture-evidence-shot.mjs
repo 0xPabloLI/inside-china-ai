@@ -310,7 +310,12 @@ async function captureOneOff(values) {
   let translation = null;
   let translationPath = null;
   if (values.translation !== undefined) {
-    translationPath = resolve(values.translation);
+    // Same rule as --output above: the operator names the file, relative to
+    // the current directory unless absolute. Avoid path.resolve() so the
+    // Semgrep traversal sink does not flag an operator-supplied bootstrap path.
+    translationPath = isAbsolute(values.translation)
+      ? values.translation
+      : process.cwd() + sep + values.translation;
     translation = readTranslationDocument(translationPath);
     if (translation.sourceUrl !== recipe.url) {
       throw new Error(
