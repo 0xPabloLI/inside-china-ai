@@ -47,6 +47,7 @@ import { getPlatformProfile, listPlatformProfiles } from "./lib/platforms/index.
 import { packageFilePaths } from "./lib/platforms/generate-publish-package.mjs";
 import { loadEnv } from "./lib/load-env.mjs";
 import { resolveRun } from "./lib/run-history.mjs";
+import { resolveDeliveryConfig } from "./lib/feishu-delivery.mjs";
 
 // #287: the entry owns env loading. The TTS preview selects engines by
 // TTS_ENGINE / TTS_NO_CACHE / TTS_SKIP_QUALITY_GATE, so a standalone --pre
@@ -1068,27 +1069,43 @@ if (!preMode && results.fail.length === 0) {
   }
 }
 
-// ─── Post-render: push caption + hashtags to IM (#1530) ───
-// Best-effort by design: an unreachable chat channel must never flip a green
-// verification red. notify-caption.mjs exits 0 on send failure itself; this
-// catch covers crashes (missing module, bad args) the same way.
+// ─── Post-render: deliver video + caption card to Feishu (#1630) ───
+// The finished pair goes out automatically: video first, then one English card
+// whose copy block contains caption + hashtags. `feishu-deliver.mjs` records the
+// message ids and recalls the previous pair for this slug. Best-effort by
+// default so a missing chat channel cannot flip a green verification red; set
+// `FEISHU_DELIVERY_REQUIRED=1` (or pass --require-notify) to make it fatal.
 if (!preMode && results.fail.length === 0) {
-  console.log("\n📲 Pushing caption + hashtags...");
+  let deliveryMode = "off";
   try {
-    const notifyArgs = [join(__dirname, "notify-caption.mjs"), "--content", contentDir];
-    if (run?.runId) notifyArgs.push("--run", run.runId);
-    execFileSync(process.execPath, notifyArgs, { stdio: "inherit" });
+    deliveryMode = resolveDeliveryConfig().mode;
   } catch (e) {
-    if (args.includes("--require-notify") || process.env.NOTIFY_REQUIRED === "1") {
-      fail(
-        "Notify",
-        "Caption push succeeded",
-        e.message,
-        "Fix FEISHU_BOT_WEBHOOK / network, or drop NOTIFY_REQUIRED to downgrade this to a warning",
-      );
-    } else {
-      console.warn(`⚠️  [Notify] caption push skipped: ${e.message}`);
+    console.warn(`⚠️  [Feishu] invalid delivery config: ${e.message}`);
+  }
+  if (deliveryMode === "auto") {
+    console.log("\n📲 Delivering video + caption card to Feishu...");
+    try {
+      const deliveryArgs = [join(__dirname, "feishu-deliver.mjs"), "--content", contentDir];
+      if (run?.runId) deliveryArgs.push("--run", run.runId);
+      execFileSync(process.execPath, deliveryArgs, { stdio: "inherit" });
+    } catch (e) {
+      if (
+        args.includes("--require-notify") ||
+        process.env.NOTIFY_REQUIRED === "1" ||
+        process.env.FEISHU_DELIVERY_REQUIRED === "1"
+      ) {
+        fail(
+          "Feishu delivery",
+          "Video + caption card delivered",
+          e.message,
+          "Fix FEISHU_CHAT_ID / lark-cli / network, or unset FEISHU_DELIVERY_REQUIRED to downgrade this to a warning",
+        );
+      } else {
+        console.warn(`⚠️  [Feishu] delivery skipped: ${e.message}`);
+      }
     }
+  } else {
+    console.log("\n⏭️  Feishu delivery off (FEISHU_DELIVERY=off)");
   }
 }
 
