@@ -180,7 +180,7 @@ describe("healthEntryForSource", () => {
     expect(
       healthEntryForSource(
         { name: "searxng_search" },
-        { unavailable: true, count: 0, zeroReason: "service-unavailable" },
+        { count: 0, zeroReason: "service-unavailable" },
       ),
     ).toBe(null);
   });

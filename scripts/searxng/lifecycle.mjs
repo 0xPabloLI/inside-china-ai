@@ -69,6 +69,16 @@ export function isSearxngAutoStartEnabled() {
 }
 
 /**
+ * #1693: ensure outcomes that mean "we deliberately did not try", not "the
+ * sidecar is down". Both return before the httpOk probe, so an operator who
+ * disabled auto-start (or runs off-macOS) may still have a healthy instance at
+ * SEARXNG_URL — callers must keep failing open for these. Every other
+ * non-ok reason (colima-not-running, docker-start-failed, start-timeout,
+ * ensure-threw) is a genuine start failure.
+ */
+export const BENIGN_ENSURE_REASONS = new Set(["auto-start-disabled", "not-macos"]);
+
+/**
  * Advance the idle clock. The first sample, or a changed NetIO reading, resets
  * it; an unchanged reading keeps the previous timestamp.
  */

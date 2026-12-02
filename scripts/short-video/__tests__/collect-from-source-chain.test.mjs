@@ -585,4 +585,15 @@ describe("#1693 searxng sidecar availability", () => {
     });
     expect(articles.map((a) => a.title)).toEqual(["ok"]);
   });
+
+  it("still collects when auto-start is disabled (benign opt-out, #1693)", async () => {
+    const events = [];
+    const articles = await collectFromSource(searxSource(), "kw", (e) => events.push(e), {
+      ensureSearxngFn: async () => ({ ok: false, skipped: true, reason: "auto-start-disabled" }),
+      collectApi: async () => [{ title: "manually managed", url: "https://example.test/2" }],
+      probeFn: async () => ({ httpStatus: null, finalUrl: null }),
+    });
+    expect(articles.map((a) => a.title)).toEqual(["manually managed"]);
+    expect(events.some((e) => e.reason === "service-unavailable")).toBe(false);
+  });
 });
