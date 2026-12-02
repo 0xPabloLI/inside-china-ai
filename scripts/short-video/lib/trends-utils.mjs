@@ -760,7 +760,11 @@ export function deduplicateTopics(articles) {
  *   #1663: the run's fetch → China-filter → dedup counts. `sourceStats` only
  *   describes the final topics, so without this a zero-topic run is
  *   indistinguishable from a run that never fetched anything.
- * @returns {Object} { scrapedAt, totalTopics, funnel?, sourceStats, topics: { breaking, fermenting, data, explainer } }
+ * @param {{sources: Array, warnings: string[]}} [opts.feedArchive]
+ *   #1682: per-source incremental-archive outcome. A source whose archive was
+ *   missing/corrupt still ran (fail-open), but the reader needs to know the
+ *   replay buffer was absent, not that the feed itself was healthy.
+ * @returns {Object} { scrapedAt, totalTopics, funnel?, feedArchive?, sourceStats, topics: { breaking, fermenting, data, explainer } }
  */
 /**
  * Neutralize third-party body text before it reaches the topic JSON the content
@@ -861,6 +865,7 @@ export function buildOutputJson(articles, opts = {}) {
     scrapedAt: new Date().toISOString(),
     totalTopics: articles.length,
     ...(opts?.funnel ? { funnel: opts.funnel } : {}),
+    ...(opts?.feedArchive ? { feedArchive: opts.feedArchive } : {}),
     sourceStats,
     topics,
   };

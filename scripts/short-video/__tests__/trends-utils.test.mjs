@@ -486,6 +486,24 @@ describe("buildOutputJson", () => {
     expect(buildOutputJson([]).funnel).toBeUndefined();
   });
 
+  // #1682: a degraded archive is fail-open, so the report has to carry it —
+  // otherwise a run that lost its replay buffer looks identical to a healthy one.
+  it("carries the feed archive report when the caller provides it", () => {
+    const feedArchive = {
+      sources: [
+        { source: "wechat2rss_qbitai", status: "missing", archived: 0, added: 20, visible: 20 },
+      ],
+      warnings: ["archive:missing wechat2rss_qbitai"],
+    };
+    const result = buildOutputJson([], { feedArchive });
+    expect(result.feedArchive).toEqual(feedArchive);
+  });
+
+  it("omits the feed archive key when the caller provides none", () => {
+    expect(buildOutputJson([]).feedArchive).toBeUndefined();
+    expect(buildOutputJson([], { feedArchive: null }).feedArchive).toBeUndefined();
+  });
+
   it("builds structured output with metadata", () => {
     const articles = [
       { title: "DeepSeek just announced", source: "qbitai", url: "http://1", category: "breaking" },
