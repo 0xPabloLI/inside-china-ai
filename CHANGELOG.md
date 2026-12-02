@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.140.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.139.0...tanstack_start_ts-v1.140.0) (2026-12-02)
+
+
+### Features
+
+* **short-video:** 实体 → 竖屏源注册表（最小版） ([#1704](https://github.com/0xPabloLI/inside-china-ai/issues/1704)) ([4fb3b37](https://github.com/0xPabloLI/inside-china-ai/commit/4fb3b3773b90f27a0156948ed69e914cbba4e07d))
+
 ## [1.139.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.138.0...tanstack_start_ts-v1.139.0) (2026-12-02)
 
 
