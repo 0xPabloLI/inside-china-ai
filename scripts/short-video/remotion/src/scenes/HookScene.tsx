@@ -207,22 +207,23 @@ export const HookScene: React.FC<{ scene: SceneData; duration: number; contentDi
             left={HEADER_SLOTS.badge.left}
             right={CANVAS.width - (HEADER_SLOTS.badge.left + HEADER_SLOTS.badge.width)}
           >
-            <StampIn delay={0.2} duration={0.4}>
-              <TextGate
-                sceneId={sceneId}
-                slotId="hook.hero-center.badge"
-                slotWidth={HEADER_SLOTS.badge.width}
-                fitWidth={HEADER_SLOTS.badge.textWidth}
-              >
-                {(fontSize) => (
-                  <BadgePill
-                    text={txt.badge as string}
-                    fontSize={fontSize}
-                    collisionId="header.badge"
-                  />
-                )}
-              </TextGate>
-            </StampIn>
+            {/* No entrance on the badge: the hook's first frame is the TikTok
+                cover, and StampIn's 2x overshoot clips the pill's left edge
+                against the 60px safe margin on frame 0. */}
+            <TextGate
+              sceneId={sceneId}
+              slotId="hook.hero-center.badge"
+              slotWidth={HEADER_SLOTS.badge.width}
+              fitWidth={HEADER_SLOTS.badge.textWidth}
+            >
+              {(fontSize) => (
+                <BadgePill
+                  text={txt.badge as string}
+                  fontSize={fontSize}
+                  collisionId="header.badge"
+                />
+              )}
+            </TextGate>
           </Slot>
         )}
 

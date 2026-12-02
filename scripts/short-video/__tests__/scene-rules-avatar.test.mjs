@@ -78,7 +78,9 @@ describe("checkAvatarContract — zero impact (no avatar)", () => {
     // ("Industry claims traceable") when the pack quotes no untraceable claim.
     // #1580: pass 44 → 45 — the hashtag quality gate reports one pass for the
     // pack's clean manual tags (auto-derived packs get the same pass line).
-    expect(before.pass).toHaveLength(45);
+    // 2026-12-02: pass 45 → 46 — the English-only caption-language gate joins
+    // the aggregate and reports one pass; the currency gate kept its line.
+    expect(before.pass).toHaveLength(46);
     expect(before.warn).toHaveLength(0);
     expect(before.pass.map((r) => r.check)).toContain("Template contract (REMOTION_SLOT_MAP)");
   });

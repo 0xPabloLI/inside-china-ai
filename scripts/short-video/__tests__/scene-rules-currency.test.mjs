@@ -1,10 +1,8 @@
 /**
- * Currency dual-annotation gate (fail-closed, 2026-11-18).
+ * Currency USD-only gate (fail-closed, 2026-12-02).
  *
- * The verify-time net used to be advisory (#763): it reported the first
- * offending amount and never changed the exit code. That let the DeepSeek pack
- * ship "0.39 YUAN" untouched. It now lives in the gate bucket and fails the
- * pre-flight; the same spelling list Step 0.5 annotates is what this net reads.
+ * The old gate accepted `$X (RMB original)` dual annotation. English short
+ * videos now ship USD only: no RMB/HKD original, exchange rate or label.
  */
 import { describe, it, expect } from "vitest";
 import { runAllSceneDataChecks } from "../lib/scene-rules.mjs";
@@ -12,11 +10,11 @@ import { runAllSceneDataChecks } from "../lib/scene-rules.mjs";
 const currencyFindings = (scenes) => {
   const results = runAllSceneDataChecks(scenes, {}, {});
   return [...results.pass, ...results.warn, ...results.fail].filter(
-    (f) => f.check.startsWith("Currency dual-annotation") && f.level !== "pass",
+    (f) => f.check.startsWith("Currency USD-only") && f.level !== "pass",
   );
 };
 
-describe("checkCurrencyDualAnnotation", () => {
+describe("checkCurrencyUsdOnly", () => {
   it("flags a Chinese 亿元 amount with no USD equivalent", () => {
     const findings = currencyFindings([{ id: 1, voiceover: "估值为 3,500 亿元" }]);
 
@@ -26,8 +24,14 @@ describe("checkCurrencyDualAnnotation", () => {
     expect(findings[0].detail).toContain("scene 1");
   });
 
-  it("passes when the Chinese amount is already dual-annotated", () => {
+  it("flags a legacy USD + Chinese dual annotation", () => {
     const findings = currencyFindings([{ id: 1, voiceover: "估值为 $49 billion (3,500 亿元)" }]);
+    expect(findings).toHaveLength(1);
+    expect(findings[0].level).toBe("fail");
+  });
+
+  it("passes a clean USD amount", () => {
+    const findings = currencyFindings([{ id: 1, voiceover: "估值为 $49 billion" }]);
     expect(findings).toHaveLength(0);
   });
 
@@ -55,11 +59,11 @@ describe("checkCurrencyDualAnnotation", () => {
     expect(currencyFindings([{ id: 1, voiceover: "募资 80 亿港币" }])).toHaveLength(1);
   });
 
-  it("passes the existing HK$ dual-annotation unchanged", () => {
+  it("flags a legacy HK$ dual annotation", () => {
     const findings = currencyFindings([
       { id: 1, texts: { source: "SOURCE: HKEX, $59 (HK$454) CLOSE" } },
     ]);
-    expect(findings).toHaveLength(0);
+    expect(findings).toHaveLength(1);
   });
 
   it("does not flag Chinese-number spellings or 元 words", () => {
@@ -83,7 +87,7 @@ describe("Step 0.5 and the gate share one spelling list", () => {
     expect(before).toHaveLength(1);
     expect(before[0].detail).toContain("另有 4 处");
 
-    normalizeSceneData(scenes, {}, { rates: { ...DEFAULT_RATES } });
+    normalizeSceneData(scenes, {}, { rates: { ...DEFAULT_RATES }, currencyMode: "usd-only" });
     expect(currencyFindings(scenes)).toHaveLength(0);
   });
 });

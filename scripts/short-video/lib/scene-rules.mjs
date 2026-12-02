@@ -30,7 +30,7 @@ import { sanitizeHashtags } from "./hashtag-quality.mjs";
 import { loadPool } from "./hashtag-pool.mjs";
 // One spelling list for Step 0.5 and this advisory: whatever the auto-fix
 // annotates is exactly what the verify-time net stops flagging.
-import { findCurrencySpellings, hasNearbyUsd } from "./normalize-currency.mjs";
+import { findCurrencySpellings } from "./normalize-currency.mjs";
 import {
   AI_BLACKLIST as _AI_BLACKLIST,
   DASH_PATTERN,
@@ -1985,19 +1985,19 @@ function checkSearchHintsSchema(scenes, phrases = sceneClaimPhrases(scenes)) {
 }
 
 /**
- * Currency dual-annotation check: FAILS when RMB/HKD amounts in
- * voiceover/texts do not have a USD equivalent nearby. `normalizeSceneDataWithLiveRates()`
- * in Step 0.5 should have fixed the fixable spellings first; anything left (including
- * spelled-out amounts it cannot convert) blocks the pre-flight, so this rule cannot be
- * silently skipped (#763's advisory tier was upgraded on 2026-11-18).
+ * Currency USD-only check: FAILS when any RMB/HKD spelling or explicit
+ * currency label survives in voiceover/texts. This is the English short-video
+ * rule (2026-12-02): amounts are USD by default, written with `$`, and the
+ * original local amount, exchange rate and "USD VALUATION" labels are noise.
  *
- * Recognises the same spellings Step 0.5 does (#1415): ¥/￥, "<n> yuan/RMB", bare
- * "<n> yuan", "<n> 亿元/万元/元/亿人民币/万人民币", and the HKD forms (HK$, HKD,
- * "Hong Kong dollars", 港币/港元). A $ within 30 characters before the match
- * counts as already annotated. Spelled-out amounts ("thirty nine fen") are
- * reported as unfixable so the author rewrites them in USD.
+ * `normalizeSceneDataWithLiveRates()` in Step 0.5 defaults to `usd-only`, so
+ * fixable spellings are replaced before this gate runs. Anything left —
+ * including a legacy `$62 billion (445 billion yuan)` pair, a bare `yuan`
+ * amount, or an `RMB`/`USD` label — blocks the pre-flight.
  */
-function checkCurrencyDualAnnotation(scenes) {
+const CURRENCY_LABEL_PATTERN = /\b(?:USD|RMB|CNY|HKD)\b|\bUS\$/i;
+
+function checkCurrencyUsdOnly(scenes) {
   const offenders = [];
   const seen = new Set();
 
@@ -2012,14 +2012,29 @@ function checkCurrencyDualAnnotation(scenes) {
 
     fields.forEach((text, fieldIndex) => {
       // `findCurrencySpellings` returns non-overlapping spans (￥1,200 元 counts
-      // once) from the same list Step 0.5 uses, so this net can always be
-      // cleared by running the auto-fix.
+      // once) from the same list Step 0.5 uses.
       for (const match of findCurrencySpellings(text)) {
-        if (hasNearbyUsd(text, match.start)) continue;
         const key = `${scene.id}:${fieldIndex}:${match.start}:${match.text}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        offenders.push({ sceneId: scene.id, amount: match.text, fixable: match.fixable !== false });
+        offenders.push({
+          sceneId: scene.id,
+          amount: match.text,
+          reason: "local-currency",
+          fixable: match.fixable !== false,
+        });
+      }
+      if (CURRENCY_LABEL_PATTERN.test(text)) {
+        const key = `${scene.id}:${fieldIndex}:label`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          offenders.push({
+            sceneId: scene.id,
+            amount: "currency label",
+            reason: "currency-label",
+            fixable: true,
+          });
+        }
       }
     });
   }
@@ -2029,7 +2044,7 @@ function checkCurrencyDualAnnotation(scenes) {
       {
         level: "pass",
         category: "Content",
-        check: "Currency dual-annotation (CNY/HKD → USD)",
+        check: "Currency USD-only (no RMB/HKD or currency labels)",
       },
     ];
   }
@@ -2040,15 +2055,20 @@ function checkCurrencyDualAnnotation(scenes) {
   const spelledNote = spelled.length
     ? ` Spelled-out amount(s) cannot be auto-converted: ${spelled.map((o) => `"${o.amount}"`).join(", ")}.`
     : "";
+  const labelNote =
+    first.reason === "currency-label"
+      ? "Remove the USD/RMB/CNY/HKD label: the $ symbol already says the amount is USD."
+      : "";
   return [
     {
       level: "fail",
       category: "Content",
-      check: "Currency dual-annotation (CNY/HKD → USD)",
-      detail: `RMB/HKD amount "${first.amount}" without USD equivalent in scene ${first.sceneId}${rest}.${spelledNote}`,
+      check: "Currency USD-only (no RMB/HKD or currency labels)",
+      detail: `Amount "${first.amount}" must be USD-only in scene ${first.sceneId}${rest}.${labelNote}${spelledNote}`,
       fix:
-        "Write the amount in USD (e.g. $0.05) and keep the original in parentheses, or use digits so Step 0.5 can annotate it. " +
-        "The rule is fail-closed: any unconverted CNY/HKD blocks TTS and render.",
+        "Write the amount with the $ symbol and no original currency, exchange rate or label " +
+        "(e.g. $8.5 billion, not $8.5B (RMB 60B) and not USD VALUATION). " +
+        "The rule is fail-closed: any RMB/HKD span or currency label blocks TTS and render.",
     },
   ];
 }
@@ -4030,6 +4050,59 @@ export function checkAvatarContract(scenes) {
 }
 
 /**
+ * Caption language gate (2026-12-02): the Feishu caption card is English-only,
+ * with no Chinese text and no currency label. `$8.5 billion` passes; `RMB 60B`
+ * and `USD VALUATION` do not. This runs pre-render so a Chinese caption cannot
+ * reach the expensive render/notify path.
+ */
+const CAPTION_CJK_PATTERN = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/u;
+
+function checkCaptionLanguage(seriesMeta, { meta = null } = {}) {
+  const fields = [
+    ["title", seriesMeta?.title],
+    ["description", seriesMeta?.description],
+    ["pinnedComment", seriesMeta?.pinnedComment],
+    ...[
+      ...(Array.isArray(seriesMeta?.hashtags) ? seriesMeta.hashtags : []),
+      ...(Array.isArray(meta?.hashtags) ? meta.hashtags : []),
+    ].map((tag, i) => [`hashtag ${i + 1}`, tag]),
+  ];
+  const cjk = fields.find(([, value]) => CAPTION_CJK_PATTERN.test(String(value ?? "")));
+  if (cjk) {
+    return [
+      {
+        level: "fail",
+        category: "Caption",
+        check: "Caption language (English only)",
+        detail: `Field "${cjk[0]}" contains Chinese characters: ${JSON.stringify(cjk[1])}`,
+        fix: "Rewrite the caption/title/hashtags in English; the Feishu caption card must not contain Chinese.",
+      },
+    ];
+  }
+
+  const labelled = fields.find(([, value]) => CURRENCY_LABEL_PATTERN.test(String(value ?? "")));
+  if (labelled) {
+    return [
+      {
+        level: "fail",
+        category: "Caption",
+        check: "Caption currency label (USD-only amounts)",
+        detail: `Field "${labelled[0]}" carries a currency label: ${JSON.stringify(labelled[1])}`,
+        fix: "Use the $ symbol and the USD amount only; drop USD/RMB/CNY/HKD labels and exchange-rate notes.",
+      },
+    ];
+  }
+
+  return [
+    {
+      level: "pass",
+      category: "Caption",
+      check: "Caption language (English only)",
+    },
+  ];
+}
+
+/**
  * Caption readability, checked at pre-render time from metadata.description.
  *
  * The assembled caption (with CTA + hashtags) is measured again by
@@ -4162,6 +4235,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     ...checkNoEmDashes(scenes),
     ...checkHookDiffersFromText(scenes),
     ...checkSEOKeywords(scenes),
+    ...checkCaptionLanguage(opts.metadata ?? seriesMeta, { meta }),
     ...checkCaptionReadability(opts.metadata ?? seriesMeta, { meta }),
     ...checkHashtagQuality(meta),
     ...checkSourceAttribution(scenes),
@@ -4199,7 +4273,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     ...checkEmptyField(scenes, opts),
     ...checkFocusLight(scenes),
     ...checkBrollPromptDimensions(scenes),
-    ...checkCurrencyDualAnnotation(scenes),
+    ...checkCurrencyUsdOnly(scenes),
     ...runIndustryFactChecks(scenes, {
       meta,
       today: opts.today,
