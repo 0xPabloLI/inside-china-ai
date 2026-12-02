@@ -1249,3 +1249,8 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 - **Round CCLXXXIII 盘点全段（原文）**：**Last inventory**: 2026-12-02（**Round CCLXXXIII：`#1683` 趋势主体国别判定闭票**——关键词命中后再判标题主语：外国基金/公司/媒体开头、且标题未点名中国 actor 的报道记 `foreign` 拦掉；监管/法院开头与判不准的一律 `unknown` 保留（fail-open），每条 topic 增 `subjectCountry`；真机量子位 20 条：关键词 16 → 主体门 15；PR #1687 / squash `15ac9f51`；**有产出差异（quality）**；1A 空、1B 接 `#1682`）
 - **Round CCLXXX 一句话档案（原文）**：**Round CCLXXX**（`#1654` hook take audition 接进主管线：pending hook 同批 clone N take、LRA/crest/fit 排序，仅 winner 进原 gate，输家入审计目录；`HOOK_AUDITION` 默认关、未设置时逐字节不变；PR #1676，squash `aad15b53`；**无产出差异（enabling fix）**；票仍 open（盲听校准未过）；1A/1B 空）
+
+## Round CCLXXXVI 下沉（2026-12-02）
+
+- **Round CCLXXXV 盘点全段（原文）**：2026-12-02（**Round CCLXXXV：`#1693` SearXNG 生命周期在受限 PATH 下失效闭票**——`buildToolPath()` 把 Homebrew/系统目录并入子进程 PATH（原 `PATH || fallback` 只在空 PATH 生效，`colima` 的 ENOENT 被 `colimaRunning()` 读成「colima 不在跑」而静默跳过启动）；`ensure` 真启动失败记 `service-unavailable` 并跳过该源、不进零结果 streak/隔离（同 `unconfigured`），`auto-start-disabled`/`not-macos` 良性跳过仍 fail-open；真机停容器 11.1s 自动拉起、单源 20 条，代理端口修到 49696 后单查询 106 条；PR #1694 / squash `84b4cb4f`；**有产出差异（enabling fix）**；1A 空、1B 空）
+- **Round CCLXXXII 一句话档案（原文）**：**Round CCLXXXII**（`#1663` 趋势源审计第二切片：趋势模式按源 `locale` 选默认词，缺 key 的 gnews/currents 记 `config:unconfigured`、不进零结果 streak；`trending-topics.json` 增 `funnel`；PR #1681，squash `9d9f10e4`；**无产出差异（enabling fix）**；余项拆 #1682/#1683；1A/1B 空）
