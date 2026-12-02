@@ -15,15 +15,15 @@ import { readFileSync } from "node:fs";
 
 export const DEFAULT_REGISTRY_URL = new URL("../config/vertical-sources.json", import.meta.url);
 
-export const PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3, P4: 4 };
-export const STATUS_RANK = {
+const PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3, P4: 4 };
+const STATUS_RANK = {
   verified: 0,
   verified_channel: 1,
   stale: 2,
   candidate: 3,
 };
-export const PRIORITY_VALUES = new Set(Object.keys(PRIORITY_RANK));
-export const STATUS_VALUES = new Set(Object.keys(STATUS_RANK));
+const PRIORITY_VALUES = new Set(Object.keys(PRIORITY_RANK));
+const STATUS_VALUES = new Set(Object.keys(STATUS_RANK));
 
 /** NFKC + lowercase + strip separators; CJK stays intact. */
 export function normalizeKey(value) {
