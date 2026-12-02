@@ -51,10 +51,14 @@ const printEntity = (result, out) => {
     return;
   }
   for (const source of result.sources) {
+    const sample =
+      source.sample_size && source.native_count != null
+        ? ` (${source.native_count}/${source.sample_size} ${source.sample_surface ?? "shorts"})`
+        : "";
     out(
       `  ${source.priority} · ${source.platform} · ${source.handle ?? source.url} · native ${pct(
         source.native_ratio,
-      )} · ${source.status}`,
+      )}${sample} · ${source.status}`,
     );
     out(`      ${source.url}`);
     if (source.notes) out(`      ${source.notes}`);
