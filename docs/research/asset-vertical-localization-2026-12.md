@@ -94,7 +94,7 @@
 
 ### 3.3 QA 结果
 
-- 画面无中文残留（逐帧抽检 0.5/2/4/6/7.6s）；英文不出安全区；输出 1080×1920 / 8.2s / 2.9MB。
+- 画面无中文残留（逐帧抽检 0.5/2/4/6/7.6s）；英文不出画布（平台右侧 UI 安全区未模拟，`UNITS` 落在右缘 3% 内）；输出 1080×1920 / 8.2s / 2.6MB。
 - 音量：mean −22.4 dB、max −7.3 dB（未做 loudnorm；生产应进 −16 LUFS）。
 - 本地产物：`scripts/short-video/output/asset-localization-sample/agibot-20000th-en-9x16.mp4`（不入库，随本轮交付附件发送）。
 
