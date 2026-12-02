@@ -15,6 +15,7 @@
  * @module evidence-capture
  */
 
+import { isAbsolute } from "path";
 import { shown, validateProvenance } from "./media-integrity.mjs";
 
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -27,6 +28,7 @@ const WAIT_UNTIL_VALUES = new Set(["load", "domcontentloaded", "networkidle", "c
 const RECIPE_FIELDS = new Set([
   "url",
   "selector",
+  "translation",
   "padding",
   "deviceScaleFactor",
   "viewport",
@@ -58,8 +60,9 @@ export const CAPTURE_DEFAULTS = Object.freeze({
  *
  * @param {unknown} entry - one manifest entry
  * @param {number|string} sceneId - scene the entry belongs to, for errors
- * @returns {{url: string, selector: string, padding: number, deviceScaleFactor: number,
- *            viewport: {width: number, height: number}, waitUntil: string, timeoutMs: number}}
+ * @returns {{url: string, selector: string, translation: string|null, padding: number,
+ *            deviceScaleFactor: number, viewport: {width: number, height: number},
+ *            waitUntil: string, timeoutMs: number}}
  */
 export function normalizeCaptureRecipe(entry, sceneId) {
   const where = `evidence capture recipe for scene ${shown(sceneId)}`;
@@ -92,6 +95,19 @@ export function normalizeCaptureRecipe(entry, sceneId) {
 
   if (typeof entry.selector !== "string" || entry.selector.trim() === "") {
     fail(`selector must be a non-empty element selector, got ${shown(entry.selector)}`);
+  }
+
+  // Optional text-layer translation: a path to the document produced by the
+  // Agent (or local model), relative to the content pack. Containment is
+  // enforced again by `containedPath` when the file is read.
+  const translation = entry.translation ?? null;
+  if (translation !== null) {
+    if (typeof translation !== "string" || translation.trim() === "") {
+      fail(`translation must be a non-empty path, got ${shown(entry.translation)}`);
+    }
+    if (isAbsolute(translation)) {
+      fail(`translation must be a path inside the content pack, got absolute "${translation}"`);
+    }
   }
 
   const padding = entry.padding ?? CAPTURE_DEFAULTS.padding;
@@ -132,6 +148,7 @@ export function normalizeCaptureRecipe(entry, sceneId) {
     // guard compares those two normalized forms.
     url: url.href,
     selector: entry.selector,
+    translation,
     padding,
     deviceScaleFactor,
     viewport: { width: viewport.width, height: viewport.height },

@@ -87,6 +87,11 @@ Before writing scene-data, review this checklist. Every item here will be verifi
 - [ ] **No** "sources say" without specific attribution — use named sources
 - [ ] Every number/data point in voiceover has a verifiable source
 
+**Evidence Screenshots (2026-12-02 user verdict)**:
+
+- [ ] A page capture in an English video shows the site's **English** version; if the site has none, capture a **text-layer translated view** through `capture-evidence-shot.mjs` + `translation.json` (real page, only text nodes replaced — the Google Translate mirror is not the primary route). Never ship a Chinese-UI screenshot; record the original URL + translation file + capture date in `docs/refs/source-materials/<slug>-sources.md` and `catalog.yml`
+- [ ] Translation gate passed: every segment matched its declared occurrence count, CJK ratio ≤2%, source numbers preserved, glossary terms carry an official-source URL; a failed gate writes nothing. A translated page is a translated view, not the site's own English copy — label it that way when the scene claims what the site says
+
 **Share-worthy Content**:
 
 - [ ] **≥50% of scenes** contain concrete numbers/data points
@@ -367,6 +372,9 @@ After all automated checks pass, the agent generates a complete publishing packa
 **Agent generates** (from scene-data content):
 
 - **Caption** (platform cap 2,200 chars; feed-readable cap is much smaller): put the hook in the **first visible line ≤100 chars** (hard 150), keep the body before hashtags **≤200** (hard 300), include SEO keywords ("China AI" / "DeepSeek") + one specific ask + 3-5 hashtags at the end. New packs (`meta.createdAt ≥ 2026-11-25`) fail `generate-caption` / `verify-video` B6 above the hard caps; older packs are warned.
+- **English + USD-only**: the Feishu caption card is English-only. Amounts use the `$` symbol with **no RMB/HKD original, exchange rate, or `USD`/`RMB` label**. `$8.5 billion` is correct; `$8.5B (RMB 60B)` and `USD VALUATION` are blocked by `checkCaptionLanguage` / `checkCurrencyUsdOnly`.
+- **One copy block**: the Feishu card carries `caption + hashtags` inside **one** markdown block. Never split hashtags into a separate block; the user must be able to select once and paste into TikTok.
+- **Auto delivery**: after verify passes, `feishu-deliver.mjs` sends the video then the card to `FEISHU_CHAT_ID`, records the message ids in `output/{pipelineId}/publish/feishu-deliveries.json`, and recalls the previous pair for the same slug. Do not ask for a second confirmation on finished videos; send first, then recall the old version. Manual preview: `--dry-run`; off: `FEISHU_DELIVERY=off`.
   - Broad: `#chinaai #ai #technews`
   - Niche: `#deepseek #chinatech`
   - Don't: `#fyp #foryou` (too generic)
