@@ -1239,3 +1239,8 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 - **Round CCLXXXI 盘点全段（原文）**：**Last inventory**: 2026-12-01（**Round CCLXXXI：`#1654` 盲听校准落档并闭票**——B 的 `less` 重音更好、C 的 `NIO` 开口更好、A 无优势；B 起音多 schwa 被 #1666 淘汰，C 总体胜出且与机器分第一一致；n=1 只验证方向、词级重音仍是盲区，`HOOK_AUDITION` 保持默认关（opt-in）；PR #1680 / squash `f0a982e2`；**无产出差异（docs/closeout）**；1A/1B 空）
 - **Round CCLXXVIII 一句话档案（原文）**：**Round CCLXXVIII**（`#1661` hook 素材不压文字：`Hook media overlay` 覆盖图片/视频/原生 K 线，hero-center/card/fullscreen/media-led+cover 全 FAIL；11 个入库包 + 4 个未入库包迁移；`plannedHookFit` 恒 contain；PR #1668；**无产出差异（未重渲）**；1A/1B 空）
+
+## Round CCLXXXIII 下沉（2026-12-02）
+
+- **Round CCLXXXII 盘点全段（原文）**：**Last inventory**: 2026-12-01（**Round CCLXXXII：`#1663` 趋势源审计第二切片闭票**——趋势模式按源 `locale` 选默认词（英文源 `China AI`，HN 真机 nbHits 0→3440、返回 10 条；`searxng_search` 声明 zh-CN 以免双语后缀重复）；缺 key 的 gnews/currents 记 `config:unconfigured`，不进零结果 streak 或隔离复检（既有 ×13/×8 冻结不增）；`trending-topics.json` 增 `funnel` 三计数；PR #1681 / squash `9d9f10e4`；**无产出差异（enabling fix）**；余项拆 #1682/#1683；1A/1B 空）
+- **Round CCLXXIX 一句话档案（原文）**：**Round CCLXXIX**（`#1671` API-primary 源免于 CDP 页探针：复查改一次受监督采集，weibo_hot 线上 50 条、隔离清除；PR #1672；**无产出差异（enabling fix）**；1A/1B 空）
