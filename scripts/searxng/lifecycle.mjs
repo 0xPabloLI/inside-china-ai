@@ -110,13 +110,42 @@ export function decidePark({
   return { park: false, reason: null };
 }
 
+// Directories the Docker CLI and colima are installed in on this machine
+// (Homebrew on Apple Silicon, Homebrew on Intel, then the system defaults).
+const TOOL_PATH_DIRS = [
+  "/opt/homebrew/bin",
+  "/usr/local/bin",
+  "/usr/bin",
+  "/bin",
+  "/usr/sbin",
+  "/sbin",
+];
+
+/**
+ * PATH for the lifecycle's child processes.
+ *
+ * #1693: merge, don't fall back. `process.env.PATH || fallback` only helped a
+ * shell with an EMPTY PATH; a restricted-but-non-empty PATH (Doubao agent
+ * shells, cron, launchd) silently made `colima` unresolvable — ENOENT was
+ * caught by colimaRunning() and reported as "colima is not running", so the
+ * parked container was never started and every run counted a zero result.
+ * Preserve the caller's order and append the tool directories it lacks.
+ *
+ * @param {string} [current] PATH to extend (defaults to process.env.PATH)
+ * @returns {string} colon-joined, de-duplicated PATH
+ */
+export function buildToolPath(current = process.env.PATH) {
+  const parts = [...String(current ?? "").split(":"), ...TOOL_PATH_DIRS];
+  return [...new Set(parts.filter(Boolean))].join(":");
+}
+
 async function run(cmd, args, { timeout = DOCKER_TIMEOUT_MS } = {}) {
   const { stdout, stderr } = await execFileAsync(cmd, args, {
     timeout,
     maxBuffer: 2 * 1024 * 1024,
     env: {
       ...process.env,
-      PATH: process.env.PATH || "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+      PATH: buildToolPath(),
     },
   });
   return { stdout: stdout.trim(), stderr: stderr.trim() };

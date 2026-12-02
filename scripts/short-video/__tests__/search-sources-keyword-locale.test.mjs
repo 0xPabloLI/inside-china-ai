@@ -176,6 +176,15 @@ describe("healthEntryForSource", () => {
     expect(healthEntryForSource({ name: "gnews" }, { unconfigured: true, count: 0 })).toBe(null);
   });
 
+  it("returns no ledger entry when a local service was unavailable (#1693)", () => {
+    expect(
+      healthEntryForSource(
+        { name: "searxng_search" },
+        { unavailable: true, count: 0, zeroReason: "service-unavailable" },
+      ),
+    ).toBe(null);
+  });
+
   it("keeps the ordinary zero and delivery entries", () => {
     expect(
       healthEntryForSource({ name: "36kr" }, { count: 0, zeroReason: "zero-results" }),

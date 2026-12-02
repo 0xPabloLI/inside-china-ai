@@ -531,7 +531,11 @@ export function deriveZeroResultSources(attempts) {
     // ran (its key is absent) — that is a configuration state, not a dead
     // selector, so the source is not a zero-result source for this run even
     // if a fallback layer also returned nothing.
-    if (events.some((e) => e.reason === "unconfigured")) continue;
+    // #1693: same ruling for `service-unavailable` (a local sidecar that could
+    // not start) — environment state, not a source verdict.
+    if (events.some((e) => e.reason === "unconfigured" || e.reason === "service-unavailable")) {
+      continue;
+    }
     const totalResults = events.reduce((sum, e) => sum + (e.count ?? 0), 0);
     if (totalResults === 0) {
       zero.push({ source, attempts: events, totalResults });
