@@ -84,6 +84,12 @@ import {
   resolveLoginGate,
 } from "./lib/source-registry.mjs";
 import { writeUsedTopicsArtifact } from "./lib/used-topics.mjs";
+import {
+  applyFeedArchive,
+  summarizeFeedArchive,
+  isArchivableFeedSource,
+  FEED_ARCHIVE_DIRNAME,
+} from "./lib/feed-archive.mjs";
 import { ensureSearxng } from "../searxng/lifecycle.mjs";
 import {
   updateSourceHealth,
@@ -171,6 +177,7 @@ const __dirname = dirname(__filename);
 
 const OUTPUT_DIR = join(__dirname, "output");
 const TREND_OUTPUT_PATH = join(OUTPUT_DIR, "trending-topics.json");
+const FEED_ARCHIVE_DIR = join(OUTPUT_DIR, FEED_ARCHIVE_DIRNAME);
 const RESEARCH_OUTPUT_PATH = join(OUTPUT_DIR, "research-results.json");
 const CONTENT_DIR = join(__dirname, "content");
 const USED_TOPICS_PATH = join(OUTPUT_DIR, "used-topics.json");
@@ -1453,6 +1460,8 @@ async function main() {
   // silent class — sources that complete but return nothing.
   const sourceAttempts = [];
   const healthRunEntries = [];
+  // #1682: per-source feed-archive outcomes, folded into trending-topics.json.
+  const archiveReports = [];
   // #1663: sources that never ran for lack of a key. They stay out of
   // source-health.json entirely — no zero run, no streak, no quarantine.
   const unconfiguredSources = [];
@@ -1537,18 +1546,41 @@ async function main() {
     }
 
     try {
-      const fetchedArticles = await collectFromSource(
+      const feedArticles = await collectFromSource(
         source,
         keywordArg,
         (e) => sourceAttempts.push(e),
         { probeCache },
       );
-      const articles = filterRecentTrackedArticles(fetchedArticles, source.tracking);
+      // #1682: trend runs replay WeChat RSS items that already fell out of the
+      // feed's 20-item window. Research mode stays feed-only — its per-topic
+      // queries are not what the archive exists to bridge.
+      let collectedArticles = feedArticles;
+      if (!isResearchMode && isArchivableFeedSource(source)) {
+        const { articles: archivedArticles, report } = applyFeedArchive({
+          source,
+          articles: feedArticles,
+          archiveDir: FEED_ARCHIVE_DIR,
+          now: runNow,
+        });
+        collectedArticles = archivedArticles;
+        archiveReports.push(report);
+        if (report.status !== "ok") {
+          console.warn(
+            `  🗄️  archive:${report.status} for ${source.name} — this run uses the live feed only (archive will be rebuilt)`,
+          );
+        } else if (report.added > 0) {
+          console.log(
+            `  🗄️  ${source.name}: archived +${report.added} new item(s), ${report.visible} visible in window (#1682)`,
+          );
+        }
+      }
+      const articles = filterRecentTrackedArticles(collectedArticles, source.tracking);
       if (
         recordCollectedArticles(searchCache, {
           source: source.name,
           keyword: keywordArg,
-          articles: fetchedArticles,
+          articles: collectedArticles,
         })
       ) {
         searchCacheDirty = true;
@@ -1559,10 +1591,13 @@ async function main() {
         .reverse()
         .find((e) => e.source === source.name && e.probe);
       // #308: label zero runs with the trajectory's last recorded reason
-      // ("script-error", "zero-results", "invalid-relevance", ...) so the
-      // streak/quarantine record says WHY, not just that it happened.
+      // ("script-error", "zero-results", "invalid-relevance", ...).
+      // #1682: health judges the live feed, not the archive replay. A feed
+      // that returns nothing stays a zero-result run even when the archive
+      // can still fill the trend output — otherwise a dead feed would look
+      // healthy forever behind its own cache.
       const zeroReason =
-        fetchedArticles.length === 0
+        feedArticles.length === 0
           ? [...sourceAttempts].reverse().find((e) => e.source === source.name && e.reason)?.reason
           : undefined;
       // #1663: an unconfigured source never ran its API layer, so this run
@@ -1570,7 +1605,7 @@ async function main() {
       // (a fallback delivery must not silently reset a real streak either).
       const healthEntry = healthEntryForSource(source, {
         unconfigured: Boolean(unconfigured),
-        count: fetchedArticles.length,
+        count: feedArticles.length,
         zeroReason,
         probe: probeEvent?.probe,
       });
@@ -1741,6 +1776,9 @@ async function main() {
       afterChinaFilterCount: filtered.length,
       afterDedupCount: deduplicated.length,
     },
+    // #1682: archive outcome rides the same report as the funnel, so a source
+    // that fell back to its live feed only is visible without reading logs.
+    feedArchive: summarizeFeedArchive(archiveReports),
   });
 
   // Warn if fewer than 5 topics
