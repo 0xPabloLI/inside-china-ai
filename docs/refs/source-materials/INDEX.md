@@ -31,6 +31,7 @@
 | Alibaba (Qwen)          | `docs/refs/company-profiles/alibaba-profile.md`   | Qwen team, distillation accusation (BBC), inconsistent benchmarks | 2026-08-08   |
 | Baidu (ERNIE)           | `docs/refs/company-profiles/baidu-profile.md`     | ERNIE team, Wenxin Yiyan                                          | 2026-08-08   |
 | Huawei (Ascend/Pangu)   | `docs/refs/company-profiles/huawei-profile.md`    | Ascend 950, chip export controls, CANN ecosystem                  | 2026-08-08   |
+| AgiBot (智元机器人)     | `docs/refs/company-profiles/agibot-profile.md`    | Humanoid robots, 20K units, RMB 60B valuation, Hong Kong IPO      | 2026-12-02   |
 
 ## Event Timelines
 

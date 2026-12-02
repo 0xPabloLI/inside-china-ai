@@ -298,6 +298,20 @@ async function main() {
     ["INDEX.md"], // Exclude index file
   );
 
+  console.log("\n🏢 Collecting company profiles...");
+  const companyProfileChunks = collectMarkdownSource(
+    join(projectRoot, "docs", "refs", "company-profiles"),
+    // The content_embeddings CHECK constraint currently allows article,
+    // scene-data, source-material, research, tiktok-ref and asset-catalog.
+    // Keep company profiles under source-material until a migration adds a
+    // dedicated company-profile type; the repo-relative source_id still makes
+    // each profile addressable.
+    "source-material",
+    ["INDEX.md", "README.md"],
+    true, // useRelativePath — stable repo-relative source_id
+    projectRoot,
+  );
+
   console.log("\n🎨 Collecting asset catalog...");
   const assetCatalogChunks = collectAssetCatalog();
 
@@ -321,6 +335,7 @@ async function main() {
     ...articleChunks,
     ...sceneChunks,
     ...sourceMaterialChunks,
+    ...companyProfileChunks,
     ...tiktokChunks,
     ...researchChunks,
     ...assetCatalogChunks,
@@ -443,6 +458,7 @@ async function main() {
   console.log(`  Articles:       ${articleChunks.length} chunks`);
   console.log(`  Scene-data:     ${sceneChunks.length} chunks`);
   console.log(`  Source-mat:     ${sourceMaterialChunks.length} chunks`);
+  console.log(`  Company-prof:   ${companyProfileChunks.length} chunks`);
   console.log(`  TikTok-refs:    ${tiktokChunks.length} chunks`);
   console.log(`  Research:       ${researchChunks.length} chunks`);
   console.log(`  Asset catalog:  ${assetCatalogChunks.length} chunks`);
