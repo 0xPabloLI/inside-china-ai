@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.138.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.137.1...tanstack_start_ts-v1.138.0) (2026-12-02)
+
+
+### Features
+
+* **trends:** gate trend topics by subject country ([#1683](https://github.com/0xPabloLI/inside-china-ai/issues/1683)) ([15ac9f5](https://github.com/0xPabloLI/inside-china-ai/commit/15ac9f51fe32ab4acfc62a11af709292d1d29b80))
+
 ## [1.137.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.137.0...tanstack_start_ts-v1.137.1) (2026-12-01)
 
 
