@@ -17,6 +17,8 @@ node scripts/short-video/used-topics.mjs --json --out /tmp/used.json
 
 `trending-topics.json` 的 `sourceStats` 只统计**最终 topic**（过滤 + 去重之后），不能读成「抓取结果」。2026-12-01（#1663）起同文件带 `funnel: { fetchedCount, afterChinaFilterCount, afterDedupCount }`：读取时为 0 的源先看漏斗，判断是「没抓到」「抓到了但被中国 AI 过滤掉」还是「去重合并了」，再决定是否怀疑源坏。趋势模式没有人工关键词时，各源按 `locale` 取默认词（中文源 `AI大模型`、英文源 `China AI`）；缺 key 的付费 API 源记 `unconfigured`，不进零结果 streak。
 
+同日起（#1683）每条 topic 带 `subjectCountry: cn | foreign | unknown`：关键词命中后还会看**标题主语**，只有「标题以外国主体开头、且标题里没有中国公司/人物/地点」才判 `foreign` 并拦掉（如「美国基金投资了一家使用 DeepSeek 的欧洲公司」）；判不准一律 `unknown` 保留（fail-open），正文首句只用于确认 `cn`、不用于拦人。读到 `unknown` 不是异常，是判定故意留的余量。
+
 判定规则：候选 topic 命中任一 `exclusionTokens` 即标 **used**，不进第 4 步的 Video-ready 短名单；命中但确属新事件（同一产品的新进展）可保留，必须在留痕里写明「同产品不同事件」的理由。不做模糊匹配——误判会把真正的新选题直接删掉。
 
 ## 1. 同事件判定去重
