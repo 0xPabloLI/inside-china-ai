@@ -95,7 +95,8 @@ export function summarizeCoverage(sources) {
     (source) =>
       (source.priority === "P0" || source.priority === "P1") &&
       source.status === "verified" &&
-      (source.native_ratio ?? 0) >= 0.5,
+      (source.native_ratio ?? 0) >= 0.5 &&
+      (typeof source.sample_size !== "number" || source.sample_size >= 5),
   );
   const horizontalOnly =
     sources.length > 0 &&

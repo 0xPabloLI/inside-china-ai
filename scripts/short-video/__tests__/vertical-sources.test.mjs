@@ -18,10 +18,36 @@ describe("vertical-sources registry", () => {
     expect(new Set(registry.entities.map((entity) => entity.id)).size).toBe(30);
   });
 
-  it("has at least ten entities with a source and two vertical-ready", () => {
+  it("has at least ten entities with a source and seven vertical-ready", () => {
     const items = listEntities(registry);
     expect(items.filter((item) => item.source_count > 0).length).toBeGreaterThanOrEqual(10);
-    expect(items.filter((item) => item.coverage.vertical_ready).length).toBe(2);
+    expect(items.filter((item) => item.coverage.vertical_ready).length).toBeGreaterThanOrEqual(7);
+  });
+
+  it("keeps every ready source verified and above the 50% native floor", () => {
+    const ready = registry.entities.flatMap((entity) =>
+      entity.sources
+        .filter((source) => source.status === "verified" && (source.native_ratio ?? 0) >= 0.5)
+        .map((source) => ({ entity, source })),
+    );
+    expect(ready.length).toBeGreaterThanOrEqual(7);
+    for (const { source } of ready) {
+      expect(source.priority).toMatch(/^P[01]$/);
+      expect(source.native_count).toBeGreaterThan(0);
+      expect(source.sample_size).toBeGreaterThanOrEqual(source.native_count);
+    }
+  });
+
+  it("keeps native ratios and sample counts consistent", () => {
+    for (const entity of registry.entities) {
+      for (const source of entity.sources) {
+        if (typeof source.native_ratio !== "number") continue;
+        expect(source.native_ratio).toBeGreaterThanOrEqual(0);
+        expect(source.native_ratio).toBeLessThanOrEqual(1);
+        expect(source.sample_size).toBeGreaterThan(0);
+        expect(source.native_count).toBeLessThanOrEqual(source.sample_size);
+      }
+    }
   });
 
   it("rejects duplicate ids", () => {
@@ -115,6 +141,17 @@ describe("ranking and coverage fixtures", () => {
       "P1:verified",
       "P2:verified_channel",
     ]);
+  });
+
+  it("does not call a shallow sample vertical-ready", () => {
+    const shallow = summarizeCoverage([
+      { priority: "P1", status: "verified", native_ratio: 0.8, sample_size: 3 },
+    ]);
+    expect(shallow.vertical_ready).toBe(false);
+    const deepEnough = summarizeCoverage([
+      { priority: "P1", status: "verified", native_ratio: 0.8, sample_size: 10 },
+    ]);
+    expect(deepEnough.vertical_ready).toBe(true);
   });
 
   it("marks an all-horizontal set as horizontal_only", () => {
