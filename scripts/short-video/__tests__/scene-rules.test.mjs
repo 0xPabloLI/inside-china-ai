@@ -146,7 +146,13 @@ const validScenes = [
   ...scene,
   // Equal-weight scenes: scene 3's midpoint is 41.7%, the only in-band peak.
   arcRole:
-    scene.id === 1 ? "establisher" : scene.id === 6 ? "release" : scene.id === 3 ? "peak" : "initial",
+    scene.id === 1
+      ? "establisher"
+      : scene.id === 6
+        ? "release"
+        : scene.id === 3
+          ? "peak"
+          : "initial",
 }));
 
 const validSeriesMeta = {
