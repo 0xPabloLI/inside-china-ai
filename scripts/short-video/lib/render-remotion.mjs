@@ -176,7 +176,7 @@ export function stageAsset({ srcPath, publicAssetsDir, label }) {
  * string, and a mismatch forces one full render instead of reusing frames whose
  * narration was staged under a different contract.
  */
-export const AUDIO_STAGING_SCHEME = "public-audio-namespace@1";
+const AUDIO_STAGING_SCHEME = "public-audio-namespace@1";
 
 /** Keep a pipeline id usable as a directory prefix without inventing paths. */
 function stagingSlug(value) {
