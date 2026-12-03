@@ -24,7 +24,7 @@
 import { createHash } from "node:crypto";
 import { sceneTimeline, TRANSITION_FRAMES } from "./timeline.mjs";
 
-export const INCREMENTAL_SCHEMA = "short-video-render-incremental@1";
+export const INCREMENTAL_SCHEMA = "short-video-render-incremental@2";
 
 /** Deterministic JSON: object keys sorted, no whitespace churn. */
 export function canonicalJson(value, seen = new Set()) {
@@ -104,6 +104,18 @@ export function buildSceneFingerprints({ scenes, durations, audioSha256 = {}, me
 /** Composition-wide fingerprint from a stable list of {path, sha256} entries. */
 export function compositionFingerprintOf(entries) {
   return sha256Hex(canonicalJson(entries ?? []));
+}
+
+/**
+ * Fingerprint of the audio staging contract (the layout scheme alone). Distinct
+ * from the per-scene `audioSha256`: that one answers "did this scene's
+ * voiceover change" and only dirties that window; this one answers "were the
+ * frames rasterized under the same staging rules at all". Folding audio content
+ * in here would force a full render on every TTS edit and make the per-scene
+ * cache unreachable.
+ */
+export function audioStagingFingerprintOf(scheme) {
+  return sha256Hex(canonicalJson({ scheme }));
 }
 
 /**
@@ -235,6 +247,7 @@ export function assertSegmentsCover(segments, totalFrames) {
  * @param {{scenes: object[], durations: number[]}} input.props
  * @param {{id: string|number, fingerprint: string}[]} input.sceneFingerprints
  * @param {string} input.compositionFingerprint
+ * @param {string} input.audioStagingFingerprint - `audioStagingFingerprintOf()` of this run
  * @param {number} [input.fps]
  * @param {number} [input.transitionFrames]
  * @returns {{mode: "full"|"noop"|"incremental", reason: string|null, timeline: object[], totalFrames: number, dirtyIntervals: object[], segments: object[], stats: object}}
@@ -244,6 +257,7 @@ export function planIncrementalRender({
   props,
   sceneFingerprints,
   compositionFingerprint,
+  audioStagingFingerprint,
   fps = 30,
   transitionFrames = TRANSITION_FRAMES,
 }) {
@@ -268,6 +282,12 @@ export function planIncrementalRender({
   }
   if (previous.compositionFingerprint !== compositionFingerprint) {
     return full("composition fingerprint changed");
+  }
+  // A manifest recorded under a different staging contract cannot prove that
+  // the narration baked into its frames came from the inputs it lists — the
+  // #1714 failure looked identical by source hash. Force one full render.
+  if (previous.audioStagingFingerprint !== audioStagingFingerprint) {
+    return full("audio staging changed");
   }
 
   const previousSegments = previous.segments;
