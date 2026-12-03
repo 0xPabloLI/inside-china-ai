@@ -104,6 +104,23 @@ describe("deriveZeroResultSources", () => {
     expect(zero.map((z) => z.source)).toEqual(["36kr_search"]);
   });
 
+  // #1693: a local sidecar that could not start is environment state, same
+  // ruling as unconfigured — not a source verdict.
+  it("does not count a service-unavailable source as a zero-result source", () => {
+    const attempts = [
+      {
+        source: "searxng_search",
+        layer: "service",
+        count: null,
+        reason: "service-unavailable",
+        ensureReason: "colima-not-running",
+      },
+      { source: "36kr_search", layer: "api", count: 0, reason: "zero-results" },
+    ];
+    const zero = deriveZeroResultSources(attempts);
+    expect(zero.map((z) => z.source)).toEqual(["36kr_search"]);
+  });
+
   it("keeps an unconfigured source out of the list even when a fallback layer also returned zero", () => {
     const attempts = [
       {

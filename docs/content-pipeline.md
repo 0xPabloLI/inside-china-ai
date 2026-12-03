@@ -42,6 +42,8 @@
 
 Stage 0 的「素材集合」不只有全文与媒体 URL。进入 Stage 1 前，Agent 必须为**本轮点名过的实体与通用概念**跑一次素材预获取——「找够素材」是 setup 的必含步骤，不是留给 Stage 3 现搜碰运气。
 
+> **竖屏源先查注册表（#1696 Phase 2）**：`node scripts/short-video/vertical-sources.mjs --entity "<本轮实体>"`。P0/P1 官方竖屏优先；P2 先抽样再定；P3 横屏按横屏用，不硬裁；未命中记 `needs_discovery`，先补账号再搜图。注册表在 `scripts/short-video/config/vertical-sources.json`，加公司只改数据、不改代码。
+
 1. **读缺口账本**（上一轮生产的回流）：`node scripts/short-video/asset-gaps.mjs --query "<公司/人物/模型/术语>"`。open 缺口是预获取优先级——它们已经让至少一个真实包空手而归。账本形状与生命周期见 `docs/media-asset-management.md` §2「素材缺口账本」。
 2. **查库内复用**：`node scripts/rag/query.mjs "<实体或概念>" --type asset-catalog --format json`。命中 → 按 `docs/media-asset-management.md` §1 复制进 `content/<slug>/assets/`（hook 必须；全局路径不能直接写成 `media.path`），在 scene-data 里引用；不要重复下载。
 3. **缺口预取**：对每个「本轮必需 + 库内无命中」的实体/概念，从官方或一手渠道预取 **1–2 条**（公司 logo/代表图、人物典型照、产品/术语图、主题特定画面）。只预取本轮素材里点名过的对象，不做整题批量下载。

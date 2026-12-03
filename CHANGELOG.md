@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.140.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.139.0...tanstack_start_ts-v1.140.0) (2026-12-02)
+
+
+### Features
+
+* **short-video:** 实体 → 竖屏源注册表（最小版） ([#1704](https://github.com/0xPabloLI/inside-china-ai/issues/1704)) ([4fb3b37](https://github.com/0xPabloLI/inside-china-ai/commit/4fb3b3773b90f27a0156948ed69e914cbba4e07d))
+
+## [1.139.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.138.0...tanstack_start_ts-v1.139.0) (2026-12-02)
+
+
+### Features
+
+* **trends:** archive WeChat RSS feed items across runs ([#1682](https://github.com/0xPabloLI/inside-china-ai/issues/1682)) ([#1690](https://github.com/0xPabloLI/inside-china-ai/issues/1690)) ([a49722e](https://github.com/0xPabloLI/inside-china-ai/commit/a49722ec128972f243a60e5b154d8413f4f08fa1))
+
+
+### Bug Fixes
+
+* **short-video:** resolve colima under restricted PATH and record service-unavailable ([#1693](https://github.com/0xPabloLI/inside-china-ai/issues/1693)) ([84b4cb4](https://github.com/0xPabloLI/inside-china-ai/commit/84b4cb4f857b597e938bfe66fedd7f0964b6e395))
+
 ## [1.138.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.137.1...tanstack_start_ts-v1.138.0) (2026-12-02)
 
 
