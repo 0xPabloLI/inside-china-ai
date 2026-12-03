@@ -12,6 +12,7 @@ Place by purpose, not by file extension:
 | Brand logo/mark/avatar                             | `scripts/short-video/assets/` (under `brand/`, `logos/`) | ✅           | `deepseek.svg` → `assets/logos/`                      |
 | BGM music                                          | `scripts/short-video/assets/bgm/`                        | ✅           | `news-cc-theme01.mp3`                                 |
 | Content-specific media (rendered into video)       | `scripts/short-video/content/{slug}/assets/`             | ❌ 默认忽略  | `unitree-demo.mp4` → `content/unitree/assets/`        |
+| Native vertical pool (2C)                          | `scripts/short-video/assets/vertical/<entity>/<video_id>/` | `pool.json` ✅ / clips & frames ❌ | `agibot/yHcpwb13fhM/clip.mp4` |
 | Digital-human test fixtures (manual model tests)   | `scripts/short-video/assets/dh-fixtures/`                | ✅           | `scene-10.mp4` → consumers in `dh-fixtures/README.md` |
 | TTS reference audio (voice profile to clone)       | `scripts/short-video/voice-samples/`                     | ❌           | `voice-sample-24k.wav`                                |
 | Experiment outputs (digital human, TTS comparison) | `scripts/short-video/experiments/`                       | ❌           | `hallo2-test.mp4` → `experiments/digital-human/`      |
@@ -43,6 +44,16 @@ media: { type: "image", path: "assets/hook-cover.png", source: "...", fit: "cove
 | `dh-pilot-qwen4`   | 2             | Same two hand-made diagrams, reused by the digital-human pilot                                                       |
 
 When you add a package whose media a test must read, or whose hand-made asset cannot be re-sourced, force-add exactly those files and add the row here.
+
+### Native vertical pool (#1696 Phase 2C)
+
+`scripts/short-video/assets/vertical/pool.json` is the tracked manifest of harvested native-vertical clips. Clip binaries and the three sampled frames beside each entry are gitignored and regenerable; a fresh checkout keeps the manifest and re-fetches a missing clip instead of treating it as usable.
+
+Each entry carries `entity_id`, `video_id`, `source_url`, `files.clip` / `files.frames`, `width` / `height`, `native_vertical` + `native_confidence` + `native_evidence`, `on_screen_language`, `text_risk`, `rights`, `credit`, `sha256`, `harvested_at` and `status` (`active` / `stale` / `rejected`). Freshness is 14 days; `vertical-harvest.mjs` reuses only fresh `active` entries and marks expired ones `stale` rather than deleting the row.
+
+Harvest policy: official channels only, 4–12s clip sections, no full-video downloads, no UGC, editorial credit retained. A clip whose portrait container hides a horizontal block is rejected at harvest time — the frame check, not the container, decides `native_vertical`. When a `videoFit ≥4` / `demo-led` package genuinely has no vertical source, record `content/<slug>/vertical-gap.json` with a reason and approver; the coverage gate treats that as an explicit accepted gap.
+
+Catalog writes one `video` entry plus three `image` entries per accepted clip. Besides the standard fields they declare `orientation: vertical`, `vertical_native: true`, `source_type: official`, `source_url`, `rights`, `on_screen_language` and `text_risk`; the global-library 720p short-side floor still applies.
 
 ### Render staging (`_staged/`)
 
