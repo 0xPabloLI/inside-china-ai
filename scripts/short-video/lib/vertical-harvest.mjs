@@ -38,12 +38,12 @@ import {
 export const DEFAULT_LIMIT = 6;
 export const MAX_CANDIDATES = 30;
 export const DEFAULT_CLIP_SECONDS = 8;
-export const MIN_CLIP_SECONDS = 4;
-export const MAX_CLIP_SECONDS = 12;
-export const MAX_SOURCE_SECONDS = 180;
-export const FRAME_COUNT = 3;
-export const FRAME_WIDTH = 720;
-export const FRAME_HEIGHT = 1280;
+const MIN_CLIP_SECONDS = 4;
+const MAX_CLIP_SECONDS = 12;
+const MAX_SOURCE_SECONDS = 180;
+const FRAME_COUNT = 3;
+const FRAME_WIDTH = 720;
+const FRAME_HEIGHT = 1280;
 
 function execOk(result) {
   return result && result.status === 0;
@@ -63,7 +63,7 @@ function round3(value) {
 }
 
 /** yt-dlp emits seconds; also tolerate ISO-8601 duration strings from fixtures. */
-export function parseDuration(value) {
+function parseDuration(value) {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   const text = String(value ?? "").trim();
   if (!text) return null;
@@ -77,7 +77,7 @@ export function parseDuration(value) {
   return days * 86400 + hours * 3600 + minutes * 60 + seconds;
 }
 
-export function normalizeDate(value) {
+function normalizeDate(value) {
   if (value == null) return null;
   if (typeof value === "number" && Number.isFinite(value)) {
     return new Date(value * 1000).toISOString().slice(0, 10);
@@ -154,7 +154,7 @@ export function clipWindow(duration, clipSeconds) {
   return { start: 0, end: round3(end) };
 }
 
-export function buildShortsListArgs(channelUrl, { maxCandidates = MAX_CANDIDATES } = {}) {
+function buildShortsListArgs(channelUrl, { maxCandidates = MAX_CANDIDATES } = {}) {
   const base = channelUrl.replace(/\/+$/, "");
   const url = /\/shorts$/.test(base) ? base : `${base}/shorts`;
   const proxy = ytdlpProxyEnv().http_proxy;
@@ -175,7 +175,7 @@ export function buildShortsListArgs(channelUrl, { maxCandidates = MAX_CANDIDATES
   return args;
 }
 
-export function buildClipDownloadArgs({ url, dest, clipSeconds, ffmpegLocation = null }) {
+function buildClipDownloadArgs({ url, dest, clipSeconds, ffmpegLocation = null }) {
   const proxy = ytdlpProxyEnv().http_proxy;
   const args = [
     "--no-playlist",
@@ -201,7 +201,7 @@ export function buildClipDownloadArgs({ url, dest, clipSeconds, ffmpegLocation =
   return args;
 }
 
-export function buildFrameArgs({ clip, at, dest }) {
+function buildFrameArgs({ clip, at, dest }) {
   return [
     "-v",
     "error",
@@ -220,7 +220,7 @@ export function buildFrameArgs({ clip, at, dest }) {
   ];
 }
 
-export function buildRawFrameArgs({ clip, at }) {
+function buildRawFrameArgs({ clip, at }) {
   return [
     "-v",
     "error",
@@ -295,13 +295,13 @@ export function catalogEntriesFor(entry) {
   return entries;
 }
 
-export function formatCatalogBlock(entries, { header } = {}) {
+function formatCatalogBlock(entries, { header } = {}) {
   const body = yaml.dump(entries, { lineWidth: -1, noRefs: true, sortKeys: false });
   const banner = header ? `\n# --- ${header} ---\n` : "\n";
   return `${banner}${body}`;
 }
 
-export function appendCatalog(catalogPath, entries, { header } = {}) {
+function appendCatalog(catalogPath, entries, { header } = {}) {
   const existing = readFileSync(catalogPath, "utf8");
   const separator = existing.endsWith("\n") ? "" : "\n";
   writeFileSync(
@@ -348,7 +348,7 @@ function runChecked(deps, command, args, options) {
  * Probe one downloaded clip. A failed probe is a rejection reason, not an
  * exception: the report must say why a candidate did not become a pool entry.
  */
-export function probeClip(deps, file) {
+function probeClip(deps, file) {
   const result = runChecked(deps, deps.ffprobe, [
     "-v",
     "error",
@@ -372,7 +372,7 @@ export function probeClip(deps, file) {
   }
 }
 
-export function sampleFrames(deps, { clip, duration, dir, videoId }) {
+function sampleFrames(deps, { clip, duration, dir, videoId }) {
   const frames = [];
   const points = [0.1, 0.5, 0.9].map((fraction) =>
     Math.min(Math.max(0, duration * fraction), Math.max(0, duration - 0.1)),

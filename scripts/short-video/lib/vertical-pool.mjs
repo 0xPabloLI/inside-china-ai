@@ -16,7 +16,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 
-export const POOL_VERSION = 1;
+const POOL_VERSION = 1;
 export const DEFAULT_POOL_TTL_DAYS = 14;
 
 export const POOL_STATUS = Object.freeze({
@@ -53,7 +53,7 @@ export function emptyPool() {
  * the fields the pool ranks on are required so a hand-edited pool cannot
  * silently produce an unusable hit.
  */
-export function parseEntry(raw) {
+function parseEntry(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) fail("entry must be an object");
   const requiredStrings = [
     "id",
@@ -181,7 +181,7 @@ export function tokenize(text) {
  * Need overlap uses the same token set for title and keywords. Longer tokens
  * weigh more because a two-letter match ("ai") is not evidence of relevance.
  */
-export function relevanceScore(entry, need) {
+function relevanceScore(entry, need) {
   const wanted = new Set(tokenize(need));
   if (wanted.size === 0) return 0;
   const haystack = new Set([

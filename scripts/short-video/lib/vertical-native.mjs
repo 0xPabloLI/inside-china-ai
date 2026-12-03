@@ -20,7 +20,7 @@ const LUMA_R = 0.2126;
 const LUMA_G = 0.7152;
 const LUMA_B = 0.0722;
 
-export const NATIVE_THRESHOLDS = Object.freeze({
+const NATIVE_THRESHOLDS = Object.freeze({
   /** Flat band is considered a matte when it is this share of the frame. */
   maxBorderShare: 0.16,
   /** Below this share the frame is treated as full-bleed. */
