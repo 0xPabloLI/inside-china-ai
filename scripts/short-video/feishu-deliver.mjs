@@ -261,13 +261,22 @@ async function main() {
 
   writeFileSync(join(paths.dir, "feishu-caption-card.json"), `${JSON.stringify(card, null, 2)}\n`);
 
+  // A forced resend needs a fresh idempotency key. Reusing slug+runId+kind after
+  // a recall returns the recalled message ids instead of creating a new pair.
+  const deliveryNonce = force ? `-retry-${Date.now().toString(36)}` : "";
+  const deliveryRunId = `${runId}${deliveryNonce}`;
+
   const coverPath = ensureCover(videoPath, join(run.dir, "cover.jpg"));
   const video = sendMedia({
     chatId: config.chatId,
     identity: config.identity,
     videoPath,
     coverPath,
-    idempotencyKey: deliveryIdempotencyKey({ slug: pipelineId, runId, kind: "video" }),
+    idempotencyKey: deliveryIdempotencyKey({
+      slug: pipelineId,
+      runId: deliveryRunId,
+      kind: "video",
+    }),
   });
   summary.videoMessageId = video.messageId;
 
@@ -275,7 +284,11 @@ async function main() {
     chatId: config.chatId,
     identity: config.identity,
     card,
-    idempotencyKey: deliveryIdempotencyKey({ slug: pipelineId, runId, kind: "card" }),
+    idempotencyKey: deliveryIdempotencyKey({
+      slug: pipelineId,
+      runId: deliveryRunId,
+      kind: "card",
+    }),
   });
   summary.cardMessageId = cardMessageId;
 

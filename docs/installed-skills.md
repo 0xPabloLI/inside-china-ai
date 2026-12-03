@@ -1,7 +1,8 @@
 # Installed Skills Overview
 
-> Maintenance doc: what skills are installed, where they come from, and how
-> they're tracked. Update when adding/removing skills.
+> Maintenance doc: what skills are installed, what was evaluated but not
+> installed, where they come from, and how they're tracked. Update when
+> adding/removing/evaluating skills.
 
 ## Sources
 
@@ -163,6 +164,21 @@ Anthropic frontend-design, community skills (impeccable, p7/p9/p10, etc.).
 
 **To audit**: run `ls .cursor/skills/ | wc -l` and compare against this doc.
 
+### Evaluated, Not Installed (Publishing / 2026-12-03)
+
+These are cataloged for mechanism reuse, not installed. Full profile and repo
+metadata live in `docs/tools-catalog.md` →「候选 Skills（项目耦合）」；the
+decision record is in the Xiaohongshu repo at
+`~/Documents/小红书/05-数据与复盘/发布拟人化与自动化评估-20261203.md`.
+
+| Skill                                          | Source | Purpose                                                             | Decision                                           |
+| ---------------------------------------------- | ------ | ------------------------------------------------------------------- | -------------------------------------------------- |
+| `DeliciousBuding/xiaohongshu-skill`            | GitHub | XHS search/read/publish; default `ready`, explicit `--auto-publish` | Not installed; borrow the publish-state machine    |
+| `leeguooooo/xhs-skill`                         | GitHub | XHS workflow with pre-publish payload gates                         | Not installed; borrow gate + post-publish readback |
+| `ajaxhe/xiaolvs-skills`                        | GitHub | XHS + WeChat image-post pipeline with two confirmations             | Not installed; borrow double confirmation          |
+| `JimLiu/baoyu-skills` (`baoyu-post-to-wechat`) | GitHub | WeChat API/browser publishing, `newspic` field contract             | Not installed; borrow official API fields          |
+| `16Miku/wechat-auto-publishing`                | GitHub | WeChat draft + Feishu notify + manual publish                       | Not installed; borrow draft-first default          |
+
 ## MCP Servers (Alternative to Skills)
 
 These platforms have MCP servers configured — platform-specific deploy skills
@@ -192,6 +208,12 @@ When adding a new skill:
 2. Add an entry to the appropriate table above
 3. If it's a repo skill, ensure it's in `skills/` and git tracked
 4. If it's from Matt Pocock, `skills-lock.json` auto-updates via `npx skills`
+
+When evaluating a skill but not installing it:
+
+1. Add it to `Evaluated, Not Installed` above.
+2. Add the full profile to `docs/tools-catalog.md` →「候选 Skills（项目耦合）」.
+3. Record the decision and date; do not add it to `skills-lock.json`.
 
 When removing a skill:
 

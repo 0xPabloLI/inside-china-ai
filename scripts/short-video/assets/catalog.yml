@@ -556,3 +556,227 @@
   broll_role: [generic]
   used_in: []
   keywords: [agibot, 智元, logo, wordmark, color, brand]
+
+# ── PICO Space Pro (2026-12-03) ──
+# Official launch film and product/lifestyle stills, used in content/pico-space-pro.
+
+- file: content/pico-space-pro/assets/pico-space-pro-intro.mp4
+  type: video
+  description: "PICO Space Pro official 4s launch film — headset in hand, hardware close-ups, silent"
+  source: "PICO official product page; https://lf3-statics-cn.picovr.com/obj/pico-fe-cn/official-website/static/media/intro.1276ab5034.mp4"
+  license: "PICO official product film — editorial/news use with attribution"
+  width: 3072
+  height: 1380
+  duration: 4.0
+  company: pico
+  broll_role: [product, launch]
+  used_in: [pico-space-pro]
+  keywords: [pico, space pro, bytedance, xr, mr, headset, launch film, 2026]
+
+- file: content/pico-space-pro/assets/pico-space-pro-hook.mp4
+  type: video
+  description: "PICO Space Pro official launch-film cut, 2.2-4.0s slowed 1.6x with last frame held, silent"
+  source: "Derived from PICO official intro; https://lf3-statics-cn.picovr.com/obj/pico-fe-cn/official-website/static/media/intro.1276ab5034.mp4"
+  license: "PICO official product film — editorial/news use with attribution"
+  width: 1920
+  height: 862
+  duration: 4.0
+  company: pico
+  broll_role: [product, hook]
+  used_in: [pico-space-pro]
+  keywords: [pico, space pro, bytedance, xr, hook, product, 2026]
+
+- file: content/pico-space-pro/assets/pico-hero-square.jpg
+  type: image
+  description: "PICO Space Pro headset held in one hand against a black background, no text"
+  source: "PICO official product visual; https://lf3-statics-cn.picovr.com/obj/pico-fe-cn/official-website/static/image/hero.e8c588fe96.webp"
+  license: "PICO official product image — editorial/news use with attribution"
+  width: 1080
+  height: 1080
+  company: pico
+  broll_role: [product]
+  used_in: [pico-space-pro]
+  keywords: [pico, space pro, bytedance, xr, headset, product, hero]
+
+- file: content/pico-space-pro/assets/split.ad4004a9e2.jpg
+  type: image
+  description: "PICO Space Pro headset and transparent compute puck shown as a split system, no text"
+  source: "PICO official product page; https://lf3-statics-cn.picovr.com/obj/pico-fe-cn/official-website/static/image/split.ad4004a9e2.webp"
+  license: "PICO official product image — editorial/news use with attribution"
+  width: 2920
+  height: 1080
+  company: pico
+  broll_role: [product, hardware]
+  used_in: [pico-space-pro]
+  keywords: [pico, space pro, split, puck, compute, fiber, hardware]
+
+- file: content/pico-space-pro/assets/pico-micro-oled-crop.jpg
+  type: image
+  description: "Micro-OLED display panel held between two fingers, showing a mountain landscape, no text"
+  source: "PICO official product page, cropped from https://lf3-statics-cn.picovr.com/obj/pico-fe-cn/official-website/static/image/micro-oled.41103b621d.webp"
+  license: "PICO official product image — editorial/news use with attribution"
+  width: 1080
+  height: 1080
+  company: pico
+  broll_role: [product, hardware]
+  used_in: [pico-space-pro]
+  keywords: [pico, space pro, micro-oled, display, 4k, panel, optics]
+
+- file: content/pico-space-pro/assets/pico-sensors-crop.jpg
+  type: image
+  description: "PICO Space Pro internal sensor array, cameras and depth sensor visible, no text"
+  source: "PICO official product page, cropped from https://lf3-statics-cn.picovr.com/obj/pico-fe-cn/official-website/static/image/sensors.3b5213c201.webp"
+  license: "PICO official product image — editorial/news use with attribution"
+  width: 1080
+  height: 600
+  company: pico
+  broll_role: [product, hardware]
+  used_in: [pico-space-pro]
+  keywords: [pico, space pro, sensors, cameras, dtof, tracking, hardware]
+
+- file: content/pico-space-pro/assets/card-sofa.9b9e766295.jpg
+  type: image
+  description: "Woman wearing a PICO headset on a sofa in a bright living room, no text"
+  source: "PICO official product page; https://lf3-statics-cn.picovr.com/obj/pico-fe-cn/official-website/static/image/card-sofa.9b9e766295.webp"
+  license: "PICO official lifestyle image — editorial/news use with attribution"
+  width: 3000
+  height: 1600
+  company: pico
+  broll_role: [lifestyle, product]
+  used_in: [pico-space-pro]
+  keywords: [pico, space pro, lifestyle, sofa, home, headset, xr]
+
+- file: content/pico-space-pro/assets/card-street.6cb39074ff.jpg
+  type: image
+  description: "Woman wearing a PICO headset on a city street, no text"
+  source: "PICO official product page; https://lf3-statics-cn.picovr.com/obj/pico-fe-cn/official-website/static/image/card-street.6cb39074ff.webp"
+  license: "PICO official lifestyle image — editorial/news use with attribution"
+  width: 1305
+  height: 696
+  company: pico
+  broll_role: [lifestyle, product]
+  used_in: [pico-space-pro]
+  keywords: [pico, space pro, lifestyle, street, city, headset, xr]
+
+- file: content/quantum-stackbot/assets/twist-fan.jpg
+  type: image
+  description: "0–5° fan of robot-stacked twisted bilayer graphene devices, magic angle marked at 1.1°"
+  source: "arXiv 2605.20420, Fig. 4a; cropped for editorial use"
+  license: "arXiv preprint — editorial/news use with attribution"
+  width: 1080
+  height: 1080
+  broll_role: [evidence, science]
+  used_in: [quantum-stackbot/S1]
+  keywords: [quantum, twisted bilayer graphene, magic angle, stacking, heterostructure, shanxi university]
+
+- file: content/quantum-stackbot/assets/afm-moire.jpg
+  type: image
+  description: "AFM moiré pattern of a twisted bilayer graphene device, wavelength about 12 nm"
+  source: "arXiv 2605.20420, Fig. 4c; cropped for editorial use"
+  license: "arXiv preprint — editorial/news use with attribution"
+  width: 1080
+  height: 990
+  broll_role: [evidence, science]
+  used_in: [quantum-stackbot/S2]
+  keywords: [quantum, afm, moire, twisted bilayer graphene, magic angle, materials]
+
+- file: content/quantum-stackbot/assets/stackbot-wide.jpg
+  type: image
+  description: "AI-driven quantum material stacking robot in a Shanxi University lab, microscope and transfer stage visible"
+  source: "arXiv 2605.20420, Fig. 1a; cropped for editorial use"
+  license: "arXiv preprint — editorial/news use with attribution"
+  width: 1080
+  height: 521
+  broll_role: [evidence, laboratory]
+  used_in: [quantum-stackbot/S3]
+  keywords: [quantum, robot, stacker, shanxi university, laboratory, microscope, automation]
+
+- file: content/quantum-stackbot/assets/stackbot-square.jpg
+  type: image
+  description: "Close view of the AI-driven stacking robot's microscope and transfer stage"
+  source: "arXiv 2605.20420, Fig. 1a; cropped for editorial use"
+  license: "arXiv preprint — editorial/news use with attribution"
+  width: 1080
+  height: 1080
+  broll_role: [evidence, laboratory]
+  used_in: [quantum-stackbot/S3]
+  keywords: [quantum, robot, stacker, microscope, transfer stage, shanxi university]
+
+- file: content/quantum-stackbot/assets/flake-vision.jpg
+  type: image
+  description: "Computer-vision detection of graphene monolayer flakes with confidence scores"
+  source: "arXiv 2605.20420, Fig. 2b; cropped for editorial use"
+  license: "arXiv preprint — editorial/news use with attribution"
+  width: 1080
+  height: 759
+  broll_role: [evidence, science]
+  used_in: [quantum-stackbot/S4]
+  keywords: [quantum, computer vision, yolo, graphene, flake detection, monolayer]
+
+- file: content/quantum-stackbot/assets/device-array.jpg
+  type: image
+  description: "Array of stacked twisted bilayer graphene devices with electrical contacts"
+  source: "arXiv 2605.20420, Fig. 4d; cropped for editorial use"
+  license: "arXiv preprint — editorial/news use with attribution"
+  width: 1080
+  height: 448
+  broll_role: [evidence, science]
+  used_in: [quantum-stackbot/S5]
+  keywords: [quantum, device array, twisted bilayer graphene, contacts, heterostructure]
+
+- file: content/quantum-stackbot/assets/phase-map.jpg
+  type: image
+  description: "dV/dI superconducting phase map at 50 mK, with an SC pocket"
+  source: "arXiv 2605.20420, Fig. 4h; cropped for editorial use"
+  license: "arXiv preprint — editorial/news use with attribution"
+  width: 1080
+  height: 571
+  broll_role: [evidence, science]
+  used_in: [quantum-stackbot/S6]
+  keywords: [quantum, superconductivity, phase map, dV/dI, magic angle, 50 mk]
+
+- file: content/quantum-stackbot/assets/twist-fan-hook3.jpg
+  type: image
+  description: "Close crop of robot-stacked twisted bilayer graphene flakes at 2.6°–3.2° twist angles"
+  source: "arXiv 2605.20420, Fig. 4a; cropped for editorial use"
+  license: "arXiv preprint — editorial/news use with attribution"
+  width: 1080
+  height: 810
+  broll_role: [evidence, hook, science]
+  used_in: [quantum-stackbot/S1]
+  keywords: [quantum, twisted bilayer graphene, stacking, flakes, heterostructure, magic angle]
+
+- file: content/quantum-stackbot/assets/stackbot-16x9.jpg
+  type: image
+  description: "AI-driven quantum material stacking robot in a Shanxi University lab, framed 16:9"
+  source: "arXiv 2605.20420, Fig. 1a; cropped for editorial use"
+  license: "arXiv preprint — editorial/news use with attribution"
+  width: 1080
+  height: 608
+  broll_role: [evidence, laboratory]
+  used_in: [quantum-stackbot/S3]
+  keywords: [quantum, robot, stacker, shanxi university, laboratory, microscope, automation]
+
+- file: content/quantum-stackbot/assets/device-array-16x9.jpg
+  type: image
+  description: "Array of stacked twisted bilayer graphene devices with electrical contacts, framed 16:9"
+  source: "arXiv 2605.20420, Fig. 4d; cropped and padded for editorial use"
+  license: "arXiv preprint — editorial/news use with attribution"
+  width: 1080
+  height: 608
+  broll_role: [evidence, science]
+  used_in: [quantum-stackbot/S5]
+  keywords: [quantum, device array, twisted bilayer graphene, contacts, heterostructure]
+
+- file: content/quantum-stackbot/assets/phase-map-16x9.jpg
+  type: image
+  description: "dV/dI superconducting phase map at 50 mK with full axes, framed 16:9"
+  source: "arXiv 2605.20420, Fig. 4h; cropped and padded for editorial use"
+  license: "arXiv preprint — editorial/news use with attribution"
+  width: 1080
+  height: 608
+  broll_role: [evidence, science]
+  used_in: [quantum-stackbot/S6]
+  keywords: [quantum, superconductivity, phase map, dV/dI, magic angle, 50 mk]
+
+
