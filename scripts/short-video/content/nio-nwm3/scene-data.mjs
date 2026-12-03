@@ -17,8 +17,7 @@ export const scenes = [
       fit: "contain",
       animation: "none",
     },
-    voiceover:
-      "NIO's new world model needs 36 times less attention compute on the car.",
+    voiceover: "NIO's new world model needs 36 times less attention compute on the car.",
     texts: {
       badge: "CHINA AI · NWM 3.0",
       subject: "NIO · LESS COMPUTE",
@@ -97,8 +96,7 @@ export const scenes = [
       cropFocus: { x: 0.5, y: 0.5 },
       animation: "ken-burns",
     },
-    voiceover:
-      "NIO said the chassis reacts faster after tuning software and silicon together.",
+    voiceover: "NIO said the chassis reacts faster after tuning software and silicon together.",
     texts: {
       company: "CHASSIS RESPONSE",
       action: "",
@@ -211,8 +209,5 @@ export const metadata = {
     "NIO's new world model needs 36 times less attention compute on the car.\nIt also cuts chassis control latency 78 percent, but NIO still calls it assisted driving.\nFollow for more China AI news.",
   commentHook: "Would you trust a world model to read the road for you?",
   trendingChecked: true,
-  sources: [
-    "https://www.nio.cn/news/20261125001",
-    "https://www.jiemian.com/article/15387713.html",
-  ],
+  sources: ["https://www.nio.cn/news/20261125001", "https://www.jiemian.com/article/15387713.html"],
 };

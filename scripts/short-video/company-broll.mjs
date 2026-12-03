@@ -48,9 +48,19 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === "--company") {
-      args.companies.push(...String(argv[++i] ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+      args.companies.push(
+        ...String(argv[++i] ?? "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+      );
     } else if (token === "--role") {
-      args.roles.push(...String(argv[++i] ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+      args.roles.push(
+        ...String(argv[++i] ?? "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+      );
     } else if (token === "--json") {
       args.json = true;
     } else if (token === "--limit") {
@@ -58,7 +68,9 @@ function parseArgs(argv) {
     } else if (token === "--list-companies") {
       args.listCompanies = true;
     } else if (token === "--help" || token === "-h") {
-      console.log("usage: company-broll.mjs --company <slug> [--role office,exec] [--json] [--limit N] | --list-companies");
+      console.log(
+        "usage: company-broll.mjs --company <slug> [--role office,exec] [--json] [--limit N] | --list-companies",
+      );
       process.exit(0);
     } else {
       console.error(`unknown argument: ${token}`);
@@ -169,11 +181,15 @@ const rows = hits.map((entry) => {
 if (args.json) {
   console.log(JSON.stringify(rows, null, 2));
 } else if (rows.length === 0) {
-  console.log(`no b-roll for ${[...wanted].join(",")} and no generic fallback. Record the need with: node scripts/short-video/asset-gaps.mjs --record --content <slug>`);
+  console.log(
+    `no b-roll for ${[...wanted].join(",")} and no generic fallback. Record the need with: node scripts/short-video/asset-gaps.mjs --record --content <slug>`,
+  );
 } else {
   if (usedFallback) console.log("(generic fallback)");
   for (const row of rows) {
     const flag = row.exists ? " " : "!";
-    console.log(`${flag} ${row.company.join("/")}\t${row.role.join(",")}\t${row.file}\t${row.description}`);
+    console.log(
+      `${flag} ${row.company.join("/")}\t${row.role.join(",")}\t${row.file}\t${row.description}`,
+    );
   }
 }

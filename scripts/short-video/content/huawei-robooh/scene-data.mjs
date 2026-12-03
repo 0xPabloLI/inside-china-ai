@@ -18,8 +18,7 @@ export const scenes = [
       animation: "none",
       overlay: 0.5,
     },
-    voiceover:
-      "Huawei just gave robots their own operating system.",
+    voiceover: "Huawei just gave robots their own operating system.",
     texts: {
       badge: "CHINA AI · ROBOT OS",
       subject: "HUAWEI · ROBOT OS",
@@ -41,7 +40,8 @@ export const scenes = [
     media: {
       type: "image",
       path: "assets/huawei-robooh-launch.png",
-      source: "RoboOH 2.0 launch ceremony, 2026 OpenHarmony Technical Conference, ITHome, 2026-11-28",
+      source:
+        "RoboOH 2.0 launch ceremony, 2026 OpenHarmony Technical Conference, ITHome, 2026-11-28",
       fit: "cover",
       cropFocus: { x: 0.5, y: 0.5 },
       animation: "none",
@@ -98,8 +98,7 @@ export const scenes = [
       cropFocus: { x: 0.5, y: 0.5 },
       animation: "ken-burns",
     },
-    voiceover:
-      "Partners showed humanoids, quadrupeds and dual-arm desks running on it.",
+    voiceover: "Partners showed humanoids, quadrupeds and dual-arm desks running on it.",
     texts: {
       company: "PARTNER DEMOS",
       action: "",

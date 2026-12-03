@@ -13,8 +13,7 @@ export const meta = {
   videoFit: 2,
   videoFitFormat: "explainer",
   assetReady: 1,
-  videoFitHook:
-    "NIO ES9 drifting through desert sand at frame one, 36x on screen.",
+  videoFitHook: "NIO ES9 drifting through desert sand at frame one, 36x on screen.",
   videoFitEvidence:
     "assets/nio-es9-dune-cover.jpg 2880x1800 darkened ES9 desert visual; assets/nio-in-nwm.jpg 5334x4000 NWM 3.0 slide; assets/nio-es8-side.jpg 2048x2048; assets/nio-es8-rear.jpg 2048x2048",
   storySpine: {
