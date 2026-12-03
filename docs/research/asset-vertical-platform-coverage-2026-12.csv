@@ -1,0 +1,31 @@
+entity_id,entity_name,platform,handle,url,status,priority,sample_size,native_count,native_ratio,last_checked,evidence
+agibot,AgiBot,bilibili,智元AGIBOT,https://space.bilibili.com/3494380742642452,verified,P1,10,5,0.5,2026-12-03,B站官方认证（26.3万粉丝 · 246个视频 智元AGIBOT官方账号）；最近 10 条投稿中 5 条容器为竖屏
+huawei,Huawei,bilibili,华为,https://space.bilibili.com/578227337,verified_channel,P2,2,2,1,2026-12-03,B站官方认证（339.7万粉丝 · 1689个视频 华为官方账号）；抽样 2 条（2 竖屏），样本不足 5 条，仅作频道级可用
+nio,NIO,bilibili,蔚来_NIO,https://space.bilibili.com/238623328,verified,P3,10,0,0,2026-12-03,B站官方认证（11.3万粉丝 · 1402个视频 蔚来汽车官方账号）；最近 10 条投稿中 0 条容器为竖屏
+unitree,Unitree,bilibili,Unitree宇树科技,https://space.bilibili.com/521974986,verified,P3,10,0,0,2026-12-03,B站官方认证（92.2万粉丝 · 107个视频 宇树科技股份有限公司官方账号）；最近 10 条投稿中 0 条容器为竖屏
+byd,BYD,bilibili,比亚迪汽车,https://space.bilibili.com/613115943,verified_channel,P2,3,0,0,2026-12-03,B站官方认证（186万粉丝 · 1961个视频 比亚迪汽车官方账号）；抽样 3 条（0 竖屏），样本不足 5 条，仅作频道级可用
+li-auto,Li Auto,bilibili,理想汽车,https://space.bilibili.com/2054075556,verified_channel,P2,2,1,0.5,2026-12-03,B站官方认证（8.6万粉丝 · 1691个视频 理想汽车官方账号）；抽样 2 条（1 竖屏），样本不足 5 条，仅作频道级可用
+xiaomi,Xiaomi,bilibili,小米公司,https://space.bilibili.com/23920239,verified_channel,P2,3,0,0,2026-12-03,B站官方认证（312.4万粉丝 · 773个视频 小米公司 官方账号）；抽样 3 条（0 竖屏），样本不足 5 条，仅作频道级可用
+alibaba,Alibaba,bilibili,阿里巴巴,https://space.bilibili.com/250475408,verified_channel,P2,1,0,0,2026-12-03,B站官方认证（53万粉丝 · 491个视频 阿里巴巴官方账号）；抽样 1 条（0 竖屏），样本不足 5 条，仅作频道级可用
+dji,DJI,bilibili,DJI大疆创新,https://space.bilibili.com/232472043,verified,P1,10,6,0.6,2026-12-03,B站官方认证（170.5万粉丝 · 2792个视频 DJI大疆创新官方账号）；最近 10 条投稿中 6 条容器为竖屏
+ubtech,UBTECH,bilibili,优必选科技,https://space.bilibili.com/472153261,verified,P3,10,4,0.4,2026-12-03,B站官方认证（1.9万粉丝 · 208个视频 优必选科技官方账号）；最近 10 条投稿中 4 条容器为竖屏
+tencent,Tencent,bilibili,腾讯,https://space.bilibili.com/480940351,verified_channel,P2,1,0,0,2026-12-03,B站官方认证（44.7万粉丝 · 128个视频 腾讯公司官方帐号）；抽样 1 条（0 竖屏），样本不足 5 条，仅作频道级可用
+baidu,Baidu,bilibili,百度,https://space.bilibili.com/38421764,verified_channel,P2,1,0,0,2026-12-03,B站官方认证（5.5万粉丝 · 290个视频 百度官方账号）；抽样 1 条（0 竖屏），样本不足 5 条，仅作频道级可用
+bytedance,ByteDance,bilibili,字节跳动ByteDance,https://space.bilibili.com/470778094,candidate,P3,7,0,0,2026-12-03,品牌同名账号，暂无平台官方认证标识；未取得平台官方认证标识，candidate 不进 ready
+sensetime,SenseTime,bilibili,商汤科技SenseTime,https://space.bilibili.com/630319191,verified,P1,10,6,0.6,2026-12-03,B站官方认证（2.5万粉丝 · 444个视频 商汤科技SenseTime官方账号）；最近 10 条投稿中 6 条容器为竖屏
+fourier,Fourier,bilibili,傅利叶Fourier,https://space.bilibili.com/519804427,verified,P1,10,5,0.5,2026-12-03,B站官方认证（1.1万粉丝 · 75个视频 傅利叶官方账号）；最近 10 条投稿中 5 条容器为竖屏
+galbot,Galbot,bilibili,银河通用机器人,https://space.bilibili.com/3546595559737798,verified,P3,10,4,0.4,2026-12-03,B站官方认证（1.8万粉丝 · 58个视频 银河通用机器人官方账号）；最近 10 条投稿中 4 条容器为竖屏
+kepler,Kepler,bilibili,开普勒人形机器人,https://space.bilibili.com/3546393125849109,verified,P3,10,1,0.1,2026-12-03,B站官方认证（5605粉丝 · 52个视频 上海开普勒探索机器人有限公司官方账号）；最近 10 条投稿中 1 条容器为竖屏
+moonshot,Moonshot AI,bilibili,Kimi智能助手,https://space.bilibili.com/3546607314274766,verified,P3,10,0,0,2026-12-03,B站官方认证（月之暗面官方账号（Kimi 产品号））；最近 10 条投稿中 0 条容器为竖屏
+zhipu,Zhipu AI,bilibili,智谱AI,https://space.bilibili.com/3546645734099512,verified_channel,P2,,,,2026-12-03,B站官方认证（北京智谱华章科技有限公司官方账号）；未取得可判样本，仅作频道级可用
+minimax,MiniMax,bilibili,MiniMax_稀宇极智,https://space.bilibili.com/3546878859807653,verified,P3,10,0,0,2026-12-03,B站官方认证（2.5万粉丝 · 43个视频 MiniMax稀宇极智官方账号）；最近 10 条投稿中 0 条容器为竖屏
+deepseek,DeepSeek,bilibili,DeepSeekHarness,https://space.bilibili.com/3747571004608077,verified_channel,P2,,,,2026-12-03,B站官方认证（DeepSeek Harness 官方账号，仅 1 条视频，非公司主账号）；未取得可判样本，仅作频道级可用
+stepfun,StepFun,bilibili,阶跃星辰,https://space.bilibili.com/3546856445446243,verified_channel,P2,,,,2026-12-03,B站官方认证（阶跃星辰官方账号）；未取得可判样本，仅作频道级可用
+01-ai,01.AI,bilibili,零一万物01AI,https://space.bilibili.com/3546724129835101,verified_channel,P2,,,,2026-12-03,B站官方认证（零一万物官方账号）；未取得可判样本，仅作频道级可用
+baichuan,Baichuan,bilibili,百川智能,https://space.bilibili.com/509630735,candidate,P3,,,,2026-12-03,公司使命简介，账号仅 1 条视频，未见官方认证标识；未取得平台官方认证标识，candidate 不进 ready
+iflytek,iFlytek,bilibili,科大讯飞,https://space.bilibili.com/57704859,verified_channel,P2,,,,2026-12-03,B站官方认证（科大讯飞股份有限公司）；未取得可判样本，仅作频道级可用
+horizon-robotics,Horizon Robotics,bilibili,地平线智驾技术,https://space.bilibili.com/35086580,verified,P3,10,0,0,2026-12-03,B站官方认证（地平线官方账号）；最近 10 条投稿中 0 条容器为竖屏
+black-sesame,Black Sesame,bilibili,黑芝麻智能,https://space.bilibili.com/46296483,verified,P3,10,2,0.2,2026-12-03,B站官方认证（黑芝麻智能科技（上海）有限公司）；最近 10 条投稿中 2 条容器为竖屏
+hesai,Hesai,bilibili,禾赛科技,https://space.bilibili.com/686519647,verified,P3,5,0,0,2026-12-03,B站官方认证（上海禾赛科技有限公司官方账号）；最近 5 条投稿中 0 条容器为竖屏
+robosense,RoboSense,bilibili,RoboSense速腾聚创,https://space.bilibili.com/628271225,verified,P3,10,0,0,2026-12-03,B站官方认证（深圳市速腾聚创科技有限公司官方账号）；最近 10 条投稿中 0 条容器为竖屏
+cambricon,Cambricon,—,,,needs_discovery,,,,,2026-12-03,B站未找到官方认证账号
