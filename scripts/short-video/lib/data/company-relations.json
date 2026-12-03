@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-20",
+  "updatedAt": "2026-12-03",
   "source": "docs/research/china-ai-hashtag-mapping.md (2026-08-26, 60+ entities) + #242/#245 delivery evidence + #248 compilation. Overseas-awareness tiers are editorial judgments recorded in docs/research/company-relations.md.",
   "fieldNotes": {
     "entity": "canonical id (pipeline key)",
@@ -112,6 +112,17 @@
       "aliases": ["ByteDance", "字节跳动"],
       "overseasAwareness": "high",
       "presentation": null,
+      "colorKey": null
+    },
+    {
+      "entity": "pico",
+      "parent": "bytedance",
+      "tier": 1,
+      "hashtag": "pico",
+      "matchKeys": ["pico"],
+      "aliases": ["PICO", "Pico", "PICO XR"],
+      "overseasAwareness": "mid",
+      "presentation": "ByteDance's PICO",
       "colorKey": null
     },
     {
