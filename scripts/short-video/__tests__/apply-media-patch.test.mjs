@@ -1533,6 +1533,12 @@ describe("#846 manual apply: structure-aware rewrite, evidence guard, single for
         scale: 2,
       },
       contentKind: "diagram",
+      onScreenLanguage: "en",
+      textKind: "product",
+      sourceLang: "en",
+      sourceUrl: "https://example.com/product",
+      documentary: false,
+      documentaryReason: "not a documentary frame",
       subjects: ["Alpha", "Beta"],
       backdrop: { type: "image", path: "assets/bg.png", volume: 0.05, upscale: true },
     };

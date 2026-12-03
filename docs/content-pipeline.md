@@ -44,6 +44,8 @@ Stage 0 的「素材集合」不只有全文与媒体 URL。进入 Stage 1 前�
 
 > **竖屏源先查注册表（#1696 Phase 2）**：`node scripts/short-video/vertical-sources.mjs --entity "<本轮实体>"`。P0/P1 官方竖屏优先；P2 先抽样再定；P3 横屏按横屏用，不硬裁；未命中记 `needs_discovery`，先补账号再搜图。注册表在 `scripts/short-video/config/vertical-sources.json`，加公司只改数据、不改代码。
 
+> **位图素材先查官方英文源（#1712）**：网页截图/图表/UI 裁图/新闻配图/发布会 slide 的语言在像素里，page-capture 的文本层翻译管不到。顺序固定为：公司英文站 / 英文 CMS / 英文新闻稿 → 英文媒体 → 中文源；中文帖子若有英文原文，先切回原文再截。选中位图时在 scene-data 记录 `sourceUrl` / `sourceLang` / `onScreenLanguage` / `textKind`；中文 `chart` / `ui` 不允许进英文包，中文 `slide` / `event-photo` 只有 `documentary: true` + `documentaryReason` + 英文标注才允许保留。
+
 1. **读缺口账本**（上一轮生产的回流）：`node scripts/short-video/asset-gaps.mjs --query "<公司/人物/模型/术语>"`。open 缺口是预获取优先级——它们已经让至少一个真实包空手而归。账本形状与生命周期见 `docs/media-asset-management.md` §2「素材缺口账本」。
 2. **查库内复用**：`node scripts/rag/query.mjs "<实体或概念>" --type asset-catalog --format json`。命中 → 按 `docs/media-asset-management.md` §1 复制进 `content/<slug>/assets/`（hook 必须；全局路径不能直接写成 `media.path`），在 scene-data 里引用；不要重复下载。
 3. **缺口预取**：对每个「本轮必需 + 库内无命中」的实体/概念，从官方或一手渠道预取 **1–2 条**（公司 logo/代表图、人物典型照、产品/术语图、主题特定画面）。只预取本轮素材里点名过的对象，不做整题批量下载。
