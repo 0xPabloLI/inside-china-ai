@@ -16,8 +16,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { buildCopyText } from "./notify-caption.mjs";
 
-export const DELIVERY_LEDGER_VERSION = 1;
-export const DELIVERY_MODES = Object.freeze(["auto", "off"]);
+const DELIVERY_LEDGER_VERSION = 1;
+const DELIVERY_MODES = Object.freeze(["auto", "off"]);
 
 const CJK_PATTERN = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/u;
 const CURRENCY_LABEL_PATTERN = /\b(?:USD|RMB|CNY|HKD)\b|\b(?:yuan|renminbi)\b/i;
@@ -66,7 +66,7 @@ export function resolveDeliveryConfig(env = process.env) {
   return { mode, chatId, identity };
 }
 
-export function formatCardDate(date = new Date()) {
+function formatCardDate(date = new Date()) {
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
