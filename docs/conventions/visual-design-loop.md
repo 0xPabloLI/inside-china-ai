@@ -167,8 +167,8 @@ node scripts/short-video/main.mjs --content _test-fixtures/hook-standard --skip-
 
 包级节奏与 `data.chart` 同时生效：
 
-- `arcRole` 用 E/I/P/R（establisher / initial / peak / release），和旧 `narrativeRole` 的 S/T/A/R 是两条轴：前者审计整包弧线，后者继续驱动留存检查。一个包恰好一个 `peak`，落在时长 35–65%；有图表时至少一个图表镜在 peak 之前；hook 是 `establisher`，收尾是 `release`。
-- `attention.cue` 每镜最多一个；连续 3 个信息镜共用同一 `visualType:layout` 时 FAIL（2026-12-03 升级），阻断 preflight。`narrative-arc` 是唯一仍留在 editorial 桶的包级规则。
+- `arcRole` 用 E/I/P/R（establisher / initial / peak / release），和旧 `narrativeRole` 的 S/T/A/R 是两条轴：前者审计整包弧线，后者继续驱动留存检查。一个包恰好一个 `peak`，落在时长 35–65%；有图表时至少一个图表镜在 peak 之前或就是 peak；hook 是 `establisher`，收尾是 `release`。
+- `attention.cue` 每镜最多一个；连续 3 个信息镜共用同一 `visualType:layout` 时 FAIL（2026-12-03 升级），阻断 preflight。`narrative-arc` 也升 FAIL（2026-12-03），三道包级闸都阻断 preflight；editorial 桶只剩 `auditInfoLayoutPreference` 这类偏好建议。
 
 来源与实测：证据分级见 `docs/research/information-design-evidence-2026-11.md`；作者 API 与完整门禁表见 `docs/specs/spec-information-layout-v2.md`。四个迁移包（`kimi-ipo` / `deepinfer` / `china-us-token-divide` / `zhipu-valuation`）在 2026-11-16 的 preflight 为 0 FAIL；盲评包已生成，人类评分尚未收集，不能据此宣称原生图表更好。
 

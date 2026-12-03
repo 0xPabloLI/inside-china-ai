@@ -117,12 +117,12 @@ info: {
 | `checkInfoSpec` | FAIL | `info` present but layout not `chart`; unknown relationship/chart; chart not allowed for relationship; data length outside range; non-finite value; duplicate labels; missing unit/source; >1 highlight; bar/column baseline ≠ 0 for magnitude/ranking; part-to-whole sum ≤0 or `%` sum not ≈100 |
 | `checkChartPinContract` | FAIL | existing `scene.chart` pin: entity resolves in `config/chart-symbols.json`; annotations array ≤3 and well-formed; range/interval/theme are strings; this replaces the late Step 1.5 throw |
 | `checkChartClaimAgreement` | FAIL | native chart: at least one data label/number appears in VO or `texts`; if `time` present, a year/month token overlaps the VO; K-line pin: `texts.subtext`/`source` must name the unit or claim window |
-| `checkNarrativeArc` | WARN (advisory) | pack with ≥4 scenes: exactly one explicit `arcRole: "peak"`; peak midpoint at 35–65% of duration; if the pack has a chart, at least one chart scene precedes the peak; hook is `establisher`, closing scene is `release` |
+| `checkNarrativeArc` | FAIL（2026-12-03 升级） | pack with ≥4 scenes: exactly one explicit `arcRole: "peak"`; peak midpoint at 35–65% of duration; if the pack has a chart, at least one chart scene appears at or before the peak（peak 本身是图表也算）; hook is `establisher`, closing scene is `release` |
 | `checkAttentionBudget` | FAIL | at most one declared `attention.cue` per scene; 3+ consecutive information scenes with the same `visualType:layout` → fail; a `chart` scene with a `terminal` panel plus another declared cue → fail |
 
-`arcRole` is deliberately a new field. The existing `narrativeRole` already carries the legacy S/T/A/R retention taxonomy (`S` setup, `T` tease, `A` argument, `R` resolution) consumed by `checkOpenLoop` and friends; reusing it for E/I/P/R would silently change those checks. A pack that only has legacy `narrativeRole` gets one advisory row saying the legacy codes do not encode a peak.
+`arcRole` is deliberately a new field. The existing `narrativeRole` already carries the legacy S/T/A/R retention taxonomy (`S` setup, `T` tease, `A` argument, `R` resolution) consumed by `checkOpenLoop` and friends; reusing it for E/I/P/R would silently change those checks. A pack that only has legacy `narrativeRole` gets one fail row saying the legacy codes do not encode a peak.
 
-`checkInfoSpec` and `checkChartPinContract` enter the blocking runner immediately. `checkChartClaimAgreement` / `checkNarrativeArc` / `checkAttentionBudget` started in the editorial (advisory) bucket; promotion requires real packs at zero findings, as with `#1215` PR-C. On 2026-12-03 the census measured chart-claim at 2 defects and attention-budget at 4 over 76 packs; both backlogs were cleared and the two gates promoted to FAIL (#1728). `checkNarrativeArc` stays advisory: the 42 packs that never adopted `arcRole` are backfilled (adopt 0), but one structural case (`agibot-funding-600b`, where the chart is itself the peak) still needs an editorial decision.
+`checkInfoSpec` and `checkChartPinContract` enter the blocking runner immediately. `checkChartClaimAgreement` / `checkNarrativeArc` / `checkAttentionBudget` started in the editorial (advisory) bucket; promotion requires real packs at zero findings, as with `#1215` PR-C. On 2026-12-03 the census measured chart-claim at 2 defects and attention-budget at 4 over 76 packs; both backlogs were cleared and the two gates promoted to FAIL (#1728). `checkNarrativeArc` followed (#1737): the 42 packs that never adopted `arcRole` were backfilled (adopt 0), and the last structural case (`agibot-funding-600b`, where the chart is itself the peak) was resolved by accepting a chart at the peak as evidence-before-payoff; census `0 / 0 / 76`, gate promoted to FAIL.
 
 ### 5. Experiment framework
 
@@ -174,7 +174,7 @@ Field-test protocol:
 | S5 | `layout:"chart"` without `info` | FAIL; no silent fallback to `hero-center` |
 | S6 | existing `data.chart-card` image pack | unchanged render; no new gate failure |
 | S7 | existing `scene.chart` K-line pin with 4 annotations | `checkChartPinContract` FAIL at preflight, not Step 1.5 |
-| S8 | pack with no explicit peak (including legacy S/T/A/R only) | `checkNarrativeArc` WARN (advisory), not fail |
+| S8 | pack with no explicit peak (including legacy S/T/A/R only) | `checkNarrativeArc` FAIL, blocks preflight |
 | S9 | experiment n=5 | report prints descriptive rows and "no conclusion"; no p-value claim |
 | S10 | experiment all pairs same direction, n=6 | sign/permutation p≈0.031; report calls it "directional, small n" |
 | S11 | publish a v2 pack | `pending-analysis.json` carries slug + layoutSignature + v2 version |
@@ -212,10 +212,10 @@ Tickets stayed local while GitHub sub-issues were unauthorised; the blind-review
 
 ## Delivery Status（2026-11-19）
 
-- **已落地**：`scene.info` + `data.chart` + 6 个原生图表；`checkInfoSpec`（FAIL）、`checkChartPinContract`（FAIL）、`checkChartClaimAgreement` / `checkAttentionBudget`（FAIL，2026-12-03 升级）、`checkNarrativeArc`（advisory）；布局签名与发布元数据；实验 CLI；盲评包生成。
+- **已落地**：`scene.info` + `data.chart` + 6 个原生图表；`checkInfoSpec`（FAIL）、`checkChartPinContract`（FAIL）、`checkChartClaimAgreement` / `checkAttentionBudget` / `checkNarrativeArc`（FAIL，2026-12-03 升级）；布局签名与发布元数据；实验 CLI；盲评包生成。
 - **盲评分析入口（2026-11-17 补）**：`experiment-review.mjs --analyze` 已落地——变体映射走 `key.json`，四维 A−B + 种子化 bootstrap CI + sign/Wilcoxon + 偏好 Wilson 区间；≥2 位评分者自动补 ICC(2,1)，单人记 `n/a`，n<8 只出描述性结论。评分与报告的执行范围登记为子票 **#1406**。
 - **真实包**：49 个 content pack 新增门禁 0 FAIL；45 个包无 `arcRole`（advisory），4 个包连续 3 个同版式信息镜（advisory）。4 个迁移包 `kimi-ipo` / `deepinfer` / `china-us-token-divide` / `zhipu-valuation` 的 `verify-video --pre` 均为 0 FAIL；`checkChartClaimAgreement` 对 Kimi 时间窗和 DeepInfer 的「nearly in half」各给 1 条 advisory（未改文案）。
-- **门禁升级（2026-12-03，#1728）**：76 个包复跑 census，chart-claim 与 attention-budget 的 defect / adopt 均为 0、clean 76，两条闸已升 FAIL 并接入 `runAllSceneDataChecks`；narrative-arc 的 42 个 adopt 包补齐 `arcRole`（adopt 0），8 条 defect 修 7 条，剩 `agibot-funding-600b`（图表本身就是 peak，5 镜等权下无法同时满足「图表在 peak 前」和 35–65% 带）留给升 FAIL 子项决定重剪或改规则。
+- **门禁升级（2026-12-03，#1728）**：76 个包复跑 census，chart-claim 与 attention-budget 的 defect / adopt 均为 0、clean 76，两条闸已升 FAIL 并接入 `runAllSceneDataChecks`；narrative-arc 的 42 个 adopt 包补齐 `arcRole`（adopt 0），8 条 defect 修 7 条；剩余 `agibot-funding-600b`（图表本身就是 peak）按 #1737 的裁决接受「图表在 peak 或之前」为合法结构，不复剪旧片，census narrative-arc 同步 `0 / 0 / 76` 并升 FAIL。
 - **盲评结果（2026-11-17 采集，6/6 对已评分）**：`report.json` 记录 native chart 偏好 **5 / legacy 0 / tie 1**；clarity native **6.67** vs legacy **5.50**（A−B **−1.17**，CI [−1.833, −0.167]），credibility **6.67** vs **6.00**，memorability **6.50** vs **5.83**，hierarchy **6.50** vs **6.17**。单人、n=6，低于 8 对分析地板，结论为 **descriptive only**，不作统计判决。
 - **偏好已接进管线**：`scripts/short-video/lib/info-layout-preference.mjs` 把上述结果固化为可审计常量与 `preferredDataLayout()`；`auditInfoLayoutPreference()` 进入 `runAllSceneDataChecks` 的 editorial/advisory 桶。数据镜头仍用 `chart-card` 时，HITL 会收到一条具名 advisory；`checkInfoSpec` 的 FAIL 契约不变，因此这不会放宽合法渲染。
 - **L2 停止裁决（2026-11-21，用户确认）**：**有机配对实验不跑，原因是结构性不可行，并非排期不足**。配对要求同稿两版、第二条晚 ≥48h、同一账号重复投放；对本账号的新闻题材，第二条的时效衰减是系统性偏差（不是随机噪声），平台判重与观众重叠又让两版的初始流量池不对等。即使跑完 20 对，读数也不可解释。备选「主题级随机化」（每条正常发一次、按种子分版式）可行，但失去配对方差抵消：20 条/臂只能检出 ≈+40%，回到 +28% 需 40 条/臂（≈20 周），投入产出不划算。**这是设计边界，不是实验失败**；预注册 `experiments/info-layout-v2-organic/experiment.json` 原样保留、不补观察。

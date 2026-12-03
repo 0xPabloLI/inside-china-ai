@@ -144,4 +144,15 @@ export const scenes = [
       topic: "GATE SMOKE",
     },
   },
-];
+].map((scene) => ({
+  ...scene,
+  // Equal-weight scenes: scene 5's midpoint is 50%, the only in-band peak.
+  arcRole:
+    scene.id === 1
+      ? "establisher"
+      : scene.id === 9
+        ? "release"
+        : scene.id === 5
+          ? "peak"
+          : "initial",
+}));
