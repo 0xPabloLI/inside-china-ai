@@ -7,14 +7,15 @@
  * judgment: this script runs the three audits over every authored pack and
  * reports, per gate, how many packs are clean, how many carry a defect, how
  * many only lack the new field, and which findings cannot be decided before a
- * render. As of 2026-12-03 chart-claim and attention-budget are FAIL gates;
- * the census keeps measuring them so a regression is visible, while
- * narrative-arc is still the advisory gate awaiting its promotion decision.
+ * render. As of 2026-12-03 all three are FAIL gates: chart-claim and
+ * attention-budget were promoted after their backlogs cleared, and
+ * narrative-arc followed once the chart-at-peak rule was accepted (#1737).
+ * The census keeps measuring them so a regression stays visible.
  *
  * The buckets are deliberately distinct. A pack that never declares
- * `arcRole` is not a broken arc; it is an adoption gap, and promoting the gate
- * to FAIL would fail two thirds of the library for a field nobody filled in
- * yet. The gate modules own the classification: they stamp `code` on the rows
+ * `arcRole` is not a broken arc; it is an adoption gap. Keeping the two
+ * separate let the 42-pack backfill land before promotion; with adopt at 0 the
+ * gate is now FAIL like the other two. The gate modules own the classification: they stamp `code` on the rows
  * that are adoption or unmeasurable, so this script never parses prose.
  *
  * It reads authored state only (`content/**\/scene-data.mjs`), so it is safe

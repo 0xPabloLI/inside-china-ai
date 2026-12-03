@@ -84,7 +84,8 @@ describe("checkAvatarContract — zero impact (no avatar)", () => {
     // 2026-12-03 (#1728): pass 46 → 48 — chart-claim and attention-budget moved
     // out of the editorial bucket into the gate bucket, so a clean pack reports
     // one pass line for each.
-    expect(before.pass).toHaveLength(48);
+    // 2026-12-03 (#1737): pass 48 → 49 — narrative-arc completed the same move.
+    expect(before.pass).toHaveLength(49);
     expect(before.warn).toHaveLength(0);
     expect(before.pass.map((r) => r.check)).toContain("Template contract (REMOTION_SLOT_MAP)");
   });

@@ -28,7 +28,6 @@ const passingArc = [
   scene(5, "release", { visualType: "cta" }),
 ];
 
-const warnings = (rows) => rows.filter((row) => row.level === "warn");
 const failures = (rows) => rows.filter((row) => row.level === "fail");
 
 describe("narrative arc", () => {
@@ -50,7 +49,20 @@ describe("narrative arc", () => {
     expect(rows[0].detail).toContain("50%");
   });
 
-  it("warns when no peak is declared", () => {
+  it("passes when the peak scene itself is the chart", () => {
+    const rows = auditNarrativeArc([
+      scene(1, "establisher", { visualType: "hook" }),
+      scene(2, "initial"),
+      scene(3, "peak", { info: chart }),
+      scene(4, "initial"),
+      scene(5, "release", { visualType: "cta" }),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].level).toBe("pass");
+    expect(rows[0].detail).toContain("at or before it");
+  });
+
+  it("fails when no peak is declared", () => {
     const rows = auditNarrativeArc([
       scene(1, "establisher", { visualType: "hook" }),
       scene(2, "initial", { info: chart }),
@@ -58,20 +70,20 @@ describe("narrative arc", () => {
       scene(4, "initial"),
       scene(5, "release", { visualType: "cta" }),
     ]);
-    expect(warnings(rows).some((row) => row.detail.includes('"peak"'))).toBe(true);
+    expect(failures(rows).some((row) => row.detail.includes('"peak"'))).toBe(true);
   });
 
-  it("warns when two scenes claim the peak", () => {
+  it("fails when two scenes claim the peak", () => {
     const rows = auditNarrativeArc([
       scene(1, "establisher", { visualType: "hook" }),
       scene(2, "peak", { info: chart }),
       scene(3, "peak"),
       scene(4, "release", { visualType: "cta" }),
     ]);
-    expect(warnings(rows).some((row) => row.detail.includes("2 scenes"))).toBe(true);
+    expect(failures(rows).some((row) => row.detail.includes("2 scenes"))).toBe(true);
   });
 
-  it("warns at a peak 20% into the pack", () => {
+  it("fails at a peak 20% into the pack", () => {
     const rows = auditNarrativeArc(
       [
         scene(1, "establisher", { visualType: "hook", info: chart }),
@@ -90,10 +102,10 @@ describe("narrative arc", () => {
         ],
       },
     );
-    expect(warnings(rows).some((row) => row.detail.includes("20%"))).toBe(true);
+    expect(failures(rows).some((row) => row.detail.includes("20%"))).toBe(true);
   });
 
-  it("warns at a peak 70% into the pack", () => {
+  it("fails at a peak 70% into the pack", () => {
     const rows = auditNarrativeArc(
       [
         scene(1, "establisher", { visualType: "hook", info: chart }),
@@ -112,10 +124,10 @@ describe("narrative arc", () => {
         ],
       },
     );
-    expect(warnings(rows).some((row) => row.detail.includes("70%"))).toBe(true);
+    expect(failures(rows).some((row) => row.detail.includes("70%"))).toBe(true);
   });
 
-  it("warns when every chart sits after the peak", () => {
+  it("fails when every chart sits after the peak", () => {
     const rows = auditNarrativeArc([
       scene(1, "establisher", { visualType: "hook" }),
       scene(2, "initial"),
@@ -123,17 +135,19 @@ describe("narrative arc", () => {
       scene(4, "initial", { info: chart }),
       scene(5, "release", { visualType: "cta" }),
     ]);
-    expect(warnings(rows).some((row) => row.detail.includes("no chart scene precedes"))).toBe(true);
+    expect(
+      failures(rows).some((row) => row.detail.includes("none appears at or before the peak")),
+    ).toBe(true);
   });
 
-  it("warns when the hook is not the establisher and the close is not the release", () => {
+  it("fails when the hook is not the establisher and the close is not the release", () => {
     const rows = auditNarrativeArc([
       scene(1, "initial", { visualType: "hook" }),
       scene(2, "initial", { info: chart }),
       scene(3, "peak"),
       scene(4, "initial", { visualType: "cta" }),
     ]);
-    const messages = warnings(rows).map((row) => row.detail);
+    const messages = failures(rows).map((row) => row.detail);
     expect(messages.some((detail) => detail.includes("hook is the establisher"))).toBe(true);
     expect(messages.some((detail) => detail.includes("closing scene is the release"))).toBe(true);
   });
@@ -145,18 +159,18 @@ describe("narrative arc", () => {
       scene(3, null, { narrativeRole: "A" }),
       scene(4, null, { visualType: "cta", narrativeRole: "R" }),
     ]);
-    expect(warnings(rows)[0].detail).toContain("legacy `narrativeRole`");
-    expect(warnings(rows)[0].detail).toContain("do not encode a peak");
+    expect(failures(rows)[0].detail).toContain("legacy `narrativeRole`");
+    expect(failures(rows)[0].detail).toContain("do not encode a peak");
   });
 
-  it("warns on an unknown arcRole", () => {
+  it("fails on an unknown arcRole", () => {
     const rows = auditNarrativeArc([
       scene(1, "establisher", { visualType: "hook" }),
       scene(2, "initial", { info: chart }),
       scene(3, "climax"),
       scene(4, "release", { visualType: "cta" }),
     ]);
-    expect(warnings(rows).some((row) => row.detail.includes('unknown arcRole "climax"'))).toBe(
+    expect(failures(rows).some((row) => row.detail.includes('unknown arcRole "climax"'))).toBe(
       true,
     );
   });
@@ -237,7 +251,7 @@ describe("attention budget", () => {
 });
 
 describe("gate wiring", () => {
-  it("keeps the arc advisory while the attention budget blocks", () => {
+  it("blocks on the arc and the attention budget", () => {
     const scenes = [
       scene(1, "establisher", { visualType: "hook" }),
       scene(2, "initial", { info: chart }),
@@ -246,14 +260,29 @@ describe("gate wiring", () => {
       scene(5, "release", { visualType: "cta" }),
     ];
     const results = runAllSceneDataChecks(scenes, null);
-    const narrative = results.editorial.find((row) => row.check.includes("Narrative arc"));
+    const narrative = results.pass.find((row) => row.check.includes("Narrative arc"));
     const attention = results.fail.find((row) => row.check.includes("Attention budget"));
     expect(narrative).toBeDefined();
     expect(attention).toBeDefined();
-    expect(narrative.level).toBe("advisory");
+    expect(narrative.level).toBe("pass");
     expect(attention.level).toBe("fail");
-    expect(narrative.severity).not.toBe("fail");
     expect(results.fail.some((row) => row.check.includes("Narrative arc"))).toBe(false);
+    expect(results.editorial.some((row) => row.check.includes("Narrative arc"))).toBe(false);
     expect(results.editorial.some((row) => row.check.includes("Attention budget"))).toBe(false);
+  });
+
+  it("routes a narrative finding into the blocking fail bucket", () => {
+    const scenes = [
+      scene(1, "establisher", { visualType: "hook" }),
+      scene(2, "initial"),
+      scene(3, "peak"),
+      scene(4, "initial", { info: chart }),
+      scene(5, "release", { visualType: "cta" }),
+    ];
+    const results = runAllSceneDataChecks(scenes, null);
+    const narrative = results.fail.find((row) => row.check.includes("Narrative arc"));
+    expect(narrative).toBeDefined();
+    expect(narrative.level).toBe("fail");
+    expect(narrative.detail).toContain("none appears at or before the peak");
   });
 });
