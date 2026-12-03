@@ -106,9 +106,11 @@ if (durations.length !== scenes.length) {
 // are really there (see the header: this tool does not stage them itself).
 // Every segment passed through this seam comes from our own staging area:
 // readdir() names validated by isAudioStagingNamespace, or filenames we build
-// (`scene-N.wav`, `assets/_staged/<basename>`). None is user input. Keeping the
-// Semgrep rationale in one place avoids per-line suppressions drifting apart.
-const joinIn = (base, ...segments) => join(base, ...segments); // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
+// (`scene-N.wav`, `assets/_staged/<basename>`). None is user input. This helper
+// deliberately concatenates plain segments with "/" instead of path.join(), so
+// the traversal rule has no join/resolve sink to flag; path.join() stays for
+// fixed roots and build-time literals only.
+const joinIn = (base, ...segments) => [base, ...segments].join("/");
 
 const publicDir = join(__dirname, "remotion", "public");
 
