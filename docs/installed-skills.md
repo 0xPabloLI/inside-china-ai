@@ -8,7 +8,7 @@
 
 | Source                                           | Install method                                                   | Git tracked?             | Count |
 | ------------------------------------------------ | ---------------------------------------------------------------- | ------------------------ | ----- |
-| **Repo skills** (`skills/`)                      | Self-written, symlinked to `.cursor/skills/` + `.agents/skills/` | ✅ Yes (repo)            | 6     |
+| **Repo skills** (`skills/`)                      | Self-written, symlinked to `.cursor/skills/` + `.agents/skills/` | ✅ Yes (repo)            | 7     |
 | **Matt Pocock skills**                           | `npx skills add mattpocock/skills`                               | ❌ No (local `.agents/`) | 22    |
 | **last30days** (3rd party)                       | Symlink to `~/last30days-skill/`                                 | ❌ No                    | 1     |
 | **Other 3rd party** (Vercel/Anthropic/community) | Various (`npx skills add` from other repos)                      | ❌ No                    | ~134  |
@@ -19,14 +19,15 @@
 These live in `skills/` at the repo root. Symlinks in `.cursor/skills/` and
 `.agents/skills/` point back to the repo source.
 
-| Skill                  | Purpose                                                                                                   | Used by                                                                                                                |
-| ---------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `web-deep-research`    | 8-phase deep research pipeline + web-access fetching + code verification                                  | `docs/tools-catalog.md` research routing                                                                               |
-| `web-access`           | Chrome CDP proxy for web content retrieval (search, page loading, anti-bot)                               | web-deep-research Phase 3 dependency                                                                                   |
-| `brand-system`         | Brand consistency enforcement for generated visual content                                                | `short-video-pipeline` skill                                                                                           |
-| `short-video-pipeline` | Video production pipeline orchestration                                                                   | AGENTS.md "Content and Video"                                                                                          |
-| `search-pool`          | Search Pool CLI + curl SearXNG usage (#265); search ladder single-sourced in web-access tool table (#284) | Agent search tools; `docs/tools-catalog.md`                                                                            |
+| Skill                  | Purpose                                                                                                   | Used by                                                                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `web-deep-research`    | 8-phase deep research pipeline + web-access fetching + code verification                                  | `docs/tools-catalog.md` research routing                                                                                                             |
+| `web-access`           | Chrome CDP proxy for web content retrieval (search, page loading, anti-bot)                               | web-deep-research Phase 3 dependency                                                                                                                 |
+| `brand-system`         | Brand consistency enforcement for generated visual content                                                | `short-video-pipeline` skill                                                                                                                         |
+| `short-video-pipeline` | Video production pipeline orchestration                                                                   | AGENTS.md "Content and Video"                                                                                                                        |
+| `search-pool`          | Search Pool CLI + curl SearXNG usage (#265); search ladder single-sourced in web-access tool table (#284) | Agent search tools; `docs/tools-catalog.md`                                                                                                          |
 | `open-code-review`     | OCR CLI 代码审查：B 模式（Delegation）日常 PR + A 模式（本地 Ollama）核心 PR                              | 代码审查请求；实施审查循环里改动落在安全边界（认证 / 管理员 gating / RLS / 发布路径 / shell 或命令构造）时（#406：Agent 主动步骤，不在 push 路径上） |
+| `deai-writing`         | 英文写作期去 AI 味：六类模式、改写示例、返工循环；与 `scripts/lib/deai-rules.mjs` 的 gate 配套            | 写文章 / TTS 脚本 / caption 前；MRL-1 或 `deai-check` 报 B8/B9/W7/W8 时（#1721）                                                                     |
 
 ## Matt Pocock Skills
 
@@ -232,7 +233,7 @@ npx skills update
 
 # Repo skills are already in the repo (skills/), just ensure symlinks exist:
 for dir in .cursor/skills .agents/skills; do
-  for s in web-deep-research web-access brand-system short-video-pipeline search-pool; do
+  for s in web-deep-research web-access brand-system short-video-pipeline search-pool open-code-review deai-writing; do
     [ ! -e "${dir}/${s}" ] && ln -s "$(pwd)/skills/${s}" "${dir}/${s}"
   done
 done

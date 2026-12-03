@@ -2,8 +2,9 @@
 #
 # setup-skills.sh — Link project-local skills into each agent's skills/ directory.
 #
-# This repo ships 3 custom skills in /skills/ (brand-system, short-video-pipeline,
-# web-deep-research). Agent tools only discover skills from their own configured
+# This repo ships 7 project-local skills in /skills/ (brand-system,
+# short-video-pipeline, web-deep-research, web-access, search-pool,
+# open-code-review, deai-writing). Agent tools only discover skills from their own configured
 # directories (.agents/skills/, .cursor/skills/, .claude/skills/, agent/skills/),
 # and those directories are .gitignored. This script creates symlinks so every
 # agent picks up the project-local skills after a fresh clone.
@@ -30,6 +31,10 @@ CUSTOM_SKILLS=(
   brand-system
   short-video-pipeline
   web-deep-research
+  web-access
+  search-pool
+  open-code-review
+  deai-writing
 )
 
 ACTION="${1:-link}"

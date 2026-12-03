@@ -576,6 +576,8 @@ Hashtag 策略的数据来源分**运行时**（每周趋势扫描 + 单条视�
 
 ### 词汇黑名单
 
+> 机器判据以 `scripts/lib/deai-rules.mjs` 的 `AI_VOCABULARY` 为准（视频侧 re-export 为 `AI_BLACKLIST`）。下表是按口播场景分类的视图，增删词先改代码，再同步这张表。
+
 口播或 caption 中**永不使用**：
 
 | 类别        | 黑名单词                                                                                                                  |

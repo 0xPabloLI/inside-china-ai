@@ -1,8 +1,9 @@
 /**
  * TikTok Best Practices — Shared Rules Configuration (Single Source of Truth)
  *
- * Rule CONTENT for TikTok best practices compliance: AI vocabulary blacklist,
- * copy patterns, keyword lists. Consumed by scene-rules.mjs and
+ * Rule CONTENT for TikTok best practices compliance: copy patterns, keyword
+ * lists, and voice-only checks. The AI vocabulary list is shared from
+ * `scripts/lib/deai-rules.mjs`. Consumed by scene-rules.mjs and
  * tiktok-rules-sync.test.mjs.
  *
  * Source: docs/tiktok/tiktok-best-practices.md (audit checklist B1-B9, W1-W9)
@@ -14,72 +15,19 @@
  * import THRESHOLDS from the profile module directly.
  */
 
-// ─── AI Vocabulary Blacklist ───
-// Source: tiktok-best-practices.md "词汇黑名单" section
-// Any of these words in voiceover = FAIL (audit checklist B7)
+import { AI_VOCABULARY, DASH_PATTERN } from "../../lib/deai-rules.mjs";
 
-export const AI_BLACKLIST = [
-  // 书面化动词
-  "leverage",
-  "utilize",
-  "facilitate",
-  "streamline",
-  "robust",
-  "seamless",
-  "delve",
-  "navigate",
-  "unlock",
-  "harness",
-  "foster",
-  "cultivate",
-  // 书面化副词
-  "fundamentally",
-  "essentially",
-  "ultimately",
-  "crucially",
-  "notably",
-  "moreover",
-  "furthermore",
-  // 书面化名词
-  "myriad",
-  "paradigm",
-  "ecosystem",
-  "landscape",
-  "realm",
-  "tapestry",
-  "journey",
-  // 陈词滥调
-  "game-changer",
-  "deep dive",
-  "at the end of the day",
-  "dive in",
-  "it's not just",
-  "in today's fast-paced world",
-  // 开场废话
-  "hey guys",
-  "what's up everyone",
-  "without further ado",
-  // AI 工具标记 (safety net for LLM-assisted scene-data)
-  "oaicite",
-  "contentreference",
-  "turn0search0",
-  // AI 知识截止
-  "as of my last update",
-  "i cannot browse",
-  // AI 模板
-  "[your name]",
-  "[insert hook]",
-  "[brand]",
-  // AI 包装语
-  "certainly!",
-  "sure, here is",
-  "i hope this helps",
-];
+// ─── AI Vocabulary Blacklist ───
+// The list lives in scripts/lib/deai-rules.mjs so article MRL-1, the standalone
+// scanner, and this voice rule share one source. Keep the `AI_BLACKLIST` name:
+// scene-rules.mjs and the sync tests import it.
+
+export const AI_BLACKLIST = AI_VOCABULARY;
 
 // ─── Pattern Constants ───
 
-/** B1: Em/en/double dash detection */
-export const DASH_PATTERN = /\u2014|\u2013|--/;
+/** B1: Em/en/double dash detection (same pattern as the shared de-AI rules) */
+export { DASH_PATTERN };
 
 /** B9: Dead closer phrases in last scene */
 export const DEAD_CLOSER_PATTERN =
