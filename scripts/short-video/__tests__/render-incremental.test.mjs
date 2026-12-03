@@ -25,12 +25,18 @@ function makeProps() {
   return { scenes, durations: [3, 4, 5, 3], audioPaths: [] };
 }
 
-function makePrevious(props, fingerprints, compositionFingerprint) {
+function makePrevious(
+  props,
+  fingerprints,
+  compositionFingerprint,
+  audioStagingFingerprint = "staging-a",
+) {
   const timeline = timelineDescriptor(props, { fps: FPS });
   const totalFrames = totalFramesOf(timeline);
   return {
     schema: INCREMENTAL_SCHEMA,
     compositionFingerprint,
+    audioStagingFingerprint,
     fps: FPS,
     totalFrames,
     scenes: timeline.map((entry, i) => ({
@@ -50,7 +56,11 @@ function makePrevious(props, fingerprints, compositionFingerprint) {
   };
 }
 
-function plan(props, previous, { compositionFingerprint = "comp-a", fingerprints } = {}) {
+function plan(
+  props,
+  previous,
+  { compositionFingerprint = "comp-a", fingerprints, audioStagingFingerprint = "staging-a" } = {},
+) {
   const fps = FPS;
   const sceneFingerprints =
     fingerprints ?? buildSceneFingerprints({ scenes: props.scenes, durations: props.durations });
@@ -59,6 +69,7 @@ function plan(props, previous, { compositionFingerprint = "comp-a", fingerprints
     props,
     sceneFingerprints,
     compositionFingerprint,
+    audioStagingFingerprint,
     fps,
   });
 }
@@ -181,6 +192,27 @@ describe("planIncrementalRender", () => {
     expect(result.stats.dirtyScenes).toEqual([2]);
   });
 
+  it("marks the scene dirty when only its audio bytes changed", () => {
+    const props = makeProps();
+    const previousFingerprints = buildSceneFingerprints({
+      scenes: props.scenes,
+      durations: props.durations,
+      audioSha256: { 2: "old" },
+    });
+    const previous = makePrevious(props, previousFingerprints, "comp-a");
+    const current = buildSceneFingerprints({
+      scenes: props.scenes,
+      durations: props.durations,
+      audioSha256: { 2: "new" },
+    });
+    const result = plan(props, previous, { fingerprints: current });
+
+    // Only the staging *scheme* may force a full render; a re-recorded scene
+    // must stay a scene-level dirty window (#1714 review).
+    expect(result.mode).toBe("incremental");
+    expect(result.stats.dirtyScenes).toEqual([2]);
+  });
+
   it("drags both neighbours in when a visualType change flips a transition", () => {
     const props = makeProps();
     const previousFingerprints = buildSceneFingerprints({
@@ -263,6 +295,18 @@ describe("planIncrementalRender", () => {
     expect(result.reason).toBe("composition fingerprint changed");
   });
 
+  it("falls back to full when the audio staging contract changed", () => {
+    const props = makeProps();
+    const fingerprints = buildSceneFingerprints({
+      scenes: props.scenes,
+      durations: props.durations,
+    });
+    const previous = makePrevious(props, fingerprints, "comp-a");
+    const result = plan(props, previous, { audioStagingFingerprint: "staging-b" });
+    expect(result.mode).toBe("full");
+    expect(result.reason).toBe("audio staging changed");
+  });
+
   it("falls back to full when the scene count changed", () => {
     const props = makeProps();
     const fingerprints = buildSceneFingerprints({
@@ -320,6 +364,19 @@ describe("planIncrementalRender", () => {
     const props = makeProps();
     expect(plan(props, null).mode).toBe("full");
     expect(plan(props, { fps: FPS }).mode).toBe("full");
+  });
+
+  it("rejects a manifest recorded under the previous schema version", () => {
+    const props = makeProps();
+    const fingerprints = buildSceneFingerprints({
+      scenes: props.scenes,
+      durations: props.durations,
+    });
+    const previous = makePrevious(props, fingerprints, "comp-a");
+    previous.schema = "short-video-render-incremental@1";
+    const result = plan(props, previous);
+    expect(result.mode).toBe("full");
+    expect(result.reason).toBe("no incremental manifest");
   });
 });
 

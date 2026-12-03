@@ -20,6 +20,7 @@ import {
   writeFileSync,
   unlinkSync,
   mkdirSync,
+  mkdtempSync,
   copyFileSync,
   statSync,
   rmSync,
@@ -48,7 +49,13 @@ import {
 import { computeCompositionFingerprint } from "./render-composition.mjs";
 import { applyEvidenceAudioDefaults } from "./evidence-audio.mjs";
 import {
+  AUDIO_STAGING_SCHEME,
+  audioStagingPrefix,
+  isAudioStagingNamespace,
+} from "./audio-staging.mjs";
+import {
   INCREMENTAL_SCHEMA,
+  audioStagingFingerprintOf,
   buildSceneFingerprints,
   planIncrementalRender,
 } from "./render-incremental.mjs";
@@ -166,6 +173,131 @@ export function stageAsset({ srcPath, publicAssetsDir, label }) {
     console.log(`  ${label}: ${filename}`);
   }
   return stagedAssetRelPath(filename);
+}
+
+/**
+ * A namespace older than this is residue from a failed render. The newest
+ * namespace per pack is always kept so `still-frame` can debug the latest
+ * failure; older ones are swept when the pack stages again.
+ */
+const STALE_AUDIO_NAMESPACE_MS = 60 * 60 * 1000;
+
+/**
+ * Remove stale namespaces for one pack, never the newest and never a live one.
+ * Scoped to the exact `<prefix><6 chars>` shape so a sibling pack sharing the
+ * dash boundary (`deepseek` vs `deepseek-huawei-cluster`) is untouched.
+ */
+function pruneStaleAudioNamespaces(publicAudioDir, prefix, now = Date.now()) {
+  let entries;
+  try {
+    entries = readdirSync(publicAudioDir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  const namespaces = entries
+    .filter((entry) => entry.isDirectory() && isAudioStagingNamespace(entry.name, prefix))
+    .map((entry) => {
+      // entry.name is readdir output, already filtered by isAudioStagingNamespace
+      // (exact `<prefix><6 random chars>`); the base is the fixed public/audio.
+      // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
+      const dir = join(publicAudioDir, entry.name);
+      try {
+        return { dir, mtime: statSync(dir).mtimeMs };
+      } catch {
+        return null; // a concurrent cleanup won the race
+      }
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.mtime - a.mtime);
+  for (const stale of namespaces.slice(1)) {
+    if (now - stale.mtime <= STALE_AUDIO_NAMESPACE_MS) continue;
+    try {
+      rmSync(stale.dir, { recursive: true, force: true });
+    } catch {
+      /* best effort */
+    }
+  }
+}
+
+/**
+ * Copy a render's TTS files into a private namespace under remotion/public/.
+ *
+ * Every pack names its narration `scene-1.wav` … `scene-N.wav`, so a flat copy
+ * into a shared `public/audio/` made the basename the identity of the bytes.
+ * Two renders in the same checkout then overwrote each other's voiceover —
+ * #1714 shipped a TensorOrbit picture with a quantum-stackbot narration — and
+ * the cleanup step deleted the other render's audio before it finished.
+ *
+ * One `mkdtemp` per render makes the namespace unique even when the same pack
+ * renders twice in one process; the returned paths are what goes into props.
+ * The caller cleans up with `cleanupAudioStaging`, which removes this namespace
+ * only.
+ *
+ * @param {object} options
+ * @param {Array<string>} options.audioPaths - TTS wav/mp3 paths (absolute, may carry file://)
+ * @param {string} options.publicAudioDir - remotion/public/audio parent
+ * @param {string} [options.pipelineId] - prefix for the namespace (diagnostics only)
+ * @returns {{dir: string, dirName: string, relPaths: string[]}}
+ */
+export function stageAudioFiles({ audioPaths, publicAudioDir, pipelineId = "render" }) {
+  const prefix = audioStagingPrefix(pipelineId);
+  let dir;
+  for (let attempt = 0; ; attempt++) {
+    mkdirSync(publicAudioDir, { recursive: true });
+    pruneStaleAudioNamespaces(publicAudioDir, prefix);
+    try {
+      // prefix is audioStagingPrefix(): sanitized to [A-Za-z0-9._-], no separators.
+      // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
+      dir = mkdtempSync(join(publicAudioDir, prefix));
+      break;
+    } catch (e) {
+      // A finishing render's cleanup can rmdir the parent between our mkdir and
+      // mkdtemp; mkdtemp does not create missing parents. Recreate once.
+      if (e.code === "ENOENT" && attempt === 0) continue;
+      throw e;
+    }
+  }
+  const dirName = basename(dir);
+  try {
+    const relPaths = audioPaths.map((p) => {
+      const cleanPath = p.replace("file://", "");
+      const filename = basename(cleanPath);
+      // filename is basename() of a TTS path; dir is this render's mkdtemp.
+      // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
+      copyFileSync(cleanPath, join(dir, filename));
+      return `audio/${dirName}/${filename}`; // relative to public/ for staticFile()
+    });
+    return { dir, dirName, relPaths };
+  } catch (e) {
+    // A missing input mid-map would otherwise leave a partial namespace with no
+    // handle left to clean it up.
+    try {
+      rmSync(dir, { recursive: true, force: true });
+    } catch {
+      /* best effort */
+    }
+    throw e;
+  }
+}
+
+/**
+ * Remove one render's audio namespace. Never touches a sibling namespace, so a
+ * concurrent render keeps its narration; the parent is removed only when it is
+ * empty (rmdir refuses otherwise, which is exactly the guard we want).
+ *
+ * @param {{dir: string}} staged - result of stageAudioFiles
+ */
+export function cleanupAudioStaging(staged) {
+  try {
+    rmSync(staged.dir, { recursive: true, force: true });
+  } catch {
+    /* best effort */
+  }
+  try {
+    rmdirSync(dirname(staged.dir));
+  } catch {
+    /* another namespace still present */
+  }
 }
 
 /**
@@ -486,16 +618,12 @@ export function renderRemotion({
   }
 
   // ── 2. Copy audio files to remotion/public/ for staticFile() access ──
-  // Remotion's Chrome headless can't load file:// URLs, only public/ files
+  // Remotion's Chrome headless can't load file:// URLs, only public/ files.
+  // Each render gets its own namespace: the basename alone is not an identity
+  // (#1714: two renders overwrote each other's scene-1.wav).
   const publicAudioDir = join(REMOTION_DIR, "public", "audio");
-  mkdirSync(publicAudioDir, { recursive: true });
-  const audioPublicPaths = audioPaths.map((p, i) => {
-    const cleanPath = p.replace("file://", "");
-    const filename = basename(cleanPath);
-    const dest = join(publicAudioDir, filename);
-    copyFileSync(cleanPath, dest);
-    return `audio/${filename}`; // relative to public/ for staticFile()
-  });
+  const audioStaging = stageAudioFiles({ audioPaths, publicAudioDir, pipelineId });
+  const audioPublicPaths = audioStaging.relPaths;
 
   // ── 2b. Copy media files (from scene.media.path) into the staged namespace ──
   // MediaBackground.tsx uses staticFile(media.path) which resolves relative to public/
@@ -630,6 +758,7 @@ export function renderRemotion({
     audioSha256,
     mediaSha256,
   });
+  const audioStagingFingerprint = audioStagingFingerprintOf(AUDIO_STAGING_SCHEME);
   const forceFull = process.env.SHORT_VIDEO_FORCE_FULL_RENDER === "1";
   const base = forceFull
     ? null
@@ -644,6 +773,7 @@ export function renderRemotion({
     props,
     sceneFingerprints,
     compositionFingerprint: composition.fingerprint,
+    audioStagingFingerprint,
     fps,
   });
   const mode = forceFull ? "full" : plan.mode;
@@ -666,6 +796,7 @@ export function renderRemotion({
     reason: plan.reason ?? null,
     fallbackReason: mode === "full" ? (plan.reason ?? null) : null,
     compositionFingerprint: composition.fingerprint,
+    audioStagingFingerprint,
     fps,
     totalFrames: plan.totalFrames,
     scenes: plan.timeline.map((entry, index) => ({
@@ -896,10 +1027,9 @@ export function renderRemotion({
     if (Number.isFinite(probed)) finalDuration = `${probed.toFixed(1)}s`;
   } catch {}
 
-  // ── 7. Clean up copied audio files ──
-  try {
-    rmSync(publicAudioDir, { recursive: true, force: true });
-  } catch {}
+  // ── 7. Clean up this render's copied audio ──
+  // Scoped to the namespace above: a concurrent render still owns its own.
+  cleanupAudioStaging(audioStaging);
 
   const repairSegments = recordedSegments.map((segment) => ({
     path: isAbsolute(segment.path) ? segment.path : join(outputDir, segment.path),
