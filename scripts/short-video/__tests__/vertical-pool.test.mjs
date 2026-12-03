@@ -120,6 +120,21 @@ describe("freshness and reuse", () => {
     expect(hits.map((hit) => hit.video_id)).toEqual(["vid1"]);
   });
 
+  it("does not reuse an entry whose clip is missing from disk", () => {
+    const entries = [entry()];
+    expect(
+      selectReusable(entries, { entityId: "agibot", need: "factory", now: now.getTime() }),
+    ).toHaveLength(1);
+    expect(
+      selectReusable(entries, {
+        entityId: "agibot",
+        need: "factory",
+        now: now.getTime(),
+        isAvailable: () => false,
+      }),
+    ).toHaveLength(0);
+  });
+
   it("ranks need overlap above recency and native confidence", () => {
     const entries = [
       entry({

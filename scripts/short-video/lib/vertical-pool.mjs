@@ -218,14 +218,22 @@ export function rankEntries(entries, need = "") {
  */
 export function selectReusable(
   entries,
-  { entityId, need = "", limit = 6, now = Date.now(), ttlDays = DEFAULT_POOL_TTL_DAYS } = {},
+  {
+    entityId,
+    need = "",
+    limit = 6,
+    now = Date.now(),
+    ttlDays = DEFAULT_POOL_TTL_DAYS,
+    isAvailable = () => true,
+  } = {},
 ) {
   const candidates = entries.filter(
     (entry) =>
       entry.entity_id === entityId &&
       entry.status === POOL_STATUS.ACTIVE &&
       entry.native_vertical === true &&
-      isFresh(entry, { now, ttlDays }),
+      isFresh(entry, { now, ttlDays }) &&
+      isAvailable(entry),
   );
   return rankEntries(candidates, need).slice(0, Math.max(0, limit));
 }
@@ -242,18 +250,6 @@ export function upsertEntry(pool, entry) {
   }
   pool.entries.push(entry);
   return "inserted";
-}
-
-export function poolStats(entries, { now = Date.now(), ttlDays = DEFAULT_POOL_TTL_DAYS } = {}) {
-  const byStatus = {};
-  const byEntity = {};
-  let fresh = 0;
-  for (const entry of entries) {
-    byStatus[entry.status] = (byStatus[entry.status] ?? 0) + 1;
-    byEntity[entry.entity_id] = (byEntity[entry.entity_id] ?? 0) + 1;
-    if (entry.status === POOL_STATUS.ACTIVE && isFresh(entry, { now, ttlDays })) fresh += 1;
-  }
-  return { total: entries.length, fresh, byStatus, byEntity };
 }
 
 export function sha256File(buffer) {

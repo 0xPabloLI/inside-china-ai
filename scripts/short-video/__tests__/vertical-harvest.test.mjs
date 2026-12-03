@@ -1,11 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   catalogEntriesFor,
+  classifyHarvestError,
   clipWindow,
   harvestEntity,
+  inferContentType,
   parseShortsListJson,
   rankCandidates,
 } from "../lib/vertical-harvest.mjs";
@@ -174,6 +176,23 @@ describe("parse and rank candidates", () => {
   });
 });
 
+describe("harvest metadata", () => {
+  it("classifies editorial buckets from the title", () => {
+    expect(inferContentType("G2's 24-Hour Convenience Store Challenge")).toBe("demo");
+    expect(inferContentType("Inside the factory production line")).toBe("factory");
+    expect(inferContentType("Partner Conference keynote")).toBe("event");
+    expect(inferContentType("AgiBot X2 launch")).toBe("product");
+    expect(inferContentType("Untitled clip")).toBe("unknown");
+  });
+
+  it("separates blocks from transient download failures", () => {
+    expect(classifyHarvestError("ERROR: HTTP Error 403: Forbidden")).toBe("blocked");
+    expect(classifyHarvestError("ERROR: HTTP Error 429: Too Many Requests")).toBe("rate_limited");
+    expect(classifyHarvestError("ERROR: Private video")).toBe("unavailable");
+    expect(classifyHarvestError("ERROR: Connection reset by peer")).toBe("download_failed");
+  });
+});
+
 describe("catalog entries", () => {
   it("writes one video and three image entries with vertical metadata", () => {
     const entries = catalogEntriesFor({
@@ -268,6 +287,31 @@ describe("harvestEntity", () => {
       const second = await harvestEntity(options, deps);
       expect(second.status).toBe("reused");
       expect(writes).toHaveLength(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("re-downloads a pool entry whose binary disappeared", async () => {
+    const { dir, poolPath, catalogPath } = fixture();
+    try {
+      const { deps, writes } = fakeDeps();
+      const options = {
+        entityQuery: "AgiBot",
+        need: "factory line",
+        limit: 1,
+        registry,
+        poolPath,
+        catalogPath,
+        rootDir: dir,
+        outputDir: join(dir, "output"),
+      };
+      await harvestEntity(options, deps);
+      unlinkSync(join(dir, "assets/vertical/agibot/vid1/clip.mp4"));
+      const second = await harvestEntity(options, deps);
+      expect(second.status).toBe("harvested");
+      expect(second.accepted[0].id).toBe("agibot:vid1");
+      expect(writes).toHaveLength(2);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

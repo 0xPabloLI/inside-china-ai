@@ -10,7 +10,7 @@
  * frame.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import * as yaml from "js-yaml";
 import { DEFAULT_REGISTRY_URL, loadRegistry, resolveEntity } from "./vertical-sources.mjs";
@@ -21,6 +21,7 @@ import {
   emptyPool,
   entryId,
   loadPool,
+  markStale,
   savePool,
   selectReusable,
   sha256File,
@@ -46,15 +47,6 @@ export const FRAME_HEIGHT = 1280;
 
 function execOk(result) {
   return result && result.status === 0;
-}
-
-function firstLine(text) {
-  return (
-    String(text ?? "")
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .find(Boolean) ?? ""
-  );
 }
 
 /** yt-dlp emits warnings before the real failure; report the last ERROR line. */
@@ -415,6 +407,25 @@ export function sampleFrames(deps, { clip, duration, dir, videoId }) {
   return { ok: true, frames };
 }
 
+/** Coarse editorial bucket from the title; unknown is honest, not a guess. */
+export function inferContentType(title) {
+  const text = String(title ?? "");
+  if (/demo|challenge|24[- ]?hour|test/i.test(text)) return "demo";
+  if (/factory|production|line|warehouse|logistics/i.test(text)) return "factory";
+  if (/conference|summit|keynote|stage|festival|event/i.test(text)) return "event";
+  if (/launch|unveil|product|preview/i.test(text)) return "product";
+  return "unknown";
+}
+
+/** Stage 0 needs to tell a block from a transient failure. */
+export function classifyHarvestError(message) {
+  const text = String(message ?? "");
+  if (/\b403\b|forbidden/i.test(text)) return "blocked";
+  if (/\b429\b|too many requests|rate.?limit/i.test(text)) return "rate_limited";
+  if (/private|unavailable|removed/i.test(text)) return "unavailable";
+  return "download_failed";
+}
+
 function safeName(value) {
   return (
     String(value)
@@ -480,11 +491,16 @@ export async function harvestEntity(options, deps = {}) {
     return report;
   }
 
+  const sampledVertical = (source) =>
+    (source.native_ratio ?? 0) >= 0.5 && (source.sample_size ?? 0) >= 5;
   const verticalSources = resolution.sources.filter(
     (source) =>
       source.platform === "youtube" &&
-      (source.priority === "P0" || source.priority === "P1") &&
-      source.status === "verified",
+      source.status === "verified" &&
+      (source.priority === "P0" ||
+        source.priority === "P1" ||
+        // P2 only after the 2A sample cleared the 50% / 5-clip floor.
+        (source.priority === "P2" && sampledVertical(source))),
   );
   if (verticalSources.length === 0) {
     report.status = resolution.coverage.horizontal_only ? "horizontal_only" : "no_vertical_source";
@@ -493,6 +509,11 @@ export async function harvestEntity(options, deps = {}) {
   }
 
   const pool = loadPool(poolPath);
+  if (markStale(pool, { now: now.getTime(), ttlDays }) > 0) {
+    savePool(pool, poolPath, { now: d.now });
+  }
+  const entryAvailable = (entry) =>
+    [entry.files.clip, ...entry.files.frames].every((file) => existsSync(join(rootDir, file)));
   const reused = refresh
     ? []
     : selectReusable(pool.entries, {
@@ -501,6 +522,7 @@ export async function harvestEntity(options, deps = {}) {
         limit,
         now: now.getTime(),
         ttlDays,
+        isAvailable: entryAvailable,
       });
   report.reused = reused.map((entry) => ({
     id: entry.id,
@@ -510,7 +532,6 @@ export async function harvestEntity(options, deps = {}) {
 
   if (!refresh && reused.length >= limit) {
     report.status = "reused";
-    report.accepted = report.reused;
     report.finished_at = d.now().toISOString();
     report.timings_ms.total = Date.now() - started;
     return report;
@@ -541,9 +562,11 @@ export async function harvestEntity(options, deps = {}) {
     return report;
   }
 
+  // A missing binary is a refetch candidate, not a used one: a fresh checkout
+  // must be able to re-download the same video instead of skipping it forever.
   const usedIds = new Set(
     pool.entries
-      .filter((entry) => entry.entity_id === resolution.matched.id)
+      .filter((entry) => entry.entity_id === resolution.matched.id && entryAvailable(entry))
       .map((entry) => entry.video_id),
   );
   const ranked = rankCandidates(listing.entries, { need, usedIds, maxCandidates }).slice(
@@ -596,9 +619,11 @@ export async function harvestEntity(options, deps = {}) {
       downloaded += 1;
       d.log(`downloaded ${candidate.video_id} (${Date.now() - downloadStarted}ms)`);
       if (!execOk(download)) {
+        const message = errorLine(download.stderr);
         report.rejected.push({
           video_id: candidate.video_id,
-          reason: `download failed: ${errorLine(download.stderr)}`,
+          kind: classifyHarvestError(message),
+          reason: `download failed: ${message}`,
         });
         rmSync(dir, { recursive: true, force: true });
         continue;
@@ -606,6 +631,7 @@ export async function harvestEntity(options, deps = {}) {
     } catch (error) {
       report.rejected.push({
         video_id: candidate.video_id,
+        kind: classifyHarvestError(error.message),
         reason: `download failed: ${error.message}`,
       });
       rmSync(dir, { recursive: true, force: true });
@@ -619,18 +645,12 @@ export async function harvestEntity(options, deps = {}) {
       continue;
     }
     if (produced !== target) {
-      // resolveYtdlpOutputPath only reports a sibling; normalize by rename.
-      try {
-        rmSync(target, { force: true });
-        renameSync(produced, target);
-      } catch (error) {
-        report.rejected.push({
-          video_id: candidate.video_id,
-          reason: `container rename: ${error.message}`,
-        });
-        rmSync(dir, { recursive: true, force: true });
-        continue;
-      }
+      report.rejected.push({
+        video_id: candidate.video_id,
+        reason: `unexpected container ${produced.slice(target.length)}`,
+      });
+      rmSync(dir, { recursive: true, force: true });
+      continue;
     }
 
     const probeStarted = Date.now();
@@ -709,7 +729,7 @@ export async function harvestEntity(options, deps = {}) {
       native_confidence: native.confidence,
       native_evidence: native.evidence,
       needs_review: native.needsReview,
-      content_type: "unknown",
+      content_type: inferContentType(candidate.title),
       on_screen_language: "unknown",
       text_risk: "unknown",
       topic_keywords: [...new Set([...tokenize(candidate.title), ...tokenize(need)])].slice(0, 12),
@@ -719,6 +739,17 @@ export async function harvestEntity(options, deps = {}) {
       harvested_at: d.now().toISOString(),
       status: POOL_STATUS.ACTIVE,
     };
+    const duplicate = pool.entries.find(
+      (candidateEntry) => candidateEntry.sha256 === entry.sha256 && candidateEntry.id !== entry.id,
+    );
+    if (duplicate) {
+      report.rejected.push({
+        video_id: candidate.video_id,
+        reason: `duplicate clip sha256 of ${duplicate.id}`,
+      });
+      rmSync(dir, { recursive: true, force: true });
+      continue;
+    }
     upsertEntry(pool, entry);
     savePool(pool, poolPath, { now: d.now });
     appendCatalog(catalogPath, catalogEntriesFor(entry), {
