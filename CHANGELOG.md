@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.142.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.141.0...tanstack_start_ts-v1.142.0) (2026-12-03)
+
+
+### Features
+
+* **short-video:** default to 30-40s cuts and publish local main backlog ([7c652e7](https://github.com/0xPabloLI/inside-china-ai/commit/7c652e7863e5b560e3a6e220c3a7eda590a370df))
+* **short-video:** default to 30-40s cuts and publish local main backlog ([#1717](https://github.com/0xPabloLI/inside-china-ai/issues/1717)) ([7c652e7](https://github.com/0xPabloLI/inside-china-ai/commit/7c652e7863e5b560e3a6e220c3a7eda590a370df))
+
+
+### Bug Fixes
+
+* **short-video:** keep legacy packs' aggregate unchanged by the reason gate ([02b7e55](https://github.com/0xPabloLI/inside-china-ai/commit/02b7e55cbc73d3beb9046220c04171742ac93d6b))
+
 ## [1.141.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.140.0...tanstack_start_ts-v1.141.0) (2026-12-03)
 
 
