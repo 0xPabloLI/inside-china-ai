@@ -34,6 +34,11 @@ src/routeTree.gen.ts
 # Short-video pipeline: outputs and binary assets
 scripts/short-video/output/
 
+# Vertical pool downloads (regenerable; pool.json stays tracked)
+scripts/short-video/assets/vertical/**/*.mp4
+scripts/short-video/assets/vertical/**/*.webm
+scripts/short-video/assets/vertical/**/*.jpg
+
 # Orthogonality bench run artifacts (raw search responses, machine-local)
 scripts/short-video/bench/search-orthogonality/output/
 
