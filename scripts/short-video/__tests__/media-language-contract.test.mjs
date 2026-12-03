@@ -190,7 +190,7 @@ describe("media language contract (#1712)", () => {
       sourceUrl: "https://example.cn/article",
     });
     expect(failures(results)).toHaveLength(0);
-    expect(warnings(results).some((r) => r.check.includes("Chinese source"))).toBe(true);
+    expect(warnings(results).some((r) => r.check.includes("source-ladder-miss"))).toBe(true);
   });
 
   it("skips the English-only policy when meta.language is zh, but keeps shape validation", () => {

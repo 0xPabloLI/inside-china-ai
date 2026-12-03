@@ -293,9 +293,9 @@ export function checkMediaLanguageContract(scenes, { meta = null } = {}) {
       results.push({
         level: "warn",
         category: "Media",
-        check: `${prefix} Chinese source for a chart / UI has an English-source check`,
-        detail: `sourceLang is zh on a ${media.textKind} picture; an official English source may exist even when the first page found was Chinese`,
-        fix: `Check the company's English site / English CMS / English press release first; record the sourceUrl that proves the English original.`,
+        check: `${prefix} source-ladder-miss`,
+        detail: `sourceLang is zh on a ${media.textKind} picture; the source ladder requires checking the official English site / English CMS / English press release before using a Chinese page`,
+        fix: `Use the official English source and record its sourceUrl, or document why no English source exists.`,
       });
     }
   }
