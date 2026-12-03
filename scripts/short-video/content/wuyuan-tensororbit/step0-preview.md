@@ -41,10 +41,10 @@
 | 1 | hook / media-led | 5.1 | Ten seconds, not hours. One photo. A Chinese startup says robots can learn physics. | `badge: CHINA AI · PHYSICS MODEL`；`subject: TENSORORBIT`；`bigNumber: 10 SEC` | `assets/tensororbit-fold.mp4`；QbitAI 六轨迹叠衣 demo |
 | 2 | what / media-first | 4.7 | TensorOrbit is a physics simulator from Wuyuan Technology, a Beijing AI startup. | `company: WUYUAN TECH`；`result: BEIJING AI STARTUP` | `assets/tensororbit-arm.mp4`；QbitAI 机械臂写字/搬瓶 demo |
 | 3 | speed / media-first | 8.7 | It turns one photo into a training world in ten seconds. The company says a traditional rebuild took three hours and forty two minutes. | `company: 10 SEC TO BUILD`；`result: VS 3H 42M` | `assets/tensororbit-speed-10s.mp4`；QbitAI 10 秒建场 vs 3h42m 对比 |
-| 4 | success / media-first | 5.3 | The company said its chart shows above eighty percent task success, close to real world results. | `company: 85% TASK SUCCESS`；`result: REAL WORLD: 88%` | `assets/tensororbit-chart.png`；QbitAI 策略学习耗时/成功率/执行耗时图 |
+| 4 | success / media-first | 5.3 | The company said its chart shows above eighty percent task success, close to real world results. | `company: 85% TASK SUCCESS`；`result: REAL WORLD: 88%` | `assets/tensororbit-chart-en.png`；TensorWorld 官方英文页 `Policy learning across environments` 图表（2026-12-03 替换 QbitAI 中文图表） |
 | 5 | blind-test / media-first | 11.2 | In a company blind test, reviewers chose TensorOrbit over Cosmos 3, Kling 4.0, Seedance 2.5, and Genie 4, reaching ninety two percent in the best case. | `company: 72.6% TO 92.3%`；`result: VS 4 BASELINES` | `assets/tensororbit-blind.mp4`；QbitAI 盲测对比 demo |
 | 6 | funding / media-first | 8.8 | Chinese tech media reported Wuyuan raised over one hundred million dollars in a month, with Meituan, Sequoia China, and Ant Group investing. | `company: $100M+ IN ONE MONTH`；`result: CHINA'S TOP FUNDS` | `assets/wu-haixu.jpg`；吴海旭公开主页头像；36Kr 融资稿 |
-| 7 | caveat / media-first | 6.5 | But Wuyuan has not disclosed paying customers, revenue, or pricing. The one million scenes and blind test are company claims. | `company: NO CUSTOMERS YET`；`result: COMPANY CLAIMS` | `assets/tensorworld-deck.jpg`；TensorWorld 技术目标 deck 封面；36Kr |
+| 7 | caveat / media-first | 6.5 | But Wuyuan has not disclosed paying customers, revenue, or pricing. The one million scenes and blind test are company claims. | `company: NO CUSTOMERS YET`；`result: COMPANY CLAIMS` | `assets/tensororbit-cover-en.png`；TensorWorld 官方英文页分享封面 `TensorOrbit — Physical World Simulator`（2026-12-03 替换中文 deck 封面）；36Kr |
 | 8 | cta / hero-center | 4.2 | Follow China AI News for the models training China's robots. | `brand: CHINA AI NEWS`；`brandHighlight: AI`；`tagline: CHINA AI, DECODED`；`action: FOLLOW FOR MORE`；`topic: TENSORORBIT · WUYUAN` | 无媒体，纯 CTA |
 
 合计：**53.9 秒台词 / 57.7 秒成片**；素材顺序为 video → video → video → image → video → image → image，第一段 motion clip 落在 scene 1，满足视觉优先级与 video-before-image 排序。
@@ -52,6 +52,7 @@
 ## 4. 事实边界（必须保留）
 
 - **“10 秒”是建一个可交互场景，不是 10 秒训练好一台机器人。** 成片 scene 3 和 scene 4 把这一点拆开说。
+- **scene 4 / 7 的位图语言已改成英文原版**：图表来自 TensorWorld 官方英文研究页 `https://research.tensorworld.com/blog/tensororbit?lang=en`，封面用同页官方 share image；不再使用 QbitAI 中文图表或中文 deck 封面。
 - **100 万场景、10 秒建场、85% 成功率、72.6%–92.3% 盲测偏好，全部是物原科技公司口径**，由 QbitAI 报道，不是独立第三方复现。
 - **85% vs 88% 是 10 项任务上的公司对比**，不能外推成“所有任务接近真机”。
 - **盲测是公司组织的**：同一场景、同一动作，隐藏模型标签、左右随机，让评审选更像实拍的一段；不是第三方 benchmark。

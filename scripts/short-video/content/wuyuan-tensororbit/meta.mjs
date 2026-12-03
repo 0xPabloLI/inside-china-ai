@@ -9,15 +9,15 @@ export const meta = {
     reason: "No BGM by user preference; demo GIFs carry no usable source audio",
   },
   createdAt: "2026-12-01",
-  // Measured from content/wuyuan-tensororbit/assets/ on 2026-12-01:
-  // 4 third-party demo clips derived from QbitAI GIFs, plus chart, company deck and founder portrait.
+  // Measured from content/wuyuan-tensororbit/assets/; official English assets added 2026-12-03:
+  // 4 third-party demo clips derived from QbitAI GIFs, plus official English chart and cover, and founder portrait.
   videoFit: 4,
   videoFitFormat: "demo-led",
   assetReady: 1,
   videoFitHook:
     "A robot arm folds a cloth in six different trajectories, the opening frame of TensorOrbit's demo.",
   videoFitEvidence:
-    "assets/tensororbit-fold.mp4 1080x608 15.5s six-trajectory cloth-fold demo from QbitAI; assets/tensororbit-arm.mp4 1080x608 15.4s robot arm writing and bottle transfer from QbitAI; assets/tensororbit-blind.mp4 1080x608 14.0s blind-test comparison from QbitAI; assets/tensororbit-speed-10s.mp4 1080x608 10.0s 10-second scene build vs 3h42m comparison from QbitAI; assets/tensororbit-chart.png 1080x799 task-success and setup-time chart from QbitAI; assets/tensorworld-deck.jpg 1063x1063 TensorWorld company deck cover; assets/wu-haixu.jpg 1683x1724 founder portrait from his public profile",
+    "assets/tensororbit-fold.mp4 1080x608 15.5s six-trajectory cloth-fold demo from QbitAI; assets/tensororbit-arm.mp4 1080x608 15.4s robot arm writing and bottle transfer from QbitAI; assets/tensororbit-blind.mp4 1080x608 14.0s blind-test comparison from QbitAI; assets/tensororbit-speed-10s.mp4 1080x608 10.0s 10-second scene build vs 3h42m comparison from QbitAI; assets/tensororbit-chart-en.png 1800x740 task-success and setup-time chart from TensorWorld's official English research page; assets/tensororbit-cover-en.png 1672x941 TensorWorld official English TensorOrbit cover; assets/wu-haixu.jpg 1683x1724 founder portrait from his public profile",
   storySpine: {
     phenomenon:
       "Beijing-based TensorWorld, Chinese name Wuyuan Technology, released TensorOrbit on 2026-11-30. The company says it turns a single photo and a robot action trajectory into an interactive physics sandbox, converts 1 million real scenes into training worlds, and builds one scene in about 10 seconds. A company-run blind test preferred TensorOrbit over Cosmos 3, Kling 4.0, Seedance 2.5 and Genie 4 by 72.6% to 92.3%. The company raised more than $100 million in its first month, with Sequoia China, Cathay Capital, IDG, CDH, Ant Group, Heyu and Meituan participating.",
@@ -32,6 +32,7 @@ export const meta = {
     models: ["tensororbit"],
   },
   dataPoints: [
+    "TensorWorld official, 2026-11-30: the English TensorOrbit research page reports 85% task success vs 88% in the physical world, 47% after reconstructed simulation and 97% for direct execution; policy learning took about 2 hours vs about 3.5 hours for reconstructed simulation, with task execution about 3 minutes for TensorOrbit, reconstructed simulation and physical world.",
     "QbitAI, 2026-11-30: TensorWorld 物原科技 released TensorOrbit, a physical world simulator that takes an initial image and a robot action trajectory and predicts object motion and deformation.",
     "QbitAI, 2026-11-30: the company says TensorOrbit has converted 1 million real scenes into interactive environments and builds one scene in about 10 seconds.",
     "QbitAI, 2026-11-30: in a company comparison, TensorOrbit built one scene in 10 seconds while a GPT-6.2 Astra agent rebuilding the same scene in a traditional simulator took 3 hours 42 minutes.",
