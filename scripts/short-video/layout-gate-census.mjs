@@ -49,7 +49,7 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const CONTENT_DIR = join(SCRIPT_DIR, "content");
 
 /**
- * The three editorial gates this census covers, in spec-table order. Each
+ * The three layout gates this census covers, in spec-table order. Each
  * `check` is the gate module's own constant, so the table can never drift
  * from what the gate stamps on its rows.
  */

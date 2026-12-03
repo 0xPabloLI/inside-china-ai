@@ -110,7 +110,7 @@ Guo 等对 MOOC 视频的研究发现，约 6 分钟后参与度下降；更快�
 工程含义：
 
 - `attention.cue` 每镜最多一个；注意力提示是预算，不是装饰清单。
-- 连续 3 个信息镜头使用同一 `visualType:layout` 时给 advisory：观众看到的是模板循环。
+- 连续 3 个信息镜头使用同一 `visualType:layout` 时 FAIL（2026-12-03 升级）：观众看到的是模板循环，preflight 直接阻断。
 - 原生图表的入场只做一次（bar 从基线生长、line 画一次、proportion 分段 reveal），不叠加环境动画。
 
 ## 3. 多媒体学习
