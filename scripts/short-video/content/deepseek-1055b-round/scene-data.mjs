@@ -10,7 +10,6 @@ export const scenes = [
     layout: "hero-center",
     hookFamily: "result-first",
     narrativeRole: "S",
-    arcRole: "establisher",
     retentionMechanism: null,
     media: null,
     voiceover:
@@ -105,7 +104,6 @@ export const scenes = [
     arcRole: "peak",
     layout: "hero-center",
     narrativeRole: "A",
-    arcRole: "peak",
     retentionMechanism: "pattern-interrupt",
     media: null,
     voiceover:
@@ -190,7 +188,6 @@ export const scenes = [
     arcRole: "release",
     layout: "hero-center",
     narrativeRole: "T-Tell",
-    arcRole: "release",
     retentionMechanism: "loop-closure",
     media: null,
     voiceover:
