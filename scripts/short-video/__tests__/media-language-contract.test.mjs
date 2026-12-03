@@ -22,10 +22,7 @@ describe("media language contract (#1712)", () => {
   });
 
   it("FAILS a media scene in a new pack when the declaration is missing", () => {
-    const results = run(
-      { type: "image", path: "assets/new.jpg" },
-      { createdAt: "2026-12-03" },
-    );
+    const results = run({ type: "image", path: "assets/new.jpg" }, { createdAt: "2026-12-03" });
     expect(text(results)).toContain("media language declaration is required");
   });
 
