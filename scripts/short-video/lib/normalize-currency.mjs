@@ -243,7 +243,7 @@ function formatUsdAuto(usdAmount) {
  * @param {number} matchIndex - start index of the RMB match
  * @returns {boolean}
  */
-export function hasNearbyUsd(text, matchIndex) {
+function hasNearbyUsd(text, matchIndex) {
   const windowStart = Math.max(0, matchIndex - 30);
   const before = text.substring(windowStart, matchIndex);
   return /\$\d/.test(before);
