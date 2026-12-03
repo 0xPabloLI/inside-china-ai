@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.143.2](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.143.1...tanstack_start_ts-v1.143.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** patch cross-spawn and ws security advisories ([#1725](https://github.com/0xPabloLI/inside-china-ai/issues/1725)) ([b14975e](https://github.com/0xPabloLI/inside-china-ai/commit/b14975eeddcedb15af6ee92a79ffc2b224b8ea5c))
+
 ## [1.143.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.143.0...tanstack_start_ts-v1.143.1) (2026-12-03)
 
 
