@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.143.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.142.0...tanstack_start_ts-v1.143.0) (2026-12-03)
+
+
+### Features
+
+* **sources:** add 29 domestic Bilibili channels for 30 seed entities ([#1707](https://github.com/0xPabloLI/inside-china-ai/issues/1707)) ([#1716](https://github.com/0xPabloLI/inside-china-ai/issues/1716)) ([6ab30e7](https://github.com/0xPabloLI/inside-china-ai/commit/6ab30e7ae176e58c0c6e4ee5449e6f1e2c63cfca))
+
 ## [1.142.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.141.0...tanstack_start_ts-v1.142.0) (2026-12-03)
 
 
