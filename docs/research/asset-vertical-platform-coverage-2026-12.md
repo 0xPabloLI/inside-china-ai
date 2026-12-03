@@ -106,7 +106,7 @@
 
 1. **TikTok/抖音要先解决登录与网络**：当前 automation profile 对 TikTok 是人机挑战、抖音是 502/JS 挑战。先把人工登录态跑通，再按同一方法补账号；本轮不猜 handle。
 2. **小红书单账号慢速补跑 6 家消费品牌**：Xiaomi / Huawei / DJI / NIO / Li Auto / BYD。搜索页已验证能读 `verify-icon #company`，但批量请求会同时触发本地 20 次/小时上限与平台 captcha；下一轮先等 IP 冷却，单账号、单请求间隔 ≥30s 逐家核实，仍被 captcha 就记 `needs_discovery`，不猜账号。
-3. **B 站只作补充，不作竖屏主力**：29 家里只有 4 家 ≥ 50%，且多为“发布会/产品片套竖框”。Stage 0 选源时 B 站行只应在无 TikTok/抖音源时兜底，不能替代 2A 的 YouTube P0/P1。
+3. **B 站只作补充，不作竖屏主力**：有样本的 16 家里只有 4 家 ≥ 50%，且多为“发布会/产品片套竖框”。Stage 0 选源时 B 站行只应在无 TikTok/抖音源时兜底，不能替代 2A 的 YouTube P0/P1。
 4. **寒武纪走官网/发布会素材**：B 站无官方号，后续优先官网新闻稿与发布会视频，或授权媒体源（P4）。
 5. **DeepSeek/字节跳动是边缘源**：DeepSeekHarness 是官方 Harness 子账号，字节跳动ByteDance 无认证标识；两者都只作 `candidate`/`verified_channel`，不进 ready。
 
@@ -115,7 +115,7 @@
 - [x] 30 家种子每家都有结论：29 家已核实/候选源，1 家 `needs_discovery`（Cambricon）。
 - [x] 至少 10 家实体新增非 YouTube 源：29 家新增 B 站源。
 - [x] 每个新增源有 `last_checked` 和抽样依据：CSV 与 `notes` 逐条记录。
-- [x] 无样本/浅样本标 `verified_channel`，不标 `ready`：7 家浅样本 + 6 家零样本均未进 `vertical_ready`。
+- [x] 无样本/浅样本标 `verified_channel`，不标 `ready`：7 家浅样本 + 5 家零样本 `verified_channel` + 2 家 candidate 均未进 `vertical_ready`。
 - [x] `vertical-sources.mjs --entity` 对新平台行可用：CLI 直接打印 `bilibili` 行；测试覆盖 DJI 双平台与 ByteDance candidate。
 - [x] 测试覆盖：多平台行、重复 URL 拒绝、`needs_discovery` 不误判 ready。
 - [x] 不下载正片、不改渲染/发布：只读页面 DOM + `view` API 元数据。
