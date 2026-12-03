@@ -272,7 +272,11 @@ async function main() {
     identity: config.identity,
     videoPath,
     coverPath,
-    idempotencyKey: deliveryIdempotencyKey({ slug: pipelineId, runId: deliveryRunId, kind: "video" }),
+    idempotencyKey: deliveryIdempotencyKey({
+      slug: pipelineId,
+      runId: deliveryRunId,
+      kind: "video",
+    }),
   });
   summary.videoMessageId = video.messageId;
 
@@ -280,7 +284,11 @@ async function main() {
     chatId: config.chatId,
     identity: config.identity,
     card,
-    idempotencyKey: deliveryIdempotencyKey({ slug: pipelineId, runId: deliveryRunId, kind: "card" }),
+    idempotencyKey: deliveryIdempotencyKey({
+      slug: pipelineId,
+      runId: deliveryRunId,
+      kind: "card",
+    }),
   });
   summary.cardMessageId = cardMessageId;
 

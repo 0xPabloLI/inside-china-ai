@@ -13,14 +13,12 @@ export const scenes = [
     media: {
       type: "image",
       path: "assets/twist-fan-hook3.jpg",
-      source:
-        "arXiv 2605.20420, Fig. 4a; automatic twist-stacking fan, 2.6°–3.2° flakes",
+      source: "arXiv 2605.20420, Fig. 4a; automatic twist-stacking fan, 2.6°–3.2° flakes",
       fit: "contain",
       fullWidth: false,
       animation: "none",
     },
-    voiceover:
-      "A robot in China stacked 100 quantum devices in 200 hours.",
+    voiceover: "A robot in China stacked 100 quantum devices in 200 hours.",
     texts: {
       badge: "CHINA AI · QUANTUM",
       subject: "100 QUANTUM STACKS",
@@ -65,8 +63,7 @@ export const scenes = [
     media: {
       type: "image",
       path: "assets/stackbot-1x1.jpg",
-      source:
-        "arXiv 2605.20420, Fig. 1a; AI-driven stacking robot at Shanxi University",
+      source: "arXiv 2605.20420, Fig. 1a; AI-driven stacking robot at Shanxi University",
       fit: "cover",
       upscale: false,
       animation: "none",
@@ -92,8 +89,7 @@ export const scenes = [
     media: {
       type: "image",
       path: "assets/flake-vision.jpg",
-      source:
-        "arXiv 2605.20420, Fig. 2b; YOLO monolayer detection with confidence scores",
+      source: "arXiv 2605.20420, Fig. 2b; YOLO monolayer detection with confidence scores",
       fit: "contain",
       animation: "none",
     },
@@ -149,8 +145,7 @@ export const scenes = [
       upscale: false,
       animation: "none",
     },
-    voiceover:
-      "Sixteen devices went to 50 millikelvin. Nine turned superconducting.",
+    voiceover: "Sixteen devices went to 50 millikelvin. Nine turned superconducting.",
     texts: {
       company: "9 OF 16",
       action: "",
@@ -167,8 +162,7 @@ export const scenes = [
     retentionMechanism: "loop-closure",
     mediaStrategy: "asset",
     media: null,
-    voiceover:
-      "One good device is not enough. The hard part is making every stack identical.",
+    voiceover: "One good device is not enough. The hard part is making every stack identical.",
     texts: {
       badge: "THE CATCH",
       company: "LAB, NOT FACTORY",
@@ -203,8 +197,7 @@ export const metadata = {
   title: "China's AI Robot Builds 100 Quantum Stacks",
   description:
     "China's AI robot built 100 quantum stacks in 200 hours.\nA 1.1-degree twist. 9 of 16 devices superconducting at 50 mK. Nature Sensors.\nFollow for more China AI news.",
-  commentHook:
-    "Would you trust a robot to stack quantum materials?",
+  commentHook: "Would you trust a robot to stack quantum materials?",
   trendingChecked: true,
   sources: [
     "http://www.xinhuanet.com/liangzi/20261202/bc581ff140e14fddb38911103d7b56b5/c.html",

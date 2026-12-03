@@ -21,8 +21,7 @@ export const scenes = [
       volume: 0,
       audioMode: "silent-by-design",
     },
-    voiceover:
-      "ByteDance's new headset weighs 264 grams and generates the world you see.",
+    voiceover: "ByteDance's new headset weighs 264 grams and generates the world you see.",
     texts: {
       badge: "CHINA AI · PICO SPACE PRO",
       subject: "PICO SPACE PRO",
@@ -96,8 +95,7 @@ export const scenes = [
       fit: "contain",
       animation: "none",
     },
-    voiceover:
-      "Each eye gets a 4K Micro-OLED, 45 pixels per degree, and a 105-degree view.",
+    voiceover: "Each eye gets a 4K Micro-OLED, 45 pixels per degree, and a 105-degree view.",
     texts: {
       company: "4K PER EYE",
       action: "",
@@ -173,8 +171,7 @@ export const scenes = [
       upscale: false,
       animation: "ken-burns",
     },
-    voiceover:
-      "PICO said it ships with 3,000 minutes of immersive video and 900 games and apps.",
+    voiceover: "PICO said it ships with 3,000 minutes of immersive video and 900 games and apps.",
     texts: {
       company: "3,000+ MINUTES",
       action: "",
@@ -191,8 +188,7 @@ export const scenes = [
     retentionMechanism: "loop-closure",
     mediaStrategy: "asset",
     media: null,
-    voiceover:
-      "At about two thousand dollars, PICO is betting AI can fill the content gap.",
+    voiceover: "At about two thousand dollars, PICO is betting AI can fill the content gap.",
     texts: {
       badge: "THE CATCH",
       company: "ABOUT $2,000",
@@ -211,8 +207,7 @@ export const scenes = [
     arcRole: "release",
     retentionMechanism: "loop-closure",
     media: null,
-    voiceover:
-      "264 grams, and a world generator inside. Follow China AI News.",
+    voiceover: "264 grams, and a world generator inside. Follow China AI News.",
     texts: {
       brand: "CHINA AI NEWS",
       brandHighlight: "AI",
