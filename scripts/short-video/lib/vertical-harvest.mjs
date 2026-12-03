@@ -1,0 +1,756 @@
+/**
+ * vertical-harvest.mjs — turn a 2A registry entry into downloadable, auditable
+ * native-vertical clips (#1696 Phase 2C).
+ *
+ * The harvester is intentionally boring: list the channel's Shorts tab with a
+ * flat playlist, rank candidates by the scene need, download a short section,
+ * probe the container, sample three frames, and only then write the pool. It
+ * never crawls a channel archive, never downloads a full video, and never
+ * trusts a candidate whose pixels say it is a horizontal block in a portrait
+ * frame.
+ */
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import * as yaml from "js-yaml";
+import { DEFAULT_REGISTRY_URL, loadRegistry, resolveEntity } from "./vertical-sources.mjs";
+import { analyzeFrameRgb, decideNativeVertical } from "./vertical-native.mjs";
+import {
+  DEFAULT_POOL_TTL_DAYS,
+  POOL_STATUS,
+  emptyPool,
+  entryId,
+  loadPool,
+  savePool,
+  selectReusable,
+  sha256File,
+  tokenize,
+  upsertEntry,
+} from "./vertical-pool.mjs";
+import {
+  YTDLP_BROWSER_UA,
+  resolveYtdlpOutputPath,
+  ytdlpPacingArgs,
+  ytdlpProxyEnv,
+} from "./ytdlp-guard.mjs";
+
+export const DEFAULT_LIMIT = 6;
+export const MAX_CANDIDATES = 30;
+export const DEFAULT_CLIP_SECONDS = 8;
+export const MIN_CLIP_SECONDS = 4;
+export const MAX_CLIP_SECONDS = 12;
+export const MAX_SOURCE_SECONDS = 180;
+export const FRAME_COUNT = 3;
+export const FRAME_WIDTH = 720;
+export const FRAME_HEIGHT = 1280;
+
+function execOk(result) {
+  return result && result.status === 0;
+}
+
+function firstLine(text) {
+  return (
+    String(text ?? "")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find(Boolean) ?? ""
+  );
+}
+
+/** yt-dlp emits warnings before the real failure; report the last ERROR line. */
+function errorLine(text) {
+  const lines = String(text ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return [...lines].reverse().find((line) => line.startsWith("ERROR:")) ?? lines.at(-1) ?? "";
+}
+
+function round3(value) {
+  return Math.round(value * 1000) / 1000;
+}
+
+/** yt-dlp emits seconds; also tolerate ISO-8601 duration strings from fixtures. */
+export function parseDuration(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  if (/^\d+(\.\d+)?$/.test(text)) return Number(text);
+  const iso = /^P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i.exec(text);
+  if (!iso) return null;
+  const days = Number(iso[1] ?? 0);
+  const hours = Number(iso[2] ?? 0);
+  const minutes = Number(iso[3] ?? 0);
+  const seconds = Number(iso[4] ?? 0);
+  return days * 86400 + hours * 3600 + minutes * 60 + seconds;
+}
+
+export function normalizeDate(value) {
+  if (value == null) return null;
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return new Date(value * 1000).toISOString().slice(0, 10);
+  }
+  const text = String(value).trim();
+  if (/^\d{8}$/.test(text)) return `${text.slice(0, 4)}-${text.slice(4, 6)}-${text.slice(6, 8)}`;
+  if (/^\d{4}-\d{2}-\d{2}/.test(text)) return text.slice(0, 10);
+  const parsed = Date.parse(text);
+  return Number.isNaN(parsed) ? null : new Date(parsed).toISOString().slice(0, 10);
+}
+
+/** Flat playlist entries, normalized to the fields ranking actually uses. */
+export function parseShortsListJson(text, { channelUrl = "" } = {}) {
+  const raw = JSON.parse(text);
+  const entries = Array.isArray(raw?.entries) ? raw.entries : [];
+  const channel = raw?.channel ?? raw?.uploader ?? raw?.title ?? null;
+  return {
+    channel,
+    channel_url: raw?.channel_url ?? channelUrl,
+    entries: entries
+      .map((entry, index) => ({
+        video_id: entry?.id ?? null,
+        title: entry?.title ?? "",
+        url: entry?.url ?? (entry?.id ? `https://www.youtube.com/watch?v=${entry.id}` : null),
+        duration_s: parseDuration(entry?.duration),
+        published_at: normalizeDate(entry?.upload_date ?? entry?.timestamp ?? entry?.release_date),
+        view_count: Number.isFinite(entry?.view_count) ? entry.view_count : null,
+        index,
+      }))
+      .filter((entry) => entry.video_id && entry.url),
+  };
+}
+
+function titleTokens(title) {
+  return new Set(tokenize(title));
+}
+
+/**
+ * A candidate is eligible when its duration is unknown (flat playlists often
+ * omit it) or fits the Shorts ceiling. Ranking is need-first, then recency,
+ * then a mild preference for a usable 8–60s source.
+ */
+export function rankCandidates(
+  candidates,
+  { need = "", usedIds = new Set(), maxCandidates = MAX_CANDIDATES } = {},
+) {
+  const wanted = new Set(tokenize(need));
+  return candidates
+    .filter(
+      (candidate) => candidate.duration_s == null || candidate.duration_s <= MAX_SOURCE_SECONDS,
+    )
+    .map((candidate) => {
+      const tokens = titleTokens(candidate.title);
+      let relevance = 0;
+      for (const token of wanted) {
+        if (tokens.has(token)) relevance += Math.min(token.length, 12);
+      }
+      const recency = Math.max(0, 30 - candidate.index) * 0.2;
+      const duration = candidate.duration_s;
+      const durationBonus =
+        duration == null ? 0 : duration >= 8 && duration <= 60 ? 2 : duration < 4 ? -6 : 0;
+      const usedPenalty = candidate.video_id && usedIds.has(candidate.video_id) ? 1000 : 0;
+      return { ...candidate, relevance, score: relevance + recency + durationBonus - usedPenalty };
+    })
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, Math.max(1, maxCandidates));
+}
+
+export function clipWindow(duration, clipSeconds) {
+  const safeClip = Math.min(MAX_CLIP_SECONDS, Math.max(MIN_CLIP_SECONDS, clipSeconds));
+  if (duration != null && duration < MIN_CLIP_SECONDS) return null;
+  const end = duration == null ? safeClip : Math.min(duration, safeClip);
+  if (end < MIN_CLIP_SECONDS) return null;
+  return { start: 0, end: round3(end) };
+}
+
+export function buildShortsListArgs(channelUrl, { maxCandidates = MAX_CANDIDATES } = {}) {
+  const base = channelUrl.replace(/\/+$/, "");
+  const url = /\/shorts$/.test(base) ? base : `${base}/shorts`;
+  const proxy = ytdlpProxyEnv().http_proxy;
+  const args = [
+    "--flat-playlist",
+    "--playlist-end",
+    String(maxCandidates),
+    "--dump-single-json",
+    "--no-warnings",
+    "--ignore-errors",
+    "--sleep-requests",
+    "1",
+    "--user-agent",
+    YTDLP_BROWSER_UA,
+  ];
+  if (proxy) args.push("--proxy", proxy);
+  args.push(url);
+  return args;
+}
+
+export function buildClipDownloadArgs({ url, dest, clipSeconds, ffmpegLocation = null }) {
+  const proxy = ytdlpProxyEnv().http_proxy;
+  const args = [
+    "--no-playlist",
+    "--user-agent",
+    YTDLP_BROWSER_UA,
+    ...ytdlpPacingArgs(),
+    "-f",
+    "bestvideo[height<=1920][ext=mp4]+bestaudio[ext=m4a]/best[height<=1920][ext=mp4]/best",
+    "--merge-output-format",
+    "mp4",
+    "--download-sections",
+    `*0-${clipSeconds}`,
+    "--force-keyframes-at-cuts",
+    "--no-update",
+    "--retries",
+    "5",
+    "--fragment-retries",
+    "5",
+  ];
+  if (ffmpegLocation) args.push("--ffmpeg-location", ffmpegLocation);
+  if (proxy) args.push("--proxy", proxy);
+  args.push("-o", dest, url);
+  return args;
+}
+
+export function buildFrameArgs({ clip, at, dest }) {
+  return [
+    "-v",
+    "error",
+    "-ss",
+    String(Math.max(0, at)),
+    "-i",
+    clip,
+    "-frames:v",
+    "1",
+    "-vf",
+    `scale=${FRAME_WIDTH}:-2`,
+    "-q:v",
+    "3",
+    "-y",
+    dest,
+  ];
+}
+
+export function buildRawFrameArgs({ clip, at }) {
+  return [
+    "-v",
+    "error",
+    "-ss",
+    String(Math.max(0, at)),
+    "-i",
+    clip,
+    "-frames:v",
+    "1",
+    "-vf",
+    "scale=90:160",
+    "-pix_fmt",
+    "rgb24",
+    "-f",
+    "rawvideo",
+    "-",
+  ];
+}
+
+/** Read rotation metadata so a phone clip coded 1920×1080 displays as 1080×1920. */
+export function normalizeProbe(parsed) {
+  const stream = parsed?.streams?.[0] ?? {};
+  let width = Number(stream.width) || 0;
+  let height = Number(stream.height) || 0;
+  const sideRotation = stream.side_data_list?.find((item) =>
+    Number.isFinite(Number(item.rotation)),
+  )?.rotation;
+  const rotation = Number(sideRotation ?? stream.tags?.rotate ?? 0);
+  if (Math.abs(rotation) % 180 === 90) [width, height] = [height, width];
+  const duration = Number(parsed?.format?.duration ?? stream.duration ?? 0);
+  return { width, height, duration: Number.isFinite(duration) ? duration : 0 };
+}
+
+export function catalogEntriesFor(entry) {
+  const common = {
+    source: `${entry.credit} (${entry.source_url})`,
+    license: "Official channel — editorial use with credit; commercial reuse requires permission",
+    orientation: "vertical",
+    source_language: "en",
+    on_screen_language: "unknown",
+    vertical_native: true,
+    source_type: "official",
+    source_url: entry.source_url,
+    rights: entry.rights,
+    captured_at: entry.published_at ?? entry.harvested_at,
+  };
+  const keywords = [...new Set([...(entry.topic_keywords ?? []), entry.entity_id])];
+  const entries = [
+    {
+      file: entry.files.clip,
+      type: "video",
+      description: `${entry.title} — native vertical clip (${entry.clip_end_s - entry.clip_start_s}s)`,
+      ...common,
+      width: entry.width,
+      height: entry.height,
+      used_in: [],
+      keywords,
+    },
+  ];
+  entry.files.frames.forEach((file, index) => {
+    entries.push({
+      file,
+      type: "image",
+      description: `${entry.title} — native vertical frame ${index + 1}`,
+      ...common,
+      width: FRAME_WIDTH,
+      height: FRAME_HEIGHT,
+      used_in: [],
+      keywords,
+    });
+  });
+  return entries;
+}
+
+export function formatCatalogBlock(entries, { header } = {}) {
+  const body = yaml.dump(entries, { lineWidth: -1, noRefs: true, sortKeys: false });
+  const banner = header ? `\n# --- ${header} ---\n` : "\n";
+  return `${banner}${body}`;
+}
+
+export function appendCatalog(catalogPath, entries, { header } = {}) {
+  const existing = readFileSync(catalogPath, "utf8");
+  const separator = existing.endsWith("\n") ? "" : "\n";
+  writeFileSync(
+    catalogPath,
+    `${existing}${separator}${formatCatalogBlock(entries, { header })}`,
+    "utf8",
+  );
+}
+
+function resolveBinary(envKey, name, candidates) {
+  if (process.env[envKey]) return process.env[envKey];
+  return candidates.find((candidate) => existsSync(candidate)) ?? name;
+}
+
+const defaultDeps = {
+  execFileSync: (command, args, options) => spawnSync(command, args, options),
+  ytdlp: resolveBinary("YTDLP_PATH", "yt-dlp", [
+    "/opt/homebrew/bin/yt-dlp",
+    "/usr/local/bin/yt-dlp",
+  ]),
+  ffmpeg: resolveBinary("FFMPEG_PATH", "ffmpeg", [
+    "/opt/homebrew/bin/ffmpeg",
+    "/usr/local/bin/ffmpeg",
+  ]),
+  ffprobe: resolveBinary("FFPROBE_PATH", "ffprobe", [
+    "/opt/homebrew/bin/ffprobe",
+    "/usr/local/bin/ffprobe",
+  ]),
+  now: () => new Date(),
+  log: () => {},
+};
+
+function runChecked(deps, command, args, options) {
+  const execOptions = {
+    timeout: options?.timeout ?? 180000,
+    maxBuffer: options?.maxBuffer ?? 64 * 1024 * 1024,
+    stdio: options?.stdio ?? ["ignore", "pipe", "pipe"],
+  };
+  if (options?.encoding !== null) execOptions.encoding = options?.encoding ?? "utf8";
+  return deps.execFileSync(command, args, execOptions);
+}
+
+/**
+ * Probe one downloaded clip. A failed probe is a rejection reason, not an
+ * exception: the report must say why a candidate did not become a pool entry.
+ */
+export function probeClip(deps, file) {
+  const result = runChecked(deps, deps.ffprobe, [
+    "-v",
+    "error",
+    "-select_streams",
+    "v:0",
+    "-show_entries",
+    "stream=width,height,duration:stream_tags=rotate:stream_side_data=rotation:format=duration",
+    "-of",
+    "json",
+    file,
+  ]);
+  if (!execOk(result)) {
+    return { ok: false, error: errorLine(result.stderr) || "ffprobe failed" };
+  }
+  try {
+    const parsed = JSON.parse(result.stdout);
+    const normalized = normalizeProbe(parsed);
+    return { ok: normalized.width > 0 && normalized.height > 0, ...normalized };
+  } catch (error) {
+    return { ok: false, error: `ffprobe JSON: ${error.message}` };
+  }
+}
+
+export function sampleFrames(deps, { clip, duration, dir, videoId }) {
+  const frames = [];
+  const points = [0.1, 0.5, 0.9].map((fraction) =>
+    Math.min(Math.max(0, duration * fraction), Math.max(0, duration - 0.1)),
+  );
+  for (let index = 0; index < points.length; index += 1) {
+    const dest = join(dir, `frame-0${index + 1}.jpg`);
+    const result = runChecked(
+      deps,
+      deps.ffmpeg,
+      buildFrameArgs({ clip, at: points[index], dest }),
+      {
+        timeout: 60000,
+      },
+    );
+    if (!execOk(result)) {
+      return { ok: false, error: `frame ${index + 1}: ${errorLine(result.stderr)}` };
+    }
+    const raw = runChecked(deps, deps.ffmpeg, buildRawFrameArgs({ clip, at: points[index] }), {
+      timeout: 60000,
+      encoding: null,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    if (!execOk(raw) || raw.stdout.length !== 90 * 160 * 3) {
+      return { ok: false, error: `frame ${index + 1} analysis: ${errorLine(raw.stderr)}` };
+    }
+    frames.push({
+      file: dest,
+      at: round3(points[index]),
+      stats: analyzeFrameRgb(raw.stdout, 90, 160),
+    });
+  }
+  return { ok: true, frames };
+}
+
+function safeName(value) {
+  return (
+    String(value)
+      .replace(/[^a-zA-Z0-9._-]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "clip"
+  );
+}
+
+function toCatalogPath(rootDir, absolute) {
+  return relative(rootDir, absolute).split("\\").join("/");
+}
+
+/**
+ * Core harvest loop. Dependencies are injected so tests can run the whole
+ * candidate → probe → frames → pool path without touching YouTube.
+ */
+export async function harvestEntity(options, deps = {}) {
+  const d = { ...defaultDeps, ...deps };
+  const {
+    entityQuery,
+    need = "",
+    limit = DEFAULT_LIMIT,
+    maxCandidates = MAX_CANDIDATES,
+    clipSeconds = DEFAULT_CLIP_SECONDS,
+    refresh = false,
+    dryRun = false,
+    registry = loadRegistry(DEFAULT_REGISTRY_URL),
+    poolPath,
+    catalogPath,
+    rootDir,
+    outputDir,
+    ttlDays = DEFAULT_POOL_TTL_DAYS,
+  } = options;
+  const now = d.now();
+  const started = Date.now();
+  const resolution = resolveEntity(registry, entityQuery);
+  const report = {
+    entity: entityQuery,
+    need,
+    started_at: now.toISOString(),
+    status: "started",
+    matched: resolution.matched,
+    sources: resolution.sources.map((source) => ({
+      platform: source.platform,
+      handle: source.handle ?? null,
+      url: source.url,
+      priority: source.priority,
+      status: source.status,
+      native_ratio: source.native_ratio ?? null,
+    })),
+    coverage: resolution.coverage,
+    reused: [],
+    candidates: [],
+    accepted: [],
+    rejected: [],
+    timings_ms: {},
+    pool: null,
+  };
+
+  if (!resolution.matched || resolution.sources.length === 0) {
+    report.status = "needs_discovery";
+    report.finished_at = d.now().toISOString();
+    return report;
+  }
+
+  const verticalSources = resolution.sources.filter(
+    (source) =>
+      source.platform === "youtube" &&
+      (source.priority === "P0" || source.priority === "P1") &&
+      source.status === "verified",
+  );
+  if (verticalSources.length === 0) {
+    report.status = resolution.coverage.horizontal_only ? "horizontal_only" : "no_vertical_source";
+    report.finished_at = d.now().toISOString();
+    return report;
+  }
+
+  const pool = loadPool(poolPath);
+  const reused = refresh
+    ? []
+    : selectReusable(pool.entries, {
+        entityId: resolution.matched.id,
+        need,
+        limit,
+        now: now.getTime(),
+        ttlDays,
+      });
+  report.reused = reused.map((entry) => ({
+    id: entry.id,
+    file: entry.files.clip,
+    relevance: entry.relevance,
+  }));
+
+  if (!refresh && reused.length >= limit) {
+    report.status = "reused";
+    report.accepted = report.reused;
+    report.finished_at = d.now().toISOString();
+    report.timings_ms.total = Date.now() - started;
+    return report;
+  }
+
+  const remaining = Math.max(0, limit - reused.length);
+  const source = verticalSources[0];
+  const listStarted = Date.now();
+  let listing;
+  try {
+    const listResult = runChecked(d, d.ytdlp, buildShortsListArgs(source.url, { maxCandidates }), {
+      timeout: 180000,
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    report.timings_ms.list = Date.now() - listStarted;
+    if (!execOk(listResult)) {
+      report.status = "list_failed";
+      report.error = errorLine(listResult.stderr) || "yt-dlp listing failed";
+      report.finished_at = d.now().toISOString();
+      return report;
+    }
+    listing = parseShortsListJson(listResult.stdout, { channelUrl: source.url });
+  } catch (error) {
+    report.timings_ms.list = Date.now() - listStarted;
+    report.status = "list_failed";
+    report.error = error.message;
+    report.finished_at = d.now().toISOString();
+    return report;
+  }
+
+  const usedIds = new Set(
+    pool.entries
+      .filter((entry) => entry.entity_id === resolution.matched.id)
+      .map((entry) => entry.video_id),
+  );
+  const ranked = rankCandidates(listing.entries, { need, usedIds, maxCandidates }).slice(
+    0,
+    Math.max(remaining * 3, remaining + 4),
+  );
+  report.candidates = ranked.map((candidate) => ({
+    video_id: candidate.video_id,
+    title: candidate.title,
+    duration_s: candidate.duration_s,
+    relevance: candidate.relevance,
+    score: round3(candidate.score),
+    used: usedIds.has(candidate.video_id),
+  }));
+
+  if (dryRun) {
+    report.status = "dry_run";
+    report.finished_at = d.now().toISOString();
+    report.timings_ms.total = Date.now() - started;
+    return report;
+  }
+
+  const accepted = [];
+  let downloaded = 0;
+  for (const candidate of ranked) {
+    if (accepted.length >= remaining) break;
+    const window = clipWindow(candidate.duration_s, clipSeconds);
+    if (!window) {
+      report.rejected.push({ video_id: candidate.video_id, reason: "source shorter than 4s" });
+      continue;
+    }
+
+    const dir = join(rootDir, "assets", "vertical", resolution.matched.id, candidate.video_id);
+    mkdirSync(dir, { recursive: true });
+    const target = join(dir, "clip.mp4");
+    const downloadStarted = Date.now();
+    try {
+      rmSync(target, { force: true });
+      const download = runChecked(
+        d,
+        d.ytdlp,
+        buildClipDownloadArgs({
+          url: candidate.url,
+          dest: target,
+          clipSeconds: window.end,
+          ffmpegLocation: d.ffmpeg ? dirname(d.ffmpeg) : null,
+        }),
+        { timeout: 240000, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] },
+      );
+      downloaded += 1;
+      d.log(`downloaded ${candidate.video_id} (${Date.now() - downloadStarted}ms)`);
+      if (!execOk(download)) {
+        report.rejected.push({
+          video_id: candidate.video_id,
+          reason: `download failed: ${errorLine(download.stderr)}`,
+        });
+        rmSync(dir, { recursive: true, force: true });
+        continue;
+      }
+    } catch (error) {
+      report.rejected.push({
+        video_id: candidate.video_id,
+        reason: `download failed: ${error.message}`,
+      });
+      rmSync(dir, { recursive: true, force: true });
+      continue;
+    }
+
+    const produced = resolveYtdlpOutputPath(target);
+    if (!produced) {
+      report.rejected.push({ video_id: candidate.video_id, reason: "download produced no file" });
+      rmSync(dir, { recursive: true, force: true });
+      continue;
+    }
+    if (produced !== target) {
+      // resolveYtdlpOutputPath only reports a sibling; normalize by rename.
+      try {
+        rmSync(target, { force: true });
+        renameSync(produced, target);
+      } catch (error) {
+        report.rejected.push({
+          video_id: candidate.video_id,
+          reason: `container rename: ${error.message}`,
+        });
+        rmSync(dir, { recursive: true, force: true });
+        continue;
+      }
+    }
+
+    const probeStarted = Date.now();
+    const probe = probeClip(d, target);
+    report.timings_ms.probe = (report.timings_ms.probe ?? 0) + (Date.now() - probeStarted);
+    if (!probe.ok) {
+      report.rejected.push({
+        video_id: candidate.video_id,
+        reason: `probe: ${probe.error ?? "unreadable"}`,
+      });
+      rmSync(dir, { recursive: true, force: true });
+      continue;
+    }
+    if (!(probe.height > probe.width)) {
+      report.rejected.push({
+        video_id: candidate.video_id,
+        reason: `container not portrait (${probe.width}×${probe.height})`,
+      });
+      rmSync(dir, { recursive: true, force: true });
+      continue;
+    }
+    if (Math.min(probe.width, probe.height) < 720) {
+      report.rejected.push({
+        video_id: candidate.video_id,
+        reason: `below the 720p short-side floor (${probe.width}×${probe.height})`,
+      });
+      rmSync(dir, { recursive: true, force: true });
+      continue;
+    }
+
+    const sample = sampleFrames(d, {
+      clip: target,
+      duration: probe.duration,
+      dir,
+      videoId: candidate.video_id,
+    });
+    if (!sample.ok) {
+      report.rejected.push({ video_id: candidate.video_id, reason: sample.error });
+      rmSync(dir, { recursive: true, force: true });
+      continue;
+    }
+    const native = decideNativeVertical({
+      width: probe.width,
+      height: probe.height,
+      frames: sample.frames.map((frame) => frame.stats),
+    });
+    if (!native.native) {
+      report.rejected.push({
+        video_id: candidate.video_id,
+        reason: native.reason,
+        confidence: native.confidence,
+        evidence: native.evidence,
+      });
+      rmSync(dir, { recursive: true, force: true });
+      continue;
+    }
+
+    const clipPath = toCatalogPath(rootDir, target);
+    const framePaths = sample.frames.map((frame) => toCatalogPath(rootDir, frame.file));
+    const entry = {
+      id: entryId(resolution.matched.id, candidate.video_id),
+      entity_id: resolution.matched.id,
+      source_id: `youtube:${source.handle ?? source.url}`,
+      platform: "youtube",
+      video_id: candidate.video_id,
+      source_url: candidate.url,
+      title: candidate.title,
+      published_at: candidate.published_at,
+      duration_s: round3(probe.duration),
+      clip_start_s: window.start,
+      clip_end_s: round3(Math.min(probe.duration, window.end)),
+      files: { clip: clipPath, frames: framePaths },
+      width: probe.width,
+      height: probe.height,
+      native_vertical: true,
+      native_confidence: native.confidence,
+      native_evidence: native.evidence,
+      needs_review: native.needsReview,
+      content_type: "unknown",
+      on_screen_language: "unknown",
+      text_risk: "unknown",
+      topic_keywords: [...new Set([...tokenize(candidate.title), ...tokenize(need)])].slice(0, 12),
+      rights: source.rights ?? "editorial_credit",
+      credit: `${resolution.matched.name} official YouTube`,
+      sha256: sha256File(readFileSync(target)),
+      harvested_at: d.now().toISOString(),
+      status: POOL_STATUS.ACTIVE,
+    };
+    upsertEntry(pool, entry);
+    savePool(pool, poolPath, { now: d.now });
+    appendCatalog(catalogPath, catalogEntriesFor(entry), {
+      header: `vertical pool: ${resolution.matched.id}/${candidate.video_id} (${d.now().toISOString().slice(0, 10)})`,
+    });
+    accepted.push(entry);
+    report.accepted.push({
+      id: entry.id,
+      file: entry.files.clip,
+      frames: entry.files.frames,
+      width: entry.width,
+      height: entry.height,
+      native_confidence: entry.native_confidence,
+      needs_review: entry.needs_review,
+    });
+  }
+
+  report.status = accepted.length > 0 ? "harvested" : "no_usable_clip";
+  report.downloaded = downloaded;
+  report.finished_at = d.now().toISOString();
+  report.timings_ms.total = Date.now() - started;
+  report.pool = {
+    total: pool.entries.length,
+    entity: pool.entries.filter((entry) => entry.entity_id === resolution.matched.id).length,
+  };
+
+  if (outputDir) {
+    mkdirSync(outputDir, { recursive: true });
+    const stamp = now.toISOString().replace(/[:.]/g, "-");
+    const reportPath = join(outputDir, `${safeName(resolution.matched.id)}-${stamp}.json`);
+    writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+    report.report_path = reportPath;
+  }
+  return report;
+}

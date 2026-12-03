@@ -44,6 +44,8 @@ Stage 0 的「素材集合」不只有全文与媒体 URL。进入 Stage 1 前�
 
 > **竖屏源先查注册表（#1696 Phase 2）**：`node scripts/short-video/vertical-sources.mjs --entity "<本轮实体>"`。P0/P1 官方竖屏优先；P2 先抽样再定；P3 横屏按横屏用，不硬裁；未命中记 `needs_discovery`，先补账号再搜图。注册表在 `scripts/short-video/config/vertical-sources.json`，加公司只改数据、不改代码。
 
+> **竖屏池预取（#1696 Phase 2C）**：注册表命中 P0/P1 官方竖屏源后，先查/拉竖屏池：`node scripts/short-video/vertical-harvest.mjs --entity "<本轮实体>" --need "<场景需求>" --limit 6`。池内 14 天内 fresh 命中直接复用；不足才从官方 Shorts 拉 4–12s 片段，逐条落 `assets/vertical/<entity>/<video_id>/`（clip + 3 帧）并写 catalog。只收官方频道、可署名 editorial 的素材，不抓 UGC、不整片下载。
+
 > **位图素材先查官方英文源（#1712）**：网页截图/图表/UI 裁图/新闻配图/发布会 slide 的语言在像素里，page-capture 的文本层翻译管不到。顺序固定为：公司英文站 / 英文 CMS / 英文新闻稿 → 英文媒体 → 中文源；中文帖子若有英文原文，先切回原文再截。选中位图时在 scene-data 记录 `sourceUrl` / `sourceLang` / `onScreenLanguage` / `textKind`；中文 `chart` / `ui` 不允许进英文包，中文 `slide` / `event-photo` 只有 `documentary: true` + `documentaryReason` + 英文标注才允许保留。
 
 1. **读缺口账本**（上一轮生产的回流）：`node scripts/short-video/asset-gaps.mjs --query "<公司/人物/模型/术语>"`。open 缺口是预获取优先级——它们已经让至少一个真实包空手而归。账本形状与生命周期见 `docs/media-asset-management.md` §2「素材缺口账本」。
@@ -53,7 +55,7 @@ Stage 0 的「素材集合」不只有全文与媒体 URL。进入 Stage 1 前�
 5. **回填账本**：新增素材满足的缺口执行 `node scripts/short-video/asset-gaps.mjs --satisfy <gap-id|need 子串> --by <catalog 路径>`。
 6. **视频素材必须先落盘再定 videoFit（2026-11-20 起强制）**：凡是候选 `videoFit ≥4` 或 `format: demo-led` 的 topic，进入视频轨前必须把至少 1 段（5 分要求 2 段）真实第一方/授权 mp4 下载到 `content/<slug>/assets/`，并用 `ffprobe` 记录时长；同时落 ≥3 张（5 分要求 ≥4 张）真实静图。然后运行 `node scripts/short-video/lib/video-fit.mjs --content <slug>` 读实测分。只有官方 URL、DOM 里看到 `<video>`、或 `assetEvidence` 写官网首页，都不算素材，分数上限 2。hook 还在 scene 里必须标 `mediaRole:"evidence"`：hook 渲染器只画 evidence，background/card 会被丢弃，首帧回到纯文字。DOM 抽不到时查 `films.js`、播放器配置、页面 bundle 的真实视频清单，不能以「页面没有 `<video>`」收工。
 
-**完成标准**：预获取清单逐条给出 `reuse` / `prefetch` / `accepted-gap` 三态之一；`accepted-gap` 写明原因（许可、平台限制、结构性稀缺，见 #186）。静默跳过 = 未完成本步。候选为 `videoFit ≥4` 时，另需给出 `video-fit.mjs` 的实测输出；声明分高于实测 = 未完成 Stage 0，preflight 会直接 FAIL。生产 preflight 对 `assetFit ≥3` 也要求非 CTA 场次媒体覆盖 ≥60%；`assetFit ≥4` 再叠加 hook evidence 与动态素材使用。
+**完成标准**：预获取清单逐条给出 `reuse` / `prefetch` / `accepted-gap` 三态之一；`accepted-gap` 写明原因（许可、平台限制、结构性稀缺，见 #186）。静默跳过 = 未完成本步。候选为 `videoFit ≥4` 时，另需给出 `video-fit.mjs` 的实测输出；声明分高于实测 = 未完成 Stage 0，preflight 会直接 FAIL。候选为 `videoFit ≥4` 或 `format: demo-led` 时，还要跑 `node scripts/short-video/vertical-harvest.mjs --coverage <slug>`：至少 1 段竖屏视频 + 3 张竖屏静帧；不满足且无 `content/<slug>/vertical-gap.json`（写明原因与批准人）= Stage 0 未完成。生产 preflight 对 `assetFit ≥3` 也要求非 CTA 场次媒体覆盖 ≥60%；`assetFit ≥4` 再叠加 hook evidence 与动态素材使用。
 
 ### Stage 0 比赛类内容：Demo 必选（2026-11-23 用户裁决）
 
