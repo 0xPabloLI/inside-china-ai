@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.145.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.144.0...tanstack_start_ts-v1.145.0) (2026-12-03)
+
+
+### Features
+
+* **short-video:** promote chart-claim/attention gates, backfill arcRole ([#1728](https://github.com/0xPabloLI/inside-china-ai/issues/1728)) ([4cb9793](https://github.com/0xPabloLI/inside-china-ai/commit/4cb97937cbc29d5365e17dff10bb979258ace0d2))
+
 ## [1.144.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.143.2...tanstack_start_ts-v1.144.0) (2026-12-03)
 
 
