@@ -120,8 +120,10 @@ Before writing scene-data, review this checklist. Every item here will be verifi
 
 **De-AI Voice Rules (TTS scripts must pass)**:
 
+Before writing scene-data, load `skills/deai-writing/SKILL.md`. The full vocabulary list is `AI_VOCABULARY` in `scripts/lib/deai-rules.mjs`; `scripts/short-video/lib/tiktok-rules.mjs` re-exports it as `AI_BLACKLIST`. Do not copy the list into another document. Voiceover uses the full list, including the five terms article mode treats as contextual, and it scans quoted material because the speaker says those words. For a standalone script preflight, run `node scripts/deai-check.mjs <script.txt> --profile voice`; a dash is a blocker in this profile.
+
 - [ ] No em dashes (`—`), en dashes (`–`), or double dashes (`--`) in any voiceover or on-screen text
-- [ ] No AI vocabulary blacklist words (see `tiktok-rules.mjs` for full ~40 word list: leverage, utilize, facilitate, streamline, robust, seamless, delve, navigate, unlock, harness, foster, cultivate, fundamentally, essentially, ultimately, moreover, furthermore, notably, myriad, paradigm, ecosystem, landscape, realm, tapestry, journey, game-changer, deep dive, at the end of the day, dive in, it's not just, in today's fast-paced world, hey guys, what's up everyone, without further ado, oaicite, contentreference, turn0search0, as of my last update, i cannot browse, [your name], [insert hook], [brand], certainly!, sure here is, i hope this helps)
+- [ ] No AI vocabulary blacklist words (`AI_BLACKLIST`, shared with article MRL-1 B8)
 - [ ] No written-style openers ("In this video I will...", "Today I want to talk about...")
 - [ ] No greeting openers in Hook (hey, hi, hello, what's up, welcome back, etc. — checked in first 3 words)
 - [ ] Hook voiceover and on-screen text use **different words** (≥80% overlap = FAIL, 50-80% = WARN, <50% = PASS)

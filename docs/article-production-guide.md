@@ -242,6 +242,17 @@ More content...
 
 Agent 生成 frontmatter markdown 后，**先运行 MRL-1 自审循环**；0 Blockers 后保存 article draft，并与视频轨并行推进。
 
+**写作期规则**：动笔前加载 `skills/deai-writing/SKILL.md`。gate 报 B8/B9/W7/W8 时按同一 skill 重写整句，不做同义词替换。
+
+**机器检查**：
+
+```bash
+node scripts/mrl-article-check.mjs --file articles/<slug>.md
+node scripts/deai-check.mjs <file> [--profile article|voice]
+```
+
+`mrl-article-check` 对 B8/B9 退出 1，对 W7/W8 只输出 warning；W9 仍由人工判断。独立扫描器用于文章草稿、TTS 脚本或其他英文文本，blocker 存在时退出 1。
+
 **Blockers（任一 FAIL = 必须修复后重新检查）：**
 
 | #   | 检查项           | 阈值 / 规则                                                                                                                                                 | 修复方式                      |
@@ -254,8 +265,8 @@ Agent 生成 frontmatter markdown 后，**先运行 MRL-1 自审循环**；0 Blo
 | B5  | 链接完整性       | 所有 URL 必须指向具体文章/页面，禁止域名根链接（如 ❌ `https://bloomberg.com`）                                                                             | 替换为完整 URL 或换可访问来源 |
 | B6  | 声明验证标注     | 如使用匿名/内部信源，每个关键声明必须有 ✅/⚠️/❌/🔴 标注。Inline 标注是未来结构化 evidence 数据的来源（#61）；audit 非阻塞，仅输出 warning                  | 补充标注                      |
 | B7  | My Take 门控     | 如话题标记为敏感/争议性，不得包含 My Take 章节                                                                                                              | 删除 My Take                  |
-| B8  | AI 词汇          | 不得出现 scrub-rules Tier 2 黑名单词（leverage, utilize, facilitate, delve, seamless, robust 等）                                                           | 替换为口语化表达              |
-| B9  | Chatbot 残留     | 正文出现对话体残留（"Let's dive in" / "I hope this helps" / "Great question" 类）、拟人开场（"Honestly?..."）、知识截止免责声明，或为无人提出的反对意见辩护 | 删除残留，直接陈述论点        |
+| B8  | AI 词汇          | 不得出现 `scripts/lib/deai-rules.mjs` 的 `AI_VOCABULARY`（与视频 `AI_BLACKLIST` 同一份）；机器判据为 `DEAI_VOCAB`。文章扫描跳过 5 个技术语境常用词（`harness` / `ecosystem` / `landscape` / `journey` / `fundamentally`），它们的陈词滥调用法交给 W8；视频仍按全表硬拦 | 按 `skills/deai-writing/SKILL.md` 重写整句，不用同义词替换 |
+| B9  | Chatbot 残留     | 正文出现对话体残留（"Let's dive in" / "I hope this helps" / "Great question" 类）、拟人开场（"Honestly?..." / "To be honest"）、空泛过渡（"It's worth noting that" / "Needless to say"）、知识截止免责声明；机器判据为 `DEAI_CHATBOT`。为无人提出的反对意见辩护仍需人工判断 | 删除残留，直接陈述论点        |
 | B10 | Widget 决策记录  | 含表格且 0 个 `<!-- widget:ID -->` 时，frontmatter 必须有合法 `widgetPlan`。判据：`check-widget-plan` 退出 0（见 Widget 适用性决策 → 机器检查；B3 的注册判据同在该脚本内） | 补 `widgetPlan` 或嵌入合格 widget |
 
 **Warnings（列出但不阻塞 HITL）：**
@@ -266,13 +277,17 @@ Agent 生成 frontmatter markdown 后，**先运行 MRL-1 自审循环**；0 Blo
 | W2  | Excerpt 长度   | > 160 字符                                                                                                                                                                              |
 | W3  | Widget 数量    | > 5 个（可能信息过载）                                                                                                                                                                  |
 | W4  | 章节数量       | < 6 或 > 10                                                                                                                                                                             |
-| W5  | SEO 关键词     | slug 或 excerpt 中缺少核心关键词                                                                                                                                                        |
+| W5  | SEO 关键词     | slug 或 excerpt 中缺少核心关键词（当前关键词集按 DeepSeek 文章调校，仅 warning，不阻塞）                                                                                                |
 | W6  | 无 Widget      | 非表格形式的结构化数据章节（财务/对比/时间线/规格叙述）0 个 Widget 且 `widgetPlan` 未覆盖 — Agent 应补判断记录；表格形式由 B10 机器判                                                                                       |
-| W7  | Em-dash 密度   | 正文散文段装饰性 em-dash（—）> 3 个/千字；直接引语与 Sources 列表「媒体 — 标题」引用格式豁免                                                                                            |
-| W8  | 内容层 AI 套路 | 拔高意义（"pivotal moment" 类）、name-dropping、浅层 -ing 分析串（symbolizing/reflecting/showcasing）、销售腔、同一实体同义换名、连续短句假高潮、无信源模糊归因（"Experts believe" 类） |
+| W7  | Em-dash 密度   | 正文散文段装饰性 em-dash（—）> 3 个/千词（prose words）；机器判据为 `DEAI_EMDASH`。直接引语、表格、标题、代码、数字区间（`5—10`）与 Sources 列表「媒体 — 标题」引用格式豁免                                                                                            |
+| W8  | 内容层 AI 套路 | 拔高意义（"pivotal moment" 类）、二元对比、浅层 -ing 分析串（symbolizing/reflecting/showcasing）、销售腔、无信源模糊归因（"Experts believe" 类）以及 `harness the power` / `rich ecosystem` / `evolving landscape` / `journey of discovery` / `fundamentally changes` 等上下文陈词；机器判据为 `DEAI_CONTENT_PATTERN`，只报 warning。name-dropping、同一实体同义换名、连续短句假高潮仍由编辑判断 |
 | W9  | 信息密度       | 出现整段无新事实、新数据或新分析的段落（判定：逐句问「这句提供了什么前文没有的信息」，答不出的句子删除）                                                                                |
 
-**循环流程**：Agent 逐项检查 → 发现 Blocker → 修复 → 从 B1 重新检查 → 全部 Blocker PASS → 输出 MRL-1 报告 → **保存 article draft，并继续与视频轨并行推进（不暂停）**。
+**扫描边界**：B8/B9/W8 检查作者自己的散文，不检查直接引语、block quote、代码块、行内代码和 HTML 注释；W7 同样跳过这些区域。引语中的原话若要保留，不要为了过 gate 改写引语。双引号/中文引号内的内容一律按引语处理；不要用引号包住自己的陈词来绕过 gate。视频口播不同：引语会被读出来，所以 voice profile 仍扫描引语。
+
+**W8 覆盖边界**：`DEAI_CONTENT_PATTERN` 只覆盖可正则化的子集；name-dropping、同一实体同义换名、连续短句假高潮、为无人提出的反对意见辩护，仍由编辑逐段判断。警告不是放行，也不是必须改；先判断它是不是真的陈词。
+
+**循环流程**：Agent 逐项检查 → 发现 Blocker → 按 `skills/deai-writing/SKILL.md` 重写（不是删词）→ 从 B1 重新检查 → 全部 Blocker PASS → 输出 MRL-1 报告 → **保存 article draft，并继续与视频轨并行推进（不暂停）**。
 
 > 如有新 widget，Agent 仍需提示用户需要 `npm run build` + 部署后才能发布（这是部署依赖，非审阅检查点）。
 
@@ -281,6 +296,7 @@ Agent 生成 frontmatter markdown 后，**先运行 MRL-1 自审循环**；0 Blo
 | Topic                        | Reference                                                    | Content                                                                      |
 | ---------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | Article humanize patterns    | `docs/research/article-humanize-patterns-2026-09-04.md` (L2) | MRL-1 B9/W7/W8/W9 与 W1 阈值（3000→2500）的模式来源、10 篇语料实测与阈值推导 |
+| De-AI writing skill          | `skills/deai-writing/SKILL.md`                               | 写作期规则、六类模式、改写示例与返工循环；gate 失败时按此 skill 重写    |
 | Article pipeline research    | `docs/research/china-ai-article-pipeline-2026.md` (L2)       | Content strategy, widget design, SEO methodology                             |
 | Widget registry architecture | ADR-0003                                                     | Widget registry as extension point                                           |
 | Widget embedding mechanism   | ADR-0001                                                     | HTML comment markers for inline embedding                                    |

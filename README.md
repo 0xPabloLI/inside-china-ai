@@ -23,7 +23,7 @@ User prompt (topic / URL / PDF)
   │
   ▼
 Stage 1  Research + article          — RAG retrieval, draft, interactive widgets
-  │     MRL-1 self-review (8 blockers, 5 warnings — automated)
+  │     MRL-1 self-review (blockers + warnings; B8/B9/W7/W8 machine-checked)
   ▼
 Stage 2  Publish article + RAG reindex (live on site, indexed for next run)
   ▼
