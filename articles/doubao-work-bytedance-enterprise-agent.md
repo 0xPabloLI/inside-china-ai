@@ -27,7 +27,7 @@ The product integrates deeply with Feishu (known internationally as Lark), ByteD
 
 **Point-and-Edit Collaboration**: Users can select any part of a generated document, spreadsheet, presentation, or web page and modify it directly, rather than regenerating the entire output. This reduces compute cost and speeds up task completion.
 
-**Browser and Computer Control**: With user authorization, Doubao Work can operate across software applications, use professional tools to process data, browse the web for information, and fill out forms. For long-running tasks, it can leverage cloud computers to continue execution even when the local machine is turned off. Users can also remotely control their computers via phone.
+**Browser and Computer Control**: With user authorization, Doubao Work can operate across software applications, use professional tools to process data, browse the web for information, and fill out forms. For long-running tasks, it can use cloud computers to continue execution even when the local machine is turned off. Users can also remotely control their computers via phone.
 
 **Multi-Agent Work Squads**: Users can deploy multiple specialized agents that collaborate on complex tasks. For example, a data research report can involve data, research, and design agents working together.
 
