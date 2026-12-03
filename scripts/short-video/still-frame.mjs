@@ -18,7 +18,7 @@
  *   node scripts/short-video/still-frame.mjs --content unitree-h2x-guardian --frame 450 [--out output/<id>/…png]
  */
 import { execFileSync } from "child_process";
-import { existsSync } from "fs";
+import { existsSync, readdirSync, statSync } from "fs";
 import { join, dirname, basename, isAbsolute, relative, resolve } from "path";
 import { fileURLToPath } from "url";
 import { readSceneDurationsForTimeline } from "./lib/avatar-frame-audit.mjs";
@@ -104,6 +104,30 @@ if (durations.length !== scenes.length) {
 // Mirror render-remotion.mjs's props rewrite, then prove the files it points at
 // are really there (see the header: this tool does not stage them itself).
 const publicDir = join(__dirname, "remotion", "public");
+
+/**
+ * Locate a staged TTS file. A render now stages audio into its own
+ * `public/audio/<slug>-<random>/` namespace (#1714); a flat `public/audio/`
+ * file is still accepted because a render running the previous code leaves one.
+ * Same slug + newest namespace wins, so a failed render of this content is
+ * preferred over another pack's leftovers.
+ */
+function findStagedAudio(slug, filename) {
+  const flat = join("audio", filename);
+  if (existsSync(join(publicDir, flat))) return flat;
+  const root = join(publicDir, "audio");
+  if (!existsSync(root)) return null;
+  const namespaces = readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith(`${slug}-`))
+    .map((entry) => ({ name: entry.name, mtime: statSync(join(root, entry.name)).mtimeMs }))
+    .sort((a, b) => b.mtime - a.mtime);
+  for (const namespace of namespaces) {
+    const rel = join("audio", namespace.name, filename);
+    if (existsSync(join(publicDir, rel))) return rel;
+  }
+  return null;
+}
+
 const missing = [];
 const sanitizedScenes = scenes.map((s) => {
   if (!s.media?.path) return s;
@@ -111,7 +135,10 @@ const sanitizedScenes = scenes.map((s) => {
   if (!existsSync(join(publicDir, rel))) missing.push(rel);
   return { ...s, media: { ...s.media, path: rel } };
 });
-const audioPaths = scenes.map((s) => `audio/scene-${s.id}.wav`);
+const audioPaths = scenes.map((s) => {
+  const filename = `scene-${s.id}.wav`;
+  return findStagedAudio(slug, filename) ?? join("audio", filename);
+});
 for (const rel of audioPaths) {
   if (!existsSync(join(publicDir, rel))) missing.push(rel);
 }

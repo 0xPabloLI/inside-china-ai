@@ -25,12 +25,18 @@ function makeProps() {
   return { scenes, durations: [3, 4, 5, 3], audioPaths: [] };
 }
 
-function makePrevious(props, fingerprints, compositionFingerprint) {
+function makePrevious(
+  props,
+  fingerprints,
+  compositionFingerprint,
+  audioStagingFingerprint = "staging-a",
+) {
   const timeline = timelineDescriptor(props, { fps: FPS });
   const totalFrames = totalFramesOf(timeline);
   return {
     schema: INCREMENTAL_SCHEMA,
     compositionFingerprint,
+    audioStagingFingerprint,
     fps: FPS,
     totalFrames,
     scenes: timeline.map((entry, i) => ({
@@ -50,7 +56,11 @@ function makePrevious(props, fingerprints, compositionFingerprint) {
   };
 }
 
-function plan(props, previous, { compositionFingerprint = "comp-a", fingerprints } = {}) {
+function plan(
+  props,
+  previous,
+  { compositionFingerprint = "comp-a", fingerprints, audioStagingFingerprint = "staging-a" } = {},
+) {
   const fps = FPS;
   const sceneFingerprints =
     fingerprints ?? buildSceneFingerprints({ scenes: props.scenes, durations: props.durations });
@@ -59,6 +69,7 @@ function plan(props, previous, { compositionFingerprint = "comp-a", fingerprints
     props,
     sceneFingerprints,
     compositionFingerprint,
+    audioStagingFingerprint,
     fps,
   });
 }
@@ -263,6 +274,18 @@ describe("planIncrementalRender", () => {
     expect(result.reason).toBe("composition fingerprint changed");
   });
 
+  it("falls back to full when the audio staging contract changed", () => {
+    const props = makeProps();
+    const fingerprints = buildSceneFingerprints({
+      scenes: props.scenes,
+      durations: props.durations,
+    });
+    const previous = makePrevious(props, fingerprints, "comp-a");
+    const result = plan(props, previous, { audioStagingFingerprint: "staging-b" });
+    expect(result.mode).toBe("full");
+    expect(result.reason).toBe("audio staging changed");
+  });
+
   it("falls back to full when the scene count changed", () => {
     const props = makeProps();
     const fingerprints = buildSceneFingerprints({
@@ -320,6 +343,19 @@ describe("planIncrementalRender", () => {
     const props = makeProps();
     expect(plan(props, null).mode).toBe("full");
     expect(plan(props, { fps: FPS }).mode).toBe("full");
+  });
+
+  it("rejects a manifest recorded under the previous schema version", () => {
+    const props = makeProps();
+    const fingerprints = buildSceneFingerprints({
+      scenes: props.scenes,
+      durations: props.durations,
+    });
+    const previous = makePrevious(props, fingerprints, "comp-a");
+    previous.schema = "short-video-render-incremental@1";
+    const result = plan(props, previous);
+    expect(result.mode).toBe("full");
+    expect(result.reason).toBe("no incremental manifest");
   });
 });
 
