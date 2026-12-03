@@ -272,7 +272,7 @@ spec §4 的升级条件是「real packs at zero findings」。这条现在可�
 - `checkNarrativeArc` 的 42 条 adopt 全是 `arcRole` 缺失（23 个包连 legacy `narrativeRole` 都没有），不是叙事结构错；8 条 defect 是双 peak、未知角色 `escalation`、peak 落在 35–65% 带外、图表在 peak 之后。
 - `checkAttentionBudget` 的 4 条全是 3 镜以上连续同版式（`data:hero-center` ×4 / ×7 / ×5，`stat-reveal:hero-center` ×3）。
 - 结论：前两个闸已接近可以清零升 FAIL；`checkNarrativeArc` 在 42 个包没填字段前不能升，否则会把「没采用字段」判成「叙事错误」。无 timing 时 peak 位置按等权镜头估算，post-render 用实测时长重算。
-- 复跑：`node scripts/short-video/layout-gate-census.mjs [--json] [--pack <id>]`；退出码恒为 0，它量距离、不做门禁。
+- 复跑：`node scripts/short-video/layout-gate-census.mjs [--json] [--pack <id>]`；有包被测到就退出 0，`--pack` 没匹配或遍历失败退出 1 并说明原因。它量距离、不做门禁；加载失败的包单独记 `load-error`，不计入任何闸的 defect。
 
 ## 9. 未解问题
 

@@ -8,8 +8,12 @@ import {
   censusPack,
   classifyRow,
   discoverPacks,
+  loadErrorEntry,
   summarize,
 } from "../layout-gate-census.mjs";
+import { CHECK as NARRATIVE_ARC_CHECK } from "../lib/narrative.mjs";
+import { CHECK as ATTENTION_BUDGET_CHECK } from "../lib/attention.mjs";
+import { CHECK as CHART_CLAIM_CHECK } from "../lib/chart-claim-agreement.mjs";
 
 const scene = (id, extra = {}) => ({
   id,
@@ -35,28 +39,13 @@ describe("classifyRow", () => {
     expect(classifyRow({ level: "pass", detail: "nothing to do" })).toBe("clean");
   });
 
-  it("buckets the two narrative rows that ask for the field as adoption", () => {
-    expect(
-      classifyRow({
-        level: "warn",
-        detail: "No scene declares `arcRole` (establisher / initial / peak / release).",
-      }),
-    ).toBe("adoption");
-    expect(
-      classifyRow({
-        level: "warn",
-        detail: "No explicit `arcRole`; legacy `narrativeRole` S/T/A/R found on scenes 1, 2.",
-      }),
-    ).toBe("adoption");
+  it("buckets the narrative rows that ask for the field as adoption by their code", () => {
+    expect(classifyRow({ level: "warn", code: "arc-role-missing" })).toBe("adoption");
+    expect(classifyRow({ level: "warn", code: "legacy-role-only" })).toBe("adoption");
   });
 
   it("treats a peak the run has to measure as unmeasurable, not as a defect", () => {
-    expect(
-      classifyRow({
-        level: "warn",
-        detail: "Peak position cannot be computed: pack duration is not positive.",
-      }),
-    ).toBe("unmeasurable");
+    expect(classifyRow({ level: "warn", code: "peak-position-unmeasurable" })).toBe("unmeasurable");
   });
 
   it("keeps a real preference defect as a finding", () => {
@@ -109,6 +98,21 @@ describe("censusPack", () => {
   });
 });
 
+describe("loadErrorEntry", () => {
+  it("marks a load failure once per gate and keeps it out of every gate's defect count", () => {
+    const packs = [loadErrorEntry("broken", new Error("boom"))];
+    const summary = summarize(packs);
+    for (const row of summary) {
+      expect(row.loadErrorPacks).toBe(1);
+      expect(row.defectPacks).toBe(0);
+      expect(row.adoptionPacks).toBe(0);
+      expect(row.cleanPacks).toBe(0);
+    }
+    expect(packs[0].rows.every((row) => row.kind === "load-error")).toBe(true);
+    expect(packs[0].loadError).toBe("boom");
+  });
+});
+
 describe("summarize", () => {
   it("counts a pack once per bucket and keeps the buckets disjoint", () => {
     const packs = [
@@ -122,16 +126,23 @@ describe("summarize", () => {
       },
       { pack: "b", rows: [] },
     ];
-    const chart = summarize(packs).find((row) => row.gate === "chart-claim");
-    const narrative = summarize(packs).find((row) => row.gate === "narrative-arc");
-    const attention = summarize(packs).find((row) => row.gate === "attention-budget");
+    const summary = summarize(packs);
+    const chart = summary.find((row) => row.gate === "chart-claim");
+    const narrative = summary.find((row) => row.gate === "narrative-arc");
+    const attention = summary.find((row) => row.gate === "attention-budget");
 
     expect([chart.defectPacks, chart.cleanPacks, chart.findings]).toEqual([1, 1, 2]);
     expect([narrative.adoptionPacks, narrative.cleanPacks, narrative.adoptions]).toEqual([1, 1, 1]);
     expect([attention.defectPacks, attention.cleanPacks]).toEqual([0, 2]);
-    for (const row of [chart, narrative, attention]) {
+    for (const row of summary) {
       expect(row.packs).toBe(2);
-      expect(row.defectPacks + row.adoptionPacks + row.unmeasurablePacks + row.cleanPacks).toBe(2);
+      const buckets =
+        row.defectPacks +
+        row.adoptionPacks +
+        row.unmeasurablePacks +
+        row.loadErrorPacks +
+        row.cleanPacks;
+      expect(buckets).toBe(2);
     }
   });
 });
@@ -158,14 +169,16 @@ describe("discoverPacks", () => {
 });
 
 describe("CENSUS_GATES", () => {
-  it("covers the three advisory gates by their spec check strings", () => {
+  it("uses each gate module's own CHECK constant, so the table cannot drift", () => {
     expect(CENSUS_GATES.map((gate) => gate.key)).toEqual([
       "chart-claim",
       "narrative-arc",
       "attention-budget",
     ]);
-    for (const gate of CENSUS_GATES) {
-      expect(gate.check).toMatch(/^(Chart claim agreement|Narrative arc|Attention budget)/);
-    }
+    expect(CENSUS_GATES.map((gate) => gate.check)).toEqual([
+      CHART_CLAIM_CHECK,
+      NARRATIVE_ARC_CHECK,
+      ATTENTION_BUDGET_CHECK,
+    ]);
   });
 });

@@ -16,7 +16,7 @@
 
 import { INFO_LAYOUT_TYPES, resolveRenderLayout } from "./text-slots.mjs";
 
-const CHECK = "Attention budget (one cue per scene, no 3× same layout)";
+export const CHECK = "Attention budget (one cue per scene, no 3× same layout)";
 const CATEGORY = "Attention";
 
 /**

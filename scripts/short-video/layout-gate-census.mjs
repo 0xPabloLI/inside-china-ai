@@ -10,10 +10,11 @@
  * many only lack the new field, and which findings cannot be decided before a
  * render.
  *
- * The four outcomes are deliberately distinct. A pack that never declares
+ * The buckets are deliberately distinct. A pack that never declares
  * `arcRole` is not a broken arc; it is an adoption gap, and promoting the gate
  * to FAIL would fail two thirds of the library for a field nobody filled in
- * yet. A pack whose peak sits at 69% is a defect.
+ * yet. The gate modules own the classification: they stamp `code` on the rows
+ * that are adoption or unmeasurable, so this script never parses prose.
  *
  * It reads authored state only (`content/**\/scene-data.mjs`), so it is safe
  * to run at any time and never touches `output/`.
@@ -29,53 +30,49 @@
  *   node layout-gate-census.mjs --pack kimi-ipo # one pack (substring match)
  *   node layout-gate-census.mjs --include-fixtures
  *
- * Exit code is always 0: the census reports distance, it does not gate.
+ * Exit code: 0 when at least one pack was measured; 1 when `--pack` matched
+ * nothing or the walk failed. The census reports distance, it does not gate.
  */
-import { readdirSync, existsSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { existsSync, readdirSync, realpathSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { auditNarrativeArc } from "./lib/narrative.mjs";
-import { auditAttentionBudget } from "./lib/attention.mjs";
-import { auditChartClaimAgreement } from "./lib/chart-claim-agreement.mjs";
+import { CHECK as NARRATIVE_ARC_CHECK, auditNarrativeArc } from "./lib/narrative.mjs";
+import { CHECK as ATTENTION_BUDGET_CHECK, auditAttentionBudget } from "./lib/attention.mjs";
+import {
+  CHECK as CHART_CLAIM_CHECK,
+  auditChartClaimAgreement,
+} from "./lib/chart-claim-agreement.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const CONTENT_DIR = join(SCRIPT_DIR, "content");
 
 /**
- * The three editorial gates this census covers, in spec-table order.
- * `check` matches the row's `check` string exactly.
+ * The three editorial gates this census covers, in spec-table order. Each
+ * `check` is the gate module's own constant, so the table can never drift
+ * from what the gate stamps on its rows.
  */
 export const CENSUS_GATES = Object.freeze([
   {
     key: "chart-claim",
-    check: "Chart claim agreement (data labels, time window, pin window)",
+    check: CHART_CLAIM_CHECK,
     run: (scenes) => auditChartClaimAgreement(scenes),
   },
-  {
-    key: "narrative-arc",
-    check: "Narrative arc (E/I/P/R, one peak at 35–65%)",
-    run: (scenes) => auditNarrativeArc(scenes),
-  },
+  { key: "narrative-arc", check: NARRATIVE_ARC_CHECK, run: (scenes) => auditNarrativeArc(scenes) },
   {
     key: "attention-budget",
-    check: "Attention budget (one cue per scene, no 3× same layout)",
+    check: ATTENTION_BUDGET_CHECK,
     run: (scenes) => auditAttentionBudget(scenes),
   },
 ]);
 
 /**
- * A finding the gate cannot decide from authored state: the peak's position
- * needs measured durations, which only exist after a voiceover run.
+ * Row codes the narrative gate stamps when the pack has not adopted the field
+ * (`arc-role-missing`, `legacy-role-only`) or when only a run can decide the
+ * row (`peak-position-unmeasurable`). Codes are a contract; prose is not.
  */
-const UNMEASURABLE_PREFIX = "Peak position cannot be computed";
-
-/**
- * A finding that asks for a field the pack never had, rather than reporting a
- * defect in what the pack does say. These are the two narrative-arc rows the
- * audit emits when `arcRole` is absent or only legacy codes exist.
- */
-const ADOPTION_PREFIXES = Object.freeze(["No scene declares `arcRole`", "No explicit `arcRole`"]);
+const ADOPTION_CODES = Object.freeze(["arc-role-missing", "legacy-role-only"]);
+const UNMEASURABLE_CODES = Object.freeze(["peak-position-unmeasurable"]);
 
 /**
  * What a gate row means for promotion.
@@ -85,14 +82,13 @@ const ADOPTION_PREFIXES = Object.freeze(["No scene declares `arcRole`", "No expl
  * - `unmeasurable`: authored state cannot decide this row.
  * - `finding`: a defect the pack can act on.
  *
- * @param {{level: string, detail?: string}} row
+ * @param {{level: string, code?: string}} row
  * @returns {"clean"|"adoption"|"unmeasurable"|"finding"}
  */
 export function classifyRow(row) {
   if (row.level === "pass") return "clean";
-  const detail = typeof row.detail === "string" ? row.detail : "";
-  if (detail.startsWith(UNMEASURABLE_PREFIX)) return "unmeasurable";
-  if (ADOPTION_PREFIXES.some((prefix) => detail.startsWith(prefix))) return "adoption";
+  if (UNMEASURABLE_CODES.includes(row.code)) return "unmeasurable";
+  if (ADOPTION_CODES.includes(row.code)) return "adoption";
   return "finding";
 }
 
@@ -127,6 +123,29 @@ export function censusPack(scenes) {
 }
 
 /**
+ * Rows for a pack whose `scene-data.mjs` could not be loaded. A load failure
+ * is its own bucket: counting it against one gate would inflate that gate and
+ * hand the other two a clean bill they never earned.
+ *
+ * @param {string} pack
+ * @param {unknown} error
+ * @returns {{pack: string, rows: Array<object>, loadError: string}}
+ */
+export function loadErrorEntry(pack, error) {
+  const message = error instanceof Error ? error.message : String(error);
+  return {
+    pack,
+    loadError: message,
+    rows: CENSUS_GATES.map((gate) => ({
+      gate: gate.key,
+      check: gate.check,
+      kind: "load-error",
+      detail: `pack failed to load: ${message}`,
+    })),
+  };
+}
+
+/**
  * Per-gate totals over many packs.
  *
  * A pack counts once per bucket; `findings` / `adoptions` / `unmeasurable`
@@ -136,29 +155,32 @@ export function censusPack(scenes) {
  * @returns {Array<object>}
  */
 export function summarize(packs) {
+  const BUCKETS = ["finding", "adoption", "unmeasurable", "load-error"];
   return CENSUS_GATES.map((gate) => {
-    const buckets = { finding: new Set(), adoption: new Set(), unmeasurable: new Set() };
-    const counts = { finding: 0, adoption: 0, unmeasurable: 0 };
+    const packsByBucket = Object.fromEntries(BUCKETS.map((bucket) => [bucket, new Set()]));
+    const counts = Object.fromEntries(BUCKETS.map((bucket) => [bucket, 0]));
     for (const pack of packs) {
       for (const row of pack.rows) {
         if (row.gate !== gate.key) continue;
-        if (!(row.kind in buckets)) continue;
-        buckets[row.kind].add(pack.pack);
+        if (!(row.kind in packsByBucket)) continue;
+        packsByBucket[row.kind].add(pack.pack);
         counts[row.kind] += 1;
       }
     }
+    const dirty = BUCKETS.reduce((sum, bucket) => sum + packsByBucket[bucket].size, 0);
     return {
       gate: gate.key,
       check: gate.check,
       packs: packs.length,
-      cleanPacks:
-        packs.length - buckets.finding.size - buckets.adoption.size - buckets.unmeasurable.size,
-      defectPacks: buckets.finding.size,
-      adoptionPacks: buckets.adoption.size,
-      unmeasurablePacks: buckets.unmeasurable.size,
+      cleanPacks: packs.length - dirty,
+      defectPacks: packsByBucket.finding.size,
+      adoptionPacks: packsByBucket.adoption.size,
+      unmeasurablePacks: packsByBucket.unmeasurable.size,
+      loadErrorPacks: packsByBucket["load-error"].size,
       findings: counts.finding,
       adoptions: counts.adoption,
       unmeasurable: counts.unmeasurable,
+      loadErrors: counts["load-error"],
     };
   });
 }
@@ -202,8 +224,8 @@ function formatTable(summary, packCount, skipped) {
   lines.push(`Layout gate census — ${new Date().toISOString().slice(0, 10)}`);
   lines.push(`packs: ${packCount}${skipped ? ` (fixtures skipped: ${skipped})` : ""}`);
   lines.push("");
-  const head = ["gate", "defect", "adopt", "clean", "unmeas"];
-  const widths = [52, 7, 6, 6, 7];
+  const head = ["gate", "defect", "adopt", "clean", "unmeas", "load"];
+  const widths = [52, 7, 6, 6, 7, 5];
   lines.push(head.map((h, i) => h.padEnd(widths[i])).join(""));
   for (const row of summary) {
     lines.push(
@@ -213,12 +235,16 @@ function formatTable(summary, packCount, skipped) {
         String(row.adoptionPacks).padEnd(widths[2]),
         String(row.cleanPacks).padEnd(widths[3]),
         String(row.unmeasurablePacks).padEnd(widths[4]),
+        String(row.loadErrorPacks).padEnd(widths[5]),
       ].join(""),
     );
   }
   lines.push("");
   lines.push("defect = packs with a real finding; adopt = packs missing the field the gate reads;");
-  lines.push("clean = neither; unmeas = decidable only after a run. Counts are per pack.");
+  lines.push(
+    "clean = none of the above; unmeas = decidable only after a run; load = pack failed to load.",
+  );
+  lines.push("Counts are per pack.");
   return lines.join("\n");
 }
 
@@ -245,37 +271,39 @@ async function main(argv) {
       const scenes = await loadScenes(join(CONTENT_DIR, pack));
       packs.push({ pack, rows: censusPack(scenes) });
     } catch (error) {
-      packs.push({
-        pack,
-        rows: [
-          {
-            gate: CENSUS_GATES[0].key,
-            check: CENSUS_GATES[0].check,
-            kind: "finding",
-            detail: `pack failed to load: ${error instanceof Error ? error.message : String(error)}`,
-          },
-        ],
-      });
+      packs.push(loadErrorEntry(pack, error));
     }
   }
 
   const summary = summarize(packs);
+  const loadErrors = packs
+    .filter((pack) => pack.loadError)
+    .map(({ pack, loadError }) => ({ pack, loadError }));
   if (asJson) {
-    process.stdout.write(`${JSON.stringify({ summary, packs }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ summary, loadErrors, packs }, null, 2)}\n`);
     return 0;
   }
 
   console.log(formatTable(summary, selected.length, skipped));
+  for (const error of loadErrors) {
+    console.log(`\n[load-error] ${error.pack}: ${error.loadError}`);
+  }
   for (const pack of packs) {
-    if (pack.rows.length === 0) continue;
+    const rows = pack.rows.filter((row) => row.kind !== "load-error");
+    if (rows.length === 0) continue;
     console.log(`\n${pack.pack}`);
-    for (const row of pack.rows) {
+    for (const row of rows) {
       console.log(`  [${row.gate}/${row.kind}] ${row.detail}`);
     }
   }
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  main(process.argv.slice(2)).then((code) => process.exit(code));
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2))
+    .then((code) => process.exit(code))
+    .catch((error) => {
+      console.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
+      process.exit(1);
+    });
 }

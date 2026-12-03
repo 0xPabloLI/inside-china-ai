@@ -16,7 +16,7 @@ export const NARRATIVE_ARC_ROLES = Object.freeze(["establisher", "initial", "pea
 
 const LEGACY_NARRATIVE_ROLES = Object.freeze(["S", "T", "A", "R", "T-Tell"]);
 
-const CHECK = "Narrative arc (E/I/P/R, one peak at 35–65%)";
+export const CHECK = "Narrative arc (E/I/P/R, one peak at 35–65%)";
 const CATEGORY = "Narrative";
 const PEAK_MIN_RATIO = 0.35;
 const PEAK_MAX_RATIO = 0.65;
@@ -95,8 +95,8 @@ function isChartScene(scene) {
   return Boolean(scene?.info) || Boolean(scene?.chart);
 }
 
-function row(level, detail, fix) {
-  return { level, category: CATEGORY, check: CHECK, detail, ...(fix ? { fix } : {}) };
+function row(level, detail, fix, extra = {}) {
+  return { level, category: CATEGORY, check: CHECK, detail, ...(fix ? { fix } : {}), ...extra };
 }
 
 /**
@@ -130,6 +130,7 @@ export function auditNarrativeArc(scenes, opts = {}) {
         "warn",
         detail,
         'Add `arcRole: "peak"` to one mid-video scene and `arcRole: "establisher"` / `"release"` to the hook / CTA. Keep `narrativeRole` for the legacy S/T/A/R retention checks.',
+        { code: legacy.length ? "legacy-role-only" : "arc-role-missing" },
       ),
     ];
   }
@@ -172,7 +173,11 @@ export function auditNarrativeArc(scenes, opts = {}) {
 
   const position = peakPosition(scenes, opts);
   if (peaks.length === 1 && !position) {
-    findings.push(row("warn", "Peak position cannot be computed: pack duration is not positive."));
+    findings.push(
+      row("warn", "Peak position cannot be computed: pack duration is not positive.", undefined, {
+        code: "peak-position-unmeasurable",
+      }),
+    );
   } else if (position) {
     const percent = (position.midpointRatio * 100).toFixed(0);
     if (position.midpointRatio < PEAK_MIN_RATIO || position.midpointRatio > PEAK_MAX_RATIO) {
