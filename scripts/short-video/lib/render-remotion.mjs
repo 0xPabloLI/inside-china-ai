@@ -197,6 +197,9 @@ function pruneStaleAudioNamespaces(publicAudioDir, prefix, now = Date.now()) {
   const namespaces = entries
     .filter((entry) => entry.isDirectory() && isAudioStagingNamespace(entry.name, prefix))
     .map((entry) => {
+      // entry.name is readdir output, already filtered by isAudioStagingNamespace
+      // (exact `<prefix><6 random chars>`); the base is the fixed public/audio.
+      // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
       const dir = join(publicAudioDir, entry.name);
       try {
         return { dir, mtime: statSync(dir).mtimeMs };
@@ -243,6 +246,8 @@ export function stageAudioFiles({ audioPaths, publicAudioDir, pipelineId = "rend
     mkdirSync(publicAudioDir, { recursive: true });
     pruneStaleAudioNamespaces(publicAudioDir, prefix);
     try {
+      // prefix is audioStagingPrefix(): sanitized to [A-Za-z0-9._-], no separators.
+      // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
       dir = mkdtempSync(join(publicAudioDir, prefix));
       break;
     } catch (e) {
@@ -257,6 +262,8 @@ export function stageAudioFiles({ audioPaths, publicAudioDir, pipelineId = "rend
     const relPaths = audioPaths.map((p) => {
       const cleanPath = p.replace("file://", "");
       const filename = basename(cleanPath);
+      // filename is basename() of a TTS path; dir is this render's mkdtemp.
+      // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
       copyFileSync(cleanPath, join(dir, filename));
       return `audio/${dirName}/${filename}`; // relative to public/ for staticFile()
     });

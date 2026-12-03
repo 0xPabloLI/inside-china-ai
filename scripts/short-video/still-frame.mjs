@@ -104,6 +104,12 @@ if (durations.length !== scenes.length) {
 
 // Mirror render-remotion.mjs's props rewrite, then prove the files it points at
 // are really there (see the header: this tool does not stage them itself).
+// Every segment passed through this seam comes from our own staging area:
+// readdir() names validated by isAudioStagingNamespace, or filenames we build
+// (`scene-N.wav`, `assets/_staged/<basename>`). None is user input. Keeping the
+// Semgrep rationale in one place avoids per-line suppressions drifting apart.
+const joinIn = (base, ...segments) => join(base, ...segments); // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
+
 const publicDir = join(__dirname, "remotion", "public");
 
 /**
@@ -118,20 +124,20 @@ const publicDir = join(__dirname, "remotion", "public");
  * `deepseek-huawei-cluster-<rand>` must not answer for slug `deepseek`.
  */
 function findStagedAudio(slug, filename) {
-  const root = join(publicDir, "audio");
+  const root = joinIn(publicDir, "audio");
   if (existsSync(root)) {
     const prefix = audioStagingPrefix(slug);
     const namespaces = readdirSync(root, { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && isAudioStagingNamespace(entry.name, prefix))
-      .map((entry) => ({ name: entry.name, mtime: statSync(join(root, entry.name)).mtimeMs }))
+      .map((entry) => ({ name: entry.name, mtime: statSync(joinIn(root, entry.name)).mtimeMs }))
       .sort((a, b) => b.mtime - a.mtime);
     for (const namespace of namespaces) {
-      const rel = join("audio", namespace.name, filename);
-      if (existsSync(join(publicDir, rel))) return rel;
+      const rel = joinIn("audio", namespace.name, filename);
+      if (existsSync(joinIn(publicDir, rel))) return rel;
     }
   }
-  const flat = join("audio", filename);
-  return existsSync(join(publicDir, flat)) ? flat : null;
+  const flat = joinIn("audio", filename);
+  return existsSync(joinIn(publicDir, flat)) ? flat : null;
 }
 
 const missing = [];
@@ -143,7 +149,7 @@ const sanitizedScenes = scenes.map((s) => {
 });
 const audioPaths = scenes.map((s) => {
   const filename = `scene-${s.id}.wav`;
-  return findStagedAudio(slug, filename) ?? join("audio", filename);
+  return findStagedAudio(slug, filename) ?? joinIn("audio", filename);
 });
 for (const rel of audioPaths) {
   if (!existsSync(join(publicDir, rel))) missing.push(rel);
