@@ -485,25 +485,25 @@ hook 之后紧随一张覆盖全部 scene 的预览表。TTS 按 batch 计费—
 
 **hook 前 3 秒密度**：核心价值必须在 hook 前 3 秒点出（Meta 研究：前 3 秒传达核心价值 → 完播 +47%）。hook 不堆铺垫句。能量曲线方向（#252 调研）：hook 应是全片能量峰值、语速不慢于正文，中段衰减是流失点，cta 结尾加速属正常模式。**3s 是价值交付点，不是 hook 段长度**——hook 段本身的目标时长是 4.5–5s（口径见下节）。
 
-**参考体量区间（非门禁，#263 裁决）**：2026-11-09 用户裁决「duration follows the content — no minimum, no pad-to-target」之后，管线里**没有全局档位**——全片时长由每个场景的 TTS 实测音频长度累加（`lib/timeline.mjs`），70s 只是默认上限（`verify-video --tiktok`：≤70s PASS / 70–600s WARN 提示拆集 / >600s FAIL，后者是 TikTok 10 分钟上传限）；内容包可用 `meta.scenePlan` 把上限改短或改长。下表**只用于选题时估体量**，不参与 `verify-video` 判定，也不是写稿配额：写多了自然变长，写少了自然变短。
+**默认短版（2026-12-03 用户裁决，覆盖 #263 的「不设档位」）**：新包默认按 **30–40 秒**做。全片时长仍由每个场景的 TTS 实测音频累加（`lib/timeline.mjs`），但**默认目标是短版**：写作门 `checkVoiceoverWordCount` 全片 VO 合计 **>100 词默认 FAIL**（100 = 40s × 2.5 wps），场次默认 **3–6 场**。`meta.scenePlan` 声明超出默认的 `maxDurationSec` / `maxVoiceoverWords` 时，**必须再写一句 `scenePlan.reason`**（这条故事为什么需要 >40s），否则 `checkScenePlanJustification` 直接 FAIL，`--long-form` 降级为 WARN——长版不是禁止，而是必须显式选择并留下理由。
 
-| 题材形态                            | 参考体量 | 参考 VO                                   |
-| ----------------------------------- | -------- | ----------------------------------------- |
-| 单点快讯（一条发布 / 一次更新）     | ≈40s     | ≈100 词                                   |
-| 标准解读（一个事件 + 2–3 个数据点） | ≈55–65s  | ≈140–160 词                               |
-| 生态拆解（多主体 / 多环节）         | ≈75s+    | 走拆集（`pt1`/`pt2`）或显式 `--long-form` |
+平台上限不变：`verify-video --tiktok` ≤70s PASS / 70–600s WARN 建议拆集 / >600s FAIL（TikTok 10 分钟上传限）。超过 40s 且没有声明 `scenePlan` 的成片，会在 Duration 里多一条 WARN。2026-12-03 之前创建的包沿用 175 词 / 3–10 场旧口径，不被追溯。
 
-**时长相关的写稿硬门**是 `checkVoiceoverWordCount`（`lib/scene-rules.mjs:867`）：全片 VO 合计 >175 词默认 FAIL，`--long-form` 降级为 WARN。175 是 70s × 2.5 wps 的换算值，**是上限不是目标**。
+| 版本                | 体量   | VO        | 声明                                                        |
+| ------------------- | ------ | --------- | ----------------------------------------------------------- |
+| 默认短版（新包）    | 30–40s | 80–100 词 | 不声明，或 scenePlan ≤40s / ≤100 词                         |
+| 长版（必须说明）    | 45–70s | 100–175 词 | `{ maxDurationSec: 60, maxVoiceoverWords: 140, reason: "…" }` |
+| 超 70s              | 拆集   | —         | `pt1`/`pt2`，或显式 `--long-form`                            |
 
-**按内容声明的 `scenePlan`（2026-11-22）**：默认的 3–10 场（典型 6–8） / 175 词 / 70s 是**默认门**，不是每个题材的配额。内容包可以在 `meta.mjs` 声明 `scenePlan`，覆盖当前包自己的结构门：`{ minScenes, maxScenes, maxVoiceoverWords, maxDurationSec }`。建议档位：
+**按内容声明的 `scenePlan`（2026-11-22，2026-12-03 改默认）**：默认门是 **3–6 场 / 100 词 / 40s**，不是每个题材的配额。内容包可以在 `meta.mjs` 声明 `scenePlan`，覆盖当前包自己的结构门：`{ minScenes, maxScenes, maxVoiceoverWords, maxDurationSec, reason }`。
 
-| 题材形态                            | scenePlan                                                                                 |
-| ----------------------------------- | ----------------------------------------------------------------------------------------- |
-| 单点快讯（一条发布 / 一次更新）     | `{ minScenes: 3, maxScenes: 5, maxVoiceoverWords: 100, maxDurationSec: 45 }`              |
-| 标准解读（一个事件 + 2–3 个数据点） | 不声明，沿用默认 3–10（典型 6–8） / 175 / 70                                              |
-| 生态拆解（多主体 / 多环节）         | `{ minScenes: 8, maxScenes: 10, maxVoiceoverWords: 175, maxDurationSec: 70 }`，超出走拆集 |
+| 题材形态              | scenePlan                                                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| 默认短版              | 不声明 → 3–6 场 / 100 词 / 40s                                                                      |
+| 突发单点快讯          | `{ minScenes: 3, maxScenes: 4, maxVoiceoverWords: 80, maxDurationSec: 35 }`                        |
+| 确需长版（必须 reason） | `{ minScenes: 5, maxScenes: 8, maxVoiceoverWords: 140, maxDurationSec: 60, reason: "…" }`，超 70s 走拆集 |
 
-`checkSceneCount` / `checkVoiceoverWordCount` / `verify-video --tiktok` 都先读 `meta.scenePlan`，没有再回落全局。这样 4 场、38s 的突发新闻可以合法通过，而标准深读不会被误压成短讯；场景数仍由故事脊线决定，不按 7–8 场凑数。
+`checkSceneCount` / `checkVoiceoverWordCount` / `checkScenePlanJustification` / `verify-video --tiktok` 都先读 `meta.scenePlan`，没有再回落全局（新包 100 词 / 3–6 场；2026-12-03 前的包 175 词 / 3–10 场）。场景数仍由故事脊线决定，不按场数凑数。
 
 **词密度预算（Stage 3 拦截，#252）**：行业高 WPM 靠写稿密度而非 TTS 拉速（1.2× 上限），在写稿阶段拦截比生成后重抽省远程 GPU 耗时。EN 场景自检公式：`词数 / 预估秒数`（预估秒数按该场景画面时长）。**基线预估 > 2.9 词/秒（≈175 WPM）→ 拦截并删减冗余词后再过 MRL-2**；**目标仍为 2.4-2.5 词/秒（#786 不改）**。**速度带 ≠ 密度预算**：2.9 词/秒是「写稿上限」（超过即要求删词），165 WPM 是「成片声学目标」（由停顿裁剪 + 倍率补差实现）；写稿目标**不随**声学目标一起上移——把两者同时推高会双重挤压理解资源（Rodero 2016：速度越高、可承载的信息密度必须越低），且本票没有「快则减速」支路，写密了只能越界（详见 `docs/research/speech-density-pacing-2026-10.md` 与 #786 的实测：现有文案密度下三包已落在 172-175 WPM）。理由：场景基线密度差异大（实测 127-214 WPM）时，任何静态倍率都必然把高基线场景推出上限——预算在源头抹平基线差异，残余交给 TTS 闭环。
 
@@ -683,11 +683,11 @@ Agent 写完每集 `content/<dir>/scene-data.mjs` 后，运行 MRL-2 自审循�
 | 编辑建议（advisory） | 需要品味/上下文/世界知识，**不进退出码、不算 WARN** | `🧭 Editorial Suggestions` 区块 |
 | Agent 判断项         | 机器无法判定，Agent 自评                            | HITL 报告                       |
 
-机检门只保留机械不变量：结构、模板契约、媒体几何、字幕/成片、schema、预算与合规黑名单。**编辑建议**覆盖 hook 数字/强词锚点、开场视觉优先级（#1542）、数据点密度、循环闭合、开环/中断/闭环声明、行长度节奏、CTA 堆叠、单一目标、文本宽度预算、去 AI 词、口语化开场、dead closer、问候语、币种双标注、头像使用策略——这些项**不阻断**，Agent 仍须在 HITL 报告里逐条自评。完整清单与阈值见 `scene-rules.mjs` 的 `gateChecks` / `EDITORIAL_RUNNERS`；hook 四轴的判据见 Stage 3 → Hook 文案句式（#278，写稿端）与 Hook 合格判据（#752，评审端；轴 4 由 #1231 增补）。分类依据与逐项处置见 #763 交付评论。
+机检门只保留机械不变量：结构、模板契约、媒体几何、字幕/成片、schema、预算与合规黑名单。**编辑建议**覆盖 hook 数字/强词锚点、开场视觉优先级（#1542）、数据点密度、循环闭合、开环/中断/闭环声明、行长度节奏、CTA 堆叠、单一目标、文本宽度预算、去 AI 词、口语化开场、dead closer、问候语、**USD-only 金额**、头像使用策略——这些项**不阻断**，Agent 仍须在 HITL 报告里逐条自评。完整清单与阈值见 `scene-rules.mjs` 的 `gateChecks` / `EDITORIAL_RUNNERS`；hook 四轴的判据见 Stage 3 → Hook 文案句式（#278，写稿端）与 Hook 合格判据（#752，评审端；轴 4 由 #1231 增补）。分类依据与逐项处置见 #763 交付评论。
 
 **行业事实门（#1479 S2）**：`runIndustryFactChecks` 在 gate bucket 里，对提及账本职实体的句子判三类——总参/激活混用、端侧档对旗舰档、stale 事实现在时（无 `as of`），以及无法溯源的量表数字；FAIL 行给出检查名与 FIX。事实由 `industry-knowledge.json` live 读取，`content/<dir>/industry-context.json` 只提供实体列表，不作为事实源。
 
-**币种双标注（Step 0.5 自动补 + 回检硬门禁，#1415 / 2026-11-18）**：`lib/normalize-currency.mjs` 在 TTS 之前把人民币/港币金额补成 `$X (原写法)`。支持 `¥1200` / `￥1,200` / `12.4 billion yuan` / `0.39 yuan`（裸数字，无 magnitude 词）/ `67.7B RMB` / `3,500 亿元` / `3500 亿人民币` / `120 万元` / `500 万人民币` / `500 人民币` / `1,200 元`，港币侧 `HK$454` / `80B HKD` / `2,526 Hong Kong dollars` / `2,980 港币`；中文数字（「三亿五千万」）与英文拼写数字（「thirty nine fen」）不自动转换，回检会把它们标为 unfixable 并拦下。汇率**每个生成音频的 run 取一次**（`open.er-api.com`，8s 超时）：成功把 rates / source / providerTime / fetchedAt 写进 `meta.currencyRates`、落盘 `output/<id>/currency-rates.json`，并打一行 `live` 日志；失败回退 `0.14` / `0.13`（`fallback: true` + `fallback` 警告），绝不中断渲染。`render-only` / `rerender` / `realign-render` / `tts-only` 复用该文件里的 rates（文件缺失则用常量），不再新取，保证与音频对齐时的文本逐字一致。回检 `checkCurrencyDualAnnotation` 在 **gate bucket** 里（`check` 名 `Currency dual-annotation (CNY/HKD → USD)`，与 Step 0.5 共用同一份写法扫描），只报第一处金额与总处数，**任何未换算的人民币/港币写法都会让 preflight 失败并挡住 TTS 与渲染**；它判的是写稿原文，Step 0.5 的补写发生在运行时，两者不矛盾。`--skip-preflight` 仍可绕过，但属于已知例外，不是默认路径。边界：前方 30 字符内已有 `$` 就不重复标注；汇率变动后要换数字，必须重跑生成音频的那一轮（`main` / `rerender-full`），只重渲染不改音频。
+**USD-only 金额（Step 0.5 自动换算 + 回检硬门禁，2026-12-02 用户裁决）**：英文短视频的金额默认全部用美元，**不显示人民币/港币原价、金额、汇率或币种标注**。`lib/normalize-currency.mjs` 在 TTS 之前把人民币/港币金额直接替换为 `$X`（`currencyMode: "usd-only"`，生产默认），不再保留 `$X (原写法)`。支持 `¥1200` / `￥1,200` / `12.4 billion yuan` / `0.39 yuan`（裸数字，无 magnitude 词）/ `67.7B RMB` / `3,500 亿元` / `3500 亿人民币` / `120 万元` / `500 万人民币` / `500 人民币` / `1,200 元`，港币侧 `HK$454` / `80B HKD` / `2,526 Hong Kong dollars` / `2,980 港币`；中文数字（「三亿五千万」）与英文拼写数字（「thirty nine fen」）不自动转换，回检会把它们标为 unfixable 并拦下。汇率**每个生成音频的 run 取一次**（`open.er-api.com`，8s 超时）：成功把 rates / source / providerTime / fetchedAt 写进 `meta.currencyRates`、落盘 `output/<id>/currency-rates.json`，并打一行 `USD-only` 日志；失败回退 `0.14` / `0.13`（`fallback: true` + `fallback` 警告），绝不中断渲染。`render-only` / `rerender` / `realign-render` / `tts-only` 复用该文件里的 rates（文件缺失则用常量），不再新取，保证与音频对齐时的文本逐字一致。回检 `checkCurrencyUsdOnly` 在 **gate bucket** 里（`check` 名 `Currency USD-only (no RMB/HKD or currency labels)`），**任何残留的人民币/港币写法、`USD VALUATION` / `RMB` / `CNY` / `HKD` 标签都会让 preflight 失败并挡住 TTS 与渲染**；`$8.5 billion` 是合法写法，`$8.5B (RMB 60B)` 不是。`--skip-preflight` 仍可绕过，但属于已知例外，不是默认路径。边界：汇率变动后要换数字，必须重跑生成音频的那一轮（`main` / `rerender-full`），只重渲染不改音频。
 
 信息类 scene 另有一条**空场判据**（`checkEmptyField`，#739）：`data` / `stat-reveal` / `contrast` / `info-card` / `context` 的最大已声明文本对象低于 110px、且持续超过 45 帧 → **FAIL**（镜头没有主角，只有小字与小 chip）。渲染 `media` 层的镜头不判：素材本身就是内容区最大物体（`data`/`stat-reveal` 不渲染媒体，声明了也照判），缺素材归 `final-media-gate`。竖屏三档与阈值来源见 `docs/conventions/visual-design-loop.md` → Type scale，单一真源是 `lib/type-scale.mjs`；post-render 用 `audio/scene-durations.json` 换算成含 0.5s 录音缓冲的 clip 帧数，preflight 在 TTS 之前以整镜为窗口。
 
@@ -765,20 +765,20 @@ node scripts/short-video/main.mjs                    # TTS → Remotion 渲染 �
 ### 🔄 MRL-3: 视频自审（HITL 前置）
 
 ```bash
-node scripts/short-video/verify-video.mjs --tiktok  # 全量合规检查 = MRL-3；--tiktok 追加 TikTok 单条时长上限（≤70s，无下限）
+node scripts/short-video/verify-video.mjs --tiktok  # 全量合规检查 = MRL-3；--tiktok 追加时长检查（默认 30–40s，平台上限 ≤70s）
 ```
 
 > Post-render 全部检查 PASS 后，verify-video.mjs 自动生成各平台发布包到 `output/{pipelineId}/publish/{platform}/`（内核产物原地不动），并按各平台 Profile 的 caption 上限逐平台校验（#219 T02）。
 >
 > **Caption 可读性门（2026-11-25 起）**：新包按首屏/正文硬门校验，旧包按 `createdAt` 豁免、不追溯改已验收 caption。规则、阈值和判定器见 `scripts/short-video/lib/caption-readability.mjs` 与 `docs/tiktok/tiktok-best-practices.md` → Caption 和 Hashtag。
 
-> **成片通知（#1530 / #1562）**：同一个 post-render seam 在 verify 全 PASS 后调用 `notify-caption.mjs`，把该 run 各平台的发布包推到飞书群自定义机器人（`.env.local` 的 `FEISHU_BOT_WEBHOOK`）。**每次推送分两条**：① 运行信息（片名/文件/`run`/置顶评论/发布包路径）；② 粘贴块——`*-caption.txt` 原文 + `metadata.hashtags` 里 caption 尚未包含的标签，整段可直接复制进 TikTok，不含任何标题、emoji 或路径。推送失败只 WARN、**不改 verify 的 PASS/FAIL 与退出码**；`publish/notify-log.jsonl` 按 `runId + platform` 幂等，重跑 verify 不会重复刷屏。手动重推：`node scripts/short-video/notify-caption.mjs --content <dir> --run <runId> --force`；只预览不发：`--dry-run`；接通自检：`--test`。
+> **成片交付（#1630，2026-12-02 用户裁决）**：同一个 post-render seam 在 verify 全 PASS 后调用 `feishu-deliver.mjs`，把该 run 的**成片视频 + 英文 caption 卡**直接发到 `FEISHU_CHAT_ID` 指定的飞书群（「Inside China AI · 成片交付」）。**不再发两条文本、不再等人工确认**：① 视频消息；② 一张 Card 2.0 英文卡，卡片正文只有一个可复制块，内容是 `caption 原文 + metadata.hashtags`，**caption 与 hashtags 必须在同一块里**，不得拆成独立标签块。新视频与新卡发送成功后，`feishu-deliver.mjs` 读 `output/{pipelineId}/publish/feishu-deliveries.json`，把同一 `pipelineId` 上一版的两条消息自动撤回；发送失败不写 ledger、也不撤回旧版。默认 `FEISHU_DELIVERY=auto`（有 `FEISHU_CHAT_ID` 时）；`FEISHU_DELIVERY=off` 关闭。字幕/标签仍按平台 Profile 校验；`NOTIFY_MODE` / `notify-caption.mjs` 仅保留为旧文本通道，verify 不再调用。手动重发：`node scripts/short-video/feishu-deliver.mjs --content <dir> --run <runId>`；只预览不发：`--dry-run`；强制重发同一 run：`--force`；不撤回旧版：`--no-recall`。投递失败默认只 WARN、不改 verify 的 PASS/FAIL；`FEISHU_DELIVERY_REQUIRED=1` 或 `--require-notify` 时升级为 FAIL。
 >
-> **三态（#1562，2026-11-26 起）**：`NOTIFY_MODE` / `--mode` 取 `review`（默认）、`auto`、`off`。`review` 不推送，把 caption + hashtags + runId 原样写进 `publish/notify-pending.json`；确认文案后跑 `notify-caption.mjs --content <dir> --run <runId> --approve` 一条命令补推，重复 approve 按 `runId + platform` 幂等、不会重发。`auto` 是 #1530 的立即推送；`off` 不生成待审包。**未配 webhook 不再是静默丢弃**：`review` 照常落待审包，等通道配好再 approve；`auto` 在没有 webhook 时也退化为写待审包。
+> **Caption 英文与币种门（2026-12-02）**：`checkCaptionLanguage` 在 preflight 里拦三种情况：① caption/title/hashtags 出现中文；② 出现 `USD` / `RMB` / `CNY` / `HKD` 币种标签；③ 金额仍带人民币/港币原价。飞书 caption 卡只允许英文与 `$` 金额。旧的 `notify-caption` 三态（`review` / `auto` / `off`）与 `notify-pending.json` 文档保留给历史包，不再作为成片交付默认路径。
 
 > **Verify-retry loop**（`lib/verify-retry.mjs`）：Step 6 字幕验证失败后，自动分类失败类型并尝试对应修复。每次修复后重新验证，只接受严格减少 error 数的修复，否则回滚。`--max-retries N`（默认 2）控制重试上限。两类情况**不消耗重试预算**、一次 verify 后直接 fail-closed（#818）：分类不可重试（`unknown` / `audio-sync-skipped` / `subtitle-alignment`，各自带原因入日志），或修复根本没跑成（返回 `success:false` 或抛异常——磁盘未变，复验只会得到同一份报告）。详见 `docs/archive/spec-verify-retry-loop.md`。
 
-**MRL-3 Blockers**（verify-video.mjs 已覆盖）：视频文件有效、**时长 ≤70s（无下限——时长跟随内容，不填充到 1 分钟；用户裁决 2026-11-09；超过 70s 只 WARN 建议拆分）**、分辨率/码率/编码合规、字幕文件存在且时间轴对齐、无黑屏/空帧、**BGM 与旁白的相对电平**（成品实测，PASS 12–26 dB 低于旁白；本地混过 BGM 的成品若纯 BGM 窗读数 ≤ −50 dBFS 或比值越出 10–32 dB 则 FAIL，期望值来自 `audio/bgm-mix.json` 标记；#950）。
+**MRL-3 Blockers**（verify-video.mjs 已覆盖）：视频文件有效、**时长默认 30–40s（2026-12-03 用户裁决；超过 40s 且未声明 `scenePlan` 记 WARN，长版必须带 `scenePlan.reason`）、平台上限 ≤70s（超过 70s 只 WARN 建议拆分，>600s FAIL）**、分辨率/码率/编码合规、字幕文件存在且时间轴对齐、无黑屏/空帧、**BGM 与旁白的相对电平**（成品实测，PASS 12–26 dB 低于旁白；本地混过 BGM 的成品若纯 BGM 窗读数 ≤ −50 dBFS 或比值越出 10–32 dB 则 FAIL，期望值来自 `audio/bgm-mix.json` 标记；#950）。
 
 **MRL-3 内容补充检查**（Agent 手动执行）：
 

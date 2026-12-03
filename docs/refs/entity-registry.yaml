@@ -14,6 +14,17 @@ companies:
     open_source_strategy: "open-weight"
     key_products: ["DeepSeek V3", "DeepSeek R1", "DeepSeek V4-Flash", "DeepSeek V4-Pro"]
 
+  agibot:
+    name: "AgiBot"
+    aliases: ["智元机器人", "智元", "AgiBot Robotics", "AgiBot Innovation", "AgiBot Innovation (Shanghai) Technology"]
+    founded: "2023"
+    founder: "deng_taihua"
+    type: "Embodied AI and humanoid robotics"
+    status: "active"
+    headquarters: "Shanghai, China"
+    key_products: ["A3 Ultra", "X2", "G2", "D1 Max", "OmniHand", "C5", "Worken"]
+    background: "Shanghai embodied-AI company founded in February 2023 by former Huawei executives Deng Taihua and Peng Zhihui; reached 20,000 cumulative humanoid robots in September 2026 and filed for a Hong Kong IPO in July 2026."
+
   phancy:
     name: "Phancy Group"
     aliases: ["范式智能", "第四范式", "4Paradigm", "Fourth Paradigm", "Phanthy", "Phai"]
@@ -249,6 +260,20 @@ people:
     company: "ge"
     note: "Management reference in DeepSeek article"
 
+  deng_taihua:
+    name: "Deng Taihua"
+    aliases: ["邓泰华"]
+    role: "Chairman, CEO and legal representative"
+    company: "agibot"
+    note: "Former president of Huawei's computing product line."
+
+  peng_zhihui:
+    name: "Peng Zhihui"
+    aliases: ["彭志辉", "稚晖君"]
+    role: "Co-founder, director, president and CTO"
+    company: "agibot"
+    note: "Former Huawei 'Genius Youth' engineer; robotics and embodied AI."
+
 models:
   # ── Phancy / Phai ──
   phai_a1:
@@ -475,3 +500,46 @@ models:
     company: "xai"
     type: "LLM"
     released: "2026"
+
+  # ── AgiBot / embodied AI ──
+  agibot_a3_ultra:
+    name: "AgiBot A3 Ultra"
+    aliases: ["A3 Ultra", "远征 A3 Ultra"]
+    company: "agibot"
+    type: "Full-size bipedal humanoid robot"
+    released: "2026"
+
+  agibot_x2:
+    name: "AgiBot X2"
+    aliases: ["X2", "灵犀 X2"]
+    company: "agibot"
+    type: "Half-size bipedal humanoid robot"
+    released: "2025"
+
+  agibot_g2:
+    name: "AgiBot G2"
+    aliases: ["G2", "精灵 G2", "G2 Air"]
+    company: "agibot"
+    type: "Wheeled dual-arm robot"
+    released: "2026"
+
+  agibot_d1_max:
+    name: "AgiBot D1 Max"
+    aliases: ["D1 Max", "酷拓 D1 Max"]
+    company: "agibot"
+    type: "Quadruped robot"
+    released: "2026"
+
+  agibot_omnihand:
+    name: "AgiBot OmniHand"
+    aliases: ["OmniHand", "OmniHand 3 Ultra-T", "临界点灵巧手"]
+    company: "agibot"
+    type: "Dexterous hand"
+    released: "2026"
+
+  agibot_worken:
+    name: "Worken"
+    aliases: ["Worken", "智元 Worken"]
+    company: "agibot"
+    type: "Embodied AI platform"
+    released: "2026-10"

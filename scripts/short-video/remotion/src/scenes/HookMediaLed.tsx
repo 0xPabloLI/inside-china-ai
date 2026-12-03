@@ -45,7 +45,7 @@ import React from "react";
 import type { SceneData } from "../types";
 import { BrandBar, BadgePill, Slot } from "../components/visuals";
 import { useFocusLight } from "../components/focus-light";
-import { SlideUp, StampIn } from "../components/animations/entrance";
+import { SlideUp } from "../components/animations/entrance";
 import { SPACING, CANVAS, COLOR, accentColorFor } from "../components/shared";
 import { MediaBackground } from "../components/MediaBackground";
 import { MediaTextPanel } from "../components/MediaTextPanel";
@@ -296,22 +296,23 @@ export const HookMediaLed: React.FC<{
             left={HEADER_SLOTS.badge.left}
             right={CANVAS.width - (HEADER_SLOTS.badge.left + HEADER_SLOTS.badge.width)}
           >
-            <StampIn delay={0.2} duration={0.4}>
-              <TextGate
-                sceneId={sceneId}
-                slotId="hook.media-led.badge"
-                slotWidth={HEADER_SLOTS.badge.width}
-                fitWidth={HEADER_SLOTS.badge.textWidth}
-              >
-                {(fontSize) => (
-                  <BadgePill
-                    text={txt.badge as string}
-                    fontSize={fontSize}
-                    collisionId="header.badge"
-                  />
-                )}
-              </TextGate>
-            </StampIn>
+            {/* No entrance on the badge: the hook's first frame is the TikTok
+                cover, and StampIn's 2x overshoot clips the pill's left edge
+                against the 60px safe margin on frame 0. */}
+            <TextGate
+              sceneId={sceneId}
+              slotId="hook.media-led.badge"
+              slotWidth={HEADER_SLOTS.badge.width}
+              fitWidth={HEADER_SLOTS.badge.textWidth}
+            >
+              {(fontSize) => (
+                <BadgePill
+                  text={txt.badge as string}
+                  fontSize={fontSize}
+                  collisionId="header.badge"
+                />
+              )}
+            </TextGate>
           </Slot>
         )}
 

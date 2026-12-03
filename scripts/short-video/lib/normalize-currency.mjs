@@ -1,9 +1,12 @@
 /**
- * Currency Normalization — RMB/HKD → USD dual-annotation auto-fix.
+ * Currency Normalization — RMB/HKD → USD (USD-only by default).
  *
- * Scans all voiceover and texts string values for RMB/HKD amounts and
- * inserts the USD equivalent in `$X (original)` format when a $ equivalent
- * is not already present nearby.
+ * Scans all voiceover and texts string values for RMB/HKD amounts and replaces
+ * them with the USD equivalent. Production (`normalizeSceneDataWithLiveRates`)
+ * uses `currencyMode: "usd-only"`: the original amount is dropped, because
+ * English short videos must not show RMB/HKD, exchange rates or currency
+ * labels. The legacy `"dual"` mode (`$X (original)`) remains for old packs and
+ * unit tests only.
  *
  * Recognised spellings (#1415):
  *   CNY  ¥1200 · ￥1,200 · ¥3.5亿 · ¥1,200万 · 12.4 billion yuan · 67.7B RMB ·
@@ -240,7 +243,7 @@ function formatUsdAuto(usdAmount) {
  * @param {number} matchIndex - start index of the RMB match
  * @returns {boolean}
  */
-export function hasNearbyUsd(text, matchIndex) {
+function hasNearbyUsd(text, matchIndex) {
   const windowStart = Math.max(0, matchIndex - 30);
   const before = text.substring(windowStart, matchIndex);
   return /\$\d/.test(before);
@@ -280,16 +283,21 @@ export function findCurrencySpellings(text) {
 }
 
 /**
- * Normalize a single string: insert USD dual-annotation for RMB/HKD amounts.
- * All matches are detected against the untouched input and replacements are
- * applied right-to-left, so an annotation inserted for one amount can never
- * suppress the amount that follows it.
+ * Normalize a single string.
+ *
+ * `currencyMode`:
+ *   - "usd-only" (production default): replace RMB/HKD with the USD amount and
+ *     drop the original amount entirely. This is the English short-video rule:
+ *     no RMB original, no exchange rate, no currency label.
+ *   - "dual": legacy `$X (original)` annotation, retained for old packs/tests.
+ *
  * @param {string} str - input string
  * @param {{CNY: number, HKD: number}} rates - USD per unit of local currency
  * @param {{annotated: number}} [stats] - mutation counter for run reporting
+ * @param {"usd-only"|"dual"} [currencyMode="usd-only"]
  * @returns {string} normalized string
  */
-function normalizeString(str, rates, stats) {
+function normalizeString(str, rates, stats, currencyMode = "usd-only") {
   if (typeof str !== "string") return str;
 
   const matches = findCurrencySpellings(str);
@@ -298,10 +306,22 @@ function normalizeString(str, rates, stats) {
   for (let i = matches.length - 1; i >= 0; i--) {
     const item = matches[i];
     if (item.fixable === false) continue; // spelled amount: the gate must catch it
-    if (hasNearbyUsd(str, item.start)) continue;
+    if (hasNearbyUsd(str, item.start)) {
+      if (currencyMode === "usd-only") {
+        // The USD is already present; remove the legacy "(RMB 60B)" tail so the
+        // pair never ships a second currency.
+        const parenthetical = `(${item.text})`;
+        const at = out.indexOf(parenthetical, Math.max(0, item.start - 4));
+        if (at >= 0 && at <= item.end + 2) {
+          out = `${out.slice(0, at)}${out.slice(at + parenthetical.length)}`;
+        }
+      }
+      continue;
+    }
     const usdAmount = item.amount * rates[item.kind];
     const usdStr = item.magnitude ? formatUsd(usdAmount, item.magnitude) : formatUsdAuto(usdAmount);
-    out = `${out.slice(0, item.start)}${usdStr} (${item.text})${out.slice(item.end)}`;
+    const replacement = currencyMode === "usd-only" ? usdStr : `${usdStr} (${item.text})`;
+    out = `${out.slice(0, item.start)}${replacement}${out.slice(item.end)}`;
     if (stats) stats.annotated++;
   }
 
@@ -309,8 +329,9 @@ function normalizeString(str, rates, stats) {
 }
 
 /**
- * Scan all voiceover and texts string values for RMB/HKD amounts and insert
- * USD dual-annotation in `$X (original)` format.
+ * Scan all voiceover and texts string values for RMB/HKD amounts and replace
+ * them with USD. Direct callers default to legacy `dual`; the production
+ * Step 0.5 wrapper (`normalizeSceneDataWithLiveRates`) defaults to `usd-only`.
  *
  * Mutates scenes in place and returns the same array reference. Pure with
  * respect to the network: pass `options.rates` (or reuse the rates already
@@ -321,24 +342,26 @@ function normalizeString(str, rates, stats) {
  *   `options.rates` is omitted
  * @param {Object} [options]
  * @param {{CNY: number, HKD: number}} [options.rates] - USD per unit of local currency
- * @param {{annotated: number}} [options.stats] - receives the annotation count
+ * @param {"usd-only"|"dual"} [options.currencyMode="dual"]
+ * @param {{annotated: number}} [options.stats] - receives the conversion count
  * @returns {Array} the same scenes array (mutated in place)
  */
 export function normalizeSceneData(scenes, meta = {}, options = {}) {
   const rates = options.rates ?? meta?.currencyRates?.rates ?? DEFAULT_RATES;
   const stats = options.stats ?? null;
+  const currencyMode = options.currencyMode ?? "dual";
 
   for (const scene of scenes) {
     // Normalize voiceover
     if (scene.voiceover) {
-      scene.voiceover = normalizeString(scene.voiceover, rates, stats);
+      scene.voiceover = normalizeString(scene.voiceover, rates, stats, currencyMode);
     }
 
     // Normalize all texts string values
     if (scene.texts && typeof scene.texts === "object") {
       for (const key of Object.keys(scene.texts)) {
         if (typeof scene.texts[key] === "string") {
-          scene.texts[key] = normalizeString(scene.texts[key], rates, stats);
+          scene.texts[key] = normalizeString(scene.texts[key], rates, stats, currencyMode);
         }
       }
     }
@@ -358,6 +381,7 @@ export function normalizeSceneData(scenes, meta = {}, options = {}) {
  * @param {Object} [options]
  * @param {{CNY: number, HKD: number}} [options.rates] - reuse rates recorded by
  *   the audio-generating run; skips the network lookup
+ * @param {"usd-only"|"dual"} [options.currencyMode="usd-only"]
  * @param {string} [options.rateSource] - source label for the reused report
  * @param {string} [options.ratesFile] - write the report beside the run artifacts
  * @param {typeof fetch} [options.fetchImpl] - injectable for tests
@@ -383,23 +407,26 @@ export async function normalizeSceneDataWithLiveRates(scenes, meta = {}, options
 
   meta.currencyRates = report;
   const stats = { annotated: 0 };
-  normalizeSceneData(scenes, meta, { rates: report.rates, stats });
+  const currencyMode = options.currencyMode ?? "usd-only";
+  normalizeSceneData(scenes, meta, { rates: report.rates, stats, currencyMode });
   meta.currencyAnnotation = stats;
+  meta.currencyPolicy = currencyMode;
 
   if (options.ratesFile) writeRateReport(options.ratesFile, report);
 
   const logger = options.logger === null ? null : (options.logger ?? console);
   if (logger) {
     const ratesText = `CNY ${report.rates.CNY.toFixed(4)} / HKD ${report.rates.HKD.toFixed(4)}`;
+    const policyText = currencyMode === "usd-only" ? "USD-only" : "dual-annotation";
     if (report.fallback) {
       logger.warn(
-        `💱 Exchange rate fallback (${report.error}): ${ratesText} @ ${report.fetchedAt} — ${stats.annotated} amount(s) annotated`,
+        `💱 Exchange rate fallback (${report.error}): ${ratesText} @ ${report.fetchedAt} — ${stats.annotated} amount(s) → ${policyText}`,
       );
     } else {
       const reuse = String(report.source).startsWith("run-artifact");
       const providerTime = report.providerTime ? `, quote ${report.providerTime}` : "";
       logger.log(
-        `💱 Exchange rates ${reuse ? "reused" : "live"} (${report.source}${providerTime}): ${ratesText} @ ${report.fetchedAt} — ${stats.annotated} amount(s) annotated`,
+        `💱 Exchange rates ${reuse ? "reused" : "live"} (${report.source}${providerTime}): ${ratesText} @ ${report.fetchedAt} — ${stats.annotated} amount(s) → ${policyText}`,
       );
     }
   }

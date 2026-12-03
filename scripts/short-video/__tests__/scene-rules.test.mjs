@@ -17,6 +17,7 @@ import {
   checkSourceAttribution,
   checkShareWorthyData,
   checkVoiceoverWordCount,
+  checkScenePlanJustification,
   checkOneBreath,
   checkSubjectVisibility,
   checkSeriesMeta,
@@ -225,8 +226,8 @@ describe("checkHookContract", () => {
 // ── checkSceneCount ──
 
 describe("checkSceneCount", () => {
-  it("passes for 3-10 scenes", () => {
-    for (const n of [3, 4, 5, 6, 7, 8, 9, 10]) {
+  it("passes for 3-6 scenes (short-form default)", () => {
+    for (const n of [3, 4, 5, 6]) {
       const scenes = Array(n).fill(validScenes[0]);
       const results = checkSceneCount(scenes);
       expect(results[0].level).toBe("pass");
@@ -238,12 +239,33 @@ describe("checkSceneCount", () => {
     expect(results[0].level).toBe("pass");
   });
 
+  it("fails for 7+ scenes without a declared plan", () => {
+    const results = checkSceneCount(Array(7).fill(validScenes[0]));
+    expect(results[0].level).toBe("fail");
+    expect(results[0].check).toBe("Scene count (3-6)");
+  });
+
+  it("allows a longer range through meta.scenePlan", () => {
+    const results = checkSceneCount(Array(8).fill(validScenes[0]), {
+      meta: { scenePlan: { maxScenes: 8 } },
+    });
+    expect(results[0].level).toBe("pass");
+  });
+
+  it("keeps the 3-10 range for packages created before 2026-12-03", () => {
+    const results = checkSceneCount(Array(8).fill(validScenes[0]), {
+      meta: { createdAt: "2026-12-02" },
+    });
+    expect(results[0].level).toBe("pass");
+    expect(results[0].check).toBe("Scene count (3-10)");
+  });
+
   it("fails for <3 scenes (TikTok floor)", () => {
     const results = checkSceneCount(Array(2).fill(validScenes[0]));
     expect(results[0].level).toBe("fail");
   });
 
-  it("fails for >10 scenes (TikTok default)", () => {
+  it("fails for >10 scenes (legacy cap)", () => {
     const results = checkSceneCount(Array(11).fill(validScenes[0]));
     expect(results[0].level).toBe("fail");
   });
@@ -259,12 +281,12 @@ describe("checkSceneCount", () => {
   });
 
   it("still passes compliant count with --long-form", () => {
-    const results = checkSceneCount(Array(8).fill(validScenes[0]), { longForm: true });
+    const results = checkSceneCount(Array(6).fill(validScenes[0]), { longForm: true });
     expect(results[0].level).toBe("pass");
   });
 
   it("fail fix suggests splitting into parts", () => {
-    const results = checkSceneCount(Array(11).fill(validScenes[0]));
+    const results = checkSceneCount(Array(7).fill(validScenes[0]));
     expect(results[0].fix).toMatch(/pt/i);
     expect(results[0].fix).toMatch(/split|拆分/i);
   });
@@ -721,7 +743,7 @@ describe("checkVoiceoverWordCount", () => {
     expect(results[0].level).toBe("fail");
   });
 
-  it("warns when total words >180 with --long-form opt-in", () => {
+  it("warns when total words exceed the default with --long-form opt-in", () => {
     const longVO = Array(200).fill("word").join(" ");
     const scenes = [{ ...validScenes[0], voiceover: longVO }];
     const results = checkVoiceoverWordCount(scenes, { longForm: true });
@@ -741,7 +763,7 @@ describe("checkVoiceoverWordCount", () => {
     expect(results[0].fix).toMatch(/split|拆分/i);
   });
 
-  it("honours a per-package maxVoiceoverWords instead of 175", () => {
+  it("honours a per-package maxVoiceoverWords instead of the default", () => {
     const longVO = Array(120).fill("word").join(" ");
     const scenes = [{ ...validScenes[0], voiceover: longVO }];
     const results = checkVoiceoverWordCount(scenes, {
@@ -749,6 +771,61 @@ describe("checkVoiceoverWordCount", () => {
     });
     expect(results[0].level).toBe("fail");
     expect(results[0].check).toContain("≤100");
+  });
+
+  it("keeps the 175-word budget for packages created before 2026-12-03", () => {
+    const longVO = Array(150).fill("word").join(" ");
+    const scenes = [{ ...validScenes[0], voiceover: longVO }];
+    const results = checkVoiceoverWordCount(scenes, { meta: { createdAt: "2026-12-02" } });
+    expect(results[0].level).toBe("pass");
+    expect(results[0].check).toContain("≤175");
+  });
+});
+
+// ── checkScenePlanJustification (2026-12-03 short-first default) ──
+
+describe("checkScenePlanJustification", () => {
+  const longPlan = { maxDurationSec: 65, maxVoiceoverWords: 140 };
+
+  it("passes when no long plan is declared", () => {
+    const results = checkScenePlanJustification({ createdAt: "2026-12-03" });
+    expect(results[0].level).toBe("pass");
+  });
+
+  it("passes a plan inside the 30–40s default", () => {
+    const results = checkScenePlanJustification({
+      createdAt: "2026-12-03",
+      scenePlan: { maxDurationSec: 40, maxVoiceoverWords: 100 },
+    });
+    expect(results[0].level).toBe("pass");
+  });
+
+  it("fails a long plan without a reason", () => {
+    const results = checkScenePlanJustification({ createdAt: "2026-12-03", scenePlan: longPlan });
+    expect(results[0].level).toBe("fail");
+    expect(results[0].detail).toContain("without scenePlan.reason");
+    expect(results[0].fix).toMatch(/reason/);
+  });
+
+  it("passes a long plan with a one-sentence reason", () => {
+    const results = checkScenePlanJustification({
+      createdAt: "2026-12-03",
+      scenePlan: { ...longPlan, reason: "Three-party funding structure needs a second data beat." },
+    });
+    expect(results[0].level).toBe("pass");
+  });
+
+  it("downgrades to warn under --long-form", () => {
+    const results = checkScenePlanJustification(
+      { createdAt: "2026-12-03", scenePlan: longPlan },
+      { longForm: true },
+    );
+    expect(results[0].level).toBe("warn");
+  });
+
+  it("emits no row for packages created before 2026-12-03", () => {
+    const results = checkScenePlanJustification({ createdAt: "2026-12-02", scenePlan: longPlan });
+    expect(results).toEqual([]);
   });
 });
 
@@ -766,17 +843,17 @@ describe("runAllSceneDataChecks guard strictness", () => {
   it("defaults: scene count + word count land in fail bucket", () => {
     const res = runAllSceneDataChecks(overLimitScenes);
     const failedChecks = res.fail.map((r) => r.check);
-    expect(failedChecks).toContain("Scene count (3-10)");
+    expect(failedChecks).toContain("Scene count (3-6)");
     expect(failedChecks).toContain(`Total voiceover words (≤${MAX_WORDS})`);
   });
 
   it("--long-form: scene count + word count downgrade to warn bucket", () => {
     const res = runAllSceneDataChecks(overLimitScenes, undefined, { longForm: true });
     const warnedChecks = res.warn.map((r) => r.check);
-    expect(warnedChecks).toContain("Scene count (3-10)");
+    expect(warnedChecks).toContain("Scene count (3-6)");
     expect(warnedChecks).toContain(`Total voiceover words (≤${MAX_WORDS})`);
     const failedChecks = res.fail.map((r) => r.check);
-    expect(failedChecks).not.toContain("Scene count (3-10)");
+    expect(failedChecks).not.toContain("Scene count (3-6)");
     expect(failedChecks).not.toContain(`Total voiceover words (≤${MAX_WORDS})`);
   });
 
@@ -785,7 +862,7 @@ describe("runAllSceneDataChecks guard strictness", () => {
     const resLong = runAllSceneDataChecks(validScenes, undefined, { longForm: true });
     for (const res of [resDefault, resLong]) {
       const failedChecks = res.fail.map((r) => r.check);
-      expect(failedChecks).not.toContain("Scene count (3-10)");
+      expect(failedChecks).not.toContain("Scene count (3-6)");
       expect(failedChecks).not.toContain(`Total voiceover words (≤${MAX_WORDS})`);
     }
   });

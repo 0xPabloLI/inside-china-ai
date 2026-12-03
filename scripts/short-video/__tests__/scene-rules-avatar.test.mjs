@@ -6,6 +6,7 @@
 import { describe, it, expect } from "vitest";
 import { checkAvatarContract, runAllSceneDataChecks } from "../lib/scene-rules.mjs";
 import { scenes as qwenScenes } from "../content/qwen4-preview/scene-data.mjs";
+import { meta as qwenMeta } from "../content/qwen4-preview/meta.mjs";
 import {
   validAvatarScene,
   generatedAvatarScene,
@@ -35,7 +36,7 @@ describe("checkAvatarContract — zero impact (no avatar)", () => {
   });
 
   it("aggregate results for existing packages are unchanged (qwen4-preview baseline)", () => {
-    const before = runAllSceneDataChecks(qwenScenes, seriesMeta);
+    const before = runAllSceneDataChecks(qwenScenes, seriesMeta, { meta: qwenMeta });
     expect(before.fail).toEqual([]);
     // Baseline counts — any unrelated check drift (added/removed check) breaks
     // these and forces a conscious update, keeping the avatar zero-impact
@@ -78,7 +79,9 @@ describe("checkAvatarContract — zero impact (no avatar)", () => {
     // ("Industry claims traceable") when the pack quotes no untraceable claim.
     // #1580: pass 44 → 45 — the hashtag quality gate reports one pass for the
     // pack's clean manual tags (auto-derived packs get the same pass line).
-    expect(before.pass).toHaveLength(45);
+    // 2026-12-02: pass 45 → 46 — the English-only caption-language gate joins
+    // the aggregate and reports one pass; the currency gate kept its line.
+    expect(before.pass).toHaveLength(46);
     expect(before.warn).toHaveLength(0);
     expect(before.pass.map((r) => r.check)).toContain("Template contract (REMOTION_SLOT_MAP)");
   });
@@ -139,11 +142,12 @@ describe("checkAvatarContract — accept matrix", () => {
   });
 
   it("aggregate wiring: adding avatar:{} to a real package only adds contract pass + pending warn", () => {
-    const before = runAllSceneDataChecks(qwenScenes, seriesMeta);
+    const before = runAllSceneDataChecks(qwenScenes, seriesMeta, { meta: qwenMeta });
     const cta = qwenScenes.find((s) => s.visualType === "cta");
     const after = runAllSceneDataChecks(
       qwenScenes.map((s) => (s === cta ? { ...s, avatar: {} } : s)),
       seriesMeta,
+      { meta: qwenMeta },
     );
     expect(after.fail).toEqual(before.fail);
     expect(after.pass).toHaveLength(before.pass.length + 1);
