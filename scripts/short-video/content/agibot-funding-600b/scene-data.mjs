@@ -20,8 +20,7 @@ export const scenes = [
       volume: 0,
       audioMode: "silent-by-design",
     },
-    voiceover:
-      "China's AgiBot just closed a new round at an $8.5 billion valuation.",
+    voiceover: "China's AgiBot just closed a new round at an $8.5 billion valuation.",
     texts: {
       badge: "CHINA AI · FUNDING",
       subject: "AGIBOT",
@@ -108,10 +107,8 @@ export const scenes = [
       mode: "card",
       animation: "none",
     },
-    voiceover:
-      "36Kr reported revenue hit nearly $280 million in the first half.",
-    voiceoverTts:
-      "36 K R reported revenue hit nearly $280 million in the first half.",
+    voiceover: "36Kr reported revenue hit nearly $280 million in the first half.",
+    voiceoverTts: "36 K R reported revenue hit nearly $280 million in the first half.",
     texts: {
       company: "AGIBOT",
       action: "H1 2026",
@@ -142,8 +139,7 @@ export const metadata = {
   title: "AgiBot Raises Again at an $8.5 Billion Valuation",
   description:
     "AgiBot raised again at an $8.5 billion valuation, with China's National AI Fund joining.\nIt shipped 9,700 humanoid robots in H1 2026. Now comes the harder test: repeat orders.",
-  commentHook:
-    "AgiBot is worth $8.5 billion on paper. Can it turn robot demos into repeat orders?",
+  commentHook: "AgiBot is worth $8.5 billion on paper. Can it turn robot demos into repeat orders?",
   trendingChecked: true,
   sources: [
     "https://36kr.com/p/4093559665033732",

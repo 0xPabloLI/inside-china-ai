@@ -47,8 +47,7 @@ export const scenes = [
       overlay: 0.35,
       animation: "none",
     },
-    voiceover:
-      "Tencent announced a new model this month, built to see and act, not just chat.",
+    voiceover: "Tencent announced a new model this month, built to see and act, not just chat.",
     texts: {
       company: "HY4 · 2026",
       action: "",
@@ -153,8 +152,7 @@ export const scenes = [
       overlay: 0.45,
       animation: "none",
     },
-    voiceover:
-      "Tencent prices the flash model far below the full version.",
+    voiceover: "Tencent prices the flash model far below the full version.",
     texts: {
       company: "PRICE",
       action: "",
@@ -179,8 +177,7 @@ export const scenes = [
       cropFocus: { x: 0.5, y: 0.5 },
       animation: "none",
     },
-    voiceover:
-      "Tencent said the benchmarks are its own, and independent tests are still thin.",
+    voiceover: "Tencent said the benchmarks are its own, and independent tests are still thin.",
     texts: {
       company: "THE CAVEAT",
       action: "",
@@ -213,8 +210,5 @@ export const metadata = {
     "Tencent's Hy4 can read a screen and operate software, not just answer text.\nThe flash version keeps a million-token context at about one twentieth the price.\nBut the benchmarks are Tencent's own.\nFollow for more China AI news.",
   commentHook: "Would you let a model click through your desktop?",
   trendingChecked: true,
-  sources: [
-    "https://hy.tencent.ai/",
-    "https://www.tokrace.com/zh-CN/guides/tencent-hy4",
-  ],
+  sources: ["https://hy.tencent.ai/", "https://www.tokrace.com/zh-CN/guides/tencent-hy4"],
 };

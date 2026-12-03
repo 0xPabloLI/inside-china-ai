@@ -51,8 +51,7 @@ export const scenes = [
       animation: "none",
       audioMode: "silent-by-design",
     },
-    voiceover:
-      "TensorOrbit is a physics simulator from Wuyuan Technology, a Beijing AI startup.",
+    voiceover: "TensorOrbit is a physics simulator from Wuyuan Technology, a Beijing AI startup.",
     texts: {
       company: "WUYUAN TECH",
       result: "BEIJING AI STARTUP",

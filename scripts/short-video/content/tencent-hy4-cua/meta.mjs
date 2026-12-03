@@ -13,8 +13,7 @@ export const meta = {
   videoFit: 3,
   videoFitFormat: "explainer",
   assetReady: 1,
-  videoFitHook:
-    "Official Hy4 film game frame as a centered card, Hy4 flash specs on screen.",
+  videoFitHook: "Official Hy4 film game frame as a centered card, Hy4 flash specs on screen.",
   videoFitEvidence:
     "assets/tc-game.jpg 1280x720; assets/tc-intro.jpg 1280x720; assets/tc-vision.jpg 1280x720; assets/tc-blender.jpg 1280x720; assets/tc-restore.jpg 1280x720; assets/tc-science.jpg 1280x720, all frames from Tencent's official Hy4 film; assets/bench-overview.png 8148x6110 Tencent benchmark chart",
   storySpine: {
