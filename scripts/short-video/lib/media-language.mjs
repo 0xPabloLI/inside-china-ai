@@ -94,6 +94,7 @@ export function checkMediaLanguageContract(scenes, { meta = null } = {}) {
       "documentary",
       "documentaryReason",
     ].some((key) => hasOwn(media, key));
+    const hasLanguageField = hasOwn(media, "onScreenLanguage") || hasOwn(media, "textKind");
     const prefix = `Media language contract: Scene ${scene.id}`;
 
     if (!declared) {
@@ -108,6 +109,20 @@ export function checkMediaLanguageContract(scenes, { meta = null } = {}) {
         });
       }
       continue;
+    }
+
+    // A new pack cannot satisfy the contract with provenance alone: sourceUrl
+    // without the language pair is exactly the declaration shape the gate was
+    // added to stop.
+    if (declarationsRequired && !hasLanguageField) {
+      results.push({
+        level: "fail",
+        category: "Media",
+        check: `${prefix} media language pair is required`,
+        detail:
+          "sourceUrl / sourceLang alone do not say what language the pixels carry; declare onScreenLanguage + textKind",
+        fix: "Add onScreenLanguage and textKind to the media object.",
+      });
     }
 
     if (hasOwn(media, "onScreenLanguage") && !ON_SCREEN_LANGUAGES.has(media.onScreenLanguage)) {
@@ -198,17 +213,6 @@ export function checkMediaLanguageContract(scenes, { meta = null } = {}) {
         check: `${prefix} documentary is limited to slide / event-photo`,
         detail: `documentary:true is not allowed for textKind ${shown(media.textKind)}; charts and UI must use an official English source or be rebuilt in English`,
         fix: "Remove documentary:true and replace the picture, or use textKind slide / event-photo if the picture really is an on-site documentary frame.",
-      });
-    }
-
-    if (DATA_TEXT_KINDS.has(media.textKind) && media.documentary === true) {
-      results.push({
-        level: "fail",
-        category: "Media",
-        check: `${prefix} chart / UI cannot use the documentary exception`,
-        detail:
-          "a Chinese chart or product UI is not an on-site documentary frame; an English headline over it does not make it English",
-        fix: "Use the official English chart / UI, or recreate the chart with English labels.",
       });
     }
 

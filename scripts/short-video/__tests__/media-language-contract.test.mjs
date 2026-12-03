@@ -29,6 +29,19 @@ describe("media language contract (#1712)", () => {
     expect(text(results)).toContain("media language declaration is required");
   });
 
+  it("FAILS provenance-only media in a new pack", () => {
+    const results = run(
+      {
+        type: "image",
+        path: "assets/new.png",
+        sourceUrl: "https://example.com/source",
+        sourceLang: "zh",
+      },
+      { createdAt: "2026-12-03" },
+    );
+    expect(text(results)).toContain("media language pair is required");
+  });
+
   it("lets a documented legacy import opt out explicitly", () => {
     const results = run(
       { type: "image", path: "assets/legacy.jpg" },
@@ -60,8 +73,7 @@ describe("media language contract (#1712)", () => {
       documentaryReason: "It is a chart from the article.",
     });
     expect(failures(results).length).toBeGreaterThan(0);
-    expect(text(results)).toContain("no Chinese chart / UI");
-    expect(text(results)).toContain("documentary exception");
+    expect(text(results)).toContain("documentary:true is not allowed");
   });
 
   it("FAILS a Chinese UI crop in an English pack", () => {
