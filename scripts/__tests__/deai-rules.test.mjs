@@ -74,12 +74,33 @@ describe("shared de-AI rules", () => {
     );
   });
 
+  it("warns on a shallow -ing analysis chain", () => {
+    const findings = scanDeAi(
+      "This is symbolizing a new era, reflecting years of work, and showcasing progress.",
+      { profile: "article" },
+    );
+    expect(
+      findings.some(
+        (finding) =>
+          finding.id === "DEAI_CONTENT_PATTERN" &&
+          finding.message.includes("Shallow -ing analysis chain"),
+      ),
+    ).toBe(true);
+  });
+
   it("does not scan direct quotations or code in article mode", () => {
     const text =
       'The report says "we will leverage the platform."\n\n' +
       "```\nlet's dive in\n```\n\n" +
       "The factory opened in 1899.";
     expect(scanDeAi(text, { profile: "article" })).toEqual([]);
+  });
+
+  it("exempts quoted speech that wraps across lines in article mode", () => {
+    const straight = 'He said "we plan to\nleverage the data" before leaving.';
+    const curly = "He said “we plan to\nleverage the data” before leaving.";
+    expect(scanDeAi(straight, { profile: "article" })).toEqual([]);
+    expect(scanDeAi(curly, { profile: "article" })).toEqual([]);
   });
 
   it("scans quotations in voice mode because the speaker says them", () => {
@@ -89,6 +110,39 @@ describe("shared de-AI rules", () => {
     ).not.toEqual([]);
     expect(emDashDensity('He said "a — b."', { keepQuotes: true }).count).toBe(1);
     expect(emDashDensity('He said "a — b."').count).toBe(0);
+  });
+
+  it("matches curly apostrophes in shared vocabulary entries", () => {
+    for (const profile of ["article", "voice"]) {
+      expect(
+        scanDeAi("What’s up everyone.", { profile }).filter(
+          (finding) => finding.id === "DEAI_VOCAB",
+        ),
+      ).not.toEqual([]);
+      expect(
+        scanDeAi("It’s not just a phone; it’s a platform.", { profile }).filter(
+          (finding) => finding.id === "DEAI_VOCAB",
+        ),
+      ).not.toEqual([]);
+    }
+  });
+
+  it("uses the pipeline's substring semantics for voice phrases", () => {
+    const text = "Let me dive into the data.";
+    expect(
+      scanDeAi(text, { profile: "voice" }).filter((finding) => finding.id === "DEAI_VOCAB"),
+    ).not.toEqual([]);
+    expect(
+      scanDeAi(text, { profile: "article" }).filter((finding) => finding.id === "DEAI_VOCAB"),
+    ).toEqual([]);
+  });
+
+  it("reports residue phrases once, as chatbot findings", () => {
+    const findings = scanDeAi("I hope this helps. As of my last update, I cannot browse.", {
+      profile: "article",
+    });
+    expect(findings.filter((finding) => finding.id === "DEAI_CHATBOT")).toHaveLength(3);
+    expect(findings.filter((finding) => finding.id === "DEAI_VOCAB")).toEqual([]);
   });
 
   it("counts every dash in prose, not just the first", () => {

@@ -264,7 +264,7 @@ export function analyzeArticle(article) {
   }
 
   // W7: em-dash density in prose (Sources/tables/quotes/code excluded)
-  if (emDashFinding?.details?.per1000 > EM_DASH_LIMIT) {
+  if (emDashFinding) {
     warnings.push({
       id: "W7",
       check: "Em-dash density",

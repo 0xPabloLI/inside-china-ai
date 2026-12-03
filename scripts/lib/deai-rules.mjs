@@ -124,6 +124,11 @@ const CONTENT_PATTERNS = [
     pattern: /\b(?:underscores?|showcases?|epitomizes?|symbolizes?)\b/i,
   },
   {
+    label: "Shallow -ing analysis chain",
+    pattern:
+      /\b(?:symbolizing|reflecting|showcasing)\b[\s\S]{0,100}?\b(?:symbolizing|reflecting|showcasing)\b/i,
+  },
+  {
     label: "Highlights the importance",
     pattern:
       /\b(?:highlights?|reflects?) the (?:importance|significance|shift|rise|power|promise)\b/i,
@@ -200,9 +205,18 @@ function termPattern(term) {
   return new RegExp(`${left}${escaped}${right}`, "i");
 }
 
-function matchTerms(text, terms) {
+function matchTerms(text, terms, options = {}) {
   const hits = [];
+  const substring = options.substring === true;
+  const haystack = substring ? text.toLowerCase() : text;
   for (const term of terms) {
+    if (substring) {
+      const index = haystack.indexOf(term.toLowerCase());
+      if (index !== -1) {
+        hits.push({ term, index, evidence: text.slice(index, index + term.length) });
+      }
+      continue;
+    }
     const match = termPattern(term).exec(text);
     if (match) {
       hits.push({ term, index: match.index, evidence: match[0] });
@@ -236,10 +250,14 @@ function stripCodeAndComments(text) {
  * skip it. Fenced code, inline code, HTML comments, and block quotes go too.
  */
 function stripQuoted(text) {
-  return stripCodeAndComments(text)
-    .replace(/^\s*>.*$/gm, " ")
-    .replace(/"[^"\n]*"/g, " ")
-    .replace(/“[^”\n]*”/g, " ");
+  return (
+    stripCodeAndComments(text)
+      .replace(/^\s*>.*$/gm, " ")
+      // Quotes can wrap across lines; bound the span so an unpaired mark cannot
+      // swallow the rest of the article.
+      .replace(/"[^"]{0,2000}?"/g, " ")
+      .replace(/“[^”]{0,2000}?”/g, " ")
+  );
 }
 
 /**
@@ -286,13 +304,18 @@ export function emDashDensity(text, options = {}) {
 export function scanDeAi(text, options = {}) {
   const profile = options.profile || "article";
   const scanText = profile === "voice" ? stripCodeAndComments(text) : stripQuoted(text);
+  // Curly apostrophes are common in model output; they must not evade terms
+  // stored with a straight apostrophe.
+  const vocabularyText = scanText.replace(/[\u2018\u2019]/g, "'");
   const vocabulary =
     profile === "article"
       ? AI_VOCABULARY.filter((term) => !ARTICLE_CONTEXTUAL_TERMS.has(term))
       : AI_VOCABULARY;
   const findings = [];
 
-  for (const hit of matchTerms(scanText, vocabulary)) {
+  // Voiceover uses the same substring semantics as the pipeline's
+  // checkNoAIVocabulary, so a preflight cannot pass a script the gate rejects.
+  for (const hit of matchTerms(vocabularyText, vocabulary, { substring: profile === "voice" })) {
     findings.push({
       id: "DEAI_VOCAB",
       severity: "blocker",
@@ -344,7 +367,19 @@ export function scanDeAi(text, options = {}) {
     });
   }
 
-  return findings.sort((a, b) => a.index - b.index || a.id.localeCompare(b.id));
+  // Residue phrases also live in AI_VOCABULARY for the voice pipeline. Do not
+  // report the same span twice when a chatbot pattern already names it.
+  const chatbotFindings = findings.filter((finding) => finding.id === "DEAI_CHATBOT");
+  const deduped = findings.filter((finding) => {
+    if (finding.id !== "DEAI_VOCAB") return true;
+    const end = finding.index + finding.evidence.length;
+    return !chatbotFindings.some((chatbot) => {
+      const chatbotEnd = chatbot.index + chatbot.evidence.length;
+      return finding.index < chatbotEnd && chatbot.index < end;
+    });
+  });
+
+  return deduped.sort((a, b) => a.index - b.index || a.id.localeCompare(b.id));
 }
 
 export function hasBlocker(findings) {
