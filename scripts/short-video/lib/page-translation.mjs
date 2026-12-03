@@ -20,10 +20,10 @@ import { createHash } from "crypto";
 import { existsSync, readFileSync } from "fs";
 import { containedPath } from "./path-safety.mjs";
 
-export const TRANSLATION_VERSION = 1;
+const TRANSLATION_VERSION = 1;
 
 /** A translated evidence element may keep at most this share of CJK glyphs. */
-export const MAX_CJK_RATIO = 0.02;
+const MAX_CJK_RATIO = 0.02;
 
 const DOCUMENT_FIELDS = new Set([
   "version",

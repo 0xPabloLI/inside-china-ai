@@ -90,7 +90,7 @@ import {
   isArchivableFeedSource,
   FEED_ARCHIVE_DIRNAME,
 } from "./lib/feed-archive.mjs";
-import { ensureSearxng } from "../searxng/lifecycle.mjs";
+import { ensureSearxng, BENIGN_ENSURE_REASONS } from "../searxng/lifecycle.mjs";
 import {
   updateSourceHealth,
   deriveZeroResultSources,
@@ -827,6 +827,9 @@ export function unconfiguredSource(source) {
  */
 export function healthEntryForSource(source, outcome = {}) {
   if (outcome.unconfigured) return null;
+  // #1693: a local service that could not start says nothing about the
+  // source's selectors — same ruling as `unconfigured`, different cause.
+  if (outcome.zeroReason === "service-unavailable") return null;
   const { count = 0, zeroReason, probe } = outcome;
   return {
     name: source.name,
@@ -846,14 +849,8 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
     isPoolEligibleFn = isPoolEligible,
     probeFn = probeSourceUrl,
     probeCache = new Map(),
+    ensureSearxngFn = ensureSearxng,
   } = deps;
-
-  // #891: ensure right before this source is collected, not only at run start
-  // (a long research run can outlive the park window). The SEARXNG_AUTO_START
-  // opt-out lives inside ensureSearxng. Fail-open.
-  if (source?.name === "searxng_search") {
-    await ensureSearxng({ quiet: true }).catch(() => {});
-  }
 
   // #200: per-layer outcome trajectory. Each event is
   // {source, layer, count, reason?} — count null means the layer didn't run
@@ -862,6 +859,8 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
   // #269 extras: "dead-url" (probe verdict), "invalid-relevance" (keyword
   // guard) — plus optional `probe`/`extracted` fields, add-only.
   // #308 extra: "script-error" (broken extraction script, no retry).
+  // #1693 extra: "service-unavailable" (local sidecar could not start; the
+  // source was skipped for this run, not a zero-result).
   const record = (layer, count, reason = undefined, extras = undefined) => {
     try {
       recorder?.({
@@ -875,6 +874,31 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
       // a broken recorder must never break collection
     }
   };
+
+  // #891: ensure right before this source is collected, not only at run start
+  // (a long research run can outlive the park window). The SEARXNG_AUTO_START
+  // opt-out lives inside ensureSearxng.
+  // #1693: don't swallow the outcome. A local service that cannot start is an
+  // environment state ("service-unavailable"), not a dead selector: skip the
+  // source for this run and keep it out of the zero-result streak, otherwise a
+  // parked container the lifecycle failed to wake looks like a broken source
+  // and marches the source into quarantine. Benign opt-outs
+  // (auto-start-disabled / not-macos) mean "we did not try" — keep the old
+  // fail-open path so a manually managed instance still gets collected.
+  if (source?.name === "searxng_search") {
+    const ensured = await ensureSearxngFn({ quiet: true }).catch((e) => ({
+      ok: false,
+      reason: "ensure-threw",
+      error: String(e?.message || e),
+    }));
+    if (!ensured?.ok && !BENIGN_ENSURE_REASONS.has(ensured?.reason)) {
+      record("service", null, "service-unavailable", { ensureReason: ensured?.reason });
+      console.warn(
+        `  🚫 ${source.label}: local SearXNG unavailable (${ensured?.reason ?? "unknown"}) — skipped this run, not counted as a zero-result`,
+      );
+      return [];
+    }
+  }
 
   // #1663: a keyed source with no key cannot run its API layer. Label the
   // trajectory `unconfigured` (a configuration state, not a dead selector)
@@ -1603,6 +1627,8 @@ async function main() {
       // #1663: an unconfigured source never ran its API layer, so this run
       // says nothing about the source's health — leave the ledger untouched
       // (a fallback delivery must not silently reset a real streak either).
+      // #1693: same ruling when `zeroReason` is service-unavailable (the
+      // local sidecar never came up).
       const healthEntry = healthEntryForSource(source, {
         unconfigured: Boolean(unconfigured),
         count: feedArticles.length,

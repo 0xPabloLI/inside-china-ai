@@ -527,3 +527,73 @@ describe("CDP-DOM date semantics (#309 two-tier publishedAt)", () => {
     expect(calls.map((c) => c.fn)).toEqual(["collectCdp", "collectCdp"]);
   });
 });
+
+describe("#1693 searxng sidecar availability", () => {
+  function searxSource() {
+    return baseSource({
+      name: "searxng_search",
+      label: "SearXNG",
+      apiSearch: { url: (kw) => `http://localhost:8888/search?q=${kw}` },
+    });
+  }
+
+  it("skips the source and records service-unavailable when the sidecar cannot start", async () => {
+    const events = [];
+    const articles = await collectFromSource(searxSource(), "kw", (e) => events.push(e), {
+      ensureSearxngFn: async () => ({ ok: false, reason: "colima-not-running" }),
+      collectApi: async () => {
+        throw new Error("API layer must not run when the local service is down");
+      },
+      collectCdp: async () => {
+        throw new Error("CDP layer must not run when the local service is down");
+      },
+      probeFn: async () => ({ httpStatus: null, finalUrl: null }),
+    });
+    expect(articles).toEqual([]);
+    expect(events).toEqual([
+      {
+        source: "searxng_search",
+        layer: "service",
+        count: null,
+        reason: "service-unavailable",
+        ensureReason: "colima-not-running",
+      },
+    ]);
+  });
+
+  it("treats an ensure that threw as service-unavailable, not a collection failure", async () => {
+    const events = [];
+    const articles = await collectFromSource(searxSource(), "kw", (e) => events.push(e), {
+      ensureSearxngFn: async () => {
+        throw new Error("boom");
+      },
+      collectApi: async () => [{ title: "must-not-run", url: "https://example.test/x" }],
+      probeFn: async () => ({ httpStatus: null, finalUrl: null }),
+    });
+    expect(articles).toEqual([]);
+    expect(events[0]).toMatchObject({
+      reason: "service-unavailable",
+      ensureReason: "ensure-threw",
+    });
+  });
+
+  it("collects normally when the sidecar is already up", async () => {
+    const articles = await collectFromSource(searxSource(), "kw", null, {
+      ensureSearxngFn: async () => ({ ok: true, started: false }),
+      collectApi: async () => [{ title: "ok", url: "https://example.test/1" }],
+      probeFn: async () => ({ httpStatus: null, finalUrl: null }),
+    });
+    expect(articles.map((a) => a.title)).toEqual(["ok"]);
+  });
+
+  it("still collects when auto-start is disabled (benign opt-out, #1693)", async () => {
+    const events = [];
+    const articles = await collectFromSource(searxSource(), "kw", (e) => events.push(e), {
+      ensureSearxngFn: async () => ({ ok: false, skipped: true, reason: "auto-start-disabled" }),
+      collectApi: async () => [{ title: "manually managed", url: "https://example.test/2" }],
+      probeFn: async () => ({ httpStatus: null, finalUrl: null }),
+    });
+    expect(articles.map((a) => a.title)).toEqual(["manually managed"]);
+    expect(events.some((e) => e.reason === "service-unavailable")).toBe(false);
+  });
+});
