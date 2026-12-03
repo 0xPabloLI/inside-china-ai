@@ -21,6 +21,22 @@ describe("media language contract (#1712)", () => {
     expect(run({ type: "image", path: "assets/legacy.jpg" })).toEqual([]);
   });
 
+  it("FAILS a media scene in a new pack when the declaration is missing", () => {
+    const results = run(
+      { type: "image", path: "assets/new.jpg" },
+      { createdAt: "2026-12-03" },
+    );
+    expect(text(results)).toContain("media language declaration is required");
+  });
+
+  it("lets a documented legacy import opt out explicitly", () => {
+    const results = run(
+      { type: "image", path: "assets/legacy.jpg" },
+      { createdAt: "2026-12-03", assetLanguageGate: false },
+    );
+    expect(results).toEqual([]);
+  });
+
   it("accepts a language-neutral product picture", () => {
     const results = run({
       type: "image",

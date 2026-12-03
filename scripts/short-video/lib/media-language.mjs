@@ -71,6 +71,16 @@ export function checkMediaLanguageContract(scenes, { meta = null } = {}) {
   // The pipeline's default output is English. A Chinese-language pack can opt
   // out with meta.language: "zh" without losing the shape checks below.
   const englishPack = (meta?.language ?? "en") !== "zh";
+  // New packs must declare the contract on every media scene; historical packs
+  // stay report-only until they are migrated. `createdAt` is the migration
+  // boundary, with an explicit flag for a backdated or imported pack.
+  const explicitGate = meta?.assetLanguageGate;
+  const declarationsRequired =
+    englishPack &&
+    (explicitGate === true ||
+      (explicitGate !== false &&
+        typeof meta?.createdAt === "string" &&
+        meta.createdAt >= "2026-12-03"));
 
   for (const scene of scenes ?? []) {
     const media = scene?.media;
@@ -84,9 +94,21 @@ export function checkMediaLanguageContract(scenes, { meta = null } = {}) {
       "documentary",
       "documentaryReason",
     ].some((key) => hasOwn(media, key));
-    if (!declared) continue;
-
     const prefix = `Media language contract: Scene ${scene.id}`;
+
+    if (!declared) {
+      if (declarationsRequired) {
+        results.push({
+          level: "fail",
+          category: "Media",
+          check: `${prefix} media language declaration is required`,
+          detail:
+            "new English packs must declare onScreenLanguage + textKind on every media scene (plus sourceLang / sourceUrl where known)",
+          fix: "Declare the pair on media, or set meta.assetLanguageGate:false only for a documented legacy import.",
+        });
+      }
+      continue;
+    }
 
     if (hasOwn(media, "onScreenLanguage") && !ON_SCREEN_LANGUAGES.has(media.onScreenLanguage)) {
       results.push({
