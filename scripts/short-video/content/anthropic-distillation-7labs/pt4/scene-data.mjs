@@ -9,6 +9,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -25,6 +26,7 @@ export const scenes = [
     id: 2,
     name: "context",
     visualType: "contrast",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -40,6 +42,7 @@ export const scenes = [
     id: 3,
     name: "pla",
     visualType: "data",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -56,6 +59,7 @@ export const scenes = [
     id: 4,
     name: "soe",
     visualType: "data",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -72,7 +76,8 @@ export const scenes = [
     id: 5,
     name: "russia",
     visualType: "data",
-    layout: "hero-center",
+    arcRole: "peak",
+    layout: "year-source",
     mediaStrategy: "asset-then-broll",
     voiceover:
       "It discloses live credentials for a Russian defense ministry database, relayed through DeepSeek to Claude.",
@@ -88,6 +93,7 @@ export const scenes = [
     id: 6,
     name: "police",
     visualType: "data",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -104,6 +110,7 @@ export const scenes = [
     id: 7,
     name: "pharma",
     visualType: "data",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -120,6 +127,7 @@ export const scenes = [
     id: 8,
     name: "question",
     visualType: "contrast",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -135,6 +143,7 @@ export const scenes = [
     id: 9,
     name: "angle",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-bottom-bar",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -157,6 +166,7 @@ export const scenes = [
     id: 10,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover: "Who watches the watcher? Follow China AI News.",

@@ -163,12 +163,12 @@ node scripts/short-video/main.mjs --content _test-fixtures/hook-standard --skip-
 - K 线（`candle`）：每根蜡烛实体 ≥2px、影线 1.4px；涨绿跌红；三档价格刻度在左侧留白（不压图），首末交易日贴在 x 轴；图内左下角必须印 `credit`（来源 + 时点，26px；`validateInfoSpec` 强制，缺即 FAIL）；峰值用 amber 圆点 + `PEAK · JUN 22`，不重复印价格（价格刻度已有）；序列按日期升序、不排序、不抽样；只用已收盘日线，不画盘中与未来格子。数据由 `npm run bake:quotes -- <pack>` 双源烘焙，渲染期零网络。
 - 入场只做一次：bar 从基线生长、line 画一次、proportion 分段 reveal；不叠加环境动效。`texts.source` 必填，`unit` 必填。
 
-门禁：`checkInfoSpec` 是 FAIL（关系/图型不匹配、越界数据、重复标签、缺单位/来源、多 highlight、非零基线等）；`checkChartClaimAgreement` 是 advisory（VO 或屏上文字至少命中一个数据标签/数值；`info.time` 的年月要在 VO 里被点名；K 线 pin 的 subtext/source 要写单位或窗口）。
+门禁：`checkInfoSpec` 是 FAIL（关系/图型不匹配、越界数据、重复标签、缺单位/来源、多 highlight、非零基线等）；`checkChartClaimAgreement` 是 FAIL（VO 或屏上文字至少命中一个数据标签/数值；`info.time` 的年月要在 VO 里被点名；K 线 pin 的 subtext/source 要写单位或窗口）。
 
 包级节奏与 `data.chart` 同时生效：
 
 - `arcRole` 用 E/I/P/R（establisher / initial / peak / release），和旧 `narrativeRole` 的 S/T/A/R 是两条轴：前者审计整包弧线，后者继续驱动留存检查。一个包恰好一个 `peak`，落在时长 35–65%；有图表时至少一个图表镜在 peak 之前；hook 是 `establisher`，收尾是 `release`。
-- `attention.cue` 每镜最多一个；连续 3 个信息镜共用同一 `visualType:layout` 时给 advisory。两者都在 editorial 桶，不阻断渲染。
+- `attention.cue` 每镜最多一个；连续 3 个信息镜共用同一 `visualType:layout` 时 FAIL（2026-12-03 升级），阻断 preflight。`narrative-arc` 是唯一仍留在 editorial 桶的包级规则。
 
 来源与实测：证据分级见 `docs/research/information-design-evidence-2026-11.md`；作者 API 与完整门禁表见 `docs/specs/spec-information-layout-v2.md`。四个迁移包（`kimi-ipo` / `deepinfer` / `china-us-token-divide` / `zhipu-valuation`）在 2026-11-16 的 preflight 为 0 FAIL；盲评包已生成，人类评分尚未收集，不能据此宣称原生图表更好。
 

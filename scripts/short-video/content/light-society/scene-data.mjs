@@ -13,6 +13,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     voiceover:
       "China built the first simulation of one billion AI humans. Four million had their beliefs rewritten in 14 hours.",
     texts: {
@@ -29,6 +30,7 @@ export const scenes = [
     id: 2,
     name: "tweet",
     visualType: "callout",
+    arcRole: "initial",
     voiceover:
       "A viral tweet from Jason said China sent agents to camps. The real story is bigger.",
     texts: {
@@ -45,6 +47,7 @@ export const scenes = [
     id: 3,
     name: "paper",
     visualType: "info-card",
+    arcRole: "initial",
     voiceover:
       "According to arXiv, the paper is Light Society, from USTC and Tsinghua. A framework simulating over one billion agents.",
     texts: {
@@ -58,6 +61,7 @@ export const scenes = [
     id: 4,
     name: "real-data",
     visualType: "contrast",
+    arcRole: "peak",
     voiceover:
       "Agent profiles come from the World Values Survey. 96,000 real respondents. Age, income, education, and values. Not random bots.",
     texts: {
@@ -80,6 +84,7 @@ export const scenes = [
     id: 5,
     name: "scale",
     visualType: "scale-comparison",
+    arcRole: "initial",
     voiceover:
       "Previous simulations maxed at 10 million agents. Light Society uses full LLMs for complex decisions, distilled surrogates for routine updates.",
     texts: {
@@ -102,6 +107,7 @@ export const scenes = [
     id: 6,
     name: "trust-games",
     visualType: "stats",
+    arcRole: "initial",
     voiceover:
       "In trust experiments, higher education meant more trust. Social norms emerged naturally. The simulation mirrors real human behavior.",
     texts: {
@@ -131,6 +137,7 @@ export const scenes = [
     id: 7,
     name: "opinion-diffusion",
     visualType: "network",
+    arcRole: "initial",
     voiceover:
       "On a network of one billion nodes, the top 20% of influencers shifted millions of agents on AI unemployment. Opinions cascaded.",
     texts: {
@@ -153,6 +160,7 @@ export const scenes = [
     id: 8,
     name: "real-story",
     visualType: "callout",
+    arcRole: "initial",
     voiceover:
       "The paper stated no such thing. But it did rewrite 4 million beliefs at scale. The metaphor writes itself.",
     texts: {
@@ -165,6 +173,7 @@ export const scenes = [
     id: 9,
     name: "philosophy",
     visualType: "question",
+    arcRole: "initial",
     voiceover:
       "If we can build agents who don't know they're simulated, how do we know we're not in one ourselves?",
     texts: {
@@ -178,6 +187,7 @@ export const scenes = [
     id: 10,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     voiceover: "One billion simulated humans. Follow for more China AI.",
     texts: {
       brand: "CHINA AI NEWS",

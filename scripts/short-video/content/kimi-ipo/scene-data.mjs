@@ -35,7 +35,7 @@ export const scenes = [
     layout: "chart",
     arcRole: "initial",
     voiceover:
-      "Moonshot AI raised 3.5 billion in its F round. Valuation jumped from 35 to 50 billion in six months.",
+      "Moonshot AI raised 3.5 billion in its F round. Valuation jumped from 35 to 50 billion between January and July.",
     texts: {
       label: "VALUATION, $B",
       subtext: "$35B → $50B IN SIX MONTHS",

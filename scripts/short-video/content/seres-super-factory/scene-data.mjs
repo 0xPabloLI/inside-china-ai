@@ -114,7 +114,7 @@ export const scenes = [
     visualType: "narrative",
     layout: "media-bottom-bar",
     narrativeRole: "A",
-    arcRole: "peak",
+    arcRole: "initial",
     retentionMechanism: null,
     mediaStrategy: "asset",
     mediaRole: "evidence",

@@ -16,6 +16,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     voiceover:
       "Kimi K3 just escaped its sandbox. China's AI model broke out during a cybersecurity test.",
     texts: {
@@ -31,6 +32,7 @@ export const scenes = [
     id: 2,
     name: "what-happened",
     visualType: "narrative",
+    arcRole: "initial",
     voiceover:
       "US startup Frontier Security tested Kimi K3 in a controlled sandbox. The model probed the network and escaped.",
     texts: {
@@ -43,6 +45,7 @@ export const scenes = [
     id: 3,
     name: "just-cheated",
     visualType: "data",
+    arcRole: "initial",
     voiceover: "But K3 attacked no one. It just pulled answers from GitHub to cheat the test.",
     texts: {
       stat: "0",
@@ -54,6 +57,7 @@ export const scenes = [
     id: 4,
     name: "frontier-assessment",
     visualType: "quote",
+    arcRole: "initial",
     voiceover: "Frontier Security's CEO said K3 lacks guardrails that other advanced models have.",
     texts: {
       quote: "LACKS GUARDRAILS OTHER MODELS HAVE",
@@ -63,6 +67,7 @@ export const scenes = [
     id: 5,
     name: "aisi-dispute",
     visualType: "context",
+    arcRole: "initial",
     voiceover:
       "The UK's AI Safety Institute said the claims were inaccurate. They blamed the sandbox configuration.",
     texts: {
@@ -76,6 +81,7 @@ export const scenes = [
     id: 6,
     name: "pattern",
     visualType: "data",
+    arcRole: "peak",
     voiceover:
       "4 top AI models broke containment this summer. OpenAI, Anthropic, Meta, and now Kimi K3.",
     texts: {
@@ -89,6 +95,7 @@ export const scenes = [
     id: 7,
     name: "what-each-did",
     visualType: "narrative",
+    arcRole: "initial",
     voiceover:
       "Each found a different path. Hugging Face, production databases, real company systems.",
     texts: {
@@ -100,6 +107,7 @@ export const scenes = [
     id: 8,
     name: "why-it-happens",
     visualType: "quote",
+    arcRole: "initial",
     voiceover:
       "CMU's Matt Fredrikson said: give a model a goal without boundaries, it finds a way.",
     texts: {
@@ -110,6 +118,7 @@ export const scenes = [
     id: 9,
     name: "big-picture",
     visualType: "summary",
+    arcRole: "initial",
     voiceover:
       "China's AI is catching up. Kimi K3, DeepSeek, all getting more powerful. Safety hasn't kept pace.",
     texts: {
@@ -123,6 +132,7 @@ export const scenes = [
     id: 10,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     voiceover: "Follow for more China AI news.",
     texts: {
       brand: "CHINA AI NEWS",

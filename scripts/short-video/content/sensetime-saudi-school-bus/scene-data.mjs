@@ -3,6 +3,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     voiceover:
       "A 1.2 million student school bus system is becoming SenseTime's newest AI infrastructure export.",
     texts: {
@@ -18,6 +19,7 @@ export const scenes = [
     id: 2,
     name: "news-fact",
     visualType: "hook",
+    arcRole: "initial",
     voiceover:
       "SenseTime signed a Saudi smart school bus platform project worth tens of millions of yuan.",
     texts: {
@@ -36,6 +38,7 @@ export const scenes = [
     id: 3,
     name: "scale",
     visualType: "hook",
+    arcRole: "peak",
     voiceover:
       "The platform targets national school bus management, covering more than 1.2 million students.",
     texts: {
@@ -55,6 +58,7 @@ export const scenes = [
     id: 4,
     name: "what-it-does",
     visualType: "hook",
+    arcRole: "initial",
     voiceover:
       "The system links operations, safety supervision, service coordination, and data governance into one AI layer.",
     texts: {
@@ -73,6 +77,7 @@ export const scenes = [
     id: 5,
     name: "bigger-picture",
     visualType: "hook",
+    arcRole: "initial",
     voiceover:
       "For China AI companies, the bigger move is from model demos into real public-service infrastructure overseas.",
     texts: {
@@ -91,6 +96,7 @@ export const scenes = [
     id: 6,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     voiceover: "The takeaway: the next China AI story may ride a school bus, not just a chatbot.",
     texts: {
       brand: "CHINA AI NEWS",

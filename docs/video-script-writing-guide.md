@@ -89,7 +89,7 @@ Title 和 Hashtags 直接取用（经过品牌一致性检查后）。默认（�
 - 包里只要有图表，至少一个图表镜要排在 `peak` 之前——证据先于 payoff。
 - hook 镜是 `establisher`，收尾 CTA 是 `release`；中段用 `initial`。
 - 旧包只有 `narrativeRole` 时，门禁给一条 advisory（S/T/A/R 不编码 peak），不会自动把 `R` 当 `peak`。
-- `attention.cue` 每镜最多一个；连续 3 个信息镜共用同一 `visualType:layout` 时给 advisory。两条都在 editorial 桶，不阻断渲染，但要在 HITL 报告里自评。
+- `attention.cue` 每镜最多一个；连续 3 个信息镜共用同一 `visualType:layout` 时 FAIL（2026-12-03 升级），preflight 直接阻断。`narrative-arc` 仍是 advisory，留在 editorial 桶，要在 HITL 报告里自评。
 
 几何、图型和「何时用原生图表」见 `docs/conventions/visual-design-loop.md` → 原生信息图表；作者 API 见 `docs/specs/spec-information-layout-v2.md`。
 
@@ -179,7 +179,7 @@ Title 和 Hashtags 直接取用（经过品牌一致性检查后）。默认（�
 - **不要假精度**：数据是相对指数就写相对指数（`unit: "%"` 或 `INDEX`），不要把 100/50 说成精确的百分比下降。
 - **不必自己写图表 spec**：关系→图型、零基线、标签上限、`clean` / `terminal` 面板都由 `lib/info-grammar.mjs` 和设计文档约束；写稿只负责数据、单位、claim 和读法。
 
-`checkChartClaimAgreement` 目前是 advisory：VO/屏上文字找不到锚点、时间窗没被点名、K 线 pin 没写单位/窗口时会提示；它不阻断渲染，但要在 HITL 报告里处理或说明。
+`checkChartClaimAgreement` 是 FAIL：VO/屏上文字找不到锚点、时间窗没被点名、K 线 pin 没写单位/窗口会阻断渲染。写稿阶段就把锚点写进去，不要留到 HITL 再解释。
 
 ### 画面描述合同（锚点 / 动作 / 结果，#529）
 

@@ -14,6 +14,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     voiceover:
       "SenseTime just posted its strongest year ever. According to its 2025 annual report, revenue topped $700M, or 5 billion RMB, up 33%, and EBITDA turned positive for the first time since IPO.",
     texts: {
@@ -32,6 +33,7 @@ export const scenes = [
     id: 2,
     name: "financials",
     visualType: "narrative",
+    arcRole: "initial",
     media: {
       type: "image",
       path: "assets/financial-chart.jpg",
@@ -52,6 +54,7 @@ export const scenes = [
     id: 3,
     name: "ebitda-turn",
     visualType: "narrative",
+    arcRole: "initial",
     media: {
       type: "image",
       path: "assets/revenue-laptop.jpg",
@@ -72,6 +75,7 @@ export const scenes = [
     id: 4,
     name: "galaxy-plan",
     visualType: "narrative",
+    arcRole: "peak",
     media: {
       type: "image",
       path: "assets/data-center.jpg",
@@ -92,6 +96,7 @@ export const scenes = [
     id: 5,
     name: "u1-pro",
     visualType: "narrative",
+    arcRole: "initial",
     media: {
       type: "image",
       path: "assets/ai-robot-hand.jpg",
@@ -112,6 +117,7 @@ export const scenes = [
     id: 6,
     name: "bigger-picture",
     visualType: "narrative",
+    arcRole: "initial",
     media: {
       type: "image",
       path: "assets/shanghai-skyline.jpg",
@@ -132,6 +138,7 @@ export const scenes = [
     id: 7,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     voiceover:
       "The takeaway: from $700M in revenue to positive cash flow, SenseTime proved China AI can be profitable. The next question is who follows.",
     texts: {
