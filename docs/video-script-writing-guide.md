@@ -52,7 +52,7 @@ Agent 在 Content Pipeline 的 Stage 3 中写或改 scene-data 时按此文档�
 | R      | Relay     | 20-50s | 揭示答案、高潮、pattern interrupt                                |
 | T-Tell | Tell      | 收尾   | CTA：具体、回扣 Hook                                             |
 
-> 时间列按 60s 片长给出参考比例；实际时长跟随内容（用户裁决 2026-11-09）：按比例缩放，不填充到 60 秒，超过 70 秒拆集。S 段的 0-5s 是 **VO 目标带**——实测 VO 可在 4.1–6.6s（成片 clip 另加 0.5s 录制缓冲）；T 段起点跟着 hook VO 结束走，不按表内秒数硬切。
+> 时间列按 60s 片长给出参考比例；实际时长默认按 30–40s 短版缩放（用户裁决 2026-12-03），不填充到 60 秒；45–70s 的长版必须在 `meta.scenePlan` 写 `maxDurationSec` + `reason`，超过 70 秒拆集。S 段的 0-5s 是 **VO 目标带**——实测 VO 可在 4.1–6.6s（成片 clip 另加 0.5s 录制缓冲）；T 段起点跟着 hook VO 结束走，不按表内秒数硬切。
 
 ### AI Outline 消费映射表
 

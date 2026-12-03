@@ -32,6 +32,7 @@ import {
   findTokenCountDriftInScenes,
   formatLeak,
 } from "./subtitles/dual-track.mjs";
+import { applyFixedNames } from "./fixed-names.mjs";
 
 const DIGIT_WORDS = [
   "zero",
@@ -365,6 +366,12 @@ function normalizeVoiceover(str, replacements) {
     replacements.push({ original, spoken: spokenText.split(" ") });
     return spokenText;
   };
+
+  // 0. Editorial fixed names: display spelling stays exactly as authored
+  //    ("36Kr"), while the spoken track and restore mapping are explicit.
+  //    Runs before numeric rules so "36" inside a brand is not rewritten as
+  //    a standalone cardinal.
+  str = applyFixedNames(str, record);
 
   // 1. Version numbers: V4.1, v3.5, GPT-4.0, GLM 6.0
   //    TOKEN_SUFFIX keeps the rest of a hyphen compound ("V3.2-Speciale") in
