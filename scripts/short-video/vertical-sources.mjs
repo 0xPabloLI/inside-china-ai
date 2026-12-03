@@ -41,7 +41,7 @@ const printEntity = (result, out) => {
     out(`No registered source for "${result.query}".`);
     out("needs_discovery: true");
     out(
-      "next: find the official account on YouTube/TikTok/Douyin, verify it, then add it to scripts/short-video/config/vertical-sources.json",
+      "next: find the official account on TikTok/Douyin/Xiaohongshu/Bilibili/YouTube, verify it, then add it to scripts/short-video/config/vertical-sources.json",
     );
     return;
   }
