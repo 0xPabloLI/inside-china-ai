@@ -27,7 +27,7 @@ import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { execFileSync } from "child_process";
 import { FFPROBE_BIN } from "./lib/ffmpeg-bins.mjs";
-import { runAllSceneDataChecks } from "./lib/scene-rules.mjs";
+import { runAllSceneDataChecks, usesShortFormDefault } from "./lib/scene-rules.mjs";
 import {
   auditCaptionReadability,
   shouldEnforceCaptionReadability,
@@ -317,8 +317,26 @@ if (!preMode) {
 
   if (checkTikTok) {
     const ceiling = tiktokProfile.thresholds.maxDurationSec;
+    const shortCeiling = tiktokProfile.thresholds.defaultTargetDurationSec;
+    const planCeiling = Number.isFinite(meta?.scenePlan?.maxDurationSec)
+      ? meta.scenePlan.maxDurationSec
+      : null;
     if (duration <= ceiling) {
       pass("Duration", `TikTok duration (≤${ceiling}s, content-driven)`, `${duration.toFixed(1)}s`);
+      // 2026-12-03: the default is the 30–40s short form. A longer cut is
+      // allowed only with a declared plan; warn so drift stays visible.
+      if (
+        usesShortFormDefault(meta) &&
+        duration > shortCeiling &&
+        !(planCeiling !== null && planCeiling > shortCeiling)
+      ) {
+        warn(
+          "Duration",
+          `Short-form default (≤${shortCeiling}s)`,
+          `${duration.toFixed(1)}s exceeds the 30–40s default without a declared scenePlan`,
+          `Cut a scene, or declare meta.scenePlan { maxDurationSec, reason } for an intentional long cut`,
+        );
+      }
     } else if (duration <= 600) {
       warn(
         "Duration",

@@ -130,10 +130,15 @@ describe("tiktok-rules.mjs sync invariants", () => {
 
   it("THRESHOLDS match documented values", () => {
     expect(THRESHOLDS.maxDurationSec).toBe(70);
-    expect(THRESHOLDS.maxVoiceoverWords).toBe(175);
+    // 2026-12-03 short-first default: 30–40s band; pre-2026-12-03 packages
+    // keep the old 175-word / 3–10 scene values through the legacy fields.
+    expect(THRESHOLDS.defaultTargetDurationSec).toBe(40);
+    expect(THRESHOLDS.maxVoiceoverWords).toBe(100);
+    expect(THRESHOLDS.legacyMaxVoiceoverWords).toBe(175);
     expect(THRESHOLDS.maxOneBreathWords).toBe(25);
     expect(THRESHOLDS.minScenes).toBe(3);
-    expect(THRESHOLDS.maxScenes).toBe(10);
+    expect(THRESHOLDS.maxScenes).toBe(6);
+    expect(THRESHOLDS.legacyMaxScenes).toBe(10);
     expect(THRESHOLDS.hookTextOverlapFailThreshold).toBe(0.8);
     expect(THRESHOLDS.hookTextOverlapWarnThreshold).toBe(0.5);
     expect(THRESHOLDS.bodyTextDuplicateMinWords).toBe(4);
