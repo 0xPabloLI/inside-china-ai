@@ -18,7 +18,7 @@
  */
 import { normalizeInfoSpec } from "./info-grammar.mjs";
 
-const CHECK = "Chart claim agreement (data labels, time window, pin window)";
+export const CHECK = "Chart claim agreement (data labels, time window, pin window)";
 const CATEGORY = "Data";
 
 const MONTH_ABBR = [
