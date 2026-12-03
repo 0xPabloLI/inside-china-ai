@@ -1161,16 +1161,10 @@ export function checkVoiceoverWordCount(scenes, opts = {}) {
  * Packages created before 2026-12-03 are grandfathered.
  */
 export function checkScenePlanJustification(meta, opts = {}) {
-  if (!usesShortFormDefault(meta)) {
-    return [
-      {
-        level: "pass",
-        category: "Duration",
-        check: "Short-form default (30–40s)",
-        detail: "legacy package — old duration rules apply",
-      },
-    ];
-  }
+  // Legacy packages keep their aggregate unchanged: this check adds no row at
+  // all before the 2026-12-03 short-form default, so re-auditing an old pack
+  // does not look like a new problem.
+  if (!usesShortFormDefault(meta)) return [];
   const plan = meta?.scenePlan ?? {};
   const planSec = Number.isFinite(plan.maxDurationSec) ? plan.maxDurationSec : null;
   const planWords = Number.isFinite(plan.maxVoiceoverWords) ? plan.maxVoiceoverWords : null;

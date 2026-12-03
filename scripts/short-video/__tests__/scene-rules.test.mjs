@@ -823,10 +823,9 @@ describe("checkScenePlanJustification", () => {
     expect(results[0].level).toBe("warn");
   });
 
-  it("grandfathers packages created before 2026-12-03", () => {
+  it("emits no row for packages created before 2026-12-03", () => {
     const results = checkScenePlanJustification({ createdAt: "2026-12-02", scenePlan: longPlan });
-    expect(results[0].level).toBe("pass");
-    expect(results[0].detail).toMatch(/legacy/);
+    expect(results).toEqual([]);
   });
 });
 
