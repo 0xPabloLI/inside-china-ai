@@ -151,6 +151,28 @@ function hasTerm(haystack, term) {
 // ─── Check functions ───
 
 /**
+ * Short-first default (user decision 2026-12-03): new packages target 30–40s.
+ * Packages created before that date keep the old 175-word / 3–10 scene rules,
+ * so re-auditing an already delivered cut does not retro-fail it.
+ */
+const SHORT_FORM_DEFAULT_SINCE = "2026-12-03";
+
+export function usesShortFormDefault(meta) {
+  const createdAt = typeof meta?.createdAt === "string" ? meta.createdAt.slice(0, 10) : "";
+  return !createdAt || createdAt >= SHORT_FORM_DEFAULT_SINCE;
+}
+
+function defaultMaxScenes(meta) {
+  return usesShortFormDefault(meta) ? THRESHOLDS.maxScenes : THRESHOLDS.legacyMaxScenes;
+}
+
+function defaultMaxWords(meta) {
+  return usesShortFormDefault(meta)
+    ? THRESHOLDS.maxVoiceoverWords
+    : THRESHOLDS.legacyMaxVoiceoverWords;
+}
+
+/**
  * Scene count should be within THRESHOLDS range per SKILL.md.
  *
  * TikTok default: out-of-range is a FAIL (blocks the pipeline until the
@@ -161,7 +183,7 @@ export function checkSceneCount(scenes, opts = {}) {
   const count = scenes.length;
   const plan = opts.meta?.scenePlan ?? {};
   const min = Number.isFinite(plan.minScenes) ? plan.minScenes : THRESHOLDS.minScenes;
-  const max = Number.isFinite(plan.maxScenes) ? plan.maxScenes : THRESHOLDS.maxScenes;
+  const max = Number.isFinite(plan.maxScenes) ? plan.maxScenes : defaultMaxScenes(opts.meta);
   if (count >= min && count <= max) {
     return [
       {
@@ -1104,7 +1126,7 @@ export function checkVoiceoverWordCount(scenes, opts = {}) {
   const plan = opts.meta?.scenePlan ?? {};
   const maxWords = Number.isFinite(plan.maxVoiceoverWords)
     ? plan.maxVoiceoverWords
-    : THRESHOLDS.maxVoiceoverWords;
+    : defaultMaxWords(opts.meta);
   const totalWords = scenes.reduce(
     (sum, s) => sum + (s.voiceover || "").split(/\s+/).filter(Boolean).length,
     0,
@@ -1128,6 +1150,66 @@ export function checkVoiceoverWordCount(scenes, opts = {}) {
       fix: opts.longForm
         ? `May exceed the package duration — consider trimming (limit: ${maxWords} words)`
         : `Split VO across content/<dir>/pt1, pt2... (≤${maxWords} words each) or pass --long-form`,
+    },
+  ];
+}
+
+/**
+ * A long plan must say why (user decision 2026-12-03). The default is the
+ * 30–40s short form; going longer is allowed, but only with an explicit
+ * scenePlan plus a one-sentence reason, so length cannot drift back by habit.
+ * Packages created before 2026-12-03 are grandfathered.
+ */
+export function checkScenePlanJustification(meta, opts = {}) {
+  if (!usesShortFormDefault(meta)) {
+    return [
+      {
+        level: "pass",
+        category: "Duration",
+        check: "Short-form default (30–40s)",
+        detail: "legacy package — old duration rules apply",
+      },
+    ];
+  }
+  const plan = meta?.scenePlan ?? {};
+  const planSec = Number.isFinite(plan.maxDurationSec) ? plan.maxDurationSec : null;
+  const planWords = Number.isFinite(plan.maxVoiceoverWords) ? plan.maxVoiceoverWords : null;
+  const longBySec = planSec !== null && planSec > THRESHOLDS.defaultTargetDurationSec;
+  const longByWords = planWords !== null && planWords > THRESHOLDS.maxVoiceoverWords;
+  if (!longBySec && !longByWords) {
+    return [
+      {
+        level: "pass",
+        category: "Duration",
+        check: "Short-form default (30–40s)",
+        detail: `within the short default (≤${THRESHOLDS.defaultTargetDurationSec}s / ≤${THRESHOLDS.maxVoiceoverWords} words)`,
+      },
+    ];
+  }
+  const what = [
+    planSec !== null ? `${planSec}s` : null,
+    planWords !== null ? `${planWords} words` : null,
+  ]
+    .filter(Boolean)
+    .join(" / ");
+  const reason = typeof plan.reason === "string" ? plan.reason.trim() : "";
+  if (reason.length >= 8) {
+    return [
+      {
+        level: "pass",
+        category: "Duration",
+        check: "Short-form default (30–40s)",
+        detail: `long plan ${what} — ${reason}`,
+      },
+    ];
+  }
+  return [
+    {
+      level: opts.longForm ? "warn" : "fail",
+      category: "Duration",
+      check: "Short-form default (30–40s)",
+      detail: `scenePlan declares ${what} without scenePlan.reason`,
+      fix: `Cut to the 30–40s default (≤${THRESHOLDS.maxVoiceoverWords} words, ≤${THRESHOLDS.maxScenes} scenes), or keep the long plan and add one sentence meta.scenePlan.reason`,
     },
   ];
 }
@@ -4228,6 +4310,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
   const claimPhrases = sceneClaimPhrases(scenes);
   const gateChecks = [
     ...checkSceneCount(scenes, opts),
+    ...checkScenePlanJustification(meta, opts),
     ...checkHookVisualType(scenes),
     ...checkHookContract(scenes),
     ...checkCTAVisualType(scenes),
