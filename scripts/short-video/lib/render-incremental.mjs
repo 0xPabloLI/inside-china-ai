@@ -107,15 +107,15 @@ export function compositionFingerprintOf(entries) {
 }
 
 /**
- * Fingerprint of the audio staging contract: the layout scheme plus the source
- * audio content that was staged. Distinct from `audioSha256` in a scene
- * fingerprint — that one answers "did this scene's voiceover change", this one
- * answers "would the bytes the renderer reads come from the same place under
- * the same rules". A layout or cleanup-semantics change bumps the scheme and
- * invalidates cached frames that were rasterized under the old contract.
+ * Fingerprint of the audio staging contract (the layout scheme alone). Distinct
+ * from the per-scene `audioSha256`: that one answers "did this scene's
+ * voiceover change" and only dirties that window; this one answers "were the
+ * frames rasterized under the same staging rules at all". Folding audio content
+ * in here would force a full render on every TTS edit and make the per-scene
+ * cache unreachable.
  */
-export function audioStagingFingerprintOf({ scheme, audioSha256 = {} }) {
-  return sha256Hex(canonicalJson({ scheme, audioSha256 }));
+export function audioStagingFingerprintOf(scheme) {
+  return sha256Hex(canonicalJson({ scheme }));
 }
 
 /**

@@ -12,11 +12,21 @@
  * a mocked copyFileSync would reproduce the assumption instead of the race.
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { cleanupAudioStaging, stageAudioFiles } from "../lib/render-remotion.mjs";
+import { audioStagingPrefix, isAudioStagingNamespace } from "../lib/audio-staging.mjs";
 
 let root;
 let publicAudioDir;
@@ -85,6 +95,40 @@ describe("stageAudioFiles — per-render namespace", () => {
 
     expect(first.relPaths[0]).not.toBe(second.relPaths[0]);
     expect(first.dir).not.toBe(second.dir);
+  });
+
+  it("sweeps stale namespaces for the same pack but keeps the newest", () => {
+    mkdirSync(publicAudioDir, { recursive: true });
+    const stale = join(publicAudioDir, `${audioStagingPrefix("alpha")}STALE1`);
+    const recent = join(publicAudioDir, `${audioStagingPrefix("alpha")}RECENT`);
+    mkdirSync(stale, { recursive: true });
+    mkdirSync(recent, { recursive: true });
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    utimesSync(stale, twoHoursAgo, twoHoursAgo);
+
+    const path = writeWav("alpha", "scene-1.wav", "VOICE");
+    stageAudioFiles({ audioPaths: [path], publicAudioDir, pipelineId: "alpha" });
+
+    expect(existsSync(stale)).toBe(false);
+    expect(existsSync(recent)).toBe(true);
+  });
+
+  it("does not let a sibling slug's namespaces match the prefix", () => {
+    const prefix = audioStagingPrefix("deepseek");
+    expect(isAudioStagingNamespace("deepseek-AbC123", prefix)).toBe(true);
+    expect(isAudioStagingNamespace("deepseek-huawei-cluster-AbC123", prefix)).toBe(false);
+  });
+
+  it("removes its partial namespace when a later input is missing", () => {
+    const first = writeWav("alpha", "scene-1.wav", "VOICE");
+    const missing = join(root, "alpha", "audio", "scene-2.wav");
+
+    expect(() =>
+      stageAudioFiles({ audioPaths: [first, missing], publicAudioDir, pipelineId: "alpha" }),
+    ).toThrow();
+
+    expect(existsSync(publicAudioDir)).toBe(true);
+    expect(readdirSync(publicAudioDir)).toEqual([]);
   });
 });
 

@@ -22,6 +22,7 @@ import { existsSync, readdirSync, statSync } from "fs";
 import { join, dirname, basename, isAbsolute, relative, resolve } from "path";
 import { fileURLToPath } from "url";
 import { readSceneDurationsForTimeline } from "./lib/avatar-frame-audit.mjs";
+import { audioStagingPrefix, isAudioStagingNamespace } from "./lib/audio-staging.mjs";
 import { resolveRun } from "./lib/run-history.mjs";
 import {
   buildStillRenderArgs,
@@ -106,26 +107,31 @@ if (durations.length !== scenes.length) {
 const publicDir = join(__dirname, "remotion", "public");
 
 /**
- * Locate a staged TTS file. A render now stages audio into its own
- * `public/audio/<slug>-<random>/` namespace (#1714); a flat `public/audio/`
- * file is still accepted because a render running the previous code leaves one.
- * Same slug + newest namespace wins, so a failed render of this content is
- * preferred over another pack's leftovers.
+ * Locate a staged TTS file. A render stages audio into its own
+ * `public/audio/<slug>-<random>/` namespace (#1714), so a matching namespace is
+ * checked first — it is the only attribution we can trust. A flat
+ * `public/audio/` file is the last resort: it can only come from a render that
+ * ran the previous code, and its pack is unknowable, so it must not outrank a
+ * namespace that names the pack.
+ *
+ * The namespace match requires the exact `<prefix><6 random chars>` shape:
+ * `deepseek-huawei-cluster-<rand>` must not answer for slug `deepseek`.
  */
 function findStagedAudio(slug, filename) {
-  const flat = join("audio", filename);
-  if (existsSync(join(publicDir, flat))) return flat;
   const root = join(publicDir, "audio");
-  if (!existsSync(root)) return null;
-  const namespaces = readdirSync(root, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith(`${slug}-`))
-    .map((entry) => ({ name: entry.name, mtime: statSync(join(root, entry.name)).mtimeMs }))
-    .sort((a, b) => b.mtime - a.mtime);
-  for (const namespace of namespaces) {
-    const rel = join("audio", namespace.name, filename);
-    if (existsSync(join(publicDir, rel))) return rel;
+  if (existsSync(root)) {
+    const prefix = audioStagingPrefix(slug);
+    const namespaces = readdirSync(root, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && isAudioStagingNamespace(entry.name, prefix))
+      .map((entry) => ({ name: entry.name, mtime: statSync(join(root, entry.name)).mtimeMs }))
+      .sort((a, b) => b.mtime - a.mtime);
+    for (const namespace of namespaces) {
+      const rel = join("audio", namespace.name, filename);
+      if (existsSync(join(publicDir, rel))) return rel;
+    }
   }
-  return null;
+  const flat = join("audio", filename);
+  return existsSync(join(publicDir, flat)) ? flat : null;
 }
 
 const missing = [];

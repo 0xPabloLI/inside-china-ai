@@ -49,6 +49,11 @@ import {
 import { computeCompositionFingerprint } from "./render-composition.mjs";
 import { applyEvidenceAudioDefaults } from "./evidence-audio.mjs";
 import {
+  AUDIO_STAGING_SCHEME,
+  audioStagingPrefix,
+  isAudioStagingNamespace,
+} from "./audio-staging.mjs";
+import {
   INCREMENTAL_SCHEMA,
   audioStagingFingerprintOf,
   buildSceneFingerprints,
@@ -171,20 +176,44 @@ export function stageAsset({ srcPath, publicAssetsDir, label }) {
 }
 
 /**
- * Version of the audio staging contract (#1714). Bump whenever the namespace
- * layout or the cleanup semantics change: the incremental manifest records this
- * string, and a mismatch forces one full render instead of reusing frames whose
- * narration was staged under a different contract.
+ * A namespace older than this is residue from a failed render. The newest
+ * namespace per pack is always kept so `still-frame` can debug the latest
+ * failure; older ones are swept when the pack stages again.
  */
-const AUDIO_STAGING_SCHEME = "public-audio-namespace@1";
+const STALE_AUDIO_NAMESPACE_MS = 60 * 60 * 1000;
 
-/** Keep a pipeline id usable as a directory prefix without inventing paths. */
-function stagingSlug(value) {
-  const slug = String(value ?? "render")
-    .replace(/[^a-zA-Z0-9._-]+/g, "-")
-    .replace(/^[-.]+|[-.]+$/g, "")
-    .slice(0, 40);
-  return slug || "render";
+/**
+ * Remove stale namespaces for one pack, never the newest and never a live one.
+ * Scoped to the exact `<prefix><6 chars>` shape so a sibling pack sharing the
+ * dash boundary (`deepseek` vs `deepseek-huawei-cluster`) is untouched.
+ */
+function pruneStaleAudioNamespaces(publicAudioDir, prefix, now = Date.now()) {
+  let entries;
+  try {
+    entries = readdirSync(publicAudioDir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  const namespaces = entries
+    .filter((entry) => entry.isDirectory() && isAudioStagingNamespace(entry.name, prefix))
+    .map((entry) => {
+      const dir = join(publicAudioDir, entry.name);
+      try {
+        return { dir, mtime: statSync(dir).mtimeMs };
+      } catch {
+        return null; // a concurrent cleanup won the race
+      }
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.mtime - a.mtime);
+  for (const stale of namespaces.slice(1)) {
+    if (now - stale.mtime <= STALE_AUDIO_NAMESPACE_MS) continue;
+    try {
+      rmSync(stale.dir, { recursive: true, force: true });
+    } catch {
+      /* best effort */
+    }
+  }
 }
 
 /**
@@ -208,16 +237,40 @@ function stagingSlug(value) {
  * @returns {{dir: string, dirName: string, relPaths: string[]}}
  */
 export function stageAudioFiles({ audioPaths, publicAudioDir, pipelineId = "render" }) {
-  mkdirSync(publicAudioDir, { recursive: true });
-  const dir = mkdtempSync(join(publicAudioDir, `${stagingSlug(pipelineId)}-`));
+  const prefix = audioStagingPrefix(pipelineId);
+  let dir;
+  for (let attempt = 0; ; attempt++) {
+    mkdirSync(publicAudioDir, { recursive: true });
+    pruneStaleAudioNamespaces(publicAudioDir, prefix);
+    try {
+      dir = mkdtempSync(join(publicAudioDir, prefix));
+      break;
+    } catch (e) {
+      // A finishing render's cleanup can rmdir the parent between our mkdir and
+      // mkdtemp; mkdtemp does not create missing parents. Recreate once.
+      if (e.code === "ENOENT" && attempt === 0) continue;
+      throw e;
+    }
+  }
   const dirName = basename(dir);
-  const relPaths = audioPaths.map((p) => {
-    const cleanPath = p.replace("file://", "");
-    const filename = basename(cleanPath);
-    copyFileSync(cleanPath, join(dir, filename));
-    return `audio/${dirName}/${filename}`; // relative to public/ for staticFile()
-  });
-  return { dir, dirName, relPaths };
+  try {
+    const relPaths = audioPaths.map((p) => {
+      const cleanPath = p.replace("file://", "");
+      const filename = basename(cleanPath);
+      copyFileSync(cleanPath, join(dir, filename));
+      return `audio/${dirName}/${filename}`; // relative to public/ for staticFile()
+    });
+    return { dir, dirName, relPaths };
+  } catch (e) {
+    // A missing input mid-map would otherwise leave a partial namespace with no
+    // handle left to clean it up.
+    try {
+      rmSync(dir, { recursive: true, force: true });
+    } catch {
+      /* best effort */
+    }
+    throw e;
+  }
 }
 
 /**
@@ -225,18 +278,16 @@ export function stageAudioFiles({ audioPaths, publicAudioDir, pipelineId = "rend
  * concurrent render keeps its narration; the parent is removed only when it is
  * empty (rmdir refuses otherwise, which is exactly the guard we want).
  *
- * @param {{dir: string, publicAudioDir?: string}} staged - result of stageAudioFiles
- * @param {string} [publicAudioDir] - parent to try removing when empty
+ * @param {{dir: string}} staged - result of stageAudioFiles
  */
-export function cleanupAudioStaging(staged, publicAudioDir) {
+export function cleanupAudioStaging(staged) {
   try {
     rmSync(staged.dir, { recursive: true, force: true });
   } catch {
     /* best effort */
   }
-  const parent = publicAudioDir ?? dirname(staged.dir);
   try {
-    rmdirSync(parent);
+    rmdirSync(dirname(staged.dir));
   } catch {
     /* another namespace still present */
   }
@@ -700,10 +751,7 @@ export function renderRemotion({
     audioSha256,
     mediaSha256,
   });
-  const audioStagingFingerprint = audioStagingFingerprintOf({
-    scheme: AUDIO_STAGING_SCHEME,
-    audioSha256,
-  });
+  const audioStagingFingerprint = audioStagingFingerprintOf(AUDIO_STAGING_SCHEME);
   const forceFull = process.env.SHORT_VIDEO_FORCE_FULL_RENDER === "1";
   const base = forceFull
     ? null
@@ -974,7 +1022,7 @@ export function renderRemotion({
 
   // ── 7. Clean up this render's copied audio ──
   // Scoped to the namespace above: a concurrent render still owns its own.
-  cleanupAudioStaging(audioStaging, publicAudioDir);
+  cleanupAudioStaging(audioStaging);
 
   const repairSegments = recordedSegments.map((segment) => ({
     path: isAbsolute(segment.path) ? segment.path : join(outputDir, segment.path),

@@ -192,6 +192,27 @@ describe("planIncrementalRender", () => {
     expect(result.stats.dirtyScenes).toEqual([2]);
   });
 
+  it("marks the scene dirty when only its audio bytes changed", () => {
+    const props = makeProps();
+    const previousFingerprints = buildSceneFingerprints({
+      scenes: props.scenes,
+      durations: props.durations,
+      audioSha256: { 2: "old" },
+    });
+    const previous = makePrevious(props, previousFingerprints, "comp-a");
+    const current = buildSceneFingerprints({
+      scenes: props.scenes,
+      durations: props.durations,
+      audioSha256: { 2: "new" },
+    });
+    const result = plan(props, previous, { fingerprints: current });
+
+    // Only the staging *scheme* may force a full render; a re-recorded scene
+    // must stay a scene-level dirty window (#1714 review).
+    expect(result.mode).toBe("incremental");
+    expect(result.stats.dirtyScenes).toEqual([2]);
+  });
+
   it("drags both neighbours in when a visualType change flips a transition", () => {
     const props = makeProps();
     const previousFingerprints = buildSceneFingerprints({
