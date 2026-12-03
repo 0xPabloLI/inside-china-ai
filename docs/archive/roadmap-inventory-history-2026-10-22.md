@@ -1259,3 +1259,18 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 - **Round CCLXXXVII 盘点全段（原文）**：**Last inventory**: 2026-12-03（**Round CCLXXXVII：`#1707` 国内平台竖屏源 Phase 2B 交付并闭票**——30 家种子 × 四平台：29 家新增 B 站源（27 官方认证 + 2 候选；4 家 P1：DJI 6/10、AgiBot 5/10、SenseTime 6/10、Fourier 5/10），Cambricon `needs_discovery`；TikTok/抖音 blocked、小红书 rate-limited；PR #1716 / squash `6ab30e7a`；**有产出差异（新素材能力）**；1A 空、1B 空）
 - **Round CCLXXXIII 一句话档案（原文）**：**Round CCLXXXIII**（`#1683` 趋势主体国别：关键词后按标题主语判 `cn|foreign|unknown`，外国主体且标题未点名中国 actor 才拦、判不准 fail-open；真机 16→15；PR #1687；**有产出差异（quality）**；1B 接 #1682）
+
+## Round CCLXXXIX 下沉（2026-12-03）
+
+- **Round CCLXXXVIII 盘点全段（原文）**：2026-12-03（**Round CCLXXXVIII：`#1723` Doubao 文章 "leverage" 内容返工闭票**——`articles/doubao-work-bytedance-enterprise-agent.md` 一句 `leverage` → `use`，B8 存量命中清零；PR #1731 / squash `ec0c209d`；**有产出差异（文本）**；1A/1B 空）
+- **Round CCLXXXIV 一句话档案（原文）**：**Round CCLXXXIV**（`#1682` WeChat2RSS 增量归档：12 个公开 `wechat2rss_*` 每源一份 `output/feed-archive/<source>.json`（gitignored），按 URL 并入并回放 14 天内滚出「最新 20 条」窗口的条目；缺失/损坏/写失败 fail-open 并在 `trending-topics.json` 记 `archive:missing`；PR #1690，squash `a49722ec`；**无产出差异（enabling fix）**；1A/1B 空）
+- **轮转记账 9 个已合并 PR（逐条 PR #N）**：
+  - PR #1730 `e3e611e3` — 版式门禁 census 仪器 + 76 包实测（`#1728`）
+  - PR #1725 `b14975ee` — cross-spawn / ws 两个 OSV 补丁（`#1721`）
+  - PR #1720 `c30a5d3d` — 本地积压内容发布（PICO / Quantum Stackbot / 投递修复）
+  - PR #1717 `7c652e78` — 30–40s 剪辑默认 + 本地 main 积压（`#1712`）
+  - PR #1715 `2cc542f3` — 渲染音频暂存按次隔离（`#1714`）
+  - PR #1710 `ef687680` — renovate 小版本与补丁
+  - PR #1706 `e2897a8b` — 证据截图文本层翻译
+  - PR #1729 `4d341703` — 共享去 AI 味门禁与写作 skill
+  - PR #1697 `3f51463b` — renovate 小版本与补丁
