@@ -9,6 +9,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     layout: "hero-center",
     narrativeRole: "S",
     media: {
@@ -31,6 +32,7 @@ export const scenes = [
     id: 2,
     name: "what-is-self-training",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "stacked-cards",
     narrativeRole: "T",
     retentionMechanism: "open-loop",
@@ -55,6 +57,7 @@ export const scenes = [
     id: 3,
     name: "financials",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "stacked-cards",
     narrativeRole: "A",
     media: {
@@ -79,6 +82,7 @@ export const scenes = [
     id: 4,
     name: "model-iteration",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "stacked-cards",
     narrativeRole: "A",
     media: {
@@ -103,6 +107,7 @@ export const scenes = [
     id: 5,
     name: "not-bigger",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "stacked-cards",
     narrativeRole: "R",
     retentionMechanism: "pattern-interrupt",
@@ -128,6 +133,7 @@ export const scenes = [
     id: 6,
     name: "post-training-proof",
     visualType: "narrative",
+    arcRole: "peak",
     layout: "stacked-cards",
     narrativeRole: "R",
     media: {
@@ -153,6 +159,7 @@ export const scenes = [
     id: 7,
     name: "national-chips",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "stacked-cards",
     narrativeRole: "R",
     media: {
@@ -176,6 +183,7 @@ export const scenes = [
     id: 8,
     name: "peak",
     visualType: "context",
+    arcRole: "initial",
     layout: "hero-center",
     narrativeRole: "R",
     media: {
@@ -198,6 +206,7 @@ export const scenes = [
     id: 9,
     name: "loop-closure",
     visualType: "context",
+    arcRole: "initial",
     layout: "hero-center",
     narrativeRole: "R",
     retentionMechanism: "loop-closure",
@@ -221,6 +230,7 @@ export const scenes = [
     id: 10,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     layout: "hero-center",
     narrativeRole: "T-Tell",
     voiceover: "Follow China AI News for the AGI self-training race.",

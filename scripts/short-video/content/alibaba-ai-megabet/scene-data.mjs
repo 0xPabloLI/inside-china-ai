@@ -15,6 +15,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     layout: "hero-center",
     media: {
       type: "image",
@@ -41,6 +42,7 @@ export const scenes = [
     id: 2,
     name: "tease",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-bottom-bar",
     media: {
       type: "image",
@@ -62,6 +64,7 @@ export const scenes = [
     id: 3,
     name: "the-deal",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-bottom-bar",
     media: {
       type: "image",
@@ -83,6 +86,7 @@ export const scenes = [
     id: 4,
     name: "q1-results",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-split",
     media: {
       type: "image",
@@ -105,6 +109,7 @@ export const scenes = [
     id: 5,
     name: "capex-burn",
     visualType: "narrative",
+    arcRole: "peak",
     layout: "media-split",
     media: {
       type: "image",
@@ -128,6 +133,7 @@ export const scenes = [
     id: 6,
     name: "ceo-confidence",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-overlay",
     media: {
       type: "image",
@@ -152,6 +158,7 @@ export const scenes = [
     id: 7,
     name: "full-stack",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-overlay",
     media: {
       type: "image",
@@ -175,6 +182,7 @@ export const scenes = [
     id: 8,
     name: "bigger-picture",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "stacked-cards",
     media: {
       type: "image",
@@ -199,6 +207,7 @@ export const scenes = [
     id: 9,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     layout: "cta",
     voiceover: "Alibaba just bet 10 billion dollars on AI. Follow for what happens next.",
     texts: {

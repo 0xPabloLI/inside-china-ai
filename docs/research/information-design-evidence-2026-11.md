@@ -243,9 +243,9 @@ n=20、ρ=.5 的 95% CI 半宽约 ±19%。所以 20 对只能检测结构性差�
 | 移动端重排版 | `data.chart` 820×620；标签上限按列宽/点距计算 | 已实现 |
 | 单高亮 | `info.highlight` + `isHighlighted` | FAIL if >1 |
 | 图表来源 | `texts.source` 必填 | FAIL |
-| 图表与旁白同锚点 | `lib/chart-claim-agreement.mjs` 的 `auditChartClaimAgreement` | advisory |
-| 一个 Peak、Peak 前有图表 | `lib/narrative.mjs` 的 `auditNarrativeArc` | advisory |
-| 一镜一个注意力提示 | `lib/attention.mjs` 的 `auditAttentionBudget` | advisory |
+| 图表与旁白同锚点 | `lib/chart-claim-agreement.mjs` 的 `auditChartClaimAgreement` | FAIL（2026-12-03 升级） |
+| 一个 Peak、Peak 前有图表 | `lib/narrative.mjs` 的 `auditNarrativeArc` | advisory（adopt 已清零，剩 1 条结构性缺陷） |
+| 一镜一个注意力提示 | `lib/attention.mjs` 的 `auditAttentionBudget` | FAIL（2026-12-03 升级） |
 | 图表 pin 合法 | `lib/chart-pin-contract.mjs` | FAIL |
 | 布局身份 | `lib/layout-signature.mjs` | 已实现 |
 | 配对实验 | `experiment.mjs` + `experiment-stats.mjs` | 已实现（T+72h / 发布间隔与顺序 / 3s 时长差 / 双主指标 / 固定 n 不出推断由工具强制） |
@@ -272,6 +272,7 @@ spec §4 的升级条件是「real packs at zero findings」。这条现在可�
 - `checkNarrativeArc` 的 42 条 adopt 全是 `arcRole` 缺失（23 个包连 legacy `narrativeRole` 都没有），不是叙事结构错；8 条 defect 是双 peak、未知角色 `escalation`、peak 落在 35–65% 带外、图表在 peak 之后。
 - `checkAttentionBudget` 的 4 条全是 3 镜以上连续同版式（`data:hero-center` ×4 / ×7 / ×5，`stat-reveal:hero-center` ×3）。
 - 结论：前两个闸已接近可以清零升 FAIL；`checkNarrativeArc` 在 42 个包没填字段前不能升，否则会把「没采用字段」判成「叙事错误」。无 timing 时 peak 位置按等权镜头估算，post-render 用实测时长重算。
+- **2026-12-03 升级结果（#1728）**：两个存量清零后，chart-claim 与 attention-budget 已升为 FAIL 并接进 `runAllSceneDataChecks`。复跑 census：chart-claim `0 / 0 / 76`，attention-budget `0 / 0 / 76`。narrative-arc 的 42 个 adopt 包已补齐 `arcRole`（按数据载荷选一个 peak，其余 E/I/R），adopt `0`；8 条 defect 中 7 条已修（双 peak、未知 `escalation`、peak 出带），剩 1 条 `agibot-funding-600b`：图表本身就是 peak，5 镜等权下任何「图表在 peak 之前」的选择都会把 peak 推出 35–65% 带，属于需要重剪或改规则的结构性决策，留给升 FAIL 的子项。
 - 复跑：`node scripts/short-video/layout-gate-census.mjs [--json] [--pack <id>]`；有包被测到就退出 0，`--pack` 没匹配或遍历失败退出 1 并说明原因。它量距离、不做门禁；加载失败的包单独记 `load-error`，不计入任何闸的 defect。
 
 ## 9. 未解问题

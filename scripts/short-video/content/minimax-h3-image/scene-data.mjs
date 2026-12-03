@@ -26,6 +26,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     layout: "hero-center",
     hookFamily: "result-first",
     voiceover: "MiniMax open sourced a 4K image model, at half the price of closed rivals.",
@@ -43,6 +44,7 @@ export const scenes = [
     id: 2,
     name: "bet",
     visualType: "context",
+    arcRole: "initial",
     layout: "flow",
     voiceover:
       "MiniMax announced H3-Image after its H3 video model. It stayed multimodal while rivals chased text.",
@@ -64,6 +66,7 @@ export const scenes = [
     id: 3,
     name: "cad",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-split",
     media: {
       type: "image",
@@ -88,6 +91,7 @@ export const scenes = [
     id: 4,
     name: "exploded",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-bottom-bar",
     media: {
       type: "image",
@@ -112,6 +116,7 @@ export const scenes = [
     id: 5,
     name: "references",
     visualType: "stat-reveal",
+    arcRole: "peak",
     layout: "hero-center",
     voiceover:
       "Up to 16 reference images in one prompt. That is the consistency problem, mostly solved.",
@@ -125,6 +130,7 @@ export const scenes = [
     id: 6,
     name: "price",
     visualType: "stat-reveal",
+    arcRole: "initial",
     layout: "hero-center",
     voiceover: "QbitAI reported the API at 0.2 yuan an image, with half off in week one.",
     texts: {
@@ -137,6 +143,7 @@ export const scenes = [
     id: 7,
     name: "revenue",
     visualType: "data",
+    arcRole: "initial",
     layout: "hero-center",
     voiceover: "The China startup booked 116.6 million dollars in the first half, up 283 percent.",
     texts: {
@@ -150,6 +157,7 @@ export const scenes = [
     id: 8,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     layout: "hero-center",
     voiceover: "4K generation just stopped being a premium tier. Follow for more China AI.",
     texts: {

@@ -8,6 +8,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     layout: "hero-center",
     assetNeed: "autonomous vehicle driving on city street at night with sensors visible",
     media: {
@@ -37,6 +38,7 @@ export const scenes = [
     id: 2,
     name: "vehicle",
     visualType: "context",
+    arcRole: "initial",
     layout: "hero-center",
     assetNeed: "self-driving car with lidar sensors on roof driving in urban traffic",
     media: {
@@ -60,6 +62,7 @@ export const scenes = [
     id: 3,
     name: "cabin",
     visualType: "info-card",
+    arcRole: "initial",
     layout: "array",
     assetNeed: "autonomous vehicle interior cabin with touchscreen and passenger seats",
     media: {
@@ -85,6 +88,7 @@ export const scenes = [
     id: 4,
     name: "pony-surge",
     visualType: "data",
+    arcRole: "peak",
     layout: "hero-center",
     assetNeed: "robotaxi fleet cars lined up ready for passenger service",
     media: {
@@ -107,6 +111,7 @@ export const scenes = [
     id: 5,
     name: "pony-vs-tesla",
     visualType: "contrast",
+    arcRole: "initial",
     layout: "hero-center",
     assetNeed: "modern autonomous vehicle prototype without steering wheel on display",
     media: {
@@ -131,6 +136,7 @@ export const scenes = [
     id: 6,
     name: "going-global",
     visualType: "info-card",
+    arcRole: "initial",
     layout: "array",
     assetNeed: "autonomous vehicle testing on public road in asian city",
     media: {
@@ -156,6 +162,7 @@ export const scenes = [
     id: 7,
     name: "waymo-vs-china",
     visualType: "contrast",
+    arcRole: "initial",
     layout: "hero-center",
     assetNeed: "waymo self-driving car on city street with passengers",
     media: {
@@ -180,6 +187,7 @@ export const scenes = [
     id: 8,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     layout: "cta",
     voiceover: "China's driverless race is just starting. Follow for more China AI.",
     texts: {

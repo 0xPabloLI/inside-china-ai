@@ -37,6 +37,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     voiceover:
       "DeepSeek's only non-negotiable: team stability. Money and resources are easy. Keep the team together.",
     texts: {
@@ -52,6 +53,7 @@ export const scenes = [
     id: 2,
     name: "core-interest",
     visualType: "concept",
+    arcRole: "initial",
     voiceover:
       "At the 3.5-hour meeting, Liang said: as long as the team stays, we'll build AGI. Everything else is time. At worst, 6 to 12 months late. They won't fail.",
     texts: {
@@ -64,6 +66,7 @@ export const scenes = [
     id: 3,
     name: "why-people-join",
     visualType: "motivation",
+    arcRole: "initial",
     voiceover:
       "People join to build AGI. That's the draw. At the May 20 meeting, Liang said it's vision, not stock options.",
     texts: {
@@ -76,6 +79,7 @@ export const scenes = [
     id: 4,
     name: "agi-roadmap",
     visualType: "roadmap",
+    arcRole: "initial",
     voiceover:
       "DeepSeek's roadmap: language models, 2024 chain-of-thought, 2025 agents, next continuous learning, then the singularity.",
     texts: {
@@ -89,6 +93,7 @@ export const scenes = [
     id: 5,
     name: "self-iteration",
     visualType: "vision",
+    arcRole: "peak",
     voiceover:
       "Beyond that: AI develops its own next versions. Then embodied AI enters the real world.",
     texts: {
@@ -101,6 +106,7 @@ export const scenes = [
     id: 6,
     name: "easiest-path",
     visualType: "insight",
+    arcRole: "initial",
     voiceover:
       "They call this the easiest path. Each step builds on the last. No overtime. Reverse would be brutal.",
     texts: {
@@ -113,6 +119,7 @@ export const scenes = [
     id: 7,
     name: "byproduct-not-destination",
     visualType: "concept",
+    arcRole: "initial",
     voiceover:
       "C-end users and B-end customers are byproducts of the real mission: AGI. Liang said AI could occupy 10% of global GDP. Output is a side effect.",
     texts: {
@@ -125,6 +132,7 @@ export const scenes = [
     id: 8,
     name: "why-they-won",
     visualType: "story",
+    arcRole: "initial",
     voiceover:
       "Last spring people fought for C-end traffic. The one who didn't fight won it anyway.",
     texts: {
@@ -137,6 +145,7 @@ export const scenes = [
     id: 9,
     name: "summary",
     visualType: "summary",
+    arcRole: "initial",
     voiceover:
       "So China's DeepSeek: restraint over greed, team stability over resources, AGI over everything. Vision-driven, not KPI-driven.",
     texts: {
@@ -148,6 +157,7 @@ export const scenes = [
     id: 10,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     voiceover: "Follow for more China AI breakdowns. What's your take on DeepSeek's strategy?",
     texts: {
       action: "FOLLOW FOR MORE",

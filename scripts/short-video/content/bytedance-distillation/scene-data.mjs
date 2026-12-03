@@ -19,6 +19,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     voiceover:
       "ByteDance has 155 million AI users. Its founder just banned the shortcut that could close the gap.",
     texts: {
@@ -32,6 +33,7 @@ export const scenes = [
     id: 2,
     name: "context",
     visualType: "narrative",
+    arcRole: "initial",
     voiceover:
       "China's ByteDance founder rarely speaks at Seed AI meetings. But this time, he was absolute: accept being behind, but do not distill.",
     texts: {
@@ -46,6 +48,7 @@ export const scenes = [
     id: 3,
     name: "what-is-distillation",
     visualType: "concept",
+    arcRole: "initial",
     voiceover:
       "Distillation: a powerful teacher model generates outputs, and a smaller student learns from them. Cheap, fast, standard practice.",
     texts: {
@@ -61,6 +64,7 @@ export const scenes = [
     id: 4,
     name: "three-battles",
     visualType: "data",
+    arcRole: "peak",
     voiceover:
       "Since 2023, three internal battles. DeepSeek R1 shocked everyone. The Blackwell chip gap widened. Kimi K3 forced the issue.",
     texts: {
@@ -76,6 +80,7 @@ export const scenes = [
     id: 5,
     name: "zhang-stance",
     visualType: "quote",
+    arcRole: "initial",
     voiceover:
       "Zhang said: We can accept being temporarily behind, but do not distill. Not from closed models. Not from open ones either.",
     texts: {
@@ -87,6 +92,7 @@ export const scenes = [
     id: 6,
     name: "clean-record",
     visualType: "comparison",
+    arcRole: "initial",
     voiceover:
       "Anthropic accused DeepSeek, Moonshot, and MiniMax of industrial-scale distillation. China's ByteDance was not on that list.",
     texts: {
@@ -104,6 +110,7 @@ export const scenes = [
     id: 7,
     name: "compute-gap",
     visualType: "data",
+    arcRole: "initial",
     voiceover:
       "ByteDance trained Seedance on H20 chips, the only Nvidia chip China can legally buy. A fraction of B200 power.",
     texts: {
@@ -120,6 +127,7 @@ export const scenes = [
     id: 8,
     name: "same-day",
     visualType: "contrast",
+    arcRole: "initial",
     voiceover:
       "Same day Zhang spoke, DeepSeek announced a major API price increase. One company raises prices on strength. The other chooses the harder path.",
     texts: {
@@ -133,6 +141,7 @@ export const scenes = [
     id: 9,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     voiceover: "Three debates rejected. The shortcut stays banned. Follow China AI News for more.",
     texts: {
       action: "FOLLOW FOR MORE",

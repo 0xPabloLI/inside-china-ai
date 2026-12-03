@@ -21,6 +21,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     voiceover:
       "This China AI company's stock dropped 80% in five months. Anthropic accused them of the largest distillation volume of any lab.",
     texts: {
@@ -34,6 +35,7 @@ export const scenes = [
     id: 2,
     name: "recap",
     visualType: "recap",
+    arcRole: "initial",
     voiceover:
       "Part one: DeepSeek's crack. Part two: Kimi's benchmarks. Now: who won, who lost, and what it means.",
     texts: {
@@ -45,6 +47,7 @@ export const scenes = [
     id: 3,
     name: "minimax-crash",
     visualType: "timeline",
+    arcRole: "initial",
     voiceover:
       "MiniMax peaked at thirteen hundred in March. July ninth: lock-up expiry, eighteen percent single-day drop. Stock hit one hundred eighty-six. Eighty percent down.",
     texts: {
@@ -60,6 +63,7 @@ export const scenes = [
     id: 4,
     name: "moonshot-win",
     visualType: "stat-reveal",
+    arcRole: "peak",
     voiceover:
       "Meanwhile, Moonshot closed $3.5B at a $35B valuation. Bloomberg reported, July 29. Subscriptions suspended within 48 hours of launch.",
     texts: {
@@ -72,6 +76,7 @@ export const scenes = [
     id: 5,
     name: "ipo-drama",
     visualType: "contrast",
+    arcRole: "initial",
     voiceover:
       "Moonshot targeted a fifty billion I-P-O, then denied filing plans August third. Alibaba backed them with twenty thousand Nvidia chips.",
     texts: {
@@ -83,6 +88,7 @@ export const scenes = [
     id: 6,
     name: "the-playbook",
     visualType: "quote",
+    arcRole: "initial",
     voiceover:
       "DeepSeek started it. China's playbook: wait, improve, distill. Kimi opened this door.",
     texts: {
@@ -94,6 +100,7 @@ export const scenes = [
     id: 7,
     name: "verification",
     visualType: "data-table",
+    arcRole: "initial",
     voiceover:
       "We verified twenty-three claims against public sources. Three directly contradicted public data. Fourteen could not be independently confirmed.",
     texts: {
@@ -110,6 +117,7 @@ export const scenes = [
     id: 8,
     name: "closing",
     visualType: "closing",
+    arcRole: "initial",
     voiceover:
       "The core story is confirmed. The specifics remain contested. But the benchmarks may be lying to you.",
     texts: {
@@ -121,6 +129,7 @@ export const scenes = [
     id: 9,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     voiceover: "That's the full story. Follow for more China AI analysis. This is China AI News.",
     texts: {
       brand: "CHINA AI NEWS",

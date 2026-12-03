@@ -26,6 +26,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     voiceover: "DeepSeek has no KPIs. No org chart. Only a vision.",
     texts: {
       subject: "DEEPSEEK",
@@ -38,6 +39,7 @@ export const scenes = [
     id: 2,
     name: "intro",
     visualType: "narrative",
+    arcRole: "initial",
     voiceover:
       "In a rare 3.5-hour meeting, China AI's most secretive CEO revealed why DeepSeek chooses restraint over profit.",
     texts: {
@@ -52,6 +54,7 @@ export const scenes = [
     id: 3,
     name: "origin-story",
     visualType: "story",
+    arcRole: "initial",
     voiceover:
       "They started as ordinary people. No money, no chips, no fame. Just one thing: build AGI for humanity.",
     texts: {
@@ -69,6 +72,7 @@ export const scenes = [
     id: 4,
     name: "price-cut",
     visualType: "data",
+    arcRole: "initial",
     voiceover:
       "When revenue surged, Liang did something crazy. He cut prices by 75 percent. The team cheered.",
     texts: {
@@ -81,6 +85,7 @@ export const scenes = [
     id: 5,
     name: "quote-kindness",
     visualType: "quote",
+    arcRole: "initial",
     voiceover: "We started with great kindness toward the world. Beyond money.",
     texts: {
       quote: "GREAT KINDNESS BEYOND MONEY",
@@ -91,6 +96,7 @@ export const scenes = [
     id: 6,
     name: "vision-not-slogan",
     visualType: "contrast",
+    arcRole: "peak",
     voiceover:
       "Vision isn't a slogan on the wall. It's how you actually do things. Unwritten, but everyone feels it.",
     texts: {
@@ -106,6 +112,7 @@ export const scenes = [
     id: 7,
     name: "jack-welch",
     visualType: "context",
+    arcRole: "initial",
     voiceover:
       "Liang cites GE's Jack Welch. Got most things wrong, but nailed this: vision matters most.",
     texts: {
@@ -122,6 +129,7 @@ export const scenes = [
     id: 8,
     name: "open-source-paradox",
     visualType: "concept",
+    arcRole: "initial",
     voiceover:
       "That's why DeepSeek open-sources everything. AI will be 10 percent of global GDP. You can't monopolize that.",
     texts: {
@@ -136,6 +144,7 @@ export const scenes = [
     id: 9,
     name: "vs-glm",
     visualType: "comparison",
+    arcRole: "initial",
     voiceover:
       "Zhipu also open-sources, but it feels forced. For DeepSeek, it's intentional. The vision requires it.",
     texts: {
@@ -154,6 +163,7 @@ export const scenes = [
     id: 10,
     name: "summary",
     visualType: "summary",
+    arcRole: "initial",
     voiceover:
       "So China's DeepSeek runs on vision, not KPIs. Kindness over profit, open by design. Part 2: the 10-month pricing rule.",
     texts: {
@@ -168,6 +178,7 @@ export const scenes = [
     id: 11,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     voiceover:
       "Follow for part 2 tomorrow, where we break down DeepSeek's wild 10-month pricing rule.",
     texts: {

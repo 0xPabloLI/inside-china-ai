@@ -179,7 +179,7 @@ Title 和 Hashtags 直接取用（经过品牌一致性检查后）。默认（�
 - **不要假精度**：数据是相对指数就写相对指数（`unit: "%"` 或 `INDEX`），不要把 100/50 说成精确的百分比下降。
 - **不必自己写图表 spec**：关系→图型、零基线、标签上限、`clean` / `terminal` 面板都由 `lib/info-grammar.mjs` 和设计文档约束；写稿只负责数据、单位、claim 和读法。
 
-`checkChartClaimAgreement` 目前是 advisory：VO/屏上文字找不到锚点、时间窗没被点名、K 线 pin 没写单位/窗口时会提示；它不阻断渲染，但要在 HITL 报告里处理或说明。
+`checkChartClaimAgreement` 是 FAIL：VO/屏上文字找不到锚点、时间窗没被点名、K 线 pin 没写单位/窗口会阻断渲染。写稿阶段就把锚点写进去，不要留到 HITL 再解释。
 
 ### 画面描述合同（锚点 / 动作 / 结果，#529）
 
