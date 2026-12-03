@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * Layout gate census — how far the three advisory gates are from promotion.
+ * Layout gate census — how far the layout gates are from promotion.
  *
- * `docs/specs/spec-information-layout-v2.md` §4 says promotion of
- * `checkChartClaimAgreement`, `checkNarrativeArc` and `checkAttentionBudget`
- * "requires real packs at zero findings". That sentence is a measurement, not
- * a judgment: this script runs the three audits over every authored pack and
+ * `docs/specs/spec-information-layout-v2.md` §4 says promotion of a gate needs
+ * "real packs at zero findings". That sentence is a measurement, not a
+ * judgment: this script runs the three audits over every authored pack and
  * reports, per gate, how many packs are clean, how many carry a defect, how
  * many only lack the new field, and which findings cannot be decided before a
- * render.
+ * render. As of 2026-12-03 chart-claim and attention-budget are FAIL gates;
+ * the census keeps measuring them so a regression is visible, while
+ * narrative-arc is still the advisory gate awaiting its promotion decision.
  *
  * The buckets are deliberately distinct. A pack that never declares
  * `arcRole` is not a broken arc; it is an adoption gap, and promoting the gate
@@ -48,7 +49,7 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const CONTENT_DIR = join(SCRIPT_DIR, "content");
 
 /**
- * The three editorial gates this census covers, in spec-table order. Each
+ * The three layout gates this census covers, in spec-table order. Each
  * `check` is the gate module's own constant, so the table can never drift
  * from what the gate stamps on its rows.
  */

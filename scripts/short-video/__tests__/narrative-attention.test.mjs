@@ -29,6 +29,7 @@ const passingArc = [
 ];
 
 const warnings = (rows) => rows.filter((row) => row.level === "warn");
+const failures = (rows) => rows.filter((row) => row.level === "fail");
 
 describe("narrative arc", () => {
   it("exposes the E/I/P/R vocabulary without mapping legacy S/T/A/R", () => {
@@ -188,16 +189,16 @@ describe("attention budget", () => {
     expect(runs[1]).toMatchObject({ key: "data:set-piece", length: 1 });
   });
 
-  it("warns on three consecutive information scenes with the same layout", () => {
+  it("fails on three consecutive information scenes with the same layout", () => {
     const rows = auditAttentionBudget([scene(1), scene(2), scene(3)]);
-    expect(warnings(rows)).toHaveLength(1);
-    expect(warnings(rows)[0].detail).toContain(
+    expect(failures(rows)).toHaveLength(1);
+    expect(failures(rows)[0].detail).toContain(
       "3 consecutive information scenes share data:set-piece",
     );
-    expect(warnings(rows)[0].detail).toContain("scenes 1, 2, 3");
+    expect(failures(rows)[0].detail).toContain("scenes 1, 2, 3");
   });
 
-  it("does not warn when a narrative beat interrupts the run", () => {
+  it("does not fail when a narrative beat interrupts the run", () => {
     const rows = auditAttentionBudget([
       scene(1),
       scene(2),
@@ -207,23 +208,23 @@ describe("attention budget", () => {
     expect(rows[0].level).toBe("pass");
   });
 
-  it("warns when a scene declares two cues", () => {
+  it("fails when a scene declares two cues", () => {
     const rows = auditAttentionBudget([
       scene(1, null, { attention: { cue: ["motion", "highlight"] } }),
     ]);
-    expect(warnings(rows)[0].detail).toContain("declares 2 attention cues");
+    expect(failures(rows)[0].detail).toContain("declares 2 attention cues");
   });
 
-  it("warns when a terminal chart panel carries another declared cue", () => {
+  it("fails when a terminal chart panel carries another declared cue", () => {
     const rows = auditAttentionBudget([
       scene(1, null, { info: { panelVariant: "terminal" }, attention: { cue: "highlight" } }),
     ]);
-    expect(warnings(rows)[0].detail).toContain("terminal chart panel");
+    expect(failures(rows)[0].detail).toContain("terminal chart panel");
   });
 
-  it("warns on a non-string cue instead of throwing", () => {
+  it("fails on a non-string cue instead of throwing", () => {
     const rows = auditAttentionBudget([scene(1, null, { attention: { cue: { kind: "motion" } } })]);
-    expect(warnings(rows)[0].detail).toContain("non-string `attention.cue`");
+    expect(failures(rows)[0].detail).toContain("non-string `attention.cue`");
   });
 
   it("passes one cue with no repeated layout", () => {
@@ -235,8 +236,8 @@ describe("attention budget", () => {
   });
 });
 
-describe("advisory wiring", () => {
-  it("puts both audits in the editorial bucket and never in fail", () => {
+describe("gate wiring", () => {
+  it("keeps the arc advisory while the attention budget blocks", () => {
     const scenes = [
       scene(1, "establisher", { visualType: "hook" }),
       scene(2, "initial", { info: chart }),
@@ -246,14 +247,13 @@ describe("advisory wiring", () => {
     ];
     const results = runAllSceneDataChecks(scenes, null);
     const narrative = results.editorial.find((row) => row.check.includes("Narrative arc"));
-    const attention = results.editorial.find((row) => row.check.includes("Attention budget"));
+    const attention = results.fail.find((row) => row.check.includes("Attention budget"));
     expect(narrative).toBeDefined();
     expect(attention).toBeDefined();
     expect(narrative.level).toBe("advisory");
-    expect(attention.level).toBe("advisory");
+    expect(attention.level).toBe("fail");
     expect(narrative.severity).not.toBe("fail");
-    expect(attention.severity).not.toBe("fail");
     expect(results.fail.some((row) => row.check.includes("Narrative arc"))).toBe(false);
-    expect(results.fail.some((row) => row.check.includes("Attention budget"))).toBe(false);
+    expect(results.editorial.some((row) => row.check.includes("Attention budget"))).toBe(false);
   });
 });

@@ -11,7 +11,9 @@
  *    visualType:layout. The pack stops changing shape even though the words
  *    change, which is the visual equivalent of a monotone voice.
  *
- * The audit is advisory first. It never blocks a render.
+ * The audit is blocking as of 2026-12-03 (#1728): the published packs were
+ * measured at zero findings, so a new violation is a render stop rather than a
+ * reminder.
  */
 
 import { INFO_LAYOUT_TYPES, resolveRenderLayout } from "./text-slots.mjs";
@@ -112,7 +114,7 @@ export function auditAttentionBudget(scenes) {
     ) {
       findings.push(
         row(
-          "warn",
+          "fail",
           `Scene ${scene.id ?? index + 1} has a non-string \`attention.cue\`; expected a string or an array of strings.`,
           'Declare at most one cue, e.g. `attention: { cue: "highlight" }`.',
         ),
@@ -123,7 +125,7 @@ export function auditAttentionBudget(scenes) {
     if (cues.length > 1) {
       findings.push(
         row(
-          "warn",
+          "fail",
           `Scene ${scene.id ?? index + 1} declares ${cues.length} attention cues (${cues.join(", ")}); one per scene is the budget.`,
           "Keep the cue that carries the claim and remove the rest; a second cue competes rather than reinforces.",
         ),
@@ -133,7 +135,7 @@ export function auditAttentionBudget(scenes) {
     if (scene?.info?.panelVariant === "terminal" && cues.length > 0) {
       findings.push(
         row(
-          "warn",
+          "fail",
           `Scene ${scene.id ?? index + 1} combines the terminal chart panel with an additional cue (${cues.join(", ")}).`,
           "The terminal frame is already the decorated layer; use the clean panel for A/B comparison or remove the extra cue.",
         ),
@@ -146,7 +148,7 @@ export function auditAttentionBudget(scenes) {
     const ids = run.sceneIds.filter((id) => id !== undefined);
     findings.push(
       row(
-        "warn",
+        "fail",
         `${run.length} consecutive information scenes share ${run.key}${ids.length ? ` (scenes ${ids.join(", ")})` : ""}.`,
         "Change one scene's layout or insert a narrative/quote beat; three identical information shapes read as a template loop.",
       ),

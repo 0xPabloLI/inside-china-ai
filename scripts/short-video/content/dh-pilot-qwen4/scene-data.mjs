@@ -14,6 +14,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     narrativeRole: "S",
     retentionMechanism: null,
     layout: "hero-center",
@@ -42,6 +43,7 @@ export const scenes = [
     id: 2,
     name: "tease",
     visualType: "narrative",
+    arcRole: "initial",
     narrativeRole: "T",
     retentionMechanism: "open-loop",
     layout: "stacked-cards",
@@ -61,6 +63,7 @@ export const scenes = [
     id: 3,
     name: "open-weights",
     visualType: "narrative",
+    arcRole: "initial",
     narrativeRole: "A",
     retentionMechanism: "curiosity-gap",
     layout: "stacked-cards",
@@ -80,6 +83,7 @@ export const scenes = [
     id: 4,
     name: "specs",
     visualType: "narrative",
+    arcRole: "initial",
     narrativeRole: "A",
     retentionMechanism: null,
     layout: "stacked-cards",
@@ -99,6 +103,7 @@ export const scenes = [
     id: 5,
     name: "cost-interrupt",
     visualType: "narrative",
+    arcRole: "initial",
     narrativeRole: "R",
     retentionMechanism: "pattern-interrupt",
     layout: "stacked-cards",
@@ -126,6 +131,7 @@ export const scenes = [
     id: 6,
     name: "hybrid-attention",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-overlay",
     narrativeRole: "R",
     retentionMechanism: null,
@@ -161,6 +167,7 @@ export const scenes = [
     id: 7,
     name: "benchmarks",
     visualType: "stat-reveal",
+    arcRole: "peak",
     // 2026-09-10 A/B evidence: with the narrative instruct this line gets a
     // ~4s hallucinated pre-roll; with no instruct it truncates mid-"53.4" or
     // loops. The data instruct (refStyle) reads it completely and cleanly.
@@ -180,6 +187,7 @@ export const scenes = [
     id: 8,
     name: "long-context",
     visualType: "narrative",
+    arcRole: "initial",
     narrativeRole: "R",
     retentionMechanism: null,
     // FIXTURE (spec T8): exercises the non-destructive branch — a `b-roll`
@@ -216,6 +224,7 @@ export const scenes = [
     id: 9,
     name: "loop-closure",
     visualType: "narrative",
+    arcRole: "initial",
     narrativeRole: "R",
     retentionMechanism: "loop-closure",
     // Was media-overlay with no media — which rendered an empty middle band
@@ -237,6 +246,7 @@ export const scenes = [
     id: 10,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     narrativeRole: "T-Tell",
     retentionMechanism: null,
     // #214 E2E pilot (ticket 06): avatar declared on the CTA scene. videoPath

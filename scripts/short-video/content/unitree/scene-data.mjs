@@ -15,6 +15,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     voiceover: "A robot stock opened up 629 percent today. Market cap: 445 billion yuan.",
     texts: {
       badge: "BREAKING",
@@ -30,6 +31,7 @@ export const scenes = [
     id: 2,
     name: "ipo-details",
     visualType: "narrative",
+    arcRole: "initial",
     media: {
       type: "video",
       path: "assets/unitree-demo.mp4",
@@ -49,6 +51,7 @@ export const scenes = [
     id: 3,
     name: "demand",
     visualType: "data",
+    arcRole: "initial",
     voiceover:
       "Securities Times said 978 million investors tried to buy. Win rate 0.018 percent. 8288 times oversubscribed. All records.",
     texts: {
@@ -62,6 +65,7 @@ export const scenes = [
     id: 4,
     name: "founder",
     visualType: "info-card",
+    arcRole: "initial",
     media: {
       type: "image",
       path: "assets/unitree-building.jpg",
@@ -87,6 +91,7 @@ export const scenes = [
     id: 5,
     name: "superman-reveal",
     visualType: "narrative",
+    arcRole: "initial",
     media: {
       type: "video",
       path: "assets/unitree-superman-demo.mp4",
@@ -106,6 +111,7 @@ export const scenes = [
     id: 6,
     name: "deepseek-backing",
     visualType: "context",
+    arcRole: "peak",
     layout: "flow",
     voiceover:
       "DeepSeek backed the IPO. Liang Wenfeng's allocation gained 1.1 billion yuan day one. Tencent and the pension fund joined.",
@@ -121,6 +127,7 @@ export const scenes = [
     id: 7,
     name: "valuation-warning",
     visualType: "quote",
+    arcRole: "initial",
     media: {
       type: "video",
       path: "assets/unitree-demo.mp4",
@@ -140,6 +147,7 @@ export const scenes = [
     id: 8,
     name: "agibot-rivalry",
     visualType: "contrast",
+    arcRole: "initial",
     layout: "split",
     voiceover:
       "But AgiBot shipped more humanoids in H1. Yu-shu IPO'd first, but lost the shipment crown.",
@@ -156,6 +164,7 @@ export const scenes = [
     id: 9,
     name: "china-dominance",
     visualType: "stat-reveal",
+    arcRole: "initial",
     voiceover:
       "China holds 97 percent of global humanoid shipments. But 73 percent of the company's revenue is still research, not industry.",
     texts: {
@@ -169,6 +178,7 @@ export const scenes = [
     id: 10,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     voiceover: "First robot stock popped 629 percent. Follow for more China AI intelligence.",
     texts: {
       brand: "CHINA AI NEWS",

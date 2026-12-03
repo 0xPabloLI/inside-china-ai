@@ -9,6 +9,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover: "7 labs in China, 7 different ways to steal Claude. Anthropic named them all.",
@@ -24,6 +25,7 @@ export const scenes = [
     id: 2,
     name: "alibaba",
     visualType: "data",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -40,7 +42,8 @@ export const scenes = [
     id: 3,
     name: "moonshot",
     visualType: "data",
-    layout: "hero-center",
+    arcRole: "initial",
+    layout: "year-source",
     mediaStrategy: "asset-then-broll",
     voiceover:
       "Anthropic revealed Moonshot secretly routing your Kimi requests to Claude and passing the answers back. You never knew.",
@@ -56,6 +59,7 @@ export const scenes = [
     id: 4,
     name: "deepseek",
     visualType: "data",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -72,6 +76,7 @@ export const scenes = [
     id: 5,
     name: "zhipu",
     visualType: "data",
+    arcRole: "peak",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -88,7 +93,8 @@ export const scenes = [
     id: 6,
     name: "xiaomi",
     visualType: "data",
-    layout: "hero-center",
+    arcRole: "initial",
+    layout: "year-source",
     mediaStrategy: "asset-then-broll",
     voiceover:
       "Xiaomi launched a free trial to attract overseas developers, then replayed their coding sessions to Claude.",
@@ -104,6 +110,7 @@ export const scenes = [
     id: 7,
     name: "sensetime",
     visualType: "data",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -120,6 +127,7 @@ export const scenes = [
     id: 8,
     name: "minimax",
     visualType: "data",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -136,6 +144,7 @@ export const scenes = [
     id: 9,
     name: "pattern",
     visualType: "contrast",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -152,6 +161,7 @@ export const scenes = [
     id: 10,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover: "Seven labs, seven methods. Follow China AI News.",

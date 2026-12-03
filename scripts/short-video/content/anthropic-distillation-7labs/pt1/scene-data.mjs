@@ -9,6 +9,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     aiVideo: { prompt: "futuristic AI data center with glowing server racks, cinematic vertical" },
@@ -25,6 +26,7 @@ export const scenes = [
     id: 2,
     name: "context",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-bottom-bar",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -47,6 +49,7 @@ export const scenes = [
     id: 3,
     name: "scale",
     visualType: "data",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     aiVideo: { prompt: "data visualization of API requests, digital counter showing millions" },
@@ -63,6 +66,7 @@ export const scenes = [
     id: 4,
     name: "deepseek",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-bottom-bar",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -85,6 +89,7 @@ export const scenes = [
     id: 5,
     name: "pla-leak",
     visualType: "data",
+    arcRole: "peak",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -101,7 +106,8 @@ export const scenes = [
     id: 6,
     name: "soe-leak",
     visualType: "data",
-    layout: "hero-center",
+    arcRole: "initial",
+    layout: "year-source",
     mediaStrategy: "asset-then-broll",
     voiceover:
       "An engineer at a state owned enterprise exposed internal code and live credentials from multiple Chinese tech companies.",
@@ -117,6 +123,7 @@ export const scenes = [
     id: 7,
     name: "russia-leak",
     visualType: "data",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -133,6 +140,7 @@ export const scenes = [
     id: 8,
     name: "police-leak",
     visualType: "data",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -149,6 +157,7 @@ export const scenes = [
     id: 9,
     name: "stakes",
     visualType: "contrast",
+    arcRole: "initial",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover:
@@ -164,6 +173,7 @@ export const scenes = [
     id: 10,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     layout: "hero-center",
     mediaStrategy: "asset-then-broll",
     voiceover: "The backend was swapped. Follow China AI News.",

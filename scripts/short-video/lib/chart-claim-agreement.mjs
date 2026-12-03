@@ -4,8 +4,9 @@
  * A native chart can be numerically correct and still disagree with the
  * narration: the voiceover says "35 to 50" while the chart plots 3.5 and 5.0,
  * or the chart claims a June window the script never mentions. This audit
- * looks for one shared anchor, not for semantic equivalence. It is advisory
- * first: a false positive should cost a writer one sentence, never a render.
+ * looks for one shared anchor, not for semantic equivalence. It blocks as of
+ * 2026-12-03 (#1728): the published packs were measured at zero findings, so
+ * one missing anchor is now a render stop, never a silent reminder.
  *
  * Two chart paths are covered:
  *
@@ -160,7 +161,7 @@ function auditNative(scene, index) {
   if (data.length === 0) {
     return [
       row(
-        "warn",
+        "fail",
         `Scene ${scene.id ?? index + 1} has a native chart but no readable data points.`,
         "Add at least one `{ label, value }` datum so the claim can be checked.",
       ),
@@ -189,7 +190,7 @@ function auditNative(scene, index) {
     const labels = info.chart === "candle" ? [] : data.map((datum) => datum.label).filter(text);
     findings.push(
       row(
-        "warn",
+        "fail",
         info.chart === "candle"
           ? `Scene ${scene.id ?? index + 1} draws ${data.length} daily candles but none of their high/low/close prices appears in the voiceover or scene text.`
           : `Scene ${scene.id ?? index + 1} plots ${labels.join(", ")} but neither a label nor a value appears in the voiceover or scene text.`,
@@ -203,7 +204,7 @@ function auditNative(scene, index) {
     if (!voiceoverNames(tokens, scene.voiceover)) {
       findings.push(
         row(
-          "warn",
+          "fail",
           `Scene ${scene.id ?? index + 1} declares a ${info.time.from} to ${info.time.to} window, but the voiceover never names its year or month.`,
           'Say the window in the voiceover (e.g. "between January and July") or remove `info.time` if the chart is not making a time claim.',
         ),
@@ -236,7 +237,7 @@ function auditPin(scene, index) {
   if (candidates.some((value) => hasUnitOrWindow(value, scene.chart))) return [];
   return [
     row(
-      "warn",
+      "fail",
       `Scene ${scene.id ?? index + 1} pins a chart image but none of its on-screen text names the unit or claim window.`,
       'Add the unit and window (e.g. "HK$ 2,980 → 454, JUN–NOV") to `texts.subtext`, `texts.source`, or the hook number fields; a K-line without a readable window cannot be checked against the script.',
     ),

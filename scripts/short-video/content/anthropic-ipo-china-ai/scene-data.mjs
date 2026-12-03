@@ -53,7 +53,7 @@ export const scenes = [
     id: 3,
     name: "selloff",
     visualType: "stat-reveal",
-    layout: "hero-center",
+    layout: "set-piece",
     arcRole: "initial",
     narrativeRole: "A",
     media: null,

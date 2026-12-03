@@ -14,6 +14,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     layout: "hero-center",
     voiceover:
       "382 million users. That's ByteDance's Doubao. Today it launched Doubao Work, an agent operating your computer. But here's what nobody noticed.",
@@ -34,6 +35,7 @@ export const scenes = [
     id: 2,
     name: "tease",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-bottom-bar",
     media: {
       type: "image",
@@ -56,6 +58,7 @@ export const scenes = [
     id: 3,
     name: "what-it-does",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-bottom-bar",
     media: {
       type: "image",
@@ -78,6 +81,7 @@ export const scenes = [
     id: 4,
     name: "computer-control",
     visualType: "narrative",
+    arcRole: "peak",
     layout: "media-split",
     media: {
       type: "image",
@@ -101,6 +105,7 @@ export const scenes = [
     id: 5,
     name: "feishu-integration",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-split",
     media: {
       type: "image",
@@ -124,6 +129,7 @@ export const scenes = [
     id: 6,
     name: "knowledge-loop",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-overlay",
     media: {
       type: "image",
@@ -148,6 +154,7 @@ export const scenes = [
     id: 7,
     name: "market-context",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-overlay",
     media: {
       type: "image",
@@ -172,6 +179,7 @@ export const scenes = [
     id: 8,
     name: "competition",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "stacked-cards",
     media: {
       type: "image",
@@ -196,6 +204,7 @@ export const scenes = [
     id: 9,
     name: "bigger-picture",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "stacked-cards",
     media: {
       type: "image",
@@ -220,6 +229,7 @@ export const scenes = [
     id: 10,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     voiceover:
       "ByteDance put an AI agent inside every Feishu and Lark. Will your boss notice? Follow for more.",
     texts: {

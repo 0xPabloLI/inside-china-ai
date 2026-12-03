@@ -13,6 +13,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     layout: "hero-center",
     mediaStrategy: "asset",
     media: {
@@ -41,6 +42,7 @@ export const scenes = [
     id: 2,
     name: "stakes",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-overlay",
     mediaStrategy: "asset",
     media: {
@@ -65,6 +67,7 @@ export const scenes = [
     id: 3,
     name: "result",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-overlay",
     mediaStrategy: "asset",
     media: {
@@ -89,6 +92,7 @@ export const scenes = [
     id: 4,
     name: "tech",
     visualType: "narrative",
+    arcRole: "peak",
     layout: "media-overlay",
     mediaStrategy: "asset",
     media: {
@@ -113,6 +117,7 @@ export const scenes = [
     id: 5,
     name: "breakthroughs",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-overlay",
     mediaStrategy: "asset",
     media: {
@@ -137,6 +142,7 @@ export const scenes = [
     id: 6,
     name: "benchmarks",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-overlay",
     mediaStrategy: "asset",
     media: {
@@ -161,6 +167,7 @@ export const scenes = [
     id: 7,
     name: "bigger-picture",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "media-overlay",
     mediaStrategy: "asset",
     media: {
@@ -185,6 +192,7 @@ export const scenes = [
     id: 8,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     layout: "hero-center",
     mediaStrategy: "asset",
     voiceover:

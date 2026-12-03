@@ -27,6 +27,7 @@ export const scenes = [
     id: 1,
     name: "hook",
     visualType: "hook",
+    arcRole: "establisher",
     layout: "hero-center",
     hookFamily: "contrarian-claim",
     voiceover: "Baidu did not launch another model this week. It launched a market for tokens.",
@@ -42,6 +43,7 @@ export const scenes = [
     id: 2,
     name: "launch",
     visualType: "context",
+    arcRole: "initial",
     layout: "flow",
     voiceover: "Li Yanhong unveiled it on November 12. He calls it a token exchange.",
     texts: {
@@ -62,6 +64,7 @@ export const scenes = [
     id: 3,
     name: "mechanism",
     visualType: "context",
+    arcRole: "initial",
     layout: "flow",
     voiceover: "The idea is simple. One model, many suppliers, listed side by side.",
     texts: {
@@ -82,6 +85,7 @@ export const scenes = [
     id: 4,
     name: "listing",
     visualType: "narrative",
+    arcRole: "initial",
     layout: "stacked-cards",
     voiceover:
       "Every listing shows price, latency, and seven day success rate. One key switches suppliers.",
@@ -97,6 +101,7 @@ export const scenes = [
     id: 5,
     name: "trust",
     visualType: "context",
+    arcRole: "peak",
     layout: "flow",
     voiceover:
       "Baidu said resellers never prove which model answered. Its answer is fingerprinting and a credit score.",
@@ -119,6 +124,7 @@ export const scenes = [
     id: 6,
     name: "scale",
     visualType: "stat-reveal",
+    arcRole: "initial",
     layout: "hero-center",
     voiceover: "In China, Baidu said 50 million calls a day in month one. None of it is audited.",
     texts: {
@@ -131,6 +137,7 @@ export const scenes = [
     id: 7,
     name: "supply",
     visualType: "data",
+    arcRole: "initial",
     layout: "hero-center",
     voiceover:
       "Baidu's ERNIE 5.5 Flash ships 280 billion parameters, 14 billion active, one million token context.",
@@ -145,6 +152,7 @@ export const scenes = [
     id: 8,
     name: "cta",
     visualType: "cta",
+    arcRole: "release",
     layout: "hero-center",
     voiceover: "China is pricing compute like a commodity. Follow for what changes next.",
     texts: {

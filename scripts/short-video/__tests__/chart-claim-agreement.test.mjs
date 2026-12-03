@@ -21,7 +21,7 @@ const native = (info, extra = {}) => ({
   ...extra,
 });
 
-const warnings = (rows) => rows.filter((row) => row.level === "warn");
+const failures = (rows) => rows.filter((row) => row.level === "fail");
 
 describe("chart claim agreement", () => {
   it("passes a pack with no chart scenes", () => {
@@ -41,7 +41,7 @@ describe("chart claim agreement", () => {
     expect(rows[0].level).toBe("pass");
   });
 
-  it("warns when neither a label nor a value is named", () => {
+  it("fails when neither a label nor a value is named", () => {
     const rows = auditChartClaimAgreement([
       native(
         {},
@@ -51,7 +51,7 @@ describe("chart claim agreement", () => {
         },
       ),
     ]);
-    expect(warnings(rows)[0].detail).toContain("neither a label nor a value");
+    expect(failures(rows)[0].detail).toContain("neither a label nor a value");
   });
 
   it("does not let a year satisfy a small value", () => {
@@ -66,7 +66,7 @@ describe("chart claim agreement", () => {
         { voiceover: "In 2024 the company shipped a model.", texts: {} },
       ),
     ]);
-    expect(warnings(rows)[0].detail).toContain("neither a label nor a value");
+    expect(failures(rows)[0].detail).toContain("neither a label nor a value");
   });
 
   it("passes when the voiceover names the declared time window", () => {
@@ -79,9 +79,9 @@ describe("chart claim agreement", () => {
     expect(rows[0].level).toBe("pass");
   });
 
-  it("warns when the declared time window is absent from the voiceover", () => {
+  it("fails when the declared time window is absent from the voiceover", () => {
     const rows = auditChartClaimAgreement([native({ time: { from: "2026-01", to: "2026-07" } })]);
-    expect(warnings(rows)[0].detail).toContain("never names its year or month");
+    expect(failures(rows)[0].detail).toContain("never names its year or month");
   });
 
   it("anchors a three-digit label after the renderer drops decimals", () => {
@@ -126,7 +126,7 @@ describe("chart claim agreement", () => {
     expect(rows[0].level).toBe("pass");
   });
 
-  it("warns on a chart pin with no unit or window in any text field", () => {
+  it("fails on a chart pin with no unit or window in any text field", () => {
     const rows = auditChartClaimAgreement([
       {
         id: 1,
@@ -135,20 +135,27 @@ describe("chart claim agreement", () => {
         texts: { subtext: "THE STOCK", source: "SOURCE: HKEX" },
       },
     ]);
-    expect(warnings(rows)[0].detail).toContain("none of its on-screen text");
+    expect(failures(rows)[0].detail).toContain("none of its on-screen text");
   });
 
-  it("is wired into the editorial bucket, not the blocking gates", () => {
+  it("is wired into the blocking gates, not the editorial bucket", () => {
     const scenes = [
       { id: 1, visualType: "hook", voiceover: "hello", texts: { bigNumber: "1" } },
-      native(),
+      native(
+        {},
+        {
+          voiceover: "The company is growing fast.",
+          texts: { label: "VALUATION", subtext: "THE TREND", source: "SOURCE: PENGPAI" },
+        },
+      ),
       { id: 3, visualType: "cta", voiceover: "follow" },
     ];
     const results = runAllSceneDataChecks(scenes, null);
-    const row = results.editorial.find((item) => item.check.includes("Chart claim agreement"));
+    const row = results.fail.find((item) => item.check.includes("Chart claim agreement"));
     expect(row).toBeDefined();
-    expect(row.level).toBe("advisory");
-    expect(row.severity).not.toBe("fail");
-    expect(results.fail.some((item) => item.check.includes("Chart claim agreement"))).toBe(false);
+    expect(row.level).toBe("fail");
+    expect(results.editorial.some((item) => item.check.includes("Chart claim agreement"))).toBe(
+      false,
+    );
   });
 });

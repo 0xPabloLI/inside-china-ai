@@ -37,7 +37,7 @@ export const scenes = [
     visualType: "narrative",
     layout: "media-bottom-bar",
     narrativeRole: "T",
-    arcRole: "peak",
+    arcRole: "initial",
     retentionMechanism: "open-loop",
     mediaStrategy: "asset",
     media: {
@@ -120,7 +120,7 @@ export const scenes = [
     visualType: "narrative",
     layout: "media-bottom-bar",
     narrativeRole: "R",
-    arcRole: "initial",
+    arcRole: "peak",
     retentionMechanism: "pattern-interrupt",
     mediaStrategy: "asset",
     mediaRole: "evidence",

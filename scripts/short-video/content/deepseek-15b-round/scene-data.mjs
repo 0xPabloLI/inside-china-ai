@@ -4,6 +4,7 @@ export const scenes = [
   {
     id: 1,
     visualType: "hook",
+    arcRole: "establisher",
     layout: "hero-center",
     narrativeRole: "S",
     voiceover: "DeepSeek asked for 7.5 billion dollars. Investors handed over 15 billion.",
@@ -21,6 +22,7 @@ export const scenes = [
   {
     id: 2,
     visualType: "info-card",
+    arcRole: "initial",
     layout: "array",
     narrativeRole: "T",
     retentionMechanism: "open-loop",
@@ -36,6 +38,7 @@ export const scenes = [
   {
     id: 3,
     visualType: "contrast",
+    arcRole: "initial",
     layout: "split",
     narrativeRole: "A",
     voiceover: "The target started at 7.5 billion dollars. Two raises later, it doubled.",
@@ -51,6 +54,7 @@ export const scenes = [
   {
     id: 4,
     visualType: "info-card",
+    arcRole: "initial",
     layout: "array",
     narrativeRole: "A",
     voiceover:
@@ -66,6 +70,7 @@ export const scenes = [
   {
     id: 5,
     visualType: "contrast",
+    arcRole: "peak",
     layout: "split",
     narrativeRole: "A",
     retentionMechanism: "pattern-interrupt",
@@ -83,6 +88,7 @@ export const scenes = [
   {
     id: 6,
     visualType: "contrast",
+    arcRole: "initial",
     layout: "split",
     narrativeRole: "A",
     voiceover: "That is 2.1 times the combined market value of Zhipu and MiniMax.",
@@ -98,6 +104,7 @@ export const scenes = [
   {
     id: 7,
     visualType: "context",
+    arcRole: "initial",
     layout: "flow",
     narrativeRole: "A",
     voiceover:
@@ -115,6 +122,7 @@ export const scenes = [
   {
     id: 8,
     visualType: "context",
+    arcRole: "initial",
     layout: "flow",
     narrativeRole: "R",
     voiceover:
@@ -132,6 +140,7 @@ export const scenes = [
   {
     id: 9,
     visualType: "narrative",
+    arcRole: "initial",
     layout: "stacked-cards",
     narrativeRole: "R",
     retentionMechanism: "loop-closure",
@@ -151,6 +160,7 @@ export const scenes = [
   {
     id: 10,
     visualType: "cta",
+    arcRole: "release",
     layout: "hero-center",
     narrativeRole: "T-Tell",
     retentionMechanism: "loop-closure",

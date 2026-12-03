@@ -81,7 +81,10 @@ describe("checkAvatarContract — zero impact (no avatar)", () => {
     // pack's clean manual tags (auto-derived packs get the same pass line).
     // 2026-12-02: pass 45 → 46 — the English-only caption-language gate joins
     // the aggregate and reports one pass; the currency gate kept its line.
-    expect(before.pass).toHaveLength(46);
+    // 2026-12-03 (#1728): pass 46 → 48 — chart-claim and attention-budget moved
+    // out of the editorial bucket into the gate bucket, so a clean pack reports
+    // one pass line for each.
+    expect(before.pass).toHaveLength(48);
     expect(before.warn).toHaveLength(0);
     expect(before.pass.map((r) => r.check)).toContain("Template contract (REMOTION_SLOT_MAP)");
   });

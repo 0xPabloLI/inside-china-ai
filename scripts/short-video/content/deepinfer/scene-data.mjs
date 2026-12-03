@@ -130,7 +130,7 @@ export const scenes = [
       "What you do get is the core. DeepSeek's kernels, its own speculative decoding, and a replay trick that cuts prefill compute nearly in half.",
     texts: {
       label: "PREFILL COMPUTE",
-      subtext: "RELATIVE INDEX · DECODER SWA REPLAY",
+      subtext: "RELATIVE INDEX · 100 → 50",
       source: "SOURCE: DEEPSEEK ZHIHU POST, OCT 20",
     },
     info: {
