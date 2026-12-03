@@ -20,8 +20,7 @@ const SCENE = (id, word) => ({
   id,
   name: word,
   visualType: id === 1 ? "hook" : id === 11 ? "cta" : "data",
-  layout:
-    id === 11 ? undefined : id > 1 && id % 3 === 1 ? "year-source" : "hero-center",
+  layout: id === 11 ? undefined : id > 1 && id % 3 === 1 ? "year-source" : "hero-center",
   voiceover: `Scene ${id}: China AI ${word} hit a fresh 1.4 billion dollar mark.`,
   texts:
     id === 1
