@@ -258,6 +258,22 @@ n=20、ρ=.5 的 95% CI 半宽约 ±19%。所以 20 对只能检测结构性差�
 - 布局签名（迁移前 → 迁移后）：`614b69be9193 → 36ac201c821c`、`062c642d343c → c152e63a8df9`、`7dc8b7b44460 → d3541bb80386`、`50df40265b88 → 9a42bb273905`。
 - 盲评包：`output/experiments/info-layout-v2-blind-review/index.html`，6 对（Kimi 1、DeepInfer 1、China token 3、Zhipu 1），左右已随机化；`key.json` 只在分析师侧。**人类评分尚未收集**，因此不报告 ICC、win rate 或「原生图表更好」的结论。
 
+**门禁升级存量（2026-12-03 实测，`node scripts/short-video/layout-gate-census.mjs`）**：
+
+spec §4 的升级条件是「real packs at zero findings」。这条现在可以量：脚本对每个 `content/**/scene-data.mjs` 跑三个 advisory 闸，把结果分成 defect（包里有真实缺陷）、adopt（包还没采用该闸读取的字段）和 clean。跳过 5 个 `_` fixture，共 76 个包。
+
+| 闸 | defect | adopt | clean |
+| --- | --- | --- | --- |
+| `checkChartClaimAgreement` | 2 | 0 | 74 |
+| `checkNarrativeArc` | 8 | 42 | 26 |
+| `checkAttentionBudget` | 4 | 0 | 72 |
+
+- `checkChartClaimAgreement` 的两条都是真缺陷：一条原生图表的标签与数值都没进口播，一条声明了 2026-01–2026-07 窗口而口播从未点名。
+- `checkNarrativeArc` 的 42 条 adopt 全是 `arcRole` 缺失（23 个包连 legacy `narrativeRole` 都没有），不是叙事结构错；8 条 defect 是双 peak、未知角色 `escalation`、peak 落在 35–65% 带外、图表在 peak 之后。
+- `checkAttentionBudget` 的 4 条全是 3 镜以上连续同版式（`data:hero-center` ×4 / ×7 / ×5，`stat-reveal:hero-center` ×3）。
+- 结论：前两个闸已接近可以清零升 FAIL；`checkNarrativeArc` 在 42 个包没填字段前不能升，否则会把「没采用字段」判成「叙事错误」。无 timing 时 peak 位置按等权镜头估算，post-render 用实测时长重算。
+- 复跑：`node scripts/short-video/layout-gate-census.mjs [--json] [--pack <id>]`；退出码恒为 0，它量距离、不做门禁。
+
 ## 9. 未解问题
 
 1. 1080×1920 下，一个图表的最小可读停留时间是多少？现有证据只给方向，没有这个分辨率的时间阈值。
