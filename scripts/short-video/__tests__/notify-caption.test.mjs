@@ -305,7 +305,7 @@ describe("notifyCaption", () => {
         config: resolveNotifyConfig({ FEISHU_BOT_WEBHOOK: "https://example.test/hook" }),
         fetchImpl: async () => feishuResponse(0),
       });
-      expect(result).toMatchObject({ ok: true, channel: "feishu", parts: 2 });
+      expect(result).toMatchObject({ ok: true, channel: "feishu", parts: 1 });
       const log = readFileSync(logPath, "utf8").trim().split("\n");
       expect(log).toHaveLength(1);
       expect(hasSuccessfulSend(logPath, { runId: "r-3", platform: "tiktok" })).toBe(true);
@@ -388,7 +388,7 @@ describe("review mode (#1562)", () => {
       });
       expect(first.ok).toBe(true);
       expect(first.sent).toBe(2); // two platform rows
-      expect(calls).toBe(4); // two messages × two platforms
+      expect(calls).toBe(2); // one copy block × two platforms
       expect(readPendingNotify(pendingPath).items.every((row) => row.status === "approved")).toBe(
         true,
       );
@@ -401,7 +401,7 @@ describe("review mode (#1562)", () => {
         fetchImpl: async () => feishuResponse(0),
       });
       expect(second.results.every((row) => row.skipped)).toBe(true);
-      expect(calls).toBe(4);
+      expect(calls).toBe(2);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -447,16 +447,17 @@ describe("review mode (#1562)", () => {
   });
 });
 
-describe("verify seam wiring (#1530)", () => {
-  it("keeps the notify CLI wired into verify-video's post-render path", () => {
+describe("verify seam wiring (#1630)", () => {
+  it("keeps the Feishu delivery CLI wired into verify-video's post-render path", () => {
     // The merge that resolved verify-video.mjs for #1531 dropped this block:
     // every lib-level test stayed green while the pipeline silently stopped
     // pushing. Pin the call site, not the wording around it.
     const source = readFileSync(new URL("../verify-video.mjs", import.meta.url), "utf8");
     const packageIdx = source.indexOf("Generating platform publish packages");
-    const seamIdx = source.indexOf('"notify-caption.mjs"');
+    const seamIdx = source.indexOf('"feishu-deliver.mjs"');
     expect(packageIdx).toBeGreaterThan(-1);
     expect(seamIdx).toBeGreaterThan(packageIdx);
     expect(source.slice(seamIdx)).toContain('"--require-notify"');
+    expect(source.slice(seamIdx)).toContain("caption card");
   });
 });

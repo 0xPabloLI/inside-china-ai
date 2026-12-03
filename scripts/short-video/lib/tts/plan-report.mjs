@@ -351,7 +351,7 @@ export async function prepareScenesForPlan(scenes, meta = {}) {
   // already recorded on meta (or the constants), never fetch.
   const { normalizeSceneData } = await import("../normalize-currency.mjs");
   const { normalizeTtsText } = await import("../normalize-tts-text.mjs");
-  normalizeSceneData(clone, meta);
+  normalizeSceneData(clone, meta, { currencyMode: "usd-only" });
   normalizeTtsText(clone, meta);
   return clone;
 }

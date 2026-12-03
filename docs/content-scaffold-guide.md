@@ -42,9 +42,11 @@ export const meta = {
   videoFit: 4, // Measured from assets/ by lib/video-fit.mjs; never a webpage claim
   // Optional: only when a motion clip cannot open scene 1-2 (#1542).
   // hookVisualPriorityReason: "The demo reveals the payoff; the hook uses its key frame.",
-  // Optional: override the default 3-10 scenes / 175 words / 70s when the
-  // story is a short breaking-news item or a longer multi-entity explainer.
-  // scenePlan: { minScenes: 3, maxScenes: 5, maxVoiceoverWords: 100, maxDurationSec: 45 },
+  // Optional: the default is a 30–40s cut (3-6 scenes / 100 words / 40s).
+  // Declare scenePlan only to make a shorter breaking-news cut, or to go
+  // longer — a plan above 40s / 100 words must include a one-sentence reason.
+  // scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 80, maxDurationSec: 35 },
+  // scenePlan: { minScenes: 5, maxScenes: 7, maxVoiceoverWords: 140, maxDurationSec: 60, reason: "Three-party deal needs a second data beat." },
   // For series:
   // seriesId: "my-series",
   // partNumber: 1,

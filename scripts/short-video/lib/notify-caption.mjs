@@ -94,9 +94,10 @@ function formatBytes(bytes) {
 }
 
 /**
- * Message 1: run metadata, the pinned comment and the package path. Deliberately
- * carries **no** caption text — that lives in message 2, and repeating it here
- * only gets in the way when the user is long-pressing to copy.
+ * Legacy run summary: metadata, the pinned comment and the package path.
+ * `notifyCaption()` no longer sends it by default — the finished-video path now
+ * sends a video + one caption card through `feishu-deliver.mjs`. Kept for
+ * manual text-webhook runs and historical tests.
  */
 export function buildSummaryText({
   slug,
@@ -134,9 +135,10 @@ export function buildSummaryText({
 }
 
 /**
- * Message 2: the paste-ready block — caption verbatim, then only the hashtags
- * that are not already in the caption. No emoji, no labels, no paths: whatever
- * this message contains is exactly what goes into the TikTok caption field.
+ * The paste-ready block — caption verbatim, then only the hashtags that are not
+ * already in the caption. No emoji, no labels, no paths: whatever this block
+ * contains is exactly what goes into the TikTok caption field. `notifyCaption()`
+ * sends this as its only text message by default.
  */
 export function buildCopyText({ caption, hashtags = [] }) {
   const base = String(caption ?? "").trim();
@@ -449,10 +451,7 @@ export async function notifyCaption({
 
   const messages = singleText
     ? [String(singleText)]
-    : [
-        buildSummaryText({ slug, runId, platform, pinnedComment, videoPath, packageDir }),
-        buildCopyText({ caption, hashtags }),
-      ].filter((message) => message && message.trim() !== "");
+    : [buildCopyText({ caption, hashtags })].filter((message) => message && message.trim() !== "");
   const chunks = messages.flatMap((message) => chunkText(message));
   const chars = messages.reduce((sum, message) => sum + message.length, 0);
   let attempts = 0;

@@ -197,10 +197,10 @@ describe("prepareScenesForPlan (#953)", () => {
     expect(scenes[0].ttsText).toBeUndefined();
     expect(scenes[0].voiceover).toContain("¥445");
     // TTS normalization writes the spoken track; currency normalization
-    // inserts the USD dual annotation.
+    // replaces the RMB amount with USD (no original currency in the plan).
     expect(prepared[0].ttsText).toContain("V four point one");
-    expect(prepared[0].voiceover).toContain("¥445");
-    expect(prepared[0].voiceover).toContain("$");
+    expect(prepared[0].voiceover).not.toContain("¥445");
+    expect(prepared[0].voiceover).toContain("$62");
   });
 });
 

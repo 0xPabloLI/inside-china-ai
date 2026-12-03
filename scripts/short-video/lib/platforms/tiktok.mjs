@@ -32,12 +32,25 @@ const THRESHOLDS = {
   maxDurationSec: 70,
 
   /**
-   * Writing-time gate for the 70s advisory ceiling above (175 = 70s × 2.5 wps).
-   * Ceiling, not a target: `checkVoiceoverWordCount` fails above it by default and
-   * `--long-form` downgrades that to a warning. Content volume decides the length;
-   * see `docs/content-pipeline.md` → 参考体量区间（非门禁）.
+   * Default target length for one short (user decision 2026-12-03: most
+   * videos should land in the 30–40s band). Editorial default only — the
+   * platform ceiling stays maxDurationSec above. Packages created on/after
+   * 2026-12-03 read this in `checkScenePlanJustification`; a longer cut must
+   * declare meta.scenePlan.maxDurationSec plus a one-sentence
+   * meta.scenePlan.reason.
    */
-  maxVoiceoverWords: 175,
+  defaultTargetDurationSec: 40,
+
+  /**
+   * Writing-time gate for the default 40s target (100 = 40s × 2.5 wps).
+   * Ceiling, not a target: `checkVoiceoverWordCount` fails above it by default
+   * and `--long-form` downgrades that to a warning. A package that genuinely
+   * needs longer declares meta.scenePlan.maxVoiceoverWords and its reason.
+   */
+  maxVoiceoverWords: 100,
+
+  /** Pre-2026-12-03 packages keep the old 175-word budget (no retro-fail). */
+  legacyMaxVoiceoverWords: 175,
 
   /** Max words per sentence for one-breath check */
   maxOneBreathWords: 25,
@@ -48,8 +61,12 @@ const THRESHOLDS = {
    *  beats. */
   minScenes: 3,
 
-  /** Max scene count */
-  maxScenes: 10,
+  /** Default scene cap for the 30–40s band. A package that declares
+   *  meta.scenePlan.maxScenes can go higher (up to the legacy 10). */
+  maxScenes: 6,
+
+  /** Pre-2026-12-03 packages keep the old 3–10 scene range (no retro-fail). */
+  legacyMaxScenes: 10,
 
   /** B4: Hook VO vs text overlap — FAIL threshold (≥ this = Blocker) */
   hookTextOverlapFailThreshold: 0.8,

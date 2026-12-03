@@ -27,6 +27,7 @@ import { FAILURE_CLASS, asrOptOutEnabled } from "./failure-class.mjs";
 import { validateInstructSignature } from "./instruct.mjs";
 import { cleanText, measureSceneWpm, tokenize } from "./text-tokens.mjs";
 import { assessAsrFidelity } from "./asr-fidelity.mjs";
+import { FIXED_NAMES } from "../fixed-names.mjs";
 
 // #786: the tokenizer moved to ./text-tokens.mjs so the registry can judge an
 // already-approved cached take with the SAME words-per-minute the gate measures,
@@ -827,6 +828,25 @@ export async function evaluateSceneTts(scene, audioPath, durationSec, options = 
     // words keep dragging the score down.
     const foldRanges = splitJoins.map(({ start, width }) => ({ start, width }));
     const varianceEvents = [];
+    // Fixed-name alias: whisper often re-merges a spelled-out brand into one
+    // token ("36 K R" -> "36KR"). When the expected track spells the fixed
+    // name out, the merged ASR token is evidence for each spoken token; the
+    // display spelling still restores through ttsReplacements.
+    const expectedTokenSet = new Set(expectedTokens);
+    for (const entry of FIXED_NAMES) {
+      const display = normalizeName(entry.display);
+      const spoken = String(entry.spoken || "")
+        .split(/\s+/)
+        .map(normalizeName)
+        .filter(Boolean);
+      if (!display || spoken.length === 0) continue;
+      if (!asrTokenSet.has(display)) continue;
+      if (!spoken.every((token) => expectedTokenSet.has(token))) continue;
+      for (const token of spoken) asrTokenSet.add(token);
+      varianceEvents.push(
+        `${RECOGNITION_VARIANCE_PREFIX} [fixed-name]: "${entry.display}" heard as "${display}"`,
+      );
+    }
     for (const { joined, parts } of splitJoins) {
       varianceEvents.push(
         `${RECOGNITION_VARIANCE_PREFIX} [split]: "${joined}" heard as "${parts.join(" ")}"`,

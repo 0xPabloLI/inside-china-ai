@@ -406,3 +406,153 @@
   height: 1112
   used_in: [qwen4-max-release/S3]
   keywords: [qwen, qwen4-max, alibaba, architecture, gdn, qsa, gated delta net, sparse attention, gated residual, n-gram embedding]
+
+# ---------------------------------------------------------------------------
+# Company b-roll library — AgiBot / 智元
+# Official product and company footage, usable as b-roll when a news story's
+# own media is thin. Opt-in via company + broll_role (see company-broll.mjs).
+# ---------------------------------------------------------------------------
+
+- file: assets/company/agibot/agibot-a3-ultra-laundry.mp4
+  type: video
+  description: "AgiBot A3 Ultra folding laundry on a table in a clean indoor setting — continuous official product demo, no on-screen text"
+  source: "AgiBot official A3 Ultra feedback film, 2026-11-06; https://cms-tos.agibot.com/editorial/en/a3-ultra-feedback-20261106/7b43225d9d17-work.mp4"
+  license: "AgiBot official product footage — editorial/news use with attribution"
+  width: 1920
+  height: 1080
+  company: agibot
+  broll_role: [workfloor, product]
+  used_in: [agibot-funding-600b/S1]
+  keywords: [agibot, 智元, a3 ultra, humanoid, robot, laundry, folding, workfloor, product demo, embodied ai]
+
+- file: assets/company/agibot/agibot-a3-ultra-lineup.mp4
+  type: video
+  description: "AgiBot's 20,000th humanoid robot milestone: a large indoor lineup of A3 Ultra robots with the number 20000 on screen"
+  source: "AgiBot official A3 Ultra feedback film, 2026-11-06; https://cms-tos.agibot.com/editorial/en/a3-ultra-feedback-20261106/2a017a298b5e-reliability.mp4"
+  license: "AgiBot official product footage — editorial/news use with attribution"
+  width: 1920
+  height: 1080
+  company: agibot
+  broll_role: [event, product]
+  used_in: [agibot-funding-600b/S2]
+  keywords: [agibot, 智元, 20000, mass production, humanoid, robot lineup, milestone, scale, factory]
+
+- file: assets/company/agibot/agibot-a3-ultra-mobility.mp4
+  type: video
+  description: "AgiBot A3 Ultra moving through an indoor room and handling clothing — official mobility demo, clean frame with no on-screen text"
+  source: "AgiBot official A3 Ultra feedback film, 2026-11-06; https://cms-tos.agibot.com/editorial/en/a3-ultra-feedback-20261106/e3898be9410a-mobility.mp4"
+  license: "AgiBot official product footage — editorial/news use with attribution"
+  width: 1920
+  height: 1080
+  company: agibot
+  broll_role: [workfloor, product]
+  used_in: []
+  keywords: [agibot, 智元, a3 ultra, humanoid, mobility, walking, home, clothing, product demo]
+
+- file: assets/company/agibot/agibot-a3-ultra-hero.jpg
+  type: image
+  description: "AgiBot A3 Ultra full-body hero shot in a running pose, clean light background — official product beauty image"
+  source: "AgiBot official A3 Ultra product page; https://cms-tos.agibot.com/image/2026/11/a3-ultra-hero-c5b8cc6b6ced5dff.jpg"
+  license: "AgiBot official product image — editorial/news use with attribution"
+  width: 4002
+  height: 2250
+  company: agibot
+  broll_role: [product, hardware]
+  used_in: [agibot-funding-600b/S4]
+  keywords: [agibot, 智元, a3 ultra, humanoid, robot, hero, product shot, hardware]
+
+- file: assets/company/agibot/agibot-a3-ultra-studio.png
+  type: image
+  description: "AgiBot A3 Ultra upper-body studio product photo, neutral background — official hardware reference"
+  source: "AgiBot official homepage; https://cms-tos.agibot.com/image/2026/11/a3-ultra-home-f60c793d7bbfa73e.png"
+  license: "AgiBot official product image — editorial/news use with attribution"
+  width: 2550
+  height: 2656
+  company: agibot
+  broll_role: [product, hardware]
+  used_in: []
+  keywords: [agibot, 智元, a3 ultra, humanoid, studio, product photo, hardware, torso]
+
+- file: assets/company/agibot/agibot-20000th-robot.png
+  type: image
+  description: "AgiBot official poster marking 20,000 general-purpose embodied robots produced as of 2026-09-24 — vertical poster with Chinese on-screen text"
+  source: "AgiBot official homepage; https://cms-tos.agibot.com/legacy/cn/public/uploads/images/20260924/9f7007cf9ba03791ad3262fab6ef6bc6.png"
+  license: "AgiBot official poster — editorial/news use with attribution"
+  width: 1080
+  height: 1920
+  company: agibot
+  broll_role: [event, product]
+  used_in: []
+  keywords: [agibot, 智元, 20000, 20000th, production milestone, humanoid, robot, poster, 2026]
+
+- file: assets/company/agibot/agibot-worken-stage.jpg
+  type: image
+  description: "AgiBot Innovation Day stage visual introducing Worken, with the Chinese tagline 'Worken 重新定义机器价值' and product-scenario data"
+  source: "AgiBot official homepage; https://cms-tos.agibot.com/legacy/cn/public/uploads/images/20261030/4c169f7ca12b85d7439809fa345587f0.png"
+  license: "AgiBot official event visual — editorial/news use with attribution"
+  width: 1920
+  height: 1830
+  company: agibot
+  broll_role: [event]
+  used_in: []
+  keywords: [agibot, 智元, worken, innovation day, stage, event, 2026, embodied ai]
+
+- file: assets/company/agibot/agibot-a3-ultra-spec.png
+  type: image
+  description: "AgiBot A3 Ultra front and back structural callout diagram with Chinese labels — official hardware specification visual"
+  source: "AgiBot official A3 Ultra page; https://cms-tos.agibot.com/editorial/cn/aiday-a3-20261113/spec-c95464b4e3f2e6d0.png"
+  license: "AgiBot official product diagram — editorial/news use with attribution"
+  width: 1364
+  height: 1161
+  company: agibot
+  broll_role: [product, hardware]
+  used_in: []
+  keywords: [agibot, 智元, a3 ultra, spec, diagram, hardware, robot, dimensions]
+
+- file: assets/company/agibot/agibot-showroom.png
+  type: image
+  description: "AgiBot humanoid robot presenting to visitors inside the company showroom, with the Chinese corporate timeline wall behind it"
+  source: "AgiBot official A3 Ultra page; https://cms-tos.agibot.com/legacy/cn/public/static/index/images/products/A3Ultra/A3Ultra_Three-img1.png"
+  license: "AgiBot official company image — editorial/news use with attribution"
+  width: 1536
+  height: 1024
+  company: agibot
+  broll_role: [office, event]
+  used_in: []
+  keywords: [agibot, 智元, showroom, office, visitors, humanoid, company, demo]
+
+- file: assets/company/agibot/agibot-retail-kiosk.png
+  type: image
+  description: "AgiBot humanoid working at a retail kiosk and handing a drink to a customer, with AGIBOT branding and Chinese retail copy"
+  source: "AgiBot official A3 Ultra page; https://cms-tos.agibot.com/legacy/cn/public/static/index/images/products/A3Ultra/A3Ultra_Three-img2.png"
+  license: "AgiBot official product image — editorial/news use with attribution"
+  width: 1536
+  height: 1024
+  company: agibot
+  broll_role: [workfloor, product]
+  used_in: []
+  keywords: [agibot, 智元, retail, kiosk, service, humanoid, robot, customer, drink]
+
+- file: assets/company/agibot/agibot-logo-white.png
+  type: image
+  description: "AgiBot white wordmark logo on transparent background"
+  source: "AgiBot official homepage; https://www.agibot.com.cn/logo-white.png"
+  license: "AgiBot official logo — editorial/news use with attribution"
+  width: 3083
+  height: 1158
+  company: agibot
+  broll_role: [generic]
+  used_in: []
+  keywords: [agibot, 智元, logo, wordmark, white, brand]
+
+- file: assets/company/agibot/agibot-logo-color.png
+  type: image
+  description: "AgiBot full-color wordmark logo on transparent background"
+  source: "AgiBot official homepage; https://www.agibot.com.cn/logo-color.png"
+  license: "AgiBot official logo — editorial/news use with attribution"
+  width: 3083
+  height: 1158
+  company: agibot
+  broll_role: [generic]
+  used_in: []
+  keywords: [agibot, 智元, logo, wordmark, color, brand]

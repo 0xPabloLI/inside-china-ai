@@ -1,12 +1,12 @@
-// Currency gate contract (2026-11-18): the rule is fail-closed.
-// Before this change `checkCurrencyDualAnnotation` returned `warn`, so a pack
-// could ship RMB prices untouched (DeepSeek pack, 2026-11-17: "0.39 YUAN").
+// Currency gate contract (2026-12-02): English short videos are USD-only.
+// The old rule accepted `$X (RMB original)` dual annotation; that produced the
+// exact "USD VALUATION · RMB 60B" noise the user rejected on the AgiBot pack.
 
 import { describe, it, expect } from "vitest";
 import { runAllSceneDataChecks } from "../lib/scene-rules.mjs";
 
 const seriesMeta = { seriesId: "restraint", partNumber: 1, totalParts: 3 };
-const CHECK = "Currency dual-annotation (CNY/HKD → USD)";
+const CHECK = "Currency USD-only (no RMB/HKD or currency labels)";
 
 function currencyFinding(scenes) {
   const results = runAllSceneDataChecks(scenes, seriesMeta);
@@ -24,9 +24,23 @@ describe("currency gate", () => {
     expect(finding.detail).toContain("0.39 yuan");
   });
 
-  it("passes when the amount carries a USD dual annotation", () => {
-    const finding = currencyFinding(sceneWith("Speech costs $0.05 (0.39 yuan) an hour."));
+  it("passes a clean USD amount", () => {
+    const finding = currencyFinding(sceneWith("Speech costs $0.05 an hour."));
     expect(finding.level).toBe("pass");
+  });
+
+  it("fails when a legacy dual annotation keeps the RMB original", () => {
+    const finding = currencyFinding(sceneWith("Speech costs $0.05 (0.39 yuan) an hour."));
+    expect(finding.level).toBe("fail");
+    expect(finding.detail).toContain("0.39 yuan");
+  });
+
+  it("fails on an explicit USD/RMB currency label", () => {
+    const finding = currencyFinding(
+      sceneWith("Valuation: $8.5 billion.", { badge: "USD VALUATION" }),
+    );
+    expect(finding.level).toBe("fail");
+    expect(finding.detail).toContain("currency label");
   });
 
   it("fails on a spelled-out amount and names it as unfixable", () => {

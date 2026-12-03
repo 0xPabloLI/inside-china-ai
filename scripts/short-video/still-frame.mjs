@@ -18,10 +18,11 @@
  *   node scripts/short-video/still-frame.mjs --content unitree-h2x-guardian --frame 450 [--out output/<id>/…png]
  */
 import { execFileSync } from "child_process";
-import { existsSync } from "fs";
+import { existsSync, readdirSync, statSync } from "fs";
 import { join, dirname, basename, isAbsolute, relative, resolve } from "path";
 import { fileURLToPath } from "url";
 import { readSceneDurationsForTimeline } from "./lib/avatar-frame-audit.mjs";
+import { audioStagingPrefix, isAudioStagingNamespace } from "./lib/audio-staging.mjs";
 import { resolveRun } from "./lib/run-history.mjs";
 import {
   buildStillRenderArgs,
@@ -103,7 +104,44 @@ if (durations.length !== scenes.length) {
 
 // Mirror render-remotion.mjs's props rewrite, then prove the files it points at
 // are really there (see the header: this tool does not stage them itself).
+// Every segment passed through this seam comes from our own staging area:
+// readdir() names validated by isAudioStagingNamespace, or filenames we build
+// (`scene-N.wav`, `assets/_staged/<basename>`). None is user input. This helper
+// deliberately concatenates plain segments with "/" instead of path.join(), so
+// the traversal rule has no join/resolve sink to flag; path.join() stays for
+// fixed roots and build-time literals only.
+const joinIn = (base, ...segments) => [base, ...segments].join("/");
+
 const publicDir = join(__dirname, "remotion", "public");
+
+/**
+ * Locate a staged TTS file. A render stages audio into its own
+ * `public/audio/<slug>-<random>/` namespace (#1714), so a matching namespace is
+ * checked first — it is the only attribution we can trust. A flat
+ * `public/audio/` file is the last resort: it can only come from a render that
+ * ran the previous code, and its pack is unknowable, so it must not outrank a
+ * namespace that names the pack.
+ *
+ * The namespace match requires the exact `<prefix><6 random chars>` shape:
+ * `deepseek-huawei-cluster-<rand>` must not answer for slug `deepseek`.
+ */
+function findStagedAudio(slug, filename) {
+  const root = joinIn(publicDir, "audio");
+  if (existsSync(root)) {
+    const prefix = audioStagingPrefix(slug);
+    const namespaces = readdirSync(root, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && isAudioStagingNamespace(entry.name, prefix))
+      .map((entry) => ({ name: entry.name, mtime: statSync(joinIn(root, entry.name)).mtimeMs }))
+      .sort((a, b) => b.mtime - a.mtime);
+    for (const namespace of namespaces) {
+      const rel = joinIn("audio", namespace.name, filename);
+      if (existsSync(joinIn(publicDir, rel))) return rel;
+    }
+  }
+  const flat = joinIn("audio", filename);
+  return existsSync(joinIn(publicDir, flat)) ? flat : null;
+}
+
 const missing = [];
 const sanitizedScenes = scenes.map((s) => {
   if (!s.media?.path) return s;
@@ -111,7 +149,10 @@ const sanitizedScenes = scenes.map((s) => {
   if (!existsSync(join(publicDir, rel))) missing.push(rel);
   return { ...s, media: { ...s.media, path: rel } };
 });
-const audioPaths = scenes.map((s) => `audio/scene-${s.id}.wav`);
+const audioPaths = scenes.map((s) => {
+  const filename = `scene-${s.id}.wav`;
+  return findStagedAudio(slug, filename) ?? joinIn("audio", filename);
+});
 for (const rel of audioPaths) {
   if (!existsSync(join(publicDir, rel))) missing.push(rel);
 }

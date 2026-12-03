@@ -30,10 +30,15 @@ const __dirname = dirname(__filename);
 // of thresholds — caption/hashtag limits live solely in caption./hashtags.
 const TIKTOK_THRESHOLDS_BASELINE = {
   maxDurationSec: 70,
-  maxVoiceoverWords: 175,
+  // 2026-12-03 short-first default (30–40s band); legacy fields preserve the
+  // old 175-word / 3–10 scene rules for packages created before that date.
+  defaultTargetDurationSec: 40,
+  maxVoiceoverWords: 100,
+  legacyMaxVoiceoverWords: 175,
   maxOneBreathWords: 25,
   minScenes: 3,
-  maxScenes: 10,
+  maxScenes: 6,
+  legacyMaxScenes: 10,
   hookTextOverlapFailThreshold: 0.8,
   bodyTextDuplicateMinWords: 4,
   hookTextOverlapWarnThreshold: 0.5,

@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.142.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.141.0...tanstack_start_ts-v1.142.0) (2026-12-03)
+
+
+### Features
+
+* **short-video:** default to 30-40s cuts and publish local main backlog ([7c652e7](https://github.com/0xPabloLI/inside-china-ai/commit/7c652e7863e5b560e3a6e220c3a7eda590a370df))
+* **short-video:** default to 30-40s cuts and publish local main backlog ([#1717](https://github.com/0xPabloLI/inside-china-ai/issues/1717)) ([7c652e7](https://github.com/0xPabloLI/inside-china-ai/commit/7c652e7863e5b560e3a6e220c3a7eda590a370df))
+
+
+### Bug Fixes
+
+* **short-video:** keep legacy packs' aggregate unchanged by the reason gate ([02b7e55](https://github.com/0xPabloLI/inside-china-ai/commit/02b7e55cbc73d3beb9046220c04171742ac93d6b))
+
+## [1.141.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.140.0...tanstack_start_ts-v1.141.0) (2026-12-03)
+
+
+### Features
+
+* **short-video:** translate evidence screenshots at the text layer ([#1706](https://github.com/0xPabloLI/inside-china-ai/issues/1706)) ([e2897a8](https://github.com/0xPabloLI/inside-china-ai/commit/e2897a8b448e1e7dc1c4efa8a24ac90ab34ac20e))
+* **sources:** census ten official YouTube shorts for vertical ratio ([#1709](https://github.com/0xPabloLI/inside-china-ai/issues/1709)) ([c4c99a1](https://github.com/0xPabloLI/inside-china-ai/commit/c4c99a1a261edd046f21ac5f1d83809fffd90e5f))
+* **video:** gate bitmap language in English packs ([#1712](https://github.com/0xPabloLI/inside-china-ai/issues/1712)) ([#1713](https://github.com/0xPabloLI/inside-china-ai/issues/1713)) ([cd7aaeb](https://github.com/0xPabloLI/inside-china-ai/commit/cd7aaeb3758e7e65c8091a8512b5b5f2294a0a65))
+
+
+### Bug Fixes
+
+* **video:** namespace audio staging per render ([#1714](https://github.com/0xPabloLI/inside-china-ai/issues/1714)) ([#1715](https://github.com/0xPabloLI/inside-china-ai/issues/1715)) ([2cc542f](https://github.com/0xPabloLI/inside-china-ai/commit/2cc542f35d50215cb04890e82e36fe225477514f))
+
 ## [1.140.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.139.0...tanstack_start_ts-v1.140.0) (2026-12-02)
 
 

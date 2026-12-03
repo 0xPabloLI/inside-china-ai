@@ -271,7 +271,7 @@ describe("normalizeSceneDataWithLiveRates", () => {
     expect(report.rates.CNY).toBeCloseTo(1 / 7, 10);
     expect(meta.currencyRates).toBe(report);
     expect(meta.currencyAnnotation).toEqual({ annotated: 1 });
-    expect(scenes[0].voiceover).toBe("售价 $100 (¥700)");
+    expect(scenes[0].voiceover).toBe("售价 $100");
     expect(logger.lines).toHaveLength(1);
     expect(logger.lines[0].level).toBe("log");
     expect(logger.lines[0].msg).toContain("CNY 0.1429");
@@ -295,7 +295,7 @@ describe("normalizeSceneDataWithLiveRates", () => {
     expect(report.error).toContain("socket hang up");
     expect(report.rates).toEqual({ CNY: 0.14, HKD: 0.13 });
     expect(meta.currencyRates.rates.CNY).toBe(0.14);
-    expect(scenes[0].voiceover).toBe("售价 $98 (¥700)");
+    expect(scenes[0].voiceover).toBe("售价 $98");
     expect(logger.lines[0].level).toBe("warn");
     expect(logger.lines[0].msg).toContain("fallback");
   });
@@ -338,7 +338,7 @@ describe("normalizeSceneDataWithLiveRates", () => {
         logger: null,
       });
 
-      expect(scenes[0].voiceover).toBe("售价 $140 (¥700)");
+      expect(scenes[0].voiceover).toBe("售价 $140");
       expect(report.source).toBe("run-artifact:open.er-api.com");
       expect(report.fallback).toBe(false);
       expect(meta.currencyRates).toBe(report);

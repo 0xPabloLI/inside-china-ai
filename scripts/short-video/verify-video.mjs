@@ -27,7 +27,7 @@ import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { execFileSync } from "child_process";
 import { FFPROBE_BIN } from "./lib/ffmpeg-bins.mjs";
-import { runAllSceneDataChecks } from "./lib/scene-rules.mjs";
+import { runAllSceneDataChecks, usesShortFormDefault } from "./lib/scene-rules.mjs";
 import {
   auditCaptionReadability,
   shouldEnforceCaptionReadability,
@@ -47,6 +47,7 @@ import { getPlatformProfile, listPlatformProfiles } from "./lib/platforms/index.
 import { packageFilePaths } from "./lib/platforms/generate-publish-package.mjs";
 import { loadEnv } from "./lib/load-env.mjs";
 import { resolveRun } from "./lib/run-history.mjs";
+import { resolveDeliveryConfig } from "./lib/feishu-delivery.mjs";
 
 // #287: the entry owns env loading. The TTS preview selects engines by
 // TTS_ENGINE / TTS_NO_CACHE / TTS_SKIP_QUALITY_GATE, so a standalone --pre
@@ -316,8 +317,26 @@ if (!preMode) {
 
   if (checkTikTok) {
     const ceiling = tiktokProfile.thresholds.maxDurationSec;
+    const shortCeiling = tiktokProfile.thresholds.defaultTargetDurationSec;
+    const planCeiling = Number.isFinite(meta?.scenePlan?.maxDurationSec)
+      ? meta.scenePlan.maxDurationSec
+      : null;
     if (duration <= ceiling) {
       pass("Duration", `TikTok duration (≤${ceiling}s, content-driven)`, `${duration.toFixed(1)}s`);
+      // 2026-12-03: the default is the 30–40s short form. A longer cut is
+      // allowed only with a declared plan; warn so drift stays visible.
+      if (
+        usesShortFormDefault(meta) &&
+        duration > shortCeiling &&
+        !(planCeiling !== null && planCeiling > shortCeiling)
+      ) {
+        warn(
+          "Duration",
+          `Short-form default (≤${shortCeiling}s)`,
+          `${duration.toFixed(1)}s exceeds the 30–40s default without a declared scenePlan`,
+          `Cut a scene, or declare meta.scenePlan { maxDurationSec, reason } for an intentional long cut`,
+        );
+      }
     } else if (duration <= 600) {
       warn(
         "Duration",
@@ -1068,27 +1087,43 @@ if (!preMode && results.fail.length === 0) {
   }
 }
 
-// ─── Post-render: push caption + hashtags to IM (#1530) ───
-// Best-effort by design: an unreachable chat channel must never flip a green
-// verification red. notify-caption.mjs exits 0 on send failure itself; this
-// catch covers crashes (missing module, bad args) the same way.
+// ─── Post-render: deliver video + caption card to Feishu (#1630) ───
+// The finished pair goes out automatically: video first, then one English card
+// whose copy block contains caption + hashtags. `feishu-deliver.mjs` records the
+// message ids and recalls the previous pair for this slug. Best-effort by
+// default so a missing chat channel cannot flip a green verification red; set
+// `FEISHU_DELIVERY_REQUIRED=1` (or pass --require-notify) to make it fatal.
 if (!preMode && results.fail.length === 0) {
-  console.log("\n📲 Pushing caption + hashtags...");
+  let deliveryMode = "off";
   try {
-    const notifyArgs = [join(__dirname, "notify-caption.mjs"), "--content", contentDir];
-    if (run?.runId) notifyArgs.push("--run", run.runId);
-    execFileSync(process.execPath, notifyArgs, { stdio: "inherit" });
+    deliveryMode = resolveDeliveryConfig().mode;
   } catch (e) {
-    if (args.includes("--require-notify") || process.env.NOTIFY_REQUIRED === "1") {
-      fail(
-        "Notify",
-        "Caption push succeeded",
-        e.message,
-        "Fix FEISHU_BOT_WEBHOOK / network, or drop NOTIFY_REQUIRED to downgrade this to a warning",
-      );
-    } else {
-      console.warn(`⚠️  [Notify] caption push skipped: ${e.message}`);
+    console.warn(`⚠️  [Feishu] invalid delivery config: ${e.message}`);
+  }
+  if (deliveryMode === "auto") {
+    console.log("\n📲 Delivering video + caption card to Feishu...");
+    try {
+      const deliveryArgs = [join(__dirname, "feishu-deliver.mjs"), "--content", contentDir];
+      if (run?.runId) deliveryArgs.push("--run", run.runId);
+      execFileSync(process.execPath, deliveryArgs, { stdio: "inherit" });
+    } catch (e) {
+      if (
+        args.includes("--require-notify") ||
+        process.env.NOTIFY_REQUIRED === "1" ||
+        process.env.FEISHU_DELIVERY_REQUIRED === "1"
+      ) {
+        fail(
+          "Feishu delivery",
+          "Video + caption card delivered",
+          e.message,
+          "Fix FEISHU_CHAT_ID / lark-cli / network, or unset FEISHU_DELIVERY_REQUIRED to downgrade this to a warning",
+        );
+      } else {
+        console.warn(`⚠️  [Feishu] delivery skipped: ${e.message}`);
+      }
     }
+  } else {
+    console.log("\n⏭️  Feishu delivery off (FEISHU_DELIVERY=off)");
   }
 }
 
