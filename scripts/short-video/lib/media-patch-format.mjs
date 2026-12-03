@@ -326,6 +326,16 @@ export function formatMediaObject(media, propertyIndent = "  ", options = {}) {
   }
   if (media.contentKind !== undefined)
     lines.push(`${fieldIndent}contentKind: ${stringField("contentKind", media.contentKind)},`);
+  for (const key of ["onScreenLanguage", "textKind", "sourceLang", "sourceUrl"]) {
+    if (media[key] !== undefined)
+      lines.push(`${fieldIndent}${key}: ${stringField(key, media[key])},`);
+  }
+  if (media.documentary !== undefined)
+    lines.push(`${fieldIndent}documentary: ${booleanField("documentary", media.documentary)},`);
+  if (media.documentaryReason !== undefined)
+    lines.push(
+      `${fieldIndent}documentaryReason: ${stringField("documentaryReason", media.documentaryReason)},`,
+    );
   if (media.subjects !== undefined) {
     if (
       !Array.isArray(media.subjects) ||

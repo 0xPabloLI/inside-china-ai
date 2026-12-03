@@ -120,6 +120,24 @@ export interface MediaField {
   /** VLM key subject terms (P3). Used for semantic scoring in scoreCandidate. */
   subjects?: string[];
   /**
+   * #1712: what language the pixels themselves carry. This is deliberately
+   * separate from `source` (a human label) and from page-capture translation:
+   * a downloaded chart or UI crop cannot be translated by the DOM path.
+   * `onScreenLanguage` and `textKind` are declared as a pair; a partial
+   * declaration fails preflight because nothing downstream can use it.
+   */
+  onScreenLanguage?: "en" | "zh" | "none" | "mixed";
+  /** #1712: the visual surface the language sits on. `chart` / `ui` never qualify for the documentary exception. */
+  textKind?: "ui" | "chart" | "slide" | "event-photo" | "product" | "none";
+  /** #1712: language of the source page / asset, before any translation or crop. */
+  sourceLang?: "en" | "zh" | "other" | "unknown";
+  /** #1712: public URL proving where the asset came from (source ladder audit). */
+  sourceUrl?: string;
+  /** #1712: retain an original-language slide / event photo as documentary evidence. Requires `documentaryReason` and English annotation. */
+  documentary?: boolean;
+  /** #1712: why the original-language frame is retained; required when `documentary` is true. */
+  documentaryReason?: string;
+  /**
    * #156 backdrop layer: a generated clip rendered BENEATH the primary
    * media (visible where the primary doesn't cover the frame). Muted by
    * contract (volume 0); the primary media renders at its own brightness,

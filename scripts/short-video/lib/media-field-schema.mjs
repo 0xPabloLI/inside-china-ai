@@ -43,6 +43,15 @@ export const MEDIA_FIELD_KEYS = new Set([
   "contentKind",
   "subjects",
   "backdrop",
+  // #1712: language of the pixels, not of the page DOM. `onScreenLanguage`
+  // and `textKind` always travel together; `documentary` is the only path that
+  // lets a Chinese slide stay in an English pack, and only with a reason.
+  "onScreenLanguage",
+  "textKind",
+  "sourceLang",
+  "sourceUrl",
+  "documentary",
+  "documentaryReason",
 ]);
 
 /**
