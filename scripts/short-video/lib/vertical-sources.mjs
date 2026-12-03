@@ -55,12 +55,19 @@ export function parseRegistry(raw) {
     ids.add(entity.id);
     if (!Array.isArray(entity.aliases)) entity.aliases = [];
     if (!Array.isArray(entity.sources)) entity.sources = [];
+    const sourceUrls = new Set();
     for (const source of entity.sources) {
       if (!source?.platform || !source?.url) {
         throw new Error(
           `vertical-sources registry: ${entity.id} has a source without platform/url`,
         );
       }
+      if (sourceUrls.has(source.url)) {
+        throw new Error(
+          `vertical-sources registry: ${entity.id} has duplicate source url ${source.url}`,
+        );
+      }
+      sourceUrls.add(source.url);
       if (!PRIORITY_VALUES.has(source.priority)) {
         throw new Error(
           `vertical-sources registry: ${entity.id} has unknown priority ${source.priority}`,

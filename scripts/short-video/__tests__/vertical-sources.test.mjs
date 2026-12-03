@@ -62,6 +62,33 @@ describe("vertical-sources registry", () => {
     ).toThrow(/duplicate/);
   });
 
+  it("rejects a duplicate source url within one entity", () => {
+    expect(() =>
+      parseRegistry({
+        entities: [
+          {
+            id: "x",
+            name: "X",
+            sources: [
+              {
+                platform: "bilibili",
+                url: "https://space.bilibili.com/1",
+                priority: "P2",
+                status: "verified_channel",
+              },
+              {
+                platform: "xiaohongshu",
+                url: "https://space.bilibili.com/1",
+                priority: "P2",
+                status: "verified_channel",
+              },
+            ],
+          },
+        ],
+      }),
+    ).toThrow(/duplicate source url/);
+  });
+
   it("rejects an unknown priority", () => {
     expect(() =>
       parseRegistry({
@@ -110,14 +137,32 @@ describe("resolveEntity", () => {
   });
 
   it("returns needs_discovery for a known entity without an account", () => {
-    const result = resolveEntity(registry, "腾讯");
-    expect(result.matched?.id).toBe("tencent");
+    const result = resolveEntity(registry, "寒武纪");
+    expect(result.matched?.id).toBe("cambricon");
     expect(result.coverage.needs_discovery).toBe(true);
   });
 
   it("does not call a stale source vertical-ready", () => {
-    const result = resolveEntity(registry, "NIO");
-    expect(result.coverage.stale_only).toBe(true);
+    const coverage = summarizeCoverage([
+      { priority: "P1", status: "stale", native_ratio: 0.75, sample_size: 10, native_count: 8 },
+    ]);
+    expect(coverage.stale_only).toBe(true);
+    expect(coverage.vertical_ready).toBe(false);
+  });
+
+  it("resolves an entity with both YouTube and Bilibili rows", () => {
+    const result = resolveEntity(registry, "DJI");
+    expect(result.matched?.id).toBe("dji");
+    const platforms = new Set(result.sources.map((source) => source.platform));
+    expect(platforms.has("youtube")).toBe(true);
+    expect(platforms.has("bilibili")).toBe(true);
+    expect(result.coverage.vertical_ready).toBe(true);
+  });
+
+  it("keeps a candidate platform channel out of ready", () => {
+    const result = resolveEntity(registry, "ByteDance");
+    expect(result.matched?.id).toBe("bytedance");
+    expect(result.coverage.has_source).toBe(true);
     expect(result.coverage.vertical_ready).toBe(false);
   });
 
@@ -176,6 +221,15 @@ describe("CLI", () => {
     expect(lines.join("\n")).toContain("AgiBot (agibot)");
     expect(lines.join("\n")).toContain("vertical_ready=true");
     expect(lines.join("\n")).toContain("17/28 shorts");
+  });
+
+  it("prints a Bilibili row for an entity with a domestic source", async () => {
+    const lines = [];
+    const code = await runCli(["--entity", "DJI"], { stdout: (line) => lines.push(line) });
+    expect(code).toBe(0);
+    expect(lines.join("\n")).toContain("bilibili");
+    expect(lines.join("\n")).toContain("DJI大疆创新");
+    expect(lines.join("\n")).toContain("6/10 recent_uploads");
   });
 
   it("prints needs_discovery instead of failing", async () => {
