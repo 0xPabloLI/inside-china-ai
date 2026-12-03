@@ -64,6 +64,11 @@
 | zenstory-ai/video-recap-skills               | 视频→中文解说 recap       | ✅              | 📋 待评估(安全✅)    | ⭐⭐⭐ 管线同构对标                                         |
 | sharon-laicc/viral-video-decomposer          | 爆款拉片/竞品基准         | ✅              | 📋 待评估(安全✅)    | ⭐⭐⭐ → #300                                               |
 | remotion-dev/skills                          | Remotion 官方 skill       | ✅              | 📋 待评估(安全✅)    | ⭐⭐⭐ 已用 Remotion                                        |
+| DeliciousBuding/xiaohongshu-skill            | 其他（小红书发布）        | ✅              | 📋 待评估(安全⚠️)    | ⭐⭐ 草稿优先 + 显式自动开关                                |
+| leeguooooo/xhs-skill                         | 其他（小红书发布）        | ✅              | 📋 待评估(安全⚠️)    | ⭐ 发布前门禁 + 真实话题池                                  |
+| ajaxhe/xiaolvs-skills                        | 其他（小红书/公众号）     | ✅              | 📋 待评估(安全⚠️)    | ⭐ 双确认点（许可待核）                                     |
+| JimLiu/baoyu-skills (post-to-wechat)         | 其他（公众号发布）        | ✅              | 📖 参考              | ⭐⭐ 官方 `newspic` 字段口径                                |
+| 16Miku/wechat-auto-publishing                | 其他（公众号发布）        | ✅              | 📖 参考              | ⭐ 草稿+通知默认（无 LICENSE）                              |
 
 ---
 
@@ -259,6 +264,7 @@
 ## 候选 Skills（项目耦合）
 
 > 以下 skills 与 inside-china-ai 的发布通道、中文平台、账号资产直接相关，价值判断以本项目为基准；均未安装，需要相关功能时先查这里。
+> 2026-12-03 补一批小红书/公众号贴图发布 skill（DeliciousBuding / leeguooooo / ajaxhe / JimLiu / 16Miku），只做机制评估，均未安装；决策记录见 `~/Documents/小红书/05-数据与复盘/发布拟人化与自动化评估-20261203.md`。
 > 2026-09-06 自媒体十 skill 调研（Agent-Reach / Horizon / MediaCrawler / huashu-design / Auto-Redbook / Generative-Media-Skills / nuwa / guizang-social-card / social-auto-upload / linco-bridge）的源码级机制细节见 `docs/research/selfmedia-skills-survey-2026-09.md`（关联 issue #203-#210）。这十张里 6 张（Horizon / MediaCrawler / Auto-Redbook / nuwa / guizang-social-card / social-auto-upload）在本层，另外 4 张（Agent-Reach / huashu-design / Generative-Media-Skills / linco-bridge）的纯工具画像在第二部分；机制细节出自同一批调研。
 
 ### Horizon — AI 新闻雷达管线（机制参考，不安装）📖
@@ -343,6 +349,65 @@
 - **安全审计**：未审计（不安装本体；方法论移植）
 - **调查日期**：2026-09-06
 - **状态**：✅ 已采用（英文侧 #205 落地为四件套文风档案；中文频道立项时全量方法论备用）
+
+### DeliciousBuding/xiaohongshu-skill — 小红书发布工具箱（草稿优先参考）⭐⭐
+
+- **分类**：其他（小红书发布）
+- **费用**：免费开源（Apache-2.0）
+- **仓库**：`https://github.com/DeliciousBuding/xiaohongshu-skill`（43 stars，push 2026-11-17，Python + Playwright）
+- **做什么**：搜索、详情、推荐流、登录、发布、评论、点赞、收藏、模板与 SOP；CLI 默认输出 JSON；多账号用 profile 隔离浏览器会话和本地状态
+- **关键机制**：默认 `publish` 只填到 `ready`，加 `--auto-publish` 才提交；发布结果分 `confirmed` / `submitted_unconfirmed` / `failed` / `ready`，**`submitted_unconfirmed` 人工复核，禁止自动重试**；遇验证码停止自动操作
+- **为什么对本项目有用**：最接近本项目「默认人工 + 显式自动」的模型；它的发布状态机可以直接借到发布清单与台账
+- **边界**：带评论/点赞/收藏等账号写操作；本项目只做内容发布，不引入互动自动化；未审计
+- **状态**：📋 待评估（只借发布状态机，不安装）
+- **调查日期**：2026-12-03
+
+### leeguooooo/xhs-skill — 小红书发布前门禁（机制参考）⭐
+
+- **分类**：其他（小红书发布）
+- **费用**：免费开源（MIT）
+- **仓库**：`https://github.com/leeguooooo/xhs-skill`（12 stars，push 2026-03-02，JavaScript；浏览器动作依赖 `agent-browser-stealth`）
+- **做什么**：本仓只做二维码解码、cookie 归一化、发布前 payload 门禁与内容审核；打开/点击/输入/上传/截图全部委托 `agent-browser-stealth`
+- **关键机制**：发布前校验登录态、标题/正文/标签、真实话题池、来源证据、anti-AI 门禁；发布后回内容管理页确认标题/缩略图
+- **可借**：发布前门禁 + 真实话题池 + 发布后回读
+- **红旗**：依赖 ClawHub/OpenClaw、cookie 导出、`agent-browser-stealth`；README 的「防封要点」含随机停顿、固定 profile、先浏览再发布，属于反检测路线，本仓不采纳；未审计
+- **状态**：📋 待评估（只借门禁与回读，不安装）
+- **调查日期**：2026-12-03
+
+### ajaxhe/xiaolvs-skills — 小红书 + 公众号贴图双确认流水线 ⭐
+
+- **分类**：其他（小红书/公众号贴图）
+- **费用**：免费；README 标 MIT，但 GitHub API 未识别 LICENSE（**许可待核**）
+- **仓库**：`https://github.com/ajaxhe/xiaolvs-skills`（18 stars，push 2026-09-06，Python + Playwright）
+- **做什么**：文章 → 手绘信息图 → 小红书 + 公众号草稿；`xiaolvs-publish` 默认创建草稿，小红书发布在浏览器顶部注入红色确认条，等人点「确认发布」
+- **可借**：两个人工确认点、浏览器内确认条、公众号贴图存草稿
+- **边界**：独立 CDP profile/端口 9222；Playwright 脚本；图片生成首选 ChatGPT 网页 CDP，备选 Gemini/NotebookLM/OpenAI；与本仓 CDP 9229 profile 和出图流程不兼容
+- **状态**：📋 待评估（只借双确认点，不安装）
+- **调查日期**：2026-12-03
+
+### JimLiu/baoyu-skills — 公众号发布（官方 API 字段参考）⭐⭐
+
+- **分类**：其他（公众号发布）
+- **费用**：免费开源（MIT）
+- **仓库**：`https://github.com/JimLiu/baoyu-skills`（28,153 stars，push 2026-11-20，TypeScript；子 skill `baoyu-post-to-wechat`）
+- **做什么**：公众号文章/贴图发布；支持 API、浏览器、remote-api 三种方式；贴图最多 9 图
+- **关键机制**：`draft/add` 明确列 `article_type: news|newspic`、`image_info.image_list`、`need_open_comment`、`only_fans_can_comment`；文章 API 路径含封面、摘要、作者、原文链接；remote-api 用 SSH SOCKS5 把 HTTPS 调用的出口 IP 落到白名单服务器
+- **可借**：官方 `newspic` 字段口径、API 草稿、IP 白名单下的 remote-api 思路
+- **边界**：整包很大（Bun/Chrome/多账号/主题），本项目只需要字段契约；贴图主路径仍是浏览器，API 贴图能力要以账号权限为准；未审计
+- **状态**：📖 参考（不安装；字段口径已记入本文件）
+- **调查日期**：2026-12-03
+
+### 16Miku/wechat-auto-publishing — 公众号草稿 + 通知默认 ⭐
+
+- **分类**：其他（公众号发布）
+- **费用**：免费；GitHub API 未识别 LICENSE（**无许可，不可复用代码**）
+- **仓库**：`https://github.com/16Miku/wechat-auto-publishing`（57 stars，push 2026-07-28，JavaScript）
+- **做什么**：环境准备 → 资讯整理 → 写稿 → 配图 → 草稿 → 飞书通知/批准 → 发表 → 归档 → 调度；双通道 API / 本机 Chrome
+- **关键机制**：生产默认 `draft_notify_feishu`：API 只进草稿箱（`media_id`）→ 飞书「待发布·草稿已进箱」→ 管理员手点发表；`freepublish` 标为实验，README 说常出现「搜得到、页/列表行为异常」
+- **可借**：公众号默认草稿 + 通知 + 本人发表；`freepublish` 只做显式选项
+- **边界**：飞书/服务器耦合；无 LICENSE；不安装、不复用代码
+- **状态**：📖 参考（无 LICENSE；只借流程结论）
+- **调查日期**：2026-12-03
 
 ---
 

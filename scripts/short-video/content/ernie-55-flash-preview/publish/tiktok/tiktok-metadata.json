@@ -1,0 +1,19 @@
+{
+  "platform": "tiktok",
+  "title": "Baidu's 280B Model Builds a Temple, an Engine, and a Game",
+  "caption": "Baidu open-sourced a 280B model that builds temples, engines, and whole games.\n\nERNIE 5.5 Flash Preview: 14B active, 1M context, Apache 2.0. Official demos show a Horyuji temple, an airport and 747, a W16 engine, and a full wuxia game. Baidu's own benchmark: 46.5 TerminalBench, 71.2 DeepSWE. Preview checkpoint, 166GB default weights.\n\n#chinaai #baidu #ernie #openweights #3d #gamedev",
+  "hashtags": [
+    "#chinaai",
+    "#baidu",
+    "#ernie",
+    "#openweights",
+    "#3d",
+    "#gamedev"
+  ],
+  "commentHook": "Would you run a 166GB model to build an entire game from a text prompt?",
+  "sources": [
+    "https://ernie.baidu.com/release/ernie-5-5-flash-preview/",
+    "https://huggingface.co/baidu/ERNIE-5.5-Flash-Preview",
+    "https://modelfit.io/blog/ernie-5-5-flash-preview-api-only-weights-soon/"
+  ]
+}

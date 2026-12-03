@@ -49,6 +49,15 @@ companies:
     enterprise_api_aliases: ["火山引擎"]
     open_source_strategy: "closed"
 
+  pico:
+    name: "PICO"
+    aliases: ["PICO", "Pico", "PICO XR"]
+    parent: "bytedance"
+    type: "XR Hardware"
+    status: "active"
+    presentation: "ByteDance's PICO"
+    note: "ByteDance's XR headset brand; launched Space Pro on 2026-12-02."
+
   moonshot:
     name: "Moonshot AI"
     aliases: ["月之暗面", "Moonshot", "Moonshot AI"]
@@ -342,6 +351,13 @@ models:
     company: "bytedance"
     type: "LLM"
     released: "2026-02"
+
+  seedance_space:
+    name: "Seedance Space"
+    aliases: ["Seedance Space", "Seedance-Space"]
+    company: "bytedance"
+    type: "immersive video generation"
+    released: "2026-12"
 
   # ── Moonshot / Kimi ──
   kimi_k3:

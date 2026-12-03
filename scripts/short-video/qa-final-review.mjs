@@ -30,13 +30,12 @@ import {
 } from "fs";
 import { basename, dirname, join } from "path";
 import { fileURLToPath } from "url";
-import { FFMPEG_BIN } from "./lib/ffmpeg-bins.mjs";
+import { FFMPEG_BIN, FFPROBE_BIN } from "./lib/ffmpeg-bins.mjs";
 import { resolveRun } from "./lib/run-history.mjs";
 import { readSceneDurationsForTimeline } from "./lib/avatar-frame-audit.mjs";
 import { extractFramesAtIndexes } from "./lib/frame-extract.mjs";
 import {
   SHEET_LAYOUT,
-  TILE_SIZE,
   buildSheetCommand,
   isValidContentId,
   decideReviewOutcome,
@@ -322,6 +321,31 @@ if (missing.length > 0) {
 
 mkdirSync(sheetsDir, { recursive: true });
 const blankPath = join(sheetsDir, ".blank.png");
+// ffmpeg's image2 demuxer fixes the stream geometry from the first image and
+// silently drops later frames at a different size. The real acceptance frames
+// are full-canvas PNGs, so the pad tiles must match that size or the last sheet
+// (the only partial one) renders black.
+const probe = execFileSync(
+  FFPROBE_BIN,
+  [
+    "-v",
+    "error",
+    "-select_streams",
+    "v:0",
+    "-show_entries",
+    "stream=width,height",
+    "-of",
+    "csv=p=0",
+    videoPath,
+  ],
+  { stdio: ["ignore", "pipe", "pipe"] },
+)
+  .toString()
+  .trim();
+const [sourceWidth, sourceHeight] = probe.split(",").map(Number);
+if (!Number.isFinite(sourceWidth) || !Number.isFinite(sourceHeight)) {
+  die(`could not read frame geometry from ${basename(videoPath)} (ffprobe: ${probe || "empty"})`);
+}
 execFileSync(
   FFMPEG_BIN,
   [
@@ -332,7 +356,7 @@ execFileSync(
     "-f",
     "lavfi",
     "-i",
-    `color=c=black:s=${TILE_SIZE.width}x${TILE_SIZE.height}:d=1`,
+    `color=c=black:s=${sourceWidth}x${sourceHeight}:d=1`,
     "-frames:v",
     "1",
     blankPath,
