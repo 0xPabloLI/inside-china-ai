@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.143.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.143.0...tanstack_start_ts-v1.143.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **short-video:** land local content backlog ([#1720](https://github.com/0xPabloLI/inside-china-ai/issues/1720)) ([c30a5d3](https://github.com/0xPabloLI/inside-china-ai/commit/c30a5d3d48f71c922f65f76f891d69f8eccf59a5))
+
 ## [1.143.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.142.0...tanstack_start_ts-v1.143.0) (2026-12-03)
 
 
