@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.148.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.147.0...tanstack_start_ts-v1.148.0) (2026-12-04)
+
+
+### Features
+
+* **short-video:** landscape crop gate and catalog coverage report ([#1696](https://github.com/0xPabloLI/inside-china-ai/issues/1696) Phase 3) ([#1753](https://github.com/0xPabloLI/inside-china-ai/issues/1753)) ([843057e](https://github.com/0xPabloLI/inside-china-ai/commit/843057ed40d1ab778dae9d1fec9b6dc97b13587a))
+
 ## [1.147.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.146.0...tanstack_start_ts-v1.147.0) (2026-12-04)
 
 
