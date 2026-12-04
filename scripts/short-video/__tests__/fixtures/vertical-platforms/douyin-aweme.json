@@ -1,0 +1,15 @@
+{
+  "aweme_detail": {
+    "aweme_id": "7412345678901234567",
+    "desc": "宇树 G1 工厂巡检",
+    "create_time": 1795000000,
+    "author": {
+      "nickname": "宇树科技"
+    },
+    "video": {
+      "duration": 18300,
+      "width": 1080,
+      "height": 1920
+    }
+  }
+}

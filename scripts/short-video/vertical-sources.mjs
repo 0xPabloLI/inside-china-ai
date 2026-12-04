@@ -6,6 +6,7 @@
  *   node scripts/short-video/vertical-sources.mjs --entity "AgiBot"
  *   node scripts/short-video/vertical-sources.mjs --entity "智元" --json
  *   node scripts/short-video/vertical-sources.mjs --list [--json]
+ *   node scripts/short-video/vertical-sources.mjs --platforms [--json]
  *   node scripts/short-video/vertical-sources.mjs --entity "Foo" --registry <path>
  *
  * Exit codes: 0 answer produced (including needs_discovery), 2 bad usage.
@@ -18,6 +19,7 @@ import {
   loadRegistry,
   resolveEntity,
 } from "./lib/vertical-sources.mjs";
+import { listPlatforms } from "./lib/vertical-platforms.mjs";
 
 const parseArgs = (args) => {
   const flag = (name) => {
@@ -31,6 +33,7 @@ const parseArgs = (args) => {
     registry: flag("registry"),
     json: args.includes("--json"),
     list: args.includes("--list"),
+    platforms: args.includes("--platforms"),
   };
 };
 
@@ -82,9 +85,25 @@ const printList = (items, out) => {
   }
 };
 
+const printPlatforms = (items, out) => {
+  out(`${items.length} platform adapters`);
+  for (const item of items) {
+    out(
+      `- ${item.id} · ${item.harvest} · access ${item.access} · login ${item.login} · ${item.rate_limit.requests_per_hour}/h`,
+    );
+    out(`  ${item.adapter} · ${item.reason}`);
+  }
+};
+
 export async function runCli(args, opts = {}) {
   const out = opts.stdout ?? ((line) => console.log(line));
   const options = parseArgs(args);
+  if (options.platforms) {
+    const items = listPlatforms();
+    if (options.json) out(JSON.stringify({ count: items.length, platforms: items }, null, 2));
+    else printPlatforms(items, out);
+    return 0;
+  }
   const registry = loadRegistry(options.registry ?? DEFAULT_REGISTRY_URL);
 
   if (options.list) {
@@ -94,7 +113,7 @@ export async function runCli(args, opts = {}) {
     return 0;
   }
   if (!options.entity) {
-    console.error("usage: vertical-sources.mjs --entity <name> | --list [--json]");
+    console.error("usage: vertical-sources.mjs --entity <name> | --list | --platforms [--json]");
     return 2;
   }
   const result = resolveEntity(registry, options.entity);

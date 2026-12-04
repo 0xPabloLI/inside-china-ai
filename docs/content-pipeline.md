@@ -42,9 +42,9 @@
 
 Stage 0 的「素材集合」不只有全文与媒体 URL。进入 Stage 1 前，Agent 必须为**本轮点名过的实体与通用概念**跑一次素材预获取——「找够素材」是 setup 的必含步骤，不是留给 Stage 3 现搜碰运气。
 
-> **竖屏源先查注册表（#1696 Phase 2）**：`node scripts/short-video/vertical-sources.mjs --entity "<本轮实体>"`。P0/P1 官方竖屏优先；P2 先抽样再定；P3 横屏按横屏用，不硬裁；未命中记 `needs_discovery`，先补账号再搜图。注册表在 `scripts/short-video/config/vertical-sources.json`，加公司只改数据、不改代码。
+> **竖屏源先查注册表（#1696 Phase 2）**：`node scripts/short-video/vertical-sources.mjs --entity "<本轮实体>"`；平台能力与登录/频控状态用 `--platforms` 看。P0/P1 官方竖屏优先；P2 先抽样再定；P3 横屏按横屏用，不硬裁；未命中记 `needs_discovery`，先补账号再搜图。注册表在 `scripts/short-video/config/vertical-sources.json`，加公司只改数据、不改代码。
 
-> **竖屏池预取（#1696 Phase 2C）**：注册表命中 P0/P1 官方竖屏源后，先查/拉竖屏池：`node scripts/short-video/vertical-harvest.mjs --entity "<本轮实体>" --need "<场景需求>" --limit 6`。池内 14 天内 fresh 命中直接复用；不足才从官方 Shorts 拉 4–12s 片段，逐条落 `assets/vertical/<entity>/<video_id>/`（clip + 3 帧）并写 catalog。只收官方频道、可署名 editorial 的素材，不抓 UGC、不整片下载。
+> **竖屏池预取（#1696 Phase 2C）**：注册表命中 P0/P1 官方竖屏源后，先查/拉竖屏池：`node scripts/short-video/vertical-harvest.mjs --entity "<本轮实体>" --need "<场景需求>" --limit 6`。池内 14 天内 fresh 命中直接复用；不足才从官方 YouTube Shorts / B 站投稿拉 4–12s 片段（`--platform bilibili` 可强制走 B 站），逐条落 `assets/vertical/<entity>/<video_id>/`（clip + 3 帧）并写 catalog。TikTok/抖音/小红书走 `manual_assisted`：先 `--session-plan --platform <id>` 拿接管步骤，人工在自动化 Chrome profile 里登录/过挑战后，再带 `--manual-ready` 重跑；没有干净会话就返回 `manual_takeover_required`，不自动过验证码。只收官方频道、可署名 editorial 的素材，不抓 UGC、不整片下载。
 
 > **位图素材先查官方英文源（#1712）**：网页截图/图表/UI 裁图/新闻配图/发布会 slide 的语言在像素里，page-capture 的文本层翻译管不到。顺序固定为：公司英文站 / 英文 CMS / 英文新闻稿 → 英文媒体 → 中文源；中文帖子若有英文原文，先切回原文再截。选中位图时在 scene-data 记录 `sourceUrl` / `sourceLang` / `onScreenLanguage` / `textKind`；中文 `chart` / `ui` 不允许进英文包，中文 `slide` / `event-photo` 只有 `documentary: true` + `documentaryReason` + 英文标注才允许保留。
 

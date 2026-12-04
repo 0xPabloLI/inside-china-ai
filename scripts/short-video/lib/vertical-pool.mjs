@@ -121,6 +121,35 @@ function parseEntry(raw) {
   ) {
     fail(`entry ${raw.id} has invalid text_risk_reasons`);
   }
+  if (raw.author != null && (typeof raw.author !== "string" || raw.author.trim() === "")) {
+    fail(`entry ${raw.id} has an invalid author`);
+  }
+  if (raw.source_language != null && !ON_SCREEN_LANGUAGE_VALUES.has(raw.source_language)) {
+    fail(`entry ${raw.id} has unknown source_language ${raw.source_language}`);
+  }
+  if (raw.platform_metadata != null) {
+    const meta = raw.platform_metadata;
+    if (!meta || typeof meta !== "object" || Array.isArray(meta)) {
+      fail(`entry ${raw.id} has invalid platform_metadata`);
+    }
+    if (typeof meta.platform !== "string" || meta.platform !== raw.platform) {
+      fail(`entry ${raw.id} platform_metadata.platform must match entry platform`);
+    }
+    if (meta.title != null && typeof meta.title !== "string") {
+      fail(`entry ${raw.id} has invalid platform_metadata.title`);
+    }
+    if (meta.author != null && typeof meta.author !== "string") {
+      fail(`entry ${raw.id} has invalid platform_metadata.author`);
+    }
+    if (meta.duration_s != null && (!isFiniteNumber(meta.duration_s) || meta.duration_s <= 0)) {
+      fail(`entry ${raw.id} has invalid platform_metadata.duration_s`);
+    }
+    for (const key of ["width", "height"]) {
+      if (meta[key] != null && !isPositiveInteger(meta[key])) {
+        fail(`entry ${raw.id} has invalid platform_metadata.${key}`);
+      }
+    }
+  }
   return raw;
 }
 

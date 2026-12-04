@@ -5,6 +5,9 @@
  * Usage:
  *   node scripts/short-video/vertical-harvest.mjs --entity "AgiBot" --need "factory line"
  *   node scripts/short-video/vertical-harvest.mjs --entity "AgiBot" --limit 3 --dry-run --json
+ *   node scripts/short-video/vertical-harvest.mjs --entity "SenseTime" --platform bilibili --dry-run
+ *   node scripts/short-video/vertical-harvest.mjs --session-plan --platform tiktok
+ *   node scripts/short-video/vertical-harvest.mjs --entity "Unitree" --platform tiktok --manual-ready
  *   node scripts/short-video/vertical-harvest.mjs --entity "Huawei" --force-accept <id>,<id>
  *   node scripts/short-video/vertical-harvest.mjs --coverage agibot-funding-600b
  *
@@ -23,6 +26,8 @@ import {
 } from "./lib/vertical-harvest.mjs";
 import { DEFAULT_POOL_TTL_DAYS, emptyPool, savePool } from "./lib/vertical-pool.mjs";
 import { loadTextPolicy } from "./lib/vertical-text-audit.mjs";
+import { buildTakeoverPlan } from "./lib/vertical-session.mjs";
+import { loadPlatformConfig } from "./lib/vertical-platforms.mjs";
 import { DEFAULT_REGISTRY_URL, loadRegistry } from "./lib/vertical-sources.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -49,6 +54,7 @@ const parseArgs = (args) => {
   return {
     entity: flag("entity"),
     need: flag("need") ?? "",
+    platform: flag("platform"),
     coverage: flag("coverage"),
     registry: flag("registry"),
     pool: flag("pool"),
@@ -66,6 +72,8 @@ const parseArgs = (args) => {
     textAudit: !args.includes("--no-text-audit"),
     refresh: args.includes("--refresh"),
     dryRun: args.includes("--dry-run"),
+    manualReady: args.includes("--manual-ready"),
+    sessionPlan: args.includes("--session-plan"),
     json: args.includes("--json"),
   };
 };
@@ -83,11 +91,44 @@ function formatReport(report, out) {
     return;
   }
   if (report.status === "horizontal_only" || report.status === "no_vertical_source") {
-    out(`${report.matched.name} has no verified P0/P1 YouTube source (${report.status}).`);
+    out(`${report.matched.name} has no harvestable vertical platform source (${report.status}).`);
     out("next: use the horizontal-inset layout or add a vertical source first.");
     return;
   }
+  if (report.status === "no_platform_source") {
+    out(`${report.matched.name} has no source on ${report.platform_filter}.`);
+    return;
+  }
+  if (report.status === "manual_takeover_required") {
+    const plan = report.takeover ?? {};
+    out(
+      `${report.matched.name}: ${plan.platform ?? "platform"} requires a human session — ${plan.reason ?? "no reason recorded"}.`,
+    );
+    for (const step of plan.steps ?? []) out(`  - ${step}`);
+    if (plan.hint) out(`hint: ${plan.hint}`);
+    out(`resume: ${plan.resume_command ?? "rerun with --manual-ready"}`);
+    return;
+  }
+  if (report.status === "platform_blocked" || report.status === "platform_adapter_only") {
+    const blocked = report.blocked ?? {};
+    out(
+      `${report.matched.name}: ${blocked.platform ?? "platform"} is ${blocked.access ?? "unavailable"}` +
+        `${blocked.login ? ` (login: ${blocked.login})` : ""} — ${blocked.reason ?? "no reason recorded"}.`,
+    );
+    out("next: adapter is registered; do not retry with captcha bypass or fabricate a result.");
+    return;
+  }
   out(`${report.matched.name} (${report.matched.id}) — ${report.status}`);
+  if (report.source) {
+    const access = report.source.limits
+      ? `${report.source.limits.source_max_seconds}s / ${report.source.limits.min_short_side}p short side`
+      : "";
+    out(
+      `source: ${report.source.platform}:${report.source.handle ?? report.source.url} (${access})`,
+    );
+  }
+  if (report.metadata)
+    out(`platform metadata: ${report.metadata.fetched} fetched, ${report.metadata.failed} failed`);
   if (report.reused.length)
     out(`reused ${report.reused.length}: ${report.reused.map((entry) => entry.id).join(", ")}`);
   if (report.candidates.length) out(`candidates ${report.candidates.length}`);
@@ -209,9 +250,35 @@ export async function runCli(args, opts = {}) {
   if (options.coverage) {
     return coverageFor({ content: options.coverage, rootDir, out });
   }
+  if (options.sessionPlan) {
+    if (!options.platform) {
+      console.error("usage: vertical-harvest.mjs --session-plan --platform <id> [--entity <name>]");
+      return 2;
+    }
+    const plan = buildTakeoverPlan({
+      platform: options.platform,
+      config: loadPlatformConfig(),
+      entityQuery: options.entity ?? "",
+      need: options.need,
+      limit: options.limit,
+      clipSeconds: options.clipSeconds,
+    });
+    if (!plan.methods.length || !plan.url) {
+      console.error(`platform ${options.platform} has no manual session plan`);
+      return 2;
+    }
+    if (options.json) out(JSON.stringify(plan, null, 2));
+    else {
+      out(`${plan.platform}: ${plan.access} / ${plan.login}`);
+      for (const step of plan.steps) out(`  - ${step}`);
+      if (plan.hint) out(`hint: ${plan.hint}`);
+      out(`resume: ${plan.resume_command}`);
+    }
+    return 0;
+  }
   if (!options.entity) {
     console.error(
-      "usage: vertical-harvest.mjs --entity <name> [--need <text>] | --coverage <content-slug>",
+      "usage: vertical-harvest.mjs --entity <name> [--need <text>] [--platform <id>] | --session-plan --platform <id> | --coverage <content-slug>",
     );
     return 2;
   }
@@ -227,10 +294,12 @@ export async function runCli(args, opts = {}) {
     {
       entityQuery: options.entity,
       need: options.need,
+      platform: options.platform,
       limit: options.limit,
       maxCandidates: options.maxCandidates,
       clipSeconds: options.clipSeconds,
       forceAccept: options.forceAccept,
+      manualReady: options.manualReady,
       textAudit: options.textAudit,
       textPolicy: options.textPolicy ? loadTextPolicy(resolve(options.textPolicy)) : null,
       refresh: options.refresh,

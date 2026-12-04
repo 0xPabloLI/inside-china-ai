@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "updated": "2026-12-04",
+  "note": "Platform adapter capabilities and ingest limits for the 2C vertical pool. `source_max_seconds`, `min_short_side`, `max_long_side` and `max_bitrate_bps` are this project's harvest envelope, not a restatement of each platform's upload limits. `access` records the last observed reachability from 2B/2C-6; blocked platforms are never retried with captcha bypass.",
+  "platforms": {
+    "youtube": {
+      "label": "YouTube",
+      "adapter": "ytdlp",
+      "harvest": "end_to_end",
+      "login": "cookies_optional",
+      "credit_suffix": "official YouTube",
+      "rights_default": "editorial_credit",
+      "source_language": "en",
+      "access": {
+        "status": "ok",
+        "checked_at": "2026-12-04",
+        "reason": "2C-3/2C-5 harvested 42 native clips from official Shorts"
+      },
+      "constraints": {
+        "source_max_seconds": 180,
+        "clip_min_seconds": 4,
+        "clip_max_seconds": 12,
+        "min_short_side": 720,
+        "max_long_side": 1920,
+        "max_bitrate_bps": 12000000,
+        "container": "mp4"
+      },
+      "rate_limit": {
+        "requests_per_hour": 60,
+        "min_interval_seconds": 1
+      }
+    },
+    "bilibili": {
+      "label": "Bilibili",
+      "adapter": "ytdlp",
+      "harvest": "end_to_end",
+      "login": "cookies_optional",
+      "credit_suffix": "official Bilibili",
+      "rights_default": "editorial_credit",
+      "source_language": "zh",
+      "access": {
+        "status": "ok",
+        "checked_at": "2026-12-04",
+        "reason": "space listing via yt-dlp flat playlist plus public view API; 412 without a buvid3 cookie"
+      },
+      "constraints": {
+        "source_max_seconds": 300,
+        "clip_min_seconds": 4,
+        "clip_max_seconds": 12,
+        "min_short_side": 720,
+        "max_long_side": 1920,
+        "max_bitrate_bps": 12000000,
+        "container": "mp4"
+      },
+      "rate_limit": {
+        "requests_per_hour": 30,
+        "min_interval_seconds": 2
+      }
+    },
+    "tiktok": {
+      "label": "TikTok",
+      "adapter": "ytdlp",
+      "harvest": "manual_assisted",
+      "login": "cdp_profile",
+      "credit_suffix": "official TikTok",
+      "rights_default": "editorial_credit",
+      "source_language": "en",
+      "access": {
+        "status": "login_required",
+        "checked_at": "2026-12-04",
+        "reason": "2B: automation profile stuck on the 'Please wait...' bot challenge; a human login in the automation profile can unblock it, no captcha bypass"
+      },
+      "session": {
+        "methods": ["ytdlp_cookies", "cdp_profile", "manual"],
+        "cookie_source": "chrome:~/chrome-tiktok-profile",
+        "profile": "~/chrome-tiktok-profile",
+        "port": 9229,
+        "manual_url": "https://www.tiktok.com/",
+        "takeover_hint": "Open TikTok in the automation Chrome profile, log in and clear the challenge manually, then rerun with --manual-ready."
+      },
+      "constraints": {
+        "source_max_seconds": 600,
+        "clip_min_seconds": 4,
+        "clip_max_seconds": 12,
+        "min_short_side": 720,
+        "max_long_side": 1920,
+        "max_bitrate_bps": 8000000,
+        "container": "mp4"
+      },
+      "rate_limit": {
+        "requests_per_hour": 20,
+        "min_interval_seconds": 5
+      }
+    },
+    "douyin": {
+      "label": "Douyin",
+      "adapter": "ytdlp",
+      "harvest": "manual_assisted",
+      "login": "cdp_profile",
+      "credit_suffix": "official Douyin",
+      "rights_default": "editorial_credit",
+      "source_language": "zh",
+      "access": {
+        "status": "login_required",
+        "checked_at": "2026-12-04",
+        "reason": "2B: douyin.com returned 502 through the proxy and a JS challenge shell on direct; a human login in the automation profile can unblock it, no captcha bypass"
+      },
+      "session": {
+        "methods": ["ytdlp_cookies", "cdp_profile", "manual"],
+        "cookie_source": "chrome:~/chrome-tiktok-profile",
+        "profile": "~/chrome-tiktok-profile",
+        "port": 9229,
+        "manual_url": "https://www.douyin.com/",
+        "takeover_hint": "Open Douyin in the automation Chrome profile, log in and clear the challenge manually, then rerun with --manual-ready."
+      },
+      "constraints": {
+        "source_max_seconds": 600,
+        "clip_min_seconds": 4,
+        "clip_max_seconds": 12,
+        "min_short_side": 720,
+        "max_long_side": 1920,
+        "max_bitrate_bps": 8000000,
+        "container": "mp4"
+      },
+      "rate_limit": {
+        "requests_per_hour": 20,
+        "min_interval_seconds": 5
+      }
+    },
+    "xiaohongshu": {
+      "label": "Xiaohongshu",
+      "adapter": "ytdlp",
+      "harvest": "manual_assisted",
+      "login": "cookie",
+      "credit_suffix": "official Xiaohongshu",
+      "rights_default": "editorial_credit",
+      "source_language": "zh",
+      "access": {
+        "status": "rate_limited",
+        "checked_at": "2026-12-04",
+        "reason": "2B: local CDP navigation cap (20/hour) hit, then the platform answered a security-verification captcha; slow manual session only, no captcha bypass"
+      },
+      "session": {
+        "methods": ["ytdlp_cookies", "cdp_profile", "manual"],
+        "cookie_source": "chrome:~/chrome-tiktok-profile",
+        "profile": "~/chrome-tiktok-profile",
+        "port": 9229,
+        "manual_url": "https://www.xiaohongshu.com/",
+        "takeover_hint": "Open Xiaohongshu in the automation Chrome profile, log in and clear the challenge manually, then rerun with --manual-ready; keep the 30s interval."
+      },
+      "constraints": {
+        "source_max_seconds": 600,
+        "clip_min_seconds": 4,
+        "clip_max_seconds": 12,
+        "min_short_side": 720,
+        "max_long_side": 1920,
+        "max_bitrate_bps": 8000000,
+        "container": "mp4"
+      },
+      "rate_limit": {
+        "requests_per_hour": 20,
+        "min_interval_seconds": 30
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "code": 0,
+  "message": "0",
+  "data": {
+    "bvid": "BV1ny1jzjEQT",
+    "title": "WAIC 2026 商汤展台全记录",
+    "owner": {
+      "mid": 630319191,
+      "name": "商汤科技SenseTime"
+    },
+    "pubdate": 1794700000,
+    "duration": 151,
+    "dimension": {
+      "width": 2560,
+      "height": 1440,
+      "rotate": 0
+    }
+  }
+}
