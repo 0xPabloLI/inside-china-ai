@@ -33,7 +33,7 @@
 import { mediaRoleOf, MEDIA_ROLE } from "./media-role.mjs";
 import { isMediaLedHook, resolveRenderLayout } from "./text-slots.mjs";
 
-export const TEXT_PLACEMENTS = Object.freeze([
+const TEXT_PLACEMENTS = Object.freeze([
   "outside-media",
   "lower-third",
   "overlay",
