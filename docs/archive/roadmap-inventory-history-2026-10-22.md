@@ -1284,3 +1284,7 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 - **Round CCXC 盘点全段（原文）**：**Last inventory**: 2026-12-04（**Round CCXC：#1711 2C 竖屏供给层收口**——2C-0..2C-6 全交，42 条竖屏池、B 站端到端、TikTok/抖音/小红书 manual-assisted 接管；PR #1748，squash `309b49ec`；**有产出差异（竖屏素材供给）**；1A 空、1B = #1696 Phase 3/4 与 §9 五问、②③④ 空）
 - **Round CCLXXXVI 一句话档案（原文）**：**Round CCLXXXVI**（`#1696` 素材战略 Phase 0/1：33 个公司素材 + 4 个内容包审计，原生竖屏视频 0；Top 10 来源清单 v1（3 确认 / 1 待抽样 / 6 待确认）；AgiBot 2 万台海报 L4 英文化 8.2s 9:16 样板（本地）；3 条同题试点；PR #1698，squash `e7f02e36`；**有产出差异（新素材能力）**；1A 空、1B = #1696 Phase 2–4）
+
+## Round CCXCII 下沉（2026-12-04）
+
+- **Round CCLXXXVII 一句话档案（原文）**：**Round CCLXXXVII**（`#1707` 国内平台竖屏源 2B：30 家种子 × 四平台，29 家 B 站源写入注册表（27 官方认证 + 2 候选）；TikTok/抖音 blocked、小红书 rate-limited；PR #1716，squash `6ab30e7a`；**有产出差异（新素材能力）**；1A/1B 空）
