@@ -15,6 +15,7 @@
  */
 import { createHash } from "node:crypto";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { ON_SCREEN_LANGUAGES, TEXT_ACTIONS, TEXT_RISKS } from "./vertical-text-audit.mjs";
 
 const POOL_VERSION = 1;
 export const DEFAULT_POOL_TTL_DAYS = 14;
@@ -26,6 +27,9 @@ export const POOL_STATUS = Object.freeze({
 });
 
 const STATUS_VALUES = new Set(Object.values(POOL_STATUS));
+const ON_SCREEN_LANGUAGE_VALUES = new Set(ON_SCREEN_LANGUAGES);
+const TEXT_RISK_VALUES = new Set(TEXT_RISKS);
+const TEXT_ACTION_VALUES = new Set(TEXT_ACTIONS);
 
 function fail(message) {
   throw new Error(`vertical pool: ${message}`);
@@ -100,6 +104,22 @@ function parseEntry(raw) {
   }
   if (raw.sha256 != null && !/^[a-f0-9]{64}$/.test(String(raw.sha256))) {
     fail(`entry ${raw.id} has an invalid sha256`);
+  }
+  if (raw.on_screen_language != null && !ON_SCREEN_LANGUAGE_VALUES.has(raw.on_screen_language)) {
+    fail(`entry ${raw.id} has unknown on_screen_language ${raw.on_screen_language}`);
+  }
+  if (raw.text_risk != null && !TEXT_RISK_VALUES.has(raw.text_risk)) {
+    fail(`entry ${raw.id} has unknown text_risk ${raw.text_risk}`);
+  }
+  if (raw.text_policy_action != null && !TEXT_ACTION_VALUES.has(raw.text_policy_action)) {
+    fail(`entry ${raw.id} has unknown text_policy_action ${raw.text_policy_action}`);
+  }
+  if (
+    raw.text_risk_reasons != null &&
+    (!Array.isArray(raw.text_risk_reasons) ||
+      raw.text_risk_reasons.some((reason) => typeof reason !== "string"))
+  ) {
+    fail(`entry ${raw.id} has invalid text_risk_reasons`);
   }
   return raw;
 }

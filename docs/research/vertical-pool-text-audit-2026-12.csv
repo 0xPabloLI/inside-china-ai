@@ -1,0 +1,43 @@
+entity,video_id,title,on_screen_language,text_risk,text_policy_action,caption_risk,chinese_risk,promo_risk,caption_frame_share,caption_area_share,han_chars,promo_terms,vlm_language,reasons
+agibot,GLGBvQFsDn0,Robots Never Clock Out | AGIBOT G2’s 24-Hour Convenience Store Challenge,mixed,high,review,medium,high,none,0.333,0.106,14,,zh,chinese_residue
+agibot,VcknGrmxR-s,🚀 Relive the highlights of the AGIBOT Partner Conference 2026 with our visual guide.,mixed,high,review,high,high,none,1,0.13,100,,mixed,burned_in_captions|chinese_residue
+agibot,n44T8P8M0uk,📅AGIBOT PARTNER CONFERENCE 2026 | April 17 • Shanghai,en,high,review,high,none,medium,1,0.228,0,,en,burned_in_captions
+agibot,7dap6wuqmVg,AI + robotics = pure magic 🤖✨,en,high,review,high,none,medium,1,0.35,0,,en,burned_in_captions
+agibot,IyQNQfipgsE,"AGIBOT hits 10,000 general-purpose embodied robots rolled off the line! 🚀",en,high,review,high,none,medium,1,0.208,0,,en,burned_in_captions
+agibot,yHcpwb13fhM,🔥 Robot X2 took over the decks at Physical AI Night @GTC2026 by @LightwheelAI2023 !,en,medium,allow,medium,none,none,0,0.005,0,,en,burned_in_captions
+huawei,RPc7WVYDQ8w,Connections That Make a Difference,en,medium,allow,medium,none,none,1,0.061,0,,en,burned_in_captions
+huawei,0ulTaXW24pw,When a Village Goes Dark,en,medium,allow,medium,none,none,1,0.043,0,,en,burned_in_captions
+huawei,Hes-QtkBu14,Keeping Remote Communities Connected,en,medium,allow,medium,none,none,1,0.112,0,,en,burned_in_captions
+huawei,2qpMtZd7b1c,Huawei's Breakthrough in Building Better Networks,en,medium,allow,medium,none,none,1,0.044,0,,en,burned_in_captions
+byd,KsSV50zL4f0,Every journey starts with a single turn. What’s your one-word reason to drive? Comment below!,en,medium,allow,medium,none,none,1,0.061,0,,en,burned_in_captions
+byd,b63BjFpWiBM,3 de abril de 2026,en,medium,allow,medium,none,medium,1,0.054,0,,en,burned_in_captions|promo_copy
+byd,D2stY5uZlHw,"Sci-Fi, action or adventure: What movie genre are you feeling like driving today?",en,medium,allow,medium,none,none,1,0.025,0,,en,burned_in_captions
+byd,1WIGGeYDbxI,Valentine’s drive in BYD SEAL 6 EV. Which surprise wins their heart?,en,medium,allow,medium,none,none,1,0.047,0,,en,burned_in_captions
+byd,O0uNzTkhk7E,BYD is proud to become the Official Partner of Manchester City Football Club,en,low,allow,low,none,none,0.333,0.019,0,,en,burned_in_captions
+byd,WTwr4FWctrc,"From sun to city, a cleaner future in motion. Powered by BYD",en,medium,allow,medium,none,none,0.333,0.085,0,,en,burned_in_captions
+li-auto,D72yW1vvFo8,Our first flagship store in UAE is now open! 🎉,none,none,allow,none,none,none,0,0,0,,,burned_in_captions|chinese_residue|promo_copy
+li-auto,TkGDJffrRQc,Trick or treat! 👻,en,low,allow,low,none,none,0,0.024,0,,en,burned_in_captions
+li-auto,-LSMd-OJErs,What if a car could dance to the music? 🎶,en,medium,allow,medium,none,none,0,0,0,,en,burned_in_captions
+li-auto,ADIBO1l-ES0,Li 6 Meets European Life,en,medium,allow,medium,none,none,0.667,0.088,0,,en,burned_in_captions
+li-auto,nCSpYqIp9GA,Behind Li 6‘s Design,en,medium,allow,medium,none,none,1,0.047,0,,en,burned_in_captions
+li-auto,VovwFtCkd_o,Why We Built the Li 6,en,medium,allow,medium,none,none,0.667,0.103,0,,en,burned_in_captions
+xiaomi,0MGt4jip16E,Meet your phone's new roommate.,en,medium,allow,medium,none,none,0.667,0.012,0,,en,burned_in_captions
+xiaomi,vGxvufIitu0,Keep the good vibes going! ✨,en,medium,allow,medium,none,none,0,0,0,,en,burned_in_captions
+xiaomi,ttpwh8yLQ40,Something red is on its way.,en,medium,allow,medium,none,none,0.333,0.004,0,,en,burned_in_captions
+xiaomi,5EGVmC6NLhg,"Your pet, your style.",en,medium,allow,medium,none,none,0.667,0.01,0,,en,burned_in_captions
+alibaba,ui3amq8mJMw,Behind the Cart at 11.11 Shopping Festival,mixed,high,review,medium,high,none,1,0.089,13,,en,chinese_residue
+alibaba,MkS6QuYHZdA,Taobao AI Gift Ideas for a Colleague You Barely Know,mixed,high,review,high,high,high,1,0.162,110,下单,en,burned_in_captions|chinese_residue|promo_copy
+alibaba,3tiBoabNldM,Welcoming IOC President Kirsty Coventry to the Dakar 2026 Festival Site,mixed,medium,allow,medium,none,none,1,0.104,0,,other,burned_in_captions
+alibaba,BLHYPE3cMLU,Feel the Teranga Beat Where Culture Meets Cloud-based AI at Dakar 2026,en,high,review,high,none,medium,0.667,0.208,0,,en,burned_in_captions
+alibaba,BRc357mnJOA,Intelligence Goes Beyond Live Music,en,medium,allow,medium,none,none,1,0.035,0,,en,burned_in_captions
+alibaba,TyOGqybYTQ8,Where Growth and Collaboration Create Meaningful Work at Alibaba,en,medium,allow,medium,none,none,0.667,0.12,0,,en,burned_in_captions
+dji,XL3em_C2KxA,Not your average family portrait. | DJI Avata 360,en,none,allow,none,none,none,0,0,0,,en,burned_in_captions|chinese_residue|promo_copy
+dji,nOcwxoNpZ0c,Can You Spot the Right Move? | DJI Osmo Nano,en,medium,allow,medium,none,none,1,0.027,0,,,burned_in_captions
+dji,TFdhFwgvEwo,When a Frozen River Becomes Building Material | DJI Mavic 4 Pro,en,medium,allow,medium,none,none,1,0.007,0,,en,burned_in_captions
+dji,5oMiQNM7joA,A Human Cannonball in Flight | DJI Osmo 360 II,en,medium,allow,medium,none,none,1,0.022,0,,en,burned_in_captions
+dji,nFouQmuLDXU,6 Moves Before the Light Changes | DJI Osmo Mobile 8P,en,medium,allow,medium,none,medium,1,0.012,0,,en,burned_in_captions|promo_copy
+dji,Us4_qJVpn1s,Wait A Moment For... | DJI Lito X1,en,medium,allow,medium,none,medium,1,0.02,0,,en,burned_in_captions|promo_copy
+huawei,wa4qjjVlJQQ,Here comes the magic! Meet the new HUAWEI MateBook Fold S. #Huawei,en,medium,allow,medium,none,none,0.333,0.028,0,,en,burned_in_captions
+huawei,I1ml3l6x6YY,"Huawei VitaAAU: Smart Networks, Stable Connections.",en,medium,allow,medium,none,none,0.333,0.088,0,,none,burned_in_captions
+xiaomi,Mzl2Q2QiidQ,You can never have too many screens.#Xiaomi18ProSeries #Xiaomi18ProMax #XiaomiBackDisplay,en,medium,allow,medium,none,none,0.667,0.012,0,,en,burned_in_captions
+xiaomi,qQHJt2mAbsw,Meet the innovative Back Display on #Xiaomi18ProSeries. As practical as it is fun.,en,medium,allow,medium,none,medium,1,0.074,0,,en,burned_in_captions|promo_copy

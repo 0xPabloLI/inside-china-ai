@@ -22,6 +22,7 @@ import {
   harvestEntity,
 } from "./lib/vertical-harvest.mjs";
 import { DEFAULT_POOL_TTL_DAYS, emptyPool, savePool } from "./lib/vertical-pool.mjs";
+import { loadTextPolicy } from "./lib/vertical-text-audit.mjs";
 import { DEFAULT_REGISTRY_URL, loadRegistry } from "./lib/vertical-sources.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -61,6 +62,8 @@ const parseArgs = (args) => {
       .split(",")
       .map((id) => id.trim())
       .filter(Boolean),
+    textPolicy: flag("text-policy"),
+    textAudit: !args.includes("--no-text-audit"),
     refresh: args.includes("--refresh"),
     dryRun: args.includes("--dry-run"),
     json: args.includes("--json"),
@@ -228,6 +231,8 @@ export async function runCli(args, opts = {}) {
       maxCandidates: options.maxCandidates,
       clipSeconds: options.clipSeconds,
       forceAccept: options.forceAccept,
+      textAudit: options.textAudit,
+      textPolicy: options.textPolicy ? loadTextPolicy(resolve(options.textPolicy)) : null,
       refresh: options.refresh,
       dryRun: options.dryRun,
       registry: loadRegistry(options.registry ? resolve(options.registry) : DEFAULT_REGISTRY_URL),
