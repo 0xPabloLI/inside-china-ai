@@ -34,25 +34,38 @@ function usage() {
 }
 
 function parseArgs(argv) {
-  const out = { days: 7, root: join(__dirname, "output"), apply: false, includeCompetitor: false, quiet: false };
+  const out = {
+    days: 7,
+    root: join(__dirname, "output"),
+    apply: false,
+    includeCompetitor: false,
+    quiet: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--apply") out.apply = true;
     else if (arg === "--include-competitor") out.includeCompetitor = true;
     else if (arg === "--quiet") out.quiet = true;
-    else if (arg === "-h" || arg === "--help") { usage(); process.exit(0); }
-    else if (arg === "--days") out.days = Number(argv[++i]);
+    else if (arg === "-h" || arg === "--help") {
+      usage();
+      process.exit(0);
+    } else if (arg === "--days") out.days = Number(argv[++i]);
     else if (arg === "--root") out.root = argv[++i];
     else throw new Error(`Unknown argument: ${arg}`);
   }
-  if (!Number.isFinite(out.days) || out.days < 0) throw new Error("--days must be a non-negative number");
+  if (!Number.isFinite(out.days) || out.days < 0)
+    throw new Error("--days must be a non-negative number");
   return out;
 }
 
 async function walk(dir, out = [], opts = {}) {
   let entries;
-  try { entries = await readdir(dir, { withFileTypes: true }); }
-  catch (err) { if (err.code === "ENOENT") return out; throw err; }
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch (err) {
+    if (err.code === "ENOENT") return out;
+    throw err;
+  }
   for (const entry of entries) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
@@ -87,7 +100,11 @@ async function main() {
   const targets = [];
   for (const fp of files) {
     let st;
-    try { st = await stat(fp); } catch { continue; }
+    try {
+      st = await stat(fp);
+    } catch {
+      continue;
+    }
     const rel = relative(root, fp);
     if (shouldPrune(rel, basename(fp), st.mtimeMs, cutoff)) {
       targets.push({ path: fp, rel, bytes: st.size, mtime: st.mtime.toISOString() });
@@ -100,7 +117,9 @@ async function main() {
   for (const t of targets) {
     const top = t.rel.split(sep)[0];
     const cur = byTop.get(top) ?? { files: 0, bytes: 0 };
-    cur.files += 1; cur.bytes += t.bytes; byTop.set(top, cur);
+    cur.files += 1;
+    cur.bytes += t.bytes;
+    byTop.set(top, cur);
   }
 
   console.log(`root: ${root}`);
@@ -108,7 +127,9 @@ async function main() {
   console.log(`mode: ${opts.apply ? "APPLY (delete)" : "DRY-RUN"}`);
   console.log(`targets: ${targets.length} files, ${(totalBytes / 1024 / 1024).toFixed(1)} MB`);
   for (const [top, v] of [...byTop.entries()].sort((a, b) => b[1].bytes - a[1].bytes)) {
-    console.log(`  ${(v.bytes / 1024 / 1024).toFixed(1).padStart(8)} MB  ${String(v.files).padStart(5)}  ${top}`);
+    console.log(
+      `  ${(v.bytes / 1024 / 1024).toFixed(1).padStart(8)} MB  ${String(v.files).padStart(5)}  ${top}`,
+    );
   }
   if (!opts.quiet) {
     console.log("\nLargest targets:");
@@ -126,20 +147,35 @@ async function main() {
   await mkdir(manifestDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const manifest = join(manifestDir, `prune-${stamp}.json`);
-  await writeFile(manifest, JSON.stringify({ root, days: opts.days, cutoff: new Date(cutoff).toISOString(), targets }, null, 2));
+  await writeFile(
+    manifest,
+    JSON.stringify(
+      { root, days: opts.days, cutoff: new Date(cutoff).toISOString(), targets },
+      null,
+      2,
+    ),
+  );
 
-  let deleted = 0, deletedBytes = 0, failed = 0;
+  let deleted = 0,
+    deletedBytes = 0,
+    failed = 0;
   for (const t of targets) {
     try {
       await unlink(t.path);
-      deleted += 1; deletedBytes += t.bytes;
+      deleted += 1;
+      deletedBytes += t.bytes;
     } catch (err) {
       failed += 1;
       console.error(`FAILED ${t.rel}: ${err.message}`);
     }
   }
-  console.log(`\nDeleted ${deleted} files, ${(deletedBytes / 1024 / 1024).toFixed(1)} MB; failed ${failed}.`);
+  console.log(
+    `\nDeleted ${deleted} files, ${(deletedBytes / 1024 / 1024).toFixed(1)} MB; failed ${failed}.`,
+  );
   console.log(`Manifest: ${manifest}`);
 }
 
-main().catch((err) => { console.error(err.stack || err.message); process.exit(1); });
+main().catch((err) => {
+  console.error(err.stack || err.message);
+  process.exit(1);
+});

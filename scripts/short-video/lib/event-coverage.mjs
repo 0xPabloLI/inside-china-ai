@@ -41,7 +41,7 @@ export function checkEventCoverage(scenes, meta = {}) {
           category: "Media",
           check: "Event coverage is declared for an event story",
           detail: `meta.storyType is "${storyType}", but meta.eventCoverage is missing`,
-          fix: 'Declare eventCoverage with at least 3-4 distinct real shots, or change storyType if this is not a long event.',
+          fix: "Declare eventCoverage with at least 3-4 distinct real shots, or change storyType if this is not a long event.",
         },
       ];
     }
@@ -54,7 +54,7 @@ export function checkEventCoverage(scenes, meta = {}) {
         category: "Media",
         check: "Event coverage is an object",
         detail: `meta.eventCoverage must be an object, got ${typeof spec}`,
-        fix: 'Declare `eventCoverage: { minDistinctShots, shots: [...] }`, or drop the field.',
+        fix: "Declare `eventCoverage: { minDistinctShots, shots: [...] }`, or drop the field.",
       },
     ];
   }
@@ -100,7 +100,7 @@ export function checkEventCoverage(scenes, meta = {}) {
         category: "Media",
         check: `Event coverage shot ${index + 1} is an object`,
         detail: `got ${typeof shot}`,
-        fix: "Use { scene: <id>, label: \"<short label>\" }.",
+        fix: 'Use { scene: <id>, label: "<short label>" }.',
       });
       continue;
     }
@@ -131,7 +131,7 @@ export function checkEventCoverage(scenes, meta = {}) {
         category: "Media",
         check: `Event coverage shot ${index + 1} points at a motion scene`,
         detail: `scene ${shot.scene} does not exist or has no video media`,
-        fix: "Point the shot at a scene whose media.type is \"video\".",
+        fix: 'Point the shot at a scene whose media.type is "video".',
       });
     } else {
       coveredScenes.add(shot.scene);

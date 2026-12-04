@@ -347,7 +347,7 @@ export function checkMediaFieldSchema(scenes) {
         category: "Media",
         check: `Media field schema: Scene ${scene.id} image is a complete source`,
         detail: `media.path points at an upscaled derivative (${imagePath}) — Real-ESRGAN tiling can drop whole blocks, which reads as a chopped picture`,
-        fix: "Point at the original asset and set `upscale: false` (source already ≥720px) or `upscale: \"resample\"` (deterministic scale, no tiles).",
+        fix: 'Point at the original asset and set `upscale: false` (source already ≥720px) or `upscale: "resample"` (deterministic scale, no tiles).',
       });
     }
 
