@@ -13,6 +13,7 @@
  *   P4 licensed media/creator/UGC
  */
 import { readFileSync } from "node:fs";
+import { loadPlatformConfig, normalizeSource } from "./vertical-platforms.mjs";
 
 export const DEFAULT_REGISTRY_URL = new URL("../config/vertical-sources.json", import.meta.url);
 
@@ -40,7 +41,7 @@ function isMatchableAlias(normalized) {
   return normalized.length >= (cjk ? 2 : 3);
 }
 
-export function parseRegistry(raw) {
+export function parseRegistry(raw, { platformConfig = loadPlatformConfig() } = {}) {
   if (!raw || typeof raw !== "object" || !Array.isArray(raw.entities)) {
     throw new Error("vertical-sources registry: expected an object with an entities array");
   }
@@ -62,12 +63,26 @@ export function parseRegistry(raw) {
           `vertical-sources registry: ${entity.id} has a source without platform/url`,
         );
       }
-      if (sourceUrls.has(source.url)) {
+      if (!platformConfig.platforms[source.platform]) {
         throw new Error(
-          `vertical-sources registry: ${entity.id} has duplicate source url ${source.url}`,
+          `vertical-sources registry: ${entity.id} has unknown platform ${source.platform}`,
         );
       }
-      sourceUrls.add(source.url);
+      // Normalize before the duplicate check: a trailing slash or a mobile host
+      // must not let the same account in twice (#1711 2C-6).
+      const normalized = normalizeSource(
+        source.platform,
+        { url: source.url, handle: source.handle },
+        platformConfig,
+      );
+      source.url = normalized.url;
+      if (!source.handle && normalized.handle) source.handle = normalized.handle;
+      if (sourceUrls.has(normalized.url)) {
+        throw new Error(
+          `vertical-sources registry: ${entity.id} has duplicate source url ${normalized.url}`,
+        );
+      }
+      sourceUrls.add(normalized.url);
       if (!PRIORITY_VALUES.has(source.priority)) {
         throw new Error(
           `vertical-sources registry: ${entity.id} has unknown priority ${source.priority}`,
@@ -96,21 +111,43 @@ export function rankSources(sources) {
   );
 }
 
+function isVerticalReadySource(source) {
+  return (
+    source.status !== "stale" &&
+    (source.priority === "P0" || source.priority === "P1") &&
+    source.status === "verified" &&
+    (source.native_ratio ?? 0) >= 0.5 &&
+    typeof source.sample_size === "number" &&
+    source.sample_size >= 5
+  );
+}
+
 /** Coverage is deliberately conservative: a stale or low-native source is not "ready". */
 export function summarizeCoverage(sources) {
   const live = sources.filter((source) => source.status !== "stale");
-  const verticalReady = live.some(
-    (source) =>
-      (source.priority === "P0" || source.priority === "P1") &&
-      source.status === "verified" &&
-      (source.native_ratio ?? 0) >= 0.5 &&
-      typeof source.sample_size === "number" &&
-      source.sample_size >= 5,
-  );
+  const verticalReady = live.some(isVerticalReadySource);
   const horizontalOnly =
     sources.length > 0 &&
     sources.every((source) => source.priority === "P3" || source.native === "no");
   const staleOnly = sources.length > 0 && live.length === 0;
+  const platforms = {};
+  for (const source of sources) {
+    const bucket = (platforms[source.platform] ??= {
+      count: 0,
+      best_priority: null,
+      vertical_ready: false,
+      stale: false,
+    });
+    bucket.count += 1;
+    if (
+      bucket.best_priority == null ||
+      (PRIORITY_RANK[source.priority] ?? 9) < (PRIORITY_RANK[bucket.best_priority] ?? 9)
+    ) {
+      bucket.best_priority = source.priority;
+    }
+    if (isVerticalReadySource(source)) bucket.vertical_ready = true;
+    if (source.status === "stale") bucket.stale = true;
+  }
   return {
     has_source: sources.length > 0,
     vertical_ready: verticalReady,
@@ -118,6 +155,7 @@ export function summarizeCoverage(sources) {
     stale_only: staleOnly,
     needs_discovery: sources.length === 0,
     highest_priority: sources.length ? rankSources(sources)[0].priority : null,
+    platforms,
   };
 }
 
