@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.147.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.146.0...tanstack_start_ts-v1.147.0) (2026-12-04)
+
+
+### Features
+
+* **short-video:** whole-image media, event shot coverage, and one-block captions ([#1751](https://github.com/0xPabloLI/inside-china-ai/issues/1751)) ([be7238c](https://github.com/0xPabloLI/inside-china-ai/commit/be7238ceb2918f7f44411a48fb1d4acb0b95909e))
+
 ## [1.146.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.145.0...tanstack_start_ts-v1.146.0) (2026-12-04)
 
 
