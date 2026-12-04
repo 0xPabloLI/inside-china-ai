@@ -12,6 +12,7 @@ import {
   rankCandidates,
 } from "../lib/vertical-harvest.mjs";
 import { loadPool } from "../lib/vertical-pool.mjs";
+import { mergeTextPolicy } from "../lib/vertical-text-audit.mjs";
 
 const W = 90;
 const H = 160;
@@ -107,11 +108,20 @@ const listing = {
   ],
 };
 
-function fakeDeps({ portrait = true, matte = false, duration = 20 } = {}) {
+function fakeDeps({ portrait = true, matte = false, duration = 20, ocrText = "" } = {}) {
   const writes = [];
   return {
     writes,
     deps: {
+      ocrFrame: async () => ({
+        ok: true,
+        backend: "fake",
+        text: ocrText,
+        lines: ocrText ? ocrText.split("\n").map((text) => ({ text, confidence: 1 })) : [],
+        confidence: ocrText ? 1 : null,
+        areaShare: 0,
+        error: null,
+      }),
       execFileSync: (command, args) => {
         if (command.endsWith("yt-dlp") && args.includes("--dump-single-json")) {
           return { status: 0, stdout: JSON.stringify(listing), stderr: "" };
@@ -507,6 +517,121 @@ describe("harvestEntity", () => {
       expect(report.candidates.length).toBeGreaterThan(0);
       expect(writes).toHaveLength(0);
       expect(loadPool(poolPath).entries).toHaveLength(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("records on-screen language and text risk before writing the pool", async () => {
+    const { dir, poolPath, catalogPath } = fixture();
+    try {
+      const { deps } = fakeDeps({ ocrText: "OSMO" });
+      await harvestEntity(
+        {
+          entityQuery: "AgiBot",
+          need: "factory line",
+          limit: 1,
+          registry,
+          poolPath,
+          catalogPath,
+          rootDir: dir,
+          outputDir: join(dir, "output"),
+        },
+        deps,
+      );
+      const entry = loadPool(poolPath).entries[0];
+      expect(entry).toMatchObject({
+        on_screen_language: "en",
+        text_risk: "low",
+        text_policy_action: "allow",
+      });
+      expect(entry.text_audit.status).toBe("ok");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("marks heavy burned-in text as review while the default policy only flags", async () => {
+    const { dir, poolPath, catalogPath } = fixture();
+    try {
+      const { deps } = fakeDeps({ ocrText: "x".repeat(500) });
+      const report = await harvestEntity(
+        {
+          entityQuery: "AgiBot",
+          need: "factory line",
+          limit: 1,
+          registry,
+          poolPath,
+          catalogPath,
+          rootDir: dir,
+          outputDir: join(dir, "output"),
+        },
+        deps,
+      );
+      expect(report.accepted).toHaveLength(1);
+      const entry = loadPool(poolPath).entries[0];
+      expect(entry).toMatchObject({ text_risk: "high", text_policy_action: "review" });
+      expect(entry.needs_review).toBe(true);
+      expect(entry.text_risk_reasons).toContain("burned_in_captions");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects a high-risk clip only when text policy is enforced", async () => {
+    const { dir, poolPath, catalogPath } = fixture();
+    try {
+      const { deps } = fakeDeps({ ocrText: "x".repeat(500) });
+      const report = await harvestEntity(
+        {
+          entityQuery: "AgiBot",
+          need: "factory line",
+          limit: 1,
+          registry,
+          poolPath,
+          catalogPath,
+          rootDir: dir,
+          outputDir: join(dir, "output"),
+          textPolicy: mergeTextPolicy({
+            mode: "enforce",
+            actions: { none: "allow", low: "allow", medium: "review", high: "reject" },
+          }),
+        },
+        deps,
+      );
+      expect(report.status).toBe("no_usable_clip");
+      expect(report.rejected[0].kind).toBe("text_risk");
+      expect(loadPool(poolPath).entries).toHaveLength(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps the clip with unknown text fields when OCR is unavailable", async () => {
+    const { dir, poolPath, catalogPath } = fixture();
+    try {
+      const { deps } = fakeDeps();
+      deps.ocrFrame = async () => ({ ok: false, backend: "none", error: "no local OCR backend" });
+      const report = await harvestEntity(
+        {
+          entityQuery: "AgiBot",
+          need: "factory line",
+          limit: 1,
+          registry,
+          poolPath,
+          catalogPath,
+          rootDir: dir,
+          outputDir: join(dir, "output"),
+        },
+        deps,
+      );
+      expect(report.accepted).toHaveLength(1);
+      const entry = loadPool(poolPath).entries[0];
+      expect(entry).toMatchObject({
+        on_screen_language: "unknown",
+        text_risk: "unknown",
+        text_policy_action: "unknown",
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "mode": "flag",
+  "ocr": {
+    "backend": "auto",
+    "minConfidence": 0.3
+  },
+  "vlm": {
+    "enabled": false,
+    "framesPerClip": 1
+  },
+  "captions": {
+    "minCharsPerFrame": 12,
+    "mediumFrameShare": 0.67,
+    "highFrameShare": 0.67,
+    "mediumAreaShare": 0.04,
+    "highAreaShare": 0.12,
+    "highCharsPerFrame": 150
+  },
+  "chinese": {
+    "highHanChars": 4
+  },
+  "promo": {
+    "ctaTerms": [
+      "link in bio",
+      "shop now",
+      "buy now",
+      "order now",
+      "swipe up",
+      "限时",
+      "下单",
+      "购买",
+      "抢购",
+      "领券",
+      "扫码"
+    ],
+    "terms": [
+      "discount",
+      "promo code",
+      "coupon",
+      "% off",
+      "free shipping",
+      "book now",
+      "get yours",
+      "优惠",
+      "折扣",
+      "私信",
+      "链接"
+    ],
+    "highWhenMatches": 2
+  },
+  "actions": {
+    "none": "allow",
+    "low": "allow",
+    "medium": "allow",
+    "high": "review"
+  }
+}
