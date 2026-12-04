@@ -323,8 +323,8 @@ describe("CLI", () => {
     expect(code).toBe(0);
     const text = lines.join("\n");
     expect(text).toContain("bilibili · end_to_end · access ok");
-    expect(text).toContain("tiktok · adapter_only · access blocked");
-    expect(text).toContain("xiaohongshu · adapter_only · access rate_limited");
+    expect(text).toContain("tiktok · manual_assisted · access login_required");
+    expect(text).toContain("xiaohongshu · manual_assisted · access rate_limited");
     expect(text).toContain("20/h");
   });
 });

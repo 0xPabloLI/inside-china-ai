@@ -46,19 +46,28 @@ describe("vertical platform config", () => {
     }
   });
 
-  it("records blocked/rate-limited access instead of pretending they are usable", () => {
+  it("records manual-assisted access instead of pretending it is fully automated", () => {
     expect(platformAccess("bilibili", config)).toMatchObject({
       harvest: "end_to_end",
       access: "ok",
       harvestable: true,
     });
     expect(platformAccess("tiktok", config)).toMatchObject({
-      harvest: "adapter_only",
-      access: "blocked",
+      harvest: "manual_assisted",
+      access: "login_required",
+      manual_assisted: true,
       harvestable: false,
     });
-    expect(platformAccess("douyin", config).access).toBe("blocked");
-    expect(platformAccess("xiaohongshu", config).access).toBe("rate_limited");
+    expect(platformAccess("douyin", config)).toMatchObject({
+      harvest: "manual_assisted",
+      access: "login_required",
+      manual_assisted: true,
+    });
+    expect(platformAccess("xiaohongshu", config)).toMatchObject({
+      harvest: "manual_assisted",
+      access: "rate_limited",
+      manual_assisted: true,
+    });
   });
 
   it("rejects a typo instead of silently keeping a default", () => {

@@ -34,6 +34,17 @@ import {
   platformPreference,
 } from "./vertical-platforms.mjs";
 import {
+  buildTakeoverPlan,
+  buildYtdlpMetadataArgs,
+  cookieArgs,
+  classifySessionFailure,
+  enrichYtdlpCandidates,
+  fetchCdpListing as fetchPlatformCdpListing,
+  parseYtdlpVideoMetadata,
+  probeSession as probePlatformSession,
+  resolveSessionCookie,
+} from "./vertical-session.mjs";
+import {
   DEFAULT_POOL_TTL_DAYS,
   POOL_STATUS,
   emptyPool,
@@ -109,7 +120,14 @@ function normalizeDate(value) {
 }
 
 /** Flat playlist entries, normalized to the fields ranking actually uses. */
-export function parseShortsListJson(text, { channelUrl = "" } = {}) {
+function fallbackVideoUrl(platform, id) {
+  if (platform === "tiktok") return `https://www.tiktok.com/video/${id}`;
+  if (platform === "douyin") return `https://www.douyin.com/video/${id}`;
+  if (platform === "xiaohongshu") return `https://www.xiaohongshu.com/explore/${id}`;
+  return `https://www.youtube.com/watch?v=${id}`;
+}
+
+export function parseShortsListJson(text, { channelUrl = "", platform = "youtube" } = {}) {
   const raw = JSON.parse(text);
   const entries = Array.isArray(raw?.entries) ? raw.entries : [];
   const channel = raw?.channel ?? raw?.uploader ?? raw?.title ?? null;
@@ -120,7 +138,7 @@ export function parseShortsListJson(text, { channelUrl = "" } = {}) {
       .map((entry, index) => ({
         video_id: entry?.id ?? null,
         title: entry?.title ?? "",
-        url: entry?.url ?? (entry?.id ? `https://www.youtube.com/watch?v=${entry.id}` : null),
+        url: entry?.url ?? (entry?.id ? fallbackVideoUrl(platform, entry.id) : null),
         duration_s: parseDuration(entry?.duration),
         published_at: normalizeDate(entry?.upload_date ?? entry?.timestamp ?? entry?.release_date),
         view_count: Number.isFinite(entry?.view_count) ? entry.view_count : null,
@@ -176,11 +194,15 @@ export function clipWindow(duration, clipSeconds) {
   return { start: 0, end: round3(end) };
 }
 
-function buildShortsListArgs(channelUrl, { maxCandidates = MAX_CANDIDATES } = {}) {
-  const base = channelUrl.replace(/\/+$/, "");
-  const url = /\/shorts$/.test(base) ? base : `${base}/shorts`;
+function buildShortsListArgs(
+  channelUrl,
+  { maxCandidates = MAX_CANDIDATES, platform = "youtube", cookie = null } = {},
+) {
+  const base = String(channelUrl).replace(/\/+$/, "");
+  const url = platform === "youtube" ? (/\/shorts$/.test(base) ? base : `${base}/shorts`) : base;
   const proxy = ytdlpProxyEnv().http_proxy;
   const args = [
+    ...cookieArgs(cookie),
     "--flat-playlist",
     "--playlist-end",
     String(maxCandidates),
@@ -197,10 +219,11 @@ function buildShortsListArgs(channelUrl, { maxCandidates = MAX_CANDIDATES } = {}
   return args;
 }
 
-function buildClipDownloadArgs({ url, dest, clipSeconds, ffmpegLocation = null }) {
+function buildClipDownloadArgs({ url, dest, clipSeconds, ffmpegLocation = null, cookie = null }) {
   const proxy = ytdlpProxyEnv().http_proxy;
   const args = [
     "--no-playlist",
+    ...cookieArgs(cookie),
     "--user-agent",
     YTDLP_BROWSER_UA,
     ...ytdlpPacingArgs(),
@@ -372,6 +395,9 @@ const defaultDeps = {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response.json();
   },
+  resolveCookie: resolveSessionCookie,
+  probeSession: probePlatformSession,
+  fetchCdpListing: fetchPlatformCdpListing,
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms))),
   now: () => new Date(),
   log: () => {},
@@ -385,6 +411,19 @@ function runChecked(deps, command, args, options) {
   };
   if (options?.encoding !== null) execOptions.encoding = options?.encoding ?? "utf8";
   return deps.execFileSync(command, args, execOptions);
+}
+
+/** execFileSync throws on a non-zero exit; the report needs the failure row. */
+function tryRunChecked(deps, command, args, options) {
+  try {
+    return runChecked(deps, command, args, options);
+  } catch (error) {
+    return {
+      status: typeof error.status === "number" ? error.status : 1,
+      stdout: error.stdout ?? "",
+      stderr: error.stderr ?? error.message,
+    };
+  }
 }
 
 /**
@@ -471,7 +510,11 @@ export function inferContentType(title) {
 /** Stage 0 needs to tell a block from a transient failure. */
 export function classifyHarvestError(message) {
   const text = String(message ?? "");
-  if (/\b403\b|\b412\b|forbidden|blocked by server/i.test(text)) return "blocked";
+  if (
+    /\b403\b|\b412\b|forbidden|blocked by server|Please wait|challenge|captcha|安全验证/i.test(text)
+  ) {
+    return "blocked";
+  }
   if (/\b429\b|too many requests|rate.?limit/i.test(text)) return "rate_limited";
   if (/private|unavailable|removed/i.test(text)) return "unavailable";
   return "download_failed";
@@ -498,10 +541,15 @@ const HARVEST_PRIORITY_RANK = Object.freeze({ P0: 0, P1: 1, P2: 2, P3: 3, P4: 4 
  *     the harvester re-checks every clip's pixels anyway;
  *   - adapter-only platforms are never downloaded from, even when a row exists.
  */
-function isHarvestableSource(source, platformConfig) {
+function isHarvestableSource(source, platformConfig, { manualReady = false } = {}) {
   const platform = platformConfig?.platforms?.[source.platform];
   if (!platform) return false;
-  if (platform.harvest !== "end_to_end" || platform.access.status !== "ok") return false;
+  const automated = platform.harvest === "end_to_end" && platform.access.status === "ok";
+  const manual =
+    platform.harvest === "manual_assisted" &&
+    manualReady &&
+    ["ok", "login_required", "rate_limited"].includes(platform.access.status);
+  if (!automated && !manual) return false;
   if (source.status !== "verified" && source.status !== "verified_channel") return false;
   if (source.priority === "P3" || source.priority === "P4") return false;
   if (source.platform === "youtube") {
@@ -514,7 +562,7 @@ function isHarvestableSource(source, platformConfig) {
   if (source.platform === "bilibili") {
     return source.priority === "P0" || source.priority === "P1" || source.priority === "P2";
   }
-  return false;
+  return manual;
 }
 
 /** Priority first, then YouTube before Bilibili, then the measured native ratio. */
@@ -560,6 +608,7 @@ export async function harvestEntity(options, deps = {}) {
     textAudit = true,
     textPolicy = null,
     platform = null,
+    manualReady = false,
     platformConfig = loadPlatformConfig(),
     registry = loadRegistry(DEFAULT_REGISTRY_URL),
     poolPath,
@@ -588,6 +637,9 @@ export async function harvestEntity(options, deps = {}) {
     })),
     coverage: resolution.coverage,
     blocked: null,
+    session: null,
+    takeover: null,
+    listing_source: null,
     reused: [],
     candidates: [],
     accepted: [],
@@ -611,10 +663,61 @@ export async function harvestEntity(options, deps = {}) {
     return report;
   }
 
+  const manualSources = platformSources.filter(
+    (source) => platformConfig.platforms[source.platform]?.harvest === "manual_assisted",
+  );
+  const manualSource = manualSources[0] ?? null;
+  const automatedSources = platformSources.filter((source) =>
+    isHarvestableSource(source, platformConfig, { manualReady: false }),
+  );
+  let manualProbe = null;
+  if (manualReady && manualSource && automatedSources.length === 0) {
+    manualProbe = await d.probeSession({
+      platform: manualSource.platform,
+      source: manualSource,
+      config: platformConfig,
+    });
+    report.session = manualProbe;
+    if (!manualProbe.ok) {
+      report.status = "manual_takeover_required";
+      report.blocked = {
+        ...blockedReport(manualSource, platformConfig),
+        access: manualProbe.status ?? "login_required",
+        reason: manualProbe.reason ?? blockedReport(manualSource, platformConfig).reason,
+      };
+      report.takeover = buildTakeoverPlan({
+        platform: manualSource.platform,
+        source: manualSource,
+        config: platformConfig,
+        entityQuery,
+        need,
+        limit,
+        clipSeconds,
+      });
+      report.finished_at = d.now().toISOString();
+      return report;
+    }
+  }
+
   const harvestable = platformSources.filter((source) =>
-    isHarvestableSource(source, platformConfig),
+    isHarvestableSource(source, platformConfig, { manualReady: manualProbe?.ok === true }),
   );
   if (harvestable.length === 0) {
+    if (manualSource) {
+      report.status = "manual_takeover_required";
+      report.blocked = blockedReport(manualSource, platformConfig);
+      report.takeover = buildTakeoverPlan({
+        platform: manualSource.platform,
+        source: manualSource,
+        config: platformConfig,
+        entityQuery,
+        need,
+        limit,
+        clipSeconds,
+      });
+      report.finished_at = d.now().toISOString();
+      return report;
+    }
     const blocked = platformSources
       .map((source) => ({ source, access: platformAccess(source.platform, platformConfig) }))
       .find(({ access }) => ["blocked", "rate_limited", "login_required"].includes(access.access));
@@ -639,7 +742,9 @@ export async function harvestEntity(options, deps = {}) {
   }
 
   const source = rankHarvestSources(harvestable, platformConfig)[0];
-  const sourceLimits = getPlatform(source.platform, platformConfig).constraints;
+  const sourcePlatform = getPlatform(source.platform, platformConfig);
+  const sourceCookie = d.resolveCookie(source.platform, platformConfig);
+  const sourceLimits = sourcePlatform.constraints;
   report.source = {
     platform: source.platform,
     handle: source.handle ?? null,
@@ -684,7 +789,7 @@ export async function harvestEntity(options, deps = {}) {
   try {
     let listResult;
     if (source.platform === "bilibili") {
-      listResult = runChecked(
+      listResult = tryRunChecked(
         d,
         d.ytdlp,
         buildBilibiliSpaceListArgs(source.url, {
@@ -694,29 +799,71 @@ export async function harvestEntity(options, deps = {}) {
         { timeout: 180000, maxBuffer: 64 * 1024 * 1024 },
       );
     } else {
-      listResult = runChecked(d, d.ytdlp, buildShortsListArgs(source.url, { maxCandidates }), {
-        timeout: 180000,
-        maxBuffer: 64 * 1024 * 1024,
-      });
+      listResult = tryRunChecked(
+        d,
+        d.ytdlp,
+        buildShortsListArgs(source.url, {
+          maxCandidates,
+          platform: source.platform,
+          cookie: sourceCookie,
+        }),
+        { timeout: 180000, maxBuffer: 64 * 1024 * 1024 },
+      );
     }
     report.timings_ms.list = Date.now() - listStarted;
     if (!execOk(listResult)) {
       const message = errorLine(listResult.stderr) || "yt-dlp listing failed";
-      report.status =
-        classifyHarvestError(message) === "blocked" ? "platform_blocked" : "list_failed";
-      if (report.status === "platform_blocked") {
-        report.blocked = {
-          ...blockedReport(source, platformConfig),
-          access: "blocked",
-          reason: message,
-        };
+      if (sourcePlatform.harvest === "manual_assisted") {
+        const fallback = await d.fetchCdpListing({
+          platform: source.platform,
+          source,
+          maxCandidates,
+          config: platformConfig,
+        });
+        report.cdp = fallback.ok
+          ? { status: "ok", entries: fallback.listing?.entries?.length ?? 0 }
+          : { status: fallback.status ?? "failed", reason: fallback.reason ?? null };
+        if (fallback.ok && (fallback.listing?.entries?.length ?? 0) > 0) {
+          listing = fallback.listing;
+          report.listing_source = "cdp_dom";
+        } else {
+          report.status = "manual_takeover_required";
+          report.blocked = {
+            ...blockedReport(source, platformConfig),
+            access: fallback.status ?? classifySessionFailure(message),
+            reason: fallback.reason ?? message,
+          };
+          report.takeover = buildTakeoverPlan({
+            platform: source.platform,
+            source,
+            config: platformConfig,
+            entityQuery,
+            need,
+            limit,
+            clipSeconds,
+          });
+          report.finished_at = d.now().toISOString();
+          return report;
+        }
       } else {
-        report.error = message;
+        report.status =
+          classifyHarvestError(message) === "blocked" ? "platform_blocked" : "list_failed";
+        if (report.status === "platform_blocked") {
+          report.blocked = {
+            ...blockedReport(source, platformConfig),
+            access: "blocked",
+            reason: message,
+          };
+        } else {
+          report.error = message;
+        }
+        report.finished_at = d.now().toISOString();
+        return report;
       }
-      report.finished_at = d.now().toISOString();
-      return report;
     }
-    if (source.platform === "bilibili") {
+    if (listing) {
+      report.listing_source = report.listing_source ?? "cdp_dom";
+    } else if (source.platform === "bilibili") {
       const flat = parseBilibiliSpaceFlat(listResult.stdout, { channelUrl: source.url });
       const metadataStarted = Date.now();
       listing = await enrichBilibiliCandidates(flat, {
@@ -732,8 +879,42 @@ export async function harvestEntity(options, deps = {}) {
         fetched: listing.metadata_fetched,
         failed: listing.metadata_failed,
       };
+      report.listing_source = "bilibili_view";
     } else {
-      listing = parseShortsListJson(listResult.stdout, { channelUrl: source.url });
+      listing = parseShortsListJson(listResult.stdout, {
+        channelUrl: source.url,
+        platform: source.platform,
+      });
+      report.listing_source = "ytdlp";
+    }
+    if (source.platform !== "bilibili" && source.platform !== "youtube" && listing) {
+      const metadataStarted = Date.now();
+      const metadataLimit = Math.min(maxCandidates, 6);
+      listing = await enrichYtdlpCandidates(listing, {
+        platform: source.platform,
+        limit: metadataLimit,
+        fetchMetadata: (entry) => {
+          const result = tryRunChecked(
+            d,
+            d.ytdlp,
+            buildYtdlpMetadataArgs({ url: entry.url, cookie: sourceCookie }),
+            {
+              timeout: 60000,
+              maxBuffer: 16 * 1024 * 1024,
+            },
+          );
+          if (!execOk(result)) return { ok: false, error: errorLine(result.stderr) };
+          return parseYtdlpVideoMetadata(source.platform, result.stdout, platformConfig);
+        },
+        sleep: d.sleep,
+        intervalMs: (sourcePlatform.rate_limit?.min_interval_seconds ?? 5) * 1000,
+        log: d.log,
+      });
+      report.timings_ms.metadata = Date.now() - metadataStarted;
+      report.metadata = {
+        fetched: listing.metadata_fetched,
+        failed: listing.metadata_failed,
+      };
     }
   } catch (error) {
     report.timings_ms.list = Date.now() - listStarted;
@@ -774,6 +955,7 @@ export async function harvestEntity(options, deps = {}) {
     height: candidate.height ?? null,
     relevance: candidate.relevance,
     score: round3(candidate.score),
+    metadata_source: candidate.metadata_source ?? null,
     used: usedIds.has(candidate.video_id),
   }));
 
@@ -823,6 +1005,7 @@ export async function harvestEntity(options, deps = {}) {
               dest: target,
               clipSeconds: window.end,
               ffmpegLocation: d.ffmpeg ? dirname(d.ffmpeg) : null,
+              cookie: sourceCookie,
             });
       const download = runChecked(d, d.ytdlp, downloadArgs, {
         timeout: 240000,

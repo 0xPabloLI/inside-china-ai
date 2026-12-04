@@ -25,8 +25,9 @@ export const DEFAULT_PLATFORM_CONFIG_PATH = join(HERE, "..", "config", "vertical
 /** Preference when two sources are otherwise equal; YouTube stays the 2A mainstay. */
 const PLATFORM_ORDER = Object.freeze(["youtube", "bilibili", "tiktok", "douyin", "xiaohongshu"]);
 
-const HARVEST_MODES = Object.freeze(["end_to_end", "adapter_only", "blocked"]);
-const LOGIN_MODES = Object.freeze(["none", "cookies_optional", "cookie", "cdp_profile"]);
+const HARVEST_MODES = Object.freeze(["end_to_end", "manual_assisted", "adapter_only", "blocked"]);
+const LOGIN_MODES = Object.freeze(["none", "cookies_optional", "cookie", "cdp_profile", "manual"]);
+const SESSION_METHODS = Object.freeze(["ytdlp_cookies", "cdp_profile", "manual"]);
 const ACCESS_STATUSES = Object.freeze([
   "ok",
   "blocked",
@@ -46,6 +47,7 @@ const PLATFORM_KEYS = new Set([
   "access",
   "constraints",
   "rate_limit",
+  "session",
 ]);
 const ACCESS_KEYS = new Set(["status", "checked_at", "reason"]);
 const CONSTRAINT_KEYS = new Set([
@@ -58,6 +60,16 @@ const CONSTRAINT_KEYS = new Set([
   "container",
 ]);
 const RATE_KEYS = new Set(["requests_per_hour", "min_interval_seconds"]);
+const SESSION_KEYS = new Set([
+  "methods",
+  "cookie_source",
+  "cookie_file",
+  "cookie_source_env",
+  "profile",
+  "port",
+  "manual_url",
+  "takeover_hint",
+]);
 
 function fail(message) {
   throw new Error(`vertical platforms: ${message}`);
@@ -142,6 +154,32 @@ export function parsePlatformConfig(raw) {
       `${id}.rate_limit.min_interval_seconds`,
     );
 
+    if (value.session != null) {
+      if (!isPlainObject(value.session)) fail(`${id}.session must be an object`);
+      rejectUnknownKeys(value.session, SESSION_KEYS, `platform ${id} session`);
+      if (!Array.isArray(value.session.methods) || value.session.methods.length === 0) {
+        fail(`${id}.session.methods must be a non-empty array`);
+      }
+      for (const method of value.session.methods) {
+        if (!SESSION_METHODS.includes(method))
+          fail(`${id}.session.methods has unknown "${method}"`);
+      }
+      for (const key of [
+        "cookie_source",
+        "cookie_file",
+        "cookie_source_env",
+        "profile",
+        "manual_url",
+        "takeover_hint",
+      ]) {
+        if (value.session[key] != null) assertString(value.session[key], `${id}.session.${key}`);
+      }
+      if (value.session.port != null) {
+        assertPositiveNumber(value.session.port, `${id}.session.port`);
+        if (!Number.isInteger(value.session.port)) fail(`${id}.session.port must be an integer`);
+      }
+    }
+
     platforms[id] = { ...value, id };
   }
   return { version: 1, updated: raw.updated ?? null, platforms };
@@ -196,6 +234,8 @@ export function listPlatforms(config = defaultPlatformConfig()) {
       checked_at: platform.access.checked_at,
       reason: platform.access.reason,
       harvestable: platform.harvest === "end_to_end" && platform.access.status === "ok",
+      manual_assisted: platform.harvest === "manual_assisted",
+      session: platform.session ?? null,
       rate_limit: platform.rate_limit,
       constraints: platform.constraints,
     };
@@ -213,6 +253,8 @@ export function platformAccess(id, config = defaultPlatformConfig()) {
     checked_at: platform.access.checked_at,
     reason: platform.access.reason,
     harvestable: platform.harvest === "end_to_end" && platform.access.status === "ok",
+    manual_assisted: platform.harvest === "manual_assisted",
+    session: platform.session ?? null,
   };
 }
 

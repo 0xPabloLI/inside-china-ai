@@ -60,15 +60,23 @@
     "tiktok": {
       "label": "TikTok",
       "adapter": "ytdlp",
-      "harvest": "adapter_only",
-      "login": "none",
+      "harvest": "manual_assisted",
+      "login": "cdp_profile",
       "credit_suffix": "official TikTok",
       "rights_default": "editorial_credit",
       "source_language": "en",
       "access": {
-        "status": "blocked",
-        "checked_at": "2026-12-03",
-        "reason": "2B: automation profile stuck on the 'Please wait...' bot challenge; no captcha bypass"
+        "status": "login_required",
+        "checked_at": "2026-12-04",
+        "reason": "2B: automation profile stuck on the 'Please wait...' bot challenge; a human login in the automation profile can unblock it, no captcha bypass"
+      },
+      "session": {
+        "methods": ["ytdlp_cookies", "cdp_profile", "manual"],
+        "cookie_source": "chrome:~/chrome-tiktok-profile",
+        "profile": "~/chrome-tiktok-profile",
+        "port": 9229,
+        "manual_url": "https://www.tiktok.com/",
+        "takeover_hint": "Open TikTok in the automation Chrome profile, log in and clear the challenge manually, then rerun with --manual-ready."
       },
       "constraints": {
         "source_max_seconds": 600,
@@ -86,16 +94,24 @@
     },
     "douyin": {
       "label": "Douyin",
-      "adapter": "douyin_cdp",
-      "harvest": "adapter_only",
+      "adapter": "ytdlp",
+      "harvest": "manual_assisted",
       "login": "cdp_profile",
       "credit_suffix": "official Douyin",
       "rights_default": "editorial_credit",
       "source_language": "zh",
       "access": {
-        "status": "blocked",
-        "checked_at": "2026-12-03",
-        "reason": "2B: douyin.com returned 502 through the proxy and a JS challenge shell on direct; no captcha bypass"
+        "status": "login_required",
+        "checked_at": "2026-12-04",
+        "reason": "2B: douyin.com returned 502 through the proxy and a JS challenge shell on direct; a human login in the automation profile can unblock it, no captcha bypass"
+      },
+      "session": {
+        "methods": ["ytdlp_cookies", "cdp_profile", "manual"],
+        "cookie_source": "chrome:~/chrome-tiktok-profile",
+        "profile": "~/chrome-tiktok-profile",
+        "port": 9229,
+        "manual_url": "https://www.douyin.com/",
+        "takeover_hint": "Open Douyin in the automation Chrome profile, log in and clear the challenge manually, then rerun with --manual-ready."
       },
       "constraints": {
         "source_max_seconds": 600,
@@ -113,16 +129,24 @@
     },
     "xiaohongshu": {
       "label": "Xiaohongshu",
-      "adapter": "xhs_downloader",
-      "harvest": "adapter_only",
+      "adapter": "ytdlp",
+      "harvest": "manual_assisted",
       "login": "cookie",
       "credit_suffix": "official Xiaohongshu",
       "rights_default": "editorial_credit",
       "source_language": "zh",
       "access": {
         "status": "rate_limited",
-        "checked_at": "2026-12-03",
-        "reason": "2B: local CDP navigation cap (20/hour) hit, then the platform answered a security-verification captcha; no captcha bypass"
+        "checked_at": "2026-12-04",
+        "reason": "2B: local CDP navigation cap (20/hour) hit, then the platform answered a security-verification captcha; slow manual session only, no captcha bypass"
+      },
+      "session": {
+        "methods": ["ytdlp_cookies", "cdp_profile", "manual"],
+        "cookie_source": "chrome:~/chrome-tiktok-profile",
+        "profile": "~/chrome-tiktok-profile",
+        "port": 9229,
+        "manual_url": "https://www.xiaohongshu.com/",
+        "takeover_hint": "Open Xiaohongshu in the automation Chrome profile, log in and clear the challenge manually, then rerun with --manual-ready; keep the 30s interval."
       },
       "constraints": {
         "source_max_seconds": 600,

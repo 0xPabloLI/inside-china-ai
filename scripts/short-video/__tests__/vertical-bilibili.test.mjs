@@ -319,14 +319,15 @@ describe("Bilibili end-to-end harvest", () => {
         },
         deps,
       );
-      expect(report.status).toBe("platform_blocked");
+      expect(report.status).toBe("manual_takeover_required");
       expect(report.blocked).toMatchObject({
         platform: "tiktok",
-        access: "blocked",
-        harvest: "adapter_only",
-        login: "none",
+        access: "login_required",
+        harvest: "manual_assisted",
+        login: "cdp_profile",
       });
-      expect(report.blocked.reason).toMatch(/captcha|bot challenge/i);
+      expect(report.blocked.reason).toMatch(/captcha|bot challenge|human login/i);
+      expect(report.takeover.steps.length).toBeGreaterThan(0);
       expect(calls).toBe(0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
