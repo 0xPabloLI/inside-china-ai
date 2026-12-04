@@ -30,6 +30,20 @@ function busyFrame() {
   return buffer;
 }
 
+function matteFrame() {
+  const buffer = busyFrame();
+  for (let y = 0; y < H; y += 1) {
+    if (y >= 24 && y < H - 24) continue;
+    for (let x = 0; x < W; x += 1) {
+      const offset = (y * W + x) * 3;
+      buffer[offset] = 0;
+      buffer[offset + 1] = 0;
+      buffer[offset + 2] = 0;
+    }
+  }
+  return buffer;
+}
+
 const registry = {
   version: 1,
   entities: [
@@ -93,7 +107,7 @@ const listing = {
   ],
 };
 
-function fakeDeps({ portrait = true } = {}) {
+function fakeDeps({ portrait = true, matte = false, duration = 20 } = {}) {
   const writes = [];
   return {
     writes,
@@ -113,13 +127,14 @@ function fakeDeps({ portrait = true } = {}) {
             status: 0,
             stdout: JSON.stringify({
               streams: [{ width: portrait ? 720 : 1920, height: portrait ? 1280 : 1080 }],
-              format: { duration: "20" },
+              format: { duration: String(duration) },
             }),
             stderr: "",
           };
         }
         if (command.endsWith("ffmpeg")) {
-          if (args.includes("rawvideo")) return { status: 0, stdout: busyFrame(), stderr: "" };
+          if (args.includes("rawvideo"))
+            return { status: 0, stdout: matte ? matteFrame() : busyFrame(), stderr: "" };
           const dest = args[args.length - 1];
           writeFileSync(dest, Buffer.from("fake jpg"));
           return { status: 0, stdout: "", stderr: "" };
@@ -226,6 +241,31 @@ describe("catalog entries", () => {
     });
     expect(entries.slice(1).every((entry) => entry.type === "image")).toBe(true);
   });
+
+  it("declares the measured frame size for non-9:16 sources", () => {
+    const entries = catalogEntriesFor({
+      title: "10,000 units rolled off the production line",
+      entity_id: "agibot",
+      source_url: "https://www.youtube.com/watch?v=vid2",
+      rights: "editorial_credit",
+      credit: "AgiBot official YouTube",
+      published_at: "2026-12-01",
+      harvested_at: "2026-12-04T00:00:00Z",
+      clip_start_s: 0,
+      clip_end_s: 5,
+      width: 880,
+      height: 1920,
+      frame_width: 720,
+      frame_height: 1570,
+      files: {
+        clip: "assets/vertical/agibot/vid2/clip.mp4",
+        frames: ["assets/vertical/agibot/vid2/frame-01.jpg"],
+      },
+      topic_keywords: ["factory"],
+    });
+    expect(entries[1]).toMatchObject({ type: "image", width: 720, height: 1570 });
+    expect(entries[0]).toMatchObject({ type: "video", width: 880, height: 1920 });
+  });
 });
 
 describe("harvestEntity", () => {
@@ -258,6 +298,8 @@ describe("harvestEntity", () => {
         video_id: "vid1",
         width: 720,
         height: 1280,
+        frame_width: 720,
+        frame_height: 1280,
         native_vertical: true,
       });
       const catalog = readFileSync(catalogPath, "utf8");
@@ -326,6 +368,88 @@ describe("harvestEntity", () => {
           entityQuery: "AgiBot",
           need: "factory line",
           limit: 1,
+          registry,
+          poolPath,
+          catalogPath,
+          rootDir: dir,
+          outputDir: join(dir, "output"),
+        },
+        deps,
+      );
+      expect(report.status).toBe("no_usable_clip");
+      expect(report.rejected[0].reason).toMatch(/not portrait/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects a source shorter than the 4s floor after probing", async () => {
+    const { dir, poolPath, catalogPath } = fixture();
+    try {
+      const { deps } = fakeDeps({ duration: 3 });
+      const report = await harvestEntity(
+        {
+          entityQuery: "AgiBot",
+          need: "factory line",
+          limit: 1,
+          registry,
+          poolPath,
+          catalogPath,
+          rootDir: dir,
+          outputDir: join(dir, "output"),
+        },
+        deps,
+      );
+      expect(report.status).toBe("no_usable_clip");
+      expect(report.rejected[0].reason).toMatch(/source shorter than 4s/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("force-accept overrides a matte false positive, keeping the review flag", async () => {
+    const { dir, poolPath, catalogPath } = fixture();
+    try {
+      const { deps } = fakeDeps({ matte: true });
+      const report = await harvestEntity(
+        {
+          entityQuery: "AgiBot",
+          need: "factory line",
+          limit: 1,
+          forceAccept: ["vid1"],
+          registry,
+          poolPath,
+          catalogPath,
+          rootDir: dir,
+          outputDir: join(dir, "output"),
+        },
+        deps,
+      );
+      expect(report.status).toBe("harvested");
+      const pool = loadPool(poolPath);
+      expect(pool.entries[0]).toMatchObject({
+        video_id: "vid1",
+        native_vertical: true,
+        native_override: "manual",
+        needs_review: true,
+        native_confidence: 0.3,
+      });
+      expect(report.accepted[0].native_override).toBe("manual");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("force-accept still rejects a landscape container", async () => {
+    const { dir, poolPath, catalogPath } = fixture();
+    try {
+      const { deps } = fakeDeps({ portrait: false });
+      const report = await harvestEntity(
+        {
+          entityQuery: "AgiBot",
+          need: "factory line",
+          limit: 1,
+          forceAccept: ["vid1"],
           registry,
           poolPath,
           catalogPath,

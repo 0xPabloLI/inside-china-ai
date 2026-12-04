@@ -286,8 +286,11 @@ export function catalogEntriesFor(entry) {
       type: "image",
       description: `${entry.title} — native vertical frame ${index + 1}`,
       ...common,
-      width: FRAME_WIDTH,
-      height: FRAME_HEIGHT,
+      // `scale=720:-2` preserves the source aspect, so a 880×1920 clip yields
+      // 720×1570 frames, not 720×1280. The pool entry carries the measured
+      // frame size; the constant is only the 9:16 default (#1711 2C-3).
+      width: entry.frame_width ?? FRAME_WIDTH,
+      height: entry.frame_height ?? FRAME_HEIGHT,
       used_in: [],
       keywords,
     });
@@ -404,7 +407,15 @@ function sampleFrames(deps, { clip, duration, dir, videoId }) {
       stats: analyzeFrameRgb(raw.stdout, 90, 160),
     });
   }
-  return { ok: true, frames };
+  // Frames keep the source aspect (`scale=720:-2`), so their real height is
+  // source-dependent. Measure it once and let the catalog declare the truth
+  // instead of assuming 9:16.
+  const probe = probeClip(deps, frames[0].file);
+  return {
+    ok: true,
+    frames,
+    frameSize: probe.ok ? { width: probe.width, height: probe.height } : null,
+  };
 }
 
 /** Coarse editorial bucket from the title; unknown is honest, not a guess. */
@@ -452,6 +463,7 @@ export async function harvestEntity(options, deps = {}) {
     clipSeconds = DEFAULT_CLIP_SECONDS,
     refresh = false,
     dryRun = false,
+    forceAccept = [],
     registry = loadRegistry(DEFAULT_REGISTRY_URL),
     poolPath,
     catalogPath,
@@ -569,10 +581,19 @@ export async function harvestEntity(options, deps = {}) {
       .filter((entry) => entry.entity_id === resolution.matched.id && entryAvailable(entry))
       .map((entry) => entry.video_id),
   );
-  const ranked = rankCandidates(listing.entries, { need, usedIds, maxCandidates }).slice(
-    0,
-    Math.max(remaining * 3, remaining + 4),
-  );
+  // `--force-accept` narrows the run to explicitly named videos whose only
+  // failure was the pixel matte test. Recall misses on flat brand backgrounds
+  // are adjudicated by a human contact sheet (2C-3 gap notes); orientation and
+  // the rest of the pipeline stay enforced.
+  const forcedIds = forceAccept.map((id) => String(id).trim()).filter(Boolean);
+  const ranked = forcedIds.length
+    ? forcedIds
+        .map((videoId) => listing.entries.find((candidate) => candidate.video_id === videoId))
+        .filter(Boolean)
+    : rankCandidates(listing.entries, { need, usedIds, maxCandidates }).slice(
+        0,
+        Math.max(remaining * 3, remaining + 4),
+      );
   report.candidates = ranked.map((candidate) => ({
     video_id: candidate.video_id,
     title: candidate.title,
@@ -672,6 +693,16 @@ export async function harvestEntity(options, deps = {}) {
       rmSync(dir, { recursive: true, force: true });
       continue;
     }
+    // The Shorts listing often omits duration, so clipWindow() cannot catch a
+    // source shorter than the 4s floor. Re-check after probing (#1711 2C-3).
+    if (probe.duration < MIN_CLIP_SECONDS) {
+      report.rejected.push({
+        video_id: candidate.video_id,
+        reason: `source shorter than ${MIN_CLIP_SECONDS}s (${probe.duration.toFixed(2)}s)`,
+      });
+      rmSync(dir, { recursive: true, force: true });
+      continue;
+    }
     if (Math.min(probe.width, probe.height) < 720) {
       report.rejected.push({
         video_id: candidate.video_id,
@@ -697,7 +728,13 @@ export async function harvestEntity(options, deps = {}) {
       height: probe.height,
       frames: sample.frames.map((frame) => frame.stats),
     });
-    if (!native.native) {
+    const forcedCandidate = forcedIds.includes(candidate.video_id);
+    const overrideEligible =
+      forcedCandidate &&
+      !native.native &&
+      probe.width < probe.height &&
+      /^(flat matte|low-detail top\/bottom)/.test(native.reason ?? "");
+    if (!native.native && !overrideEligible) {
       report.rejected.push({
         video_id: candidate.video_id,
         reason: native.reason,
@@ -710,6 +747,10 @@ export async function harvestEntity(options, deps = {}) {
 
     const clipPath = toCatalogPath(rootDir, target);
     const framePaths = sample.frames.map((frame) => toCatalogPath(rootDir, frame.file));
+    const frameSize = sample.frameSize ?? {
+      width: FRAME_WIDTH,
+      height: Math.round((FRAME_WIDTH * probe.height) / probe.width / 2) * 2,
+    };
     const entry = {
       id: entryId(resolution.matched.id, candidate.video_id),
       entity_id: resolution.matched.id,
@@ -725,10 +766,15 @@ export async function harvestEntity(options, deps = {}) {
       files: { clip: clipPath, frames: framePaths },
       width: probe.width,
       height: probe.height,
+      frame_width: frameSize.width,
+      frame_height: frameSize.height,
       native_vertical: true,
-      native_confidence: native.confidence,
-      native_evidence: native.evidence,
-      needs_review: native.needsReview,
+      native_confidence: overrideEligible ? 0.3 : native.confidence,
+      native_evidence: overrideEligible
+        ? `${native.reason}; manual override (--force-accept) after contact-sheet review`
+        : native.evidence,
+      needs_review: overrideEligible ? true : native.needsReview,
+      ...(overrideEligible ? { native_override: "manual" } : {}),
       content_type: inferContentType(candidate.title),
       on_screen_language: "unknown",
       text_risk: "unknown",
@@ -764,6 +810,8 @@ export async function harvestEntity(options, deps = {}) {
       height: entry.height,
       native_confidence: entry.native_confidence,
       needs_review: entry.needs_review,
+      native_override: entry.native_override ?? null,
+      content_type: entry.content_type,
     });
   }
 

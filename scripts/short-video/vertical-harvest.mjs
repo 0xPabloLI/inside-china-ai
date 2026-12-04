@@ -5,6 +5,7 @@
  * Usage:
  *   node scripts/short-video/vertical-harvest.mjs --entity "AgiBot" --need "factory line"
  *   node scripts/short-video/vertical-harvest.mjs --entity "AgiBot" --limit 3 --dry-run --json
+ *   node scripts/short-video/vertical-harvest.mjs --entity "Huawei" --force-accept <id>,<id>
  *   node scripts/short-video/vertical-harvest.mjs --coverage agibot-funding-600b
  *
  * Exit codes: 0 answer produced (including needs_discovery / no_usable_clip),
@@ -56,6 +57,10 @@ const parseArgs = (args) => {
     maxCandidates: number("max-candidates", MAX_CANDIDATES),
     clipSeconds: number("clip-seconds", DEFAULT_CLIP_SECONDS),
     ttlDays: number("ttl-days", DEFAULT_POOL_TTL_DAYS),
+    forceAccept: (flag("force-accept") ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean),
     refresh: args.includes("--refresh"),
     dryRun: args.includes("--dry-run"),
     json: args.includes("--json"),
@@ -222,6 +227,7 @@ export async function runCli(args, opts = {}) {
       limit: options.limit,
       maxCandidates: options.maxCandidates,
       clipSeconds: options.clipSeconds,
+      forceAccept: options.forceAccept,
       refresh: options.refresh,
       dryRun: options.dryRun,
       registry: loadRegistry(options.registry ? resolve(options.registry) : DEFAULT_REGISTRY_URL),
