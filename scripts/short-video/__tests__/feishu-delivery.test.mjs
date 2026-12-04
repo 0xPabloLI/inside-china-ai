@@ -54,10 +54,9 @@ describe("Feishu caption card", () => {
 
   it("rejects a copy block that drops the hashtags", () => {
     const card = buildCaptionCard({ title: "AgiBot Raises Again", caption, hashtags });
-    card.body.elements.find((el) => el.tag === "interactive_container").elements[0].content = caption;
-    expect(() => assertCaptionCardLayout(card, { caption, hashtags })).toThrow(
-      /missing hashtags/,
-    );
+    card.body.elements.find((el) => el.tag === "interactive_container").elements[0].content =
+      caption;
+    expect(() => assertCaptionCardLayout(card, { caption, hashtags })).toThrow(/missing hashtags/);
   });
 
   it("rejects Chinese copy", () => {

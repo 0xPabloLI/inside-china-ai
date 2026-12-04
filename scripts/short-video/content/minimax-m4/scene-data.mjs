@@ -28,8 +28,7 @@ export const scenes = [
       animation: "none",
       volume: 0,
     },
-    voiceover:
-      "MiniMax just shipped M4, a 3-trillion-parameter coding model built for agents.",
+    voiceover: "MiniMax just shipped M4, a 3-trillion-parameter coding model built for agents.",
     texts: {
       badge: "CHINA AI · MINIMAX",
       subject: "MINIMAX M4",
@@ -96,8 +95,7 @@ export const scenes = [
     narrativeRole: "A",
     retentionMechanism: "pattern-interrupt",
     media: null,
-    voiceover:
-      "Overseas, 80 cents per million input tokens, and 3 dollars 10 for output.",
+    voiceover: "Overseas, 80 cents per million input tokens, and 3 dollars 10 for output.",
     texts: {
       label: "OVERSEAS API PRICE",
       subtext: "PER MILLION TOKENS",
@@ -171,8 +169,7 @@ export const scenes = [
       overlay: 0.32,
       animation: "ken-burns",
     },
-    voiceover:
-      "MiniMax said it trained M4 on Huawei 950DT and Pingtouge M890 supernodes.",
+    voiceover: "MiniMax said it trained M4 on Huawei 950DT and Pingtouge M890 supernodes.",
     texts: {
       company: "DOMESTIC SILICON",
       action: "",

@@ -27,8 +27,7 @@ export const scenes = [
       animation: "none",
       volume: 0,
     },
-    voiceover:
-      "DeepSeek just put a gate in front of its open weights.",
+    voiceover: "DeepSeek just put a gate in front of its open weights.",
     texts: {
       badge: "CHINA AI · DEEPSEEK",
       subject: "RELEASE TIERS",
@@ -57,8 +56,7 @@ export const scenes = [
       animation: "none",
       overlay: 0.12,
     },
-    voiceover:
-      "Reuters reported DeepSeek's first systemic risk policy in December.",
+    voiceover: "Reuters reported DeepSeek's first systemic risk policy in December.",
     texts: {
       company: "DEEPSEEK",
       action: "",
@@ -87,8 +85,7 @@ export const scenes = [
       animation: "ken-burns",
       overlay: 0.46,
     },
-    voiceover:
-      "Four risk domains: cyber, bio, manipulation, and loss of control.",
+    voiceover: "Four risk domains: cyber, bio, manipulation, and loss of control.",
     texts: {
       badge: "FOUR DOMAINS",
       company: "CYBER + BIO",
@@ -107,8 +104,7 @@ export const scenes = [
     narrativeRole: "A",
     retentionMechanism: "curiosity-gap",
     media: null,
-    voiceover:
-      "Every model is rated L1, L2, or L3, per risk domain.",
+    voiceover: "Every model is rated L1, L2, or L3, per risk domain.",
     texts: {
       label: "RELEASE TIERS",
       subtext: "L1 OPEN · L2 REVIEW · L3 SEALED",
@@ -138,8 +134,7 @@ export const scenes = [
     narrativeRole: "A",
     retentionMechanism: null,
     media: null,
-    voiceover:
-      "L1 is below the best open model. Weights can ship.",
+    voiceover: "L1 is below the best open model. Weights can ship.",
     texts: {
       bigNumber: "L1",
       label: "OPEN WEIGHTS",
@@ -169,8 +164,7 @@ export const scenes = [
       animation: "ken-burns",
       overlay: 0.4,
     },
-    voiceover:
-      "L2 needs red-line analysis, unguarded tests, and ethics committee approval.",
+    voiceover: "L2 needs red-line analysis, unguarded tests, and ethics committee approval.",
     texts: {
       company: "L2 GATE",
       action: "RED-LINE REVIEW",
@@ -200,8 +194,7 @@ export const scenes = [
       animation: "ken-burns",
       overlay: 0.44,
     },
-    voiceover:
-      "L3 is the frontier. No open weights unless a safety margin is documented.",
+    voiceover: "L3 is the frontier. No open weights unless a safety margin is documented.",
     texts: {
       company: "L3 FRONTIER",
       action: "NO OPEN WEIGHTS",
@@ -234,8 +227,7 @@ export const metadata = {
   title: "DeepSeek's New Open-Weight Gate: L1, L2, L3",
   description:
     "DeepSeek's risk policy sets three tiers.\nL1 ships weights; L2 needs review; L3 sealed without a safety margin.\nOpen weights survive; frontier models now face a gate.",
-  commentHook:
-    "Would a three-tier release gate make open weights safer, or just slower?",
+  commentHook: "Would a three-tier release gate make open weights safer, or just slower?",
   trendingChecked: true,
   sources: [
     "https://www.deepseek.com/en/transparency",

@@ -36,7 +36,10 @@ describe("checkEventCoverage", () => {
 
   it("does not require a shot map for a product launch", () => {
     expect(
-      checkEventCoverage(scenes, { storyType: "product-launch", scenePlan: { maxDurationSec: 40 } }),
+      checkEventCoverage(scenes, {
+        storyType: "product-launch",
+        scenePlan: { maxDurationSec: 40 },
+      }),
     ).toEqual([]);
   });
 

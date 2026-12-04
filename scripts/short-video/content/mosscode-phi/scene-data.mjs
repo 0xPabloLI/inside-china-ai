@@ -29,8 +29,7 @@ export const scenes = [
       fullWidth: true,
       animation: "ken-burns",
     },
-    voiceover:
-      "rednote just backed a Shenzhen band that becomes a watch and a bike computer.",
+    voiceover: "rednote just backed a Shenzhen band that becomes a watch and a bike computer.",
     texts: {
       badge: "CHINA AI · MOSSCODE",
       subject: "PHI BAND",
@@ -60,8 +59,7 @@ export const scenes = [
       overlay: 0,
       animation: "ken-burns",
     },
-    voiceover:
-      "36Kr reported rednote led the Pre-A; Sequoia China joined.",
+    voiceover: "36Kr reported rednote led the Pre-A; Sequoia China joined.",
     texts: {
       title: "PRE-A ROUND",
       subtitle: "REDNOTE LED",
@@ -95,8 +93,7 @@ export const scenes = [
       volume: 0,
       audioMode: "silent-by-design",
     },
-    voiceover:
-      "Screen off. The band stays on your wrist, tracking heart rate, HRV, sleep.",
+    voiceover: "Screen off. The band stays on your wrist, tracking heart rate, HRV, sleep.",
     texts: {
       company: "BAND MODE",
       result: "9.9G · HRV · SLEEP",
@@ -128,8 +125,7 @@ export const scenes = [
       volume: 0,
       audioMode: "silent-by-design",
     },
-    voiceover:
-      "Clip the dial to the bars. It becomes a bike computer with maps and power.",
+    voiceover: "Clip the dial to the bars. It becomes a bike computer with maps and power.",
     texts: {
       company: "MAGSHIFT",
       action: "",
@@ -145,8 +141,7 @@ export const scenes = [
     narrativeRole: "R",
     retentionMechanism: null,
     media: null,
-    voiceover:
-      "MossCode said 15 days on the watch, five on the band, 25 hours riding.",
+    voiceover: "MossCode said 15 days on the watch, five on the band, 25 hours riding.",
     texts: {
       bigNumber: "15",
       label: "DAYS PER CHARGE",
@@ -178,8 +173,7 @@ export const scenes = [
       overlay: 0.18,
       animation: "ken-burns",
     },
-    voiceover:
-      "Still a prototype. Beta testers have it. Launch is early 2027.",
+    voiceover: "Still a prototype. Beta testers have it. Launch is early 2027.",
     texts: {
       company: "PRE-LAUNCH",
       action: "",
@@ -195,8 +189,7 @@ export const scenes = [
     arcRole: "release",
     retentionMechanism: "loop-closure",
     media: null,
-    voiceover:
-      "Follow China AI News for the hardware China ships next.",
+    voiceover: "Follow China AI News for the hardware China ships next.",
     texts: {
       brand: "CHINA AI NEWS",
       brandHighlight: "AI",
@@ -211,8 +204,7 @@ export const metadata = {
   title: "MossCode PHI: A Watch That Splits Into Three",
   description:
     "MossCode's PHI is a 9.9g screenless band that turns into a GPS watch, then a bike computer.\nrednote led the Pre-A; Sequoia China joined.\nIt is still a prototype, with a Q1 2027 launch planned.",
-  commentHook:
-    "Would you trade a normal smartwatch for a screen that pops off?",
+  commentHook: "Would you trade a normal smartwatch for a screen that pops off?",
   trendingChecked: true,
   sources: [
     "https://www.mosscode.ai/pages/hybrid-training-guide",

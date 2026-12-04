@@ -33,8 +33,7 @@ export const scenes = [
       volume: 0,
       audioMode: "silent-by-design",
     },
-    voiceover:
-      "Nvidia's CEO just told the Senate its chips are being smuggled into China.",
+    voiceover: "Nvidia's CEO just told the Senate its chips are being smuggled into China.",
     texts: {
       badge: "CHINA AI · NVIDIA",
       subject: "CHIPS DIVERTED",
@@ -67,8 +66,7 @@ export const scenes = [
       volume: 0,
       audioMode: "silent-by-design",
     },
-    voiceover:
-      "AP reported three hours of testimony, after a 12-hour private session.",
+    voiceover: "AP reported three hours of testimony, after a 12-hour private session.",
     texts: {
       company: "SENATE TESTIMONY",
       result: "3 HRS PUBLIC",
@@ -83,8 +81,7 @@ export const scenes = [
     narrativeRole: "A",
     retentionMechanism: "pattern-interrupt",
     media: null,
-    voiceover:
-      "His answer: I do believe computers are being smuggled with our chips.",
+    voiceover: "His answer: I do believe computers are being smuggled with our chips.",
     texts: {
       quote: "…SMUGGLED WITH OUR CHIPS.",
       source: "JENSEN HUANG · SWORN TESTIMONY",
@@ -103,8 +100,7 @@ export const scenes = [
     media: {
       type: "image",
       path: "assets/nvidia-gpu-server.jpg",
-      source:
-        "Nvidia GPUs installed in a data-center server, Harvs International resource image",
+      source: "Nvidia GPUs installed in a data-center server, Harvs International resource image",
       sourceUrl: "https://www.harvsinternational.com/resources",
       sourceLang: "en",
       onScreenLanguage: "en",
@@ -113,8 +109,7 @@ export const scenes = [
       cropFocus: { x: 0.55, y: 0.45 },
       animation: "ken-burns",
     },
-    voiceover:
-      "Nvidia sells to server makers, not data centers. He says that chain leaks.",
+    voiceover: "Nvidia sells to server makers, not data centers. He says that chain leaks.",
     texts: {
       company: "LEAKAGE WINDOW",
       action: "",
@@ -164,8 +159,7 @@ export const scenes = [
       volume: 0,
       audioMode: "silent-by-design",
     },
-    voiceover:
-      "It also built Fleet Intelligence to detect and prevent chip smuggling.",
+    voiceover: "It also built Fleet Intelligence to detect and prevent chip smuggling.",
     texts: {
       company: "FLEET INTELLIGENCE",
       result: "SMUGGLING WATCH",
@@ -212,8 +206,7 @@ export const scenes = [
     narrativeRole: "T-Tell",
     retentionMechanism: "loop-closure",
     media: null,
-    voiceover:
-      "Follow China AI News for the next export-control fight.",
+    voiceover: "Follow China AI News for the next export-control fight.",
     texts: {
       brand: "CHINA AI NEWS",
       brandHighlight: "AI",
@@ -228,8 +221,7 @@ export const metadata = {
   title: "Nvidia CEO: Computers With Its Chips Smuggled Into China",
   description:
     "Huang told the Senate computers with Nvidia chips are being smuggled into China.\n\nNvidia added three compliance layers. He denies knowingly selling to diverting buyers.\nFollow for more China AI news.",
-  commentHook:
-    "Can Nvidia actually track a chip after it leaves the server maker?",
+  commentHook: "Can Nvidia actually track a chip after it leaves the server maker?",
   trendingChecked: true,
   sources: [
     "https://www.banking.senate.gov/hearings/protecting-americas-ai-advantage-oversight-of-us-export-controls",

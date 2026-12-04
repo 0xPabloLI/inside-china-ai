@@ -6,7 +6,8 @@ export const meta = {
   renderer: "remotion",
   audio: {
     mode: "voice-only",
-    reason: "No BGM by user preference; official MossCode product films are used as silent prototype renders",
+    reason:
+      "No BGM by user preference; official MossCode product films are used as silent prototype renders",
   },
   createdAt: "2026-12-04",
   // Three physical modes plus the funding and the pre-launch caveat.

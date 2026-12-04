@@ -6,7 +6,8 @@ export const meta = {
   renderer: "remotion",
   audio: {
     mode: "voice-only",
-    reason: "Policy explainer; no BGM by user preference, generated gate visuals are silent picture beds",
+    reason:
+      "Policy explainer; no BGM by user preference, generated gate visuals are silent picture beds",
   },
   createdAt: "2026-12-04",
   // Eight beats: hook, what changed, four risk domains, the three tiers, then

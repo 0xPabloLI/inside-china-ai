@@ -67,8 +67,7 @@ export const scenes = [
       fill: "blur",
       animation: "none",
     },
-    voiceover:
-      "On December 1, China's NRTA said it met platforms in Beijing.",
+    voiceover: "On December 1, China's NRTA said it met platforms in Beijing.",
     texts: {
       company: "CHINA'S NRTA",
       result: "DEC 1, 2026",
@@ -84,8 +83,7 @@ export const scenes = [
     retentionMechanism: "curiosity-gap",
     mediaStrategy: "asset",
     media: null,
-    voiceover:
-      "NRTA reported 195,000 titles offline, 280,000 duplicates, 42,000 face-swap items.",
+    voiceover: "NRTA reported 195,000 titles offline, 280,000 duplicates, 42,000 face-swap items.",
     texts: {
       label: "TAKEDOWNS IN 2026",
       subtext: "TITLE-INSTANCES, NOT UNIQUE DRAMAS",
@@ -137,7 +135,8 @@ export const scenes = [
     media: {
       type: "image",
       path: "assets/ceo-still-dark.jpg",
-      source: "Shen Qiao Wei Wan official trailer, Bilibili BV19kGn67EWw, captured 2026-12-04; darkened for copy legibility",
+      source:
+        "Shen Qiao Wei Wan official trailer, Bilibili BV19kGn67EWw, captured 2026-12-04; darkened for copy legibility",
       sourceUrl: "https://www.bilibili.com/video/BV19kGn67EWw",
       sourceLang: "zh",
       onScreenLanguage: "none",
@@ -183,8 +182,7 @@ export const scenes = [
       volume: 0,
       audioMode: "silent-by-design",
     },
-    voiceover:
-      "Platforms must cut lookalike titles in rankings, search, and recommendation.",
+    voiceover: "Platforms must cut lookalike titles in rankings, search, and recommendation.",
     texts: {
       company: "THE MECHANISM",
       result: "CUT THE SHARE",

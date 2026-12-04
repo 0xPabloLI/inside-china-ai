@@ -6,7 +6,8 @@ export const meta = {
   renderer: "remotion",
   audio: {
     mode: "voice-only",
-    reason: "News explainer; no BGM by user preference; hearing clips are muted so the voiceover carries the track",
+    reason:
+      "News explainer; no BGM by user preference; hearing clips are muted so the voiceover carries the track",
   },
   createdAt: "2026-12-04",
   // Hook, hearing context, the admission, Huang's supply-chain explanation,
