@@ -33,7 +33,7 @@ function busyFrame() {
 function matteFrame() {
   const buffer = busyFrame();
   for (let y = 0; y < H; y += 1) {
-    if (y >= 24 && y < H - 24) continue;
+    if (y >= 32 && y < H - 32) continue;
     for (let x = 0; x < W; x += 1) {
       const offset = (y * W + x) * 3;
       buffer[offset] = 0;
