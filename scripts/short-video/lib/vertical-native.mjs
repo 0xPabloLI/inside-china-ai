@@ -20,18 +20,38 @@ const LUMA_R = 0.2126;
 const LUMA_G = 0.7152;
 const LUMA_B = 0.0722;
 
-const NATIVE_THRESHOLDS = Object.freeze({
+/**
+ * Defaults are the 2C-2 regression package (#1711): median of three frames,
+ * a 16–30% human-review band, soft flat backgrounds (sky/white/black stage)
+ * deferred instead of rejected, and embedded top/bottom cards deferred too.
+ * The pre-2C-2 semantics remain available by passing `LEGACY_THRESHOLDS`
+ * from the regression module; they are not the default any more.
+ */
+export const NATIVE_THRESHOLDS = Object.freeze({
   /** Flat band is considered a matte when it is this share of the frame. */
-  maxBorderShare: 0.16,
-  /** Below this share the frame is treated as full-bleed. */
-  cleanBorderShare: 0.08,
+  maxBorderShare: 0.3,
+  /** At or below this share the frame is treated as full-bleed. */
+  cleanBorderShare: 0.16,
   /** Row/column is flat when luma std and horizontal edge energy stay below these. */
   flatStd: 8,
   flatEdge: 4,
+  /** "max" keeps the legacy semantics: any sampled frame with a matte rejects.
+   * "majority" reads a 3-frame sample as the video's dominant framing. */
+  frameAggregation: "majority",
   /** Middle band edge energy must exceed this before an embedded block is claimed. */
   minMiddleEdge: 2,
   /** Top/bottom energy below this share of the middle is "embedded". */
   embeddedRatio: 0.45,
+  /** "reject" keeps the legacy semantics; "review" defers to a contact sheet. */
+  embeddedAction: "review",
+  /** Treat a large flat band with a soft boundary as a scene, not a matte. */
+  flatSceneException: true,
+  /** Only above this share is the soft boundary read as a full-frame scene. */
+  softSceneMinShare: 0.4,
+  /** Max luma jump at the band/content boundary that still reads as "scene". */
+  softBoundaryMax: 16,
+  /** Majority aggregation with one strong matte frame is mixed framing, not clean. */
+  mixedFrameAction: "review",
   minEmbeddedBandShare: 0.3,
 });
 
@@ -108,6 +128,39 @@ export function analyzeFrameRgb(buffer, width, height, thresholds = NATIVE_THRES
     top20 < middle * thresholds.embeddedRatio &&
     bottom20 < middle * thresholds.embeddedRatio;
 
+  // A flat band is not automatically a matte: a sky, a white wall or a dark
+  // stage is also flat, but the transition into the subject is soft. The mean
+  // luma jump at the band/content boundary is the cheapest signal that tells
+  // a hard letterbox edge from a flat scene background (#1711 2C-2).
+  const meanOfRows = (from, to) => {
+    if (to <= from) return null;
+    let sum = 0;
+    for (let y = from; y < to; y += 1) sum += rows[y].mean;
+    return sum / (to - from);
+  };
+  const meanOfCols = (from, to) => {
+    if (to <= from) return null;
+    let sum = 0;
+    for (let x = from; x < to; x += 1) sum += cols[x].mean;
+    return sum / (to - from);
+  };
+  const topBandMean = meanOfRows(0, top);
+  const bottomBandMean = meanOfRows(height - bottom, height);
+  const leftBandMean = meanOfCols(0, left);
+  const rightBandMean = meanOfCols(width - right, width);
+  const topBoundaryDelta =
+    top > 0 && top < height ? Math.abs(rows[top - 1].mean - rows[top].mean) : 0;
+  const bottomBoundaryDelta =
+    bottom > 0 && bottom < height
+      ? Math.abs(rows[height - bottom - 1].mean - rows[height - bottom].mean)
+      : 0;
+  const leftBoundaryDelta =
+    left > 0 && left < width ? Math.abs(cols[left - 1].mean - cols[left].mean) : 0;
+  const rightBoundaryDelta =
+    right > 0 && right < width
+      ? Math.abs(cols[width - right - 1].mean - cols[width - right].mean)
+      : 0;
+
   return {
     width,
     height,
@@ -121,21 +174,33 @@ export function analyzeFrameRgb(buffer, width, height, thresholds = NATIVE_THRES
     middleEnergy: middle,
     bottomEnergy: bottom20,
     embeddedBand,
+    topBandMean,
+    bottomBandMean,
+    leftBandMean,
+    rightBandMean,
+    topBoundaryDelta,
+    bottomBoundaryDelta,
+    leftBoundaryDelta,
+    rightBoundaryDelta,
   };
 }
 
 /**
- * Worst-case aggregation across the three sampled frames. A single frame with
- * a large matte is enough to reject: a clip that is only vertical for part of
- * its duration is not a native vertical clip.
+ * The default reads a 3-frame sample as the video's dominant framing (median),
+ * because a single title card is not a letterbox. A single frame that is much
+ * worse than the median is still surfaced as `mixed framing` review, so a 1s
+ * intro card cannot make a clip look clean. Pass `frameAggregation: "max"` for
+ * the legacy worst-case rule.
  */
-export function decideNativeVertical({ width, height, frames }) {
+export function decideNativeVertical({ width, height, frames, thresholds = {} }) {
+  const limits = { ...NATIVE_THRESHOLDS, ...thresholds };
   const list = Array.isArray(frames) ? frames.filter(Boolean) : [];
   if (!(height > width)) {
     return {
       native: false,
       confidence: 1,
       needsReview: false,
+      band: "reject",
       reason: "container is not portrait",
       evidence: { width, height, frames: list },
     };
@@ -145,6 +210,7 @@ export function decideNativeVertical({ width, height, frames }) {
       native: true,
       confidence: 0.4,
       needsReview: true,
+      band: "review",
       reason: "no frame sample — container only",
       evidence: { width, height, frames: [] },
     };
@@ -152,42 +218,99 @@ export function decideNativeVertical({ width, height, frames }) {
 
   const maxBorder = Math.max(...list.map((frame) => frame.borderShare));
   const maxSide = Math.max(...list.map((frame) => frame.sideShare));
+  const perFrameShare = list.map((frame) => Math.max(frame.borderShare, frame.sideShare));
+  const maxFrameShare = Math.max(0, ...perFrameShare);
+  const sortedShares = [...perFrameShare].sort((a, b) => a - b);
+  const aggregateShare =
+    limits.frameAggregation === "majority"
+      ? sortedShares[Math.floor((sortedShares.length - 1) / 2)]
+      : sortedShares.at(-1);
   const embeddedFrames = list.filter((frame) => frame.embeddedBand).length;
+  const dominantDeltas = list.map((frame) =>
+    frame.borderShare >= frame.sideShare
+      ? Math.max(frame.topBoundaryDelta ?? 0, frame.bottomBoundaryDelta ?? 0)
+      : Math.max(frame.leftBoundaryDelta ?? 0, frame.rightBoundaryDelta ?? 0),
+  );
+  const softFlatScene =
+    limits.flatSceneException === true &&
+    aggregateShare >= limits.softSceneMinShare &&
+    dominantDeltas.every((delta) => delta <= limits.softBoundaryMax);
   const evidence = {
     width,
     height,
     maxBorderShare: Number(maxBorder.toFixed(4)),
     maxSideShare: Number(maxSide.toFixed(4)),
+    maxFrameShare: Number(maxFrameShare.toFixed(4)),
+    aggregateBorderShare: Number(aggregateShare.toFixed(4)),
+    frameAggregation: limits.frameAggregation,
+    dominantBoundaryDeltaMax: Number(Math.max(0, ...dominantDeltas).toFixed(2)),
     embeddedFrames,
     frames: list,
   };
 
-  if (maxBorder > NATIVE_THRESHOLDS.maxBorderShare || maxSide > NATIVE_THRESHOLDS.maxBorderShare) {
+  if (aggregateShare > limits.maxBorderShare) {
+    if (softFlatScene) {
+      return {
+        native: true,
+        confidence: 0.45,
+        needsReview: true,
+        band: "review",
+        reason: "large soft flat background — contact sheet review required",
+        evidence,
+      };
+    }
     return {
       native: false,
       confidence: 0.95,
       needsReview: false,
-      reason: `flat matte covers ${(Math.max(maxBorder, maxSide) * 100).toFixed(1)}% of the frame`,
+      band: "reject",
+      reason: `flat matte covers ${(aggregateShare * 100).toFixed(1)}% of the frame`,
+      evidence,
+    };
+  }
+  // Median says clean, but one sampled frame is a strong matte: the clip is
+  // mixed (title card / intro letterbox / cut), not a clean native vertical.
+  // Auto-accepting it would ship a clip whose first second is a black bar.
+  if (
+    limits.mixedFrameAction === "review" &&
+    limits.frameAggregation === "majority" &&
+    maxFrameShare > limits.maxBorderShare
+  ) {
+    return {
+      native: true,
+      confidence: 0.45,
+      needsReview: true,
+      band: "review",
+      reason: "mixed framing — one sampled frame is letterboxed",
       evidence,
     };
   }
   if (embeddedFrames >= Math.max(2, Math.ceil(list.length / 2))) {
+    if (limits.embeddedAction === "review") {
+      return {
+        native: true,
+        confidence: 0.45,
+        needsReview: true,
+        band: "review",
+        reason: "low-detail top/bottom — contact sheet review required",
+        evidence,
+      };
+    }
     return {
       native: false,
       confidence: 0.85,
       needsReview: false,
+      band: "reject",
       reason: "low-detail top/bottom around a horizontal middle band",
       evidence,
     };
   }
-  if (
-    maxBorder <= NATIVE_THRESHOLDS.cleanBorderShare &&
-    maxSide <= NATIVE_THRESHOLDS.cleanBorderShare
-  ) {
+  if (aggregateShare <= limits.cleanBorderShare) {
     return {
       native: true,
       confidence: 0.9,
       needsReview: false,
+      band: "clean",
       reason: "content fills the portrait frame",
       evidence,
     };
@@ -196,6 +319,7 @@ export function decideNativeVertical({ width, height, frames }) {
     native: true,
     confidence: 0.5,
     needsReview: true,
+    band: "review",
     reason: "borderline matte — contact sheet review required",
     evidence,
   };
