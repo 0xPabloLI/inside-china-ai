@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-04T01:32:51.278Z",
+  "updated_at": "2026-12-04T04:37:35.715Z",
   "entries": [
     {
       "id": "agibot:GLGBvQFsDn0",
@@ -79,8 +79,8 @@
       },
       "needs_review": true,
       "content_type": "demo",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "mixed",
+      "text_risk": "high",
       "topic_keywords": [
         "robots",
         "never",
@@ -107,7 +107,42 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/agibot-review.png"
       },
-      "review_note": "Full-bleed vertical store scene; flat bottom caption bar, not a matte. Burned Chinese caption."
+      "review_note": "Full-bleed vertical store scene; flat bottom caption bar, not a matte. Burned Chinese caption.",
+      "text_risk_reasons": [
+        "chinese_residue"
+      ],
+      "text_policy_action": "review",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:10.200Z",
+        "text_sample": "Лінт 919 91 BRICH 1器人打工不 ，919 B 器人打T BT 919 B GHT 机器人打工不",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 44,
+          "han_chars": 14,
+          "latin_chars": 13,
+          "other_chars": 4,
+          "caption_frame_share": 0.333,
+          "caption_avg_chars": 10,
+          "caption_area_share": 0.106,
+          "caption_risk": "medium",
+          "chinese_risk": "high",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "zh",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "zh",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "agibot:VcknGrmxR-s",
@@ -186,8 +221,8 @@
       },
       "needs_review": true,
       "content_type": "graphic",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "mixed",
+      "text_risk": "high",
       "topic_keywords": [
         "relive",
         "highlights",
@@ -212,7 +247,43 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/agibot-review.png"
       },
-      "review_note": "Designed 9:16 conference slide; flat edge bands are the design, not letterboxing."
+      "review_note": "Designed 9:16 conference slide; flat edge bands are the design, not letterboxing.",
+      "text_risk_reasons": [
+        "burned_in_captions",
+        "chinese_residue"
+      ],
+      "text_policy_action": "review",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:12.789Z",
+        "text_sample": "AGIBOT Partner Conference 2026 A Visual Guide to 市场 01 One Core Theme Embracing a New Era of Productivity with Embodied Al Automobiles 万亿级规機化市场 Embodled Al Robots 出当學、銷齋特参度 01 One Core Theme Embracing",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 742,
+          "han_chars": 100,
+          "latin_chars": 608,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 187,
+          "caption_area_share": 0.13,
+          "caption_risk": "high",
+          "chinese_risk": "high",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "mixed",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "mixed",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "agibot:n44T8P8M0uk",
@@ -291,8 +362,8 @@
       },
       "needs_review": true,
       "content_type": "graphic",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "high",
       "topic_keywords": [
         "agibot",
         "partner",
@@ -315,7 +386,42 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/agibot-review.png"
       },
-      "review_note": "Designed 9:16 conference slide; content fills width."
+      "review_note": "Designed 9:16 conference slide; content fills width.",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "review",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:14.972Z",
+        "text_sample": "• AGIBOT 2026 AGIBOT PARTNER CONFERENCE Embracing a New Era of Productivity with Embodied Al April 17, 2026 Shanghai, China Conference Highlights Industry-Leading Al Capabilities 4 brand new Al models",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 2264,
+          "han_chars": 0,
+          "latin_chars": 2145,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 576,
+          "caption_area_share": 0.228,
+          "caption_risk": "high",
+          "chinese_risk": "none",
+          "promo_risk": "medium",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "no",
+          "vlm_ad_copy": "yes"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "no",
+          "ad_copy": "yes"
+        }
+      }
     },
     {
       "id": "agibot:7dap6wuqmVg",
@@ -392,10 +498,10 @@
           }
         ]
       },
-      "needs_review": false,
+      "needs_review": true,
       "content_type": "demo",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "high",
       "topic_keywords": [
         "ai",
         "robotics",
@@ -409,7 +515,42 @@
       "status": "active",
       "content_type_source": "contact-sheet",
       "frame_width": 720,
-      "frame_height": 1280
+      "frame_height": 1280,
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "review",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:17.010Z",
+        "text_sample": "SITEX A AS 1 A 202€ Singapore G S ingap TEX N 12026 → ingapore GITEX A SIA Singapore GIT EX Ai 2026 ITEX AS Singapo GITEXt A S Singa GITEX AI ASIA 2026 Singapore GITEX AI ASIA Singapore",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 147,
+          "han_chars": 0,
+          "latin_chars": 128,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 34,
+          "caption_area_share": 0.35,
+          "caption_risk": "high",
+          "chinese_risk": "none",
+          "promo_risk": "medium",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "yes"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "yes"
+        }
+      }
     },
     {
       "id": "agibot:IyQNQfipgsE",
@@ -488,8 +629,8 @@
       },
       "needs_review": true,
       "content_type": "graphic",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "high",
       "topic_keywords": [
         "agibot",
         "hits",
@@ -516,7 +657,42 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/agibot-review.png"
       },
-      "review_note": "880x1920 designed infographic; full-bleed, no horizontal block."
+      "review_note": "880x1920 designed infographic; full-bleed, no horizontal block.",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "review",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:19.148Z",
+        "text_sample": "→ AGIBOT March 30, 2026 General-purpose Embodied Robots Have Rolled Off the Production Line 10,000 AGIBOT A Series (A1/A2/A3) 2126 unto AGIBOT X Series (X1/X2) 5008 unt AGIBOT G Series (G1/G2) 2909 un",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 688,
+          "han_chars": 0,
+          "latin_chars": 513,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 170,
+          "caption_area_share": 0.208,
+          "caption_risk": "high",
+          "chinese_risk": "none",
+          "promo_risk": "medium",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "yes"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "yes"
+        }
+      }
     },
     {
       "id": "agibot:yHcpwb13fhM",
@@ -595,8 +771,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "robot",
         "x2",
@@ -616,7 +792,42 @@
       "status": "active",
       "content_type_source": "contact-sheet",
       "frame_width": 720,
-      "frame_height": 1280
+      "frame_height": 1280,
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:21.148Z",
+        "text_sample": "NOTICE NO FOR INOTICE NOTICE NO VIDEO OR PHOTOGRAPHY NEAR THE DJ PLEASE dj",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 61,
+          "han_chars": 0,
+          "latin_chars": 61,
+          "other_chars": 0,
+          "caption_frame_share": 0,
+          "caption_avg_chars": 6,
+          "caption_area_share": 0.005,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "huawei:RPc7WVYDQ8w",
@@ -695,8 +906,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "connections",
         "that",
@@ -710,7 +921,42 @@
       "status": "active",
       "content_type_source": "contact-sheet",
       "frame_width": 720,
-      "frame_height": 1280
+      "frame_height": 1280,
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:23.163Z",
+        "text_sample": "Our job is to solve local network quality issues. This base station is the very first 5G-A station HƯAWEI anywhere on the Oinghai-Xizang Plateau. HUANG PENG Huawei Network Planning and Optimization En",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 215,
+          "han_chars": 0,
+          "latin_chars": 208,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 58,
+          "caption_area_share": 0.061,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "huawei:0ulTaXW24pw",
@@ -789,8 +1035,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "when",
         "village",
@@ -804,7 +1050,42 @@
       "status": "active",
       "content_type_source": "contact-sheet",
       "frame_width": 720,
-      "frame_height": 1280
+      "frame_height": 1280,
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:25.381Z",
+        "text_sample": "During a routine check, *Images generated by Al where extreme weather caused a blackout, *Images generated by Al knocking out our base station. *Images generated by Al where extreme weather caused a b",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 196,
+          "han_chars": 0,
+          "latin_chars": 188,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 47,
+          "caption_area_share": 0.043,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "huawei:Hes-QtkBu14",
@@ -883,8 +1164,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "keeping",
         "remote",
@@ -898,7 +1179,42 @@
       "status": "active",
       "content_type_source": "contact-sheet",
       "frame_width": 720,
-      "frame_height": 1280
+      "frame_height": 1280,
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:27.576Z",
+        "text_sample": "Altitude: 3.635。 Altitude: 3650m I'd ever come to these highlands. But from the very first step I took here, Altitude: 3,650 m I'd ever come to these highlands.",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 133,
+          "han_chars": 0,
+          "latin_chars": 110,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 30,
+          "caption_area_share": 0.112,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "huawei:2qpMtZd7b1c",
@@ -977,8 +1293,8 @@
       },
       "needs_review": true,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "huawei",
         "breakthrough",
@@ -999,7 +1315,42 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/huawei-2qp.png"
       },
-      "review_note": "5G tower + executive interview; flat sky/wall backgrounds triggered borderline, content is full-bleed."
+      "review_note": "5G tower + executive interview; flat sky/wall backgrounds triggered borderline, content is full-bleed.",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:29.775Z",
+        "text_sample": "Operators have constantly had a dilemma. but we want it better. in working with Huawei but we want it better.",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 90,
+          "han_chars": 0,
+          "latin_chars": 87,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 24,
+          "caption_area_share": 0.044,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "byd:KsSV50zL4f0",
@@ -1078,8 +1429,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "every",
         "journey",
@@ -1101,7 +1452,42 @@
       "status": "active",
       "content_type_source": "contact-sheet",
       "frame_width": 720,
-      "frame_height": 1280
+      "frame_height": 1280,
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:31.974Z",
+        "text_sample": "W NDER Please refer to the actual features of the locally-sold models FREED M Please refer to the actual features of the locally-sold models Please refer to the actual features of the locally-sold mod",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 231,
+          "han_chars": 0,
+          "latin_chars": 225,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 57,
+          "caption_area_share": 0.061,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "byd:b63BjFpWiBM",
@@ -1180,8 +1566,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "de",
         "abril",
@@ -1194,7 +1580,43 @@
       "status": "active",
       "content_type_source": "contact-sheet",
       "frame_width": 720,
-      "frame_height": 1280
+      "frame_height": 1280,
+      "text_risk_reasons": [
+        "burned_in_captions",
+        "promo_copy"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:34.082Z",
+        "text_sample": "Please refer to the actual features of the locally-sold models. POWER, SCULPTED Please refer to the actual features of the locally-sold models. TIME, UNBOUND 1005 Please refer to the actual features o",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 260,
+          "han_chars": 0,
+          "latin_chars": 245,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 64,
+          "caption_area_share": 0.054,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "medium",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "yes"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "yes"
+        }
+      }
     },
     {
       "id": "byd:D2stY5uZlHw",
@@ -1273,8 +1695,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "sci",
         "fi",
@@ -1296,7 +1718,42 @@
       "status": "active",
       "content_type_source": "contact-sheet",
       "frame_width": 720,
-      "frame_height": 1280
+      "frame_height": 1280,
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:36.656Z",
+        "text_sample": "ROTATE YOUR PHONE SYNAPSE azO Please refer to the actual features of the locally-sold models. SYNAPSE Please refer to the actual features of the locally-sold models. Please refer to the actual feature",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 204,
+          "han_chars": 0,
+          "latin_chars": 198,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 47,
+          "caption_area_share": 0.025,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "byd:1WIGGeYDbxI",
@@ -1375,8 +1832,8 @@
       },
       "needs_review": true,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "valentine",
         "drive",
@@ -1402,7 +1859,42 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/byd-ct.png"
       },
-      "review_note": "Lifestyle flowers-in-car scene; flat sky bands, full-bleed."
+      "review_note": "Lifestyle flowers-in-car scene; flat sky bands, full-bleed.",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:38.859Z",
+        "text_sample": "Please refer to the actual features of the locally-sold models. Keep the surprise Please refer to the actual features of the locally-sold models. Add a touch of warmth Please refer to the actual featu",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 263,
+          "han_chars": 0,
+          "latin_chars": 255,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 65,
+          "caption_area_share": 0.047,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "byd:O0uNzTkhk7E",
@@ -1481,8 +1973,8 @@
       },
       "needs_review": true,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "low",
       "topic_keywords": [
         "byd",
         "is",
@@ -1508,7 +2000,42 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/byd-ct.png"
       },
-      "review_note": "Manchester City celebration; BYD club-partnership asset, brand-owned."
+      "review_note": "Manchester City celebration; BYD club-partnership asset, brand-owned.",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:40.850Z",
+        "text_sample": "BUILT FOR DRIVEN BY PRECISION Rü",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 27,
+          "han_chars": 0,
+          "latin_chars": 27,
+          "other_chars": 0,
+          "caption_frame_share": 0.333,
+          "caption_avg_chars": 8,
+          "caption_area_share": 0.019,
+          "caption_risk": "low",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "byd:WTwr4FWctrc",
@@ -1587,8 +2114,8 @@
       },
       "needs_review": true,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "sun",
         "city",
@@ -1611,7 +2138,42 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/byd-ct.png"
       },
-      "review_note": "Energy cabinet / 08:30 AM close-up; flat facade bands."
+      "review_note": "Energy cabinet / 08:30 AM close-up; flat facade bands.",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:42.918Z",
+        "text_sample": "07:00 AM 08:30 AM 09:00 AM Please refer to the actual features of the locally-sold models. 08:30 AM BYD",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 85,
+          "han_chars": 0,
+          "latin_chars": 63,
+          "other_chars": 0,
+          "caption_frame_share": 0.333,
+          "caption_avg_chars": 25,
+          "caption_area_share": 0.085,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "li-auto:D72yW1vvFo8",
@@ -1692,8 +2254,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "none",
+      "text_risk": "none",
       "topic_keywords": [
         "our",
         "first",
@@ -1709,7 +2271,44 @@
       "sha256": "1f072459e9ed7d8c40b7c0074a4116a8509fd56b32d4fba482b35552cb6ac4ae",
       "harvested_at": "2026-12-04T01:04:41.048Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions",
+        "chinese_residue",
+        "promo_copy"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:44.664Z",
+        "text_sample": "",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 0,
+          "han_chars": 0,
+          "latin_chars": 0,
+          "other_chars": 0,
+          "caption_frame_share": 0,
+          "caption_avg_chars": 0,
+          "caption_area_share": 0,
+          "caption_risk": "none",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": null,
+          "vlm_burned_in_captions": null,
+          "vlm_ad_copy": null
+        },
+        "vlm": {
+          "language": "none",
+          "burned_in_captions": "no",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "li-auto:TkGDJffrRQc",
@@ -1790,8 +2389,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "low",
       "topic_keywords": [
         "trick",
         "treat"
@@ -1801,7 +2400,42 @@
       "sha256": "e1873cb8080cd4ebf1f0ed1924a901fed7e036d9dcfa38ead46d394b6ae868f0",
       "harvested_at": "2026-12-04T01:05:04.203Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:46.674Z",
+        "text_sample": "Li6 Li6 Lis Li 6",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 12,
+          "han_chars": 0,
+          "latin_chars": 9,
+          "other_chars": 0,
+          "caption_frame_share": 0,
+          "caption_avg_chars": 3,
+          "caption_area_share": 0.024,
+          "caption_risk": "low",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "li-auto:-LSMd-OJErs",
@@ -1882,8 +2516,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "what",
         "if",
@@ -1897,7 +2531,42 @@
       "sha256": "743d837161b2f26371571065f43f8ffe4ac5960160bf6182acb7037f9cab4796",
       "harvested_at": "2026-12-04T01:05:54.643Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:48.506Z",
+        "text_sample": "KOMOTION PHEV",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 12,
+          "han_chars": 0,
+          "latin_chars": 12,
+          "other_chars": 0,
+          "caption_frame_share": 0,
+          "caption_avg_chars": 0,
+          "caption_area_share": 0,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "li-auto:ADIBO1l-ES0",
@@ -1978,8 +2647,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "li",
         "meets",
@@ -1991,7 +2660,42 @@
       "sha256": "197a4a3bcbe91530ff3c7f9f8c5f94076bd6f35f1581189a1671aa3fc4b5fee8",
       "harvested_at": "2026-12-04T01:06:18.312Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:50.546Z",
+        "text_sample": "- Li Auto Shane Cannon Chassis Engineer I LI Auto Li Auto European Premiere Hi .. Li Auto Li Auto European Premiere Shane Cannon Chassis Engineer at the Munich R&D Li Auto Li Auto European Premiere Pa",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 208,
+          "han_chars": 0,
+          "latin_chars": 200,
+          "other_chars": 0,
+          "caption_frame_share": 0.667,
+          "caption_avg_chars": 45,
+          "caption_area_share": 0.088,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "li-auto:nCSpYqIp9GA",
@@ -2072,8 +2776,8 @@
       },
       "needs_review": true,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "behind",
         "li",
@@ -2090,7 +2794,42 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/li-auto-ct.png"
       },
-      "review_note": "Design-team interviews at Li Auto booth; flat walls, full-bleed."
+      "review_note": "Design-team interviews at Li Auto booth; flat walls, full-bleed.",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:52.766Z",
+        "text_sample": "~ Li Auto Vi Li Auto Li Auto European Premiere Chris Lai Lead Advanced Interior Designer Li6 Lead Advanced Interior A Li Auto Li Auto European Premiere Paris Motor Show 2026 we are today at the Chris ",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 217,
+          "han_chars": 0,
+          "latin_chars": 210,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 53,
+          "caption_area_share": 0.047,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "li-auto:VovwFtCkd_o",
@@ -2171,8 +2910,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "why",
         "we",
@@ -2184,7 +2923,42 @@
       "sha256": "f3de04dac57c7e68a11ee8def9ff7169a1b7a8d84a95067434a937900b4f0246",
       "harvested_at": "2026-12-04T01:07:13.797Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:54.723Z",
+        "text_sample": "WE LI Auto L'Auto European Premiere Liu Jie Product Line VP of Li Auto Li Auto booth Today I am very happy to Li Auto Li Auto European Premiere Liu Jie Product Line VP of Li Auto Li Auto booth",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 153,
+          "han_chars": 0,
+          "latin_chars": 152,
+          "other_chars": 0,
+          "caption_frame_share": 0.667,
+          "caption_avg_chars": 29,
+          "caption_area_share": 0.103,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "xiaomi:0MGt4jip16E",
@@ -2265,8 +3039,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "meet",
         "your",
@@ -2279,7 +3053,42 @@
       "sha256": "69c88f56f2ba05a96ac9236363e4d446bc4aef13e3dd51666b9b2df338ee0cd3",
       "harvested_at": "2026-12-04T01:08:53.126Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:56.836Z",
+        "text_sample": "*This video was created with the assistance of artificial intelligence GOOD DAYS *This video was created with the assistance of artificial intelligence. *This video was created with the assistance of ",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 193,
+          "han_chars": 0,
+          "latin_chars": 188,
+          "other_chars": 0,
+          "caption_frame_share": 0.667,
+          "caption_avg_chars": 44,
+          "caption_area_share": 0.012,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "xiaomi:vGxvufIitu0",
@@ -2360,8 +3169,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "keep",
         "good",
@@ -2373,7 +3182,42 @@
       "sha256": "e7ac85ef9156369018fd6f33a15b5d8b8b1a538e5eeb7bba46398148cf825089",
       "harvested_at": "2026-12-04T01:09:22.964Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:36:58.616Z",
+        "text_sample": "*This video was created with the assistance of artificial intelligence.",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 62,
+          "han_chars": 0,
+          "latin_chars": 60,
+          "other_chars": 0,
+          "caption_frame_share": 0,
+          "caption_avg_chars": 0,
+          "caption_area_share": 0,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "xiaomi:ttpwh8yLQ40",
@@ -2454,8 +3298,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "something",
         "red",
@@ -2468,7 +3312,42 @@
       "sha256": "a452b7e32fa205ec493d9fdd8673eab0a410ffa6f4549b1c8ef8595241642214",
       "harvested_at": "2026-12-04T01:09:51.969Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:00.521Z",
+        "text_sample": "content is intended for information purposes only. *The video content is intended for information purposes only.",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 97,
+          "han_chars": 0,
+          "latin_chars": 94,
+          "other_chars": 0,
+          "caption_frame_share": 0.333,
+          "caption_avg_chars": 15,
+          "caption_area_share": 0.004,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "xiaomi:5EGVmC6NLhg",
@@ -2549,8 +3428,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "your",
         "pet",
@@ -2561,7 +3440,42 @@
       "sha256": "4fa17f581f400d0087f87720ebaaa9ec73fe2c0dbcf8cbb52cfc98ba9b838cc7",
       "harvested_at": "2026-12-04T01:10:21.564Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:02.488Z",
+        "text_sample": "This video was created with the assistance of artificial intelligence, Home' ●.600 *This video was created with the assistance of artificial intelligence *This video was created with the assistance of",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 194,
+          "han_chars": 0,
+          "latin_chars": 184,
+          "other_chars": 0,
+          "caption_frame_share": 0.667,
+          "caption_avg_chars": 44,
+          "caption_area_share": 0.01,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "alibaba:ui3amq8mJMw",
@@ -2640,10 +3554,10 @@
           }
         ]
       },
-      "needs_review": false,
+      "needs_review": true,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "mixed",
+      "text_risk": "high",
       "topic_keywords": [
         "behind",
         "cart",
@@ -2656,7 +3570,42 @@
       "sha256": "a60e25fbb93bd173b8984791b0c35d14626ed4c3cdaa41b56b73b0ff6f7f2051",
       "harvested_at": "2026-12-04T01:11:34.534Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "chinese_residue"
+      ],
+      "text_policy_action": "review",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:04.736Z",
+        "text_sample": "大猫双 AL SHOPPING ESTIVAL 2024 最佳团队 2026 TAOBAO 10B SUBSIDIES тарбі 海宝百忆补贴 Weirdest thing you've ever actually ordered? that you can use to grab anything Weirdest thing you've ever actually ordered? Who",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 245,
+          "han_chars": 13,
+          "latin_chars": 211,
+          "other_chars": 5,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 60,
+          "caption_area_share": 0.089,
+          "caption_risk": "medium",
+          "chinese_risk": "high",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "alibaba:MkS6QuYHZdA",
@@ -2737,8 +3686,8 @@
       },
       "needs_review": true,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "mixed",
+      "text_risk": "high",
       "topic_keywords": [
         "taobao",
         "ai",
@@ -2760,7 +3709,46 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/alibaba-ct.png"
       },
-      "review_note": "Office interview; flat wall, full-bleed."
+      "review_note": "Office interview; flat wall, full-bleed.",
+      "text_risk_reasons": [
+        "burned_in_captions",
+        "chinese_residue",
+        "promo_copy"
+      ],
+      "text_policy_action": "review",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:06.979Z",
+        "text_sample": "*'secret Angel ü What should I get for my Secret Angel the colleague I barely know? Hi~ 我是你的购物助手 试着和我聊聊这些话题吧～ a AI帮你买 → 想买什么，告诉我帮你找 AI查订单 → 查物流、退换货，更省心 ¥• AI省钱 全网好价，帮你划算下单 ♥ AI试穿 键上身，还原真实效果 Gifts idea",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 323,
+          "han_chars": 110,
+          "latin_chars": 181,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 100,
+          "caption_area_share": 0.162,
+          "caption_risk": "high",
+          "chinese_risk": "high",
+          "promo_risk": "high",
+          "promo_terms": [
+            "下单"
+          ],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "alibaba:3tiBoabNldM",
@@ -2841,8 +3829,8 @@
       },
       "needs_review": false,
       "content_type": "demo",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "mixed",
+      "text_risk": "medium",
       "topic_keywords": [
         "welcoming",
         "ioc",
@@ -2859,7 +3847,42 @@
       "sha256": "b86ebf769c77f70e30118a01517403639dd336c40abd892d4146d20bef45e5bf",
       "harvested_at": "2026-12-04T01:12:24.549Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:09.162Z",
+        "text_sample": "عد الا تجمع الاني النفسه ولا لعقبه له فامزلوه وا ٥٠ واطردَوَه إرمه الأبناءا العلم والعم لة خامة لأ LE SCORE n Freppez le tembour lores notes atteignent les a FRAPPEZ LE COTÉ DROIT DU TAMBOUR AVEC LA B",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 284,
+          "han_chars": 0,
+          "latin_chars": 203,
+          "other_chars": 76,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 61,
+          "caption_area_share": 0.104,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "other",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "other",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "alibaba:BLHYPE3cMLU",
@@ -2938,10 +3961,10 @@
           }
         ]
       },
-      "needs_review": false,
+      "needs_review": true,
       "content_type": "demo",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "high",
       "topic_keywords": [
         "feel",
         "teranga",
@@ -2960,7 +3983,42 @@
       "sha256": "27a6f75b665a0b04a3caad4d20c4975872b4b86d9a9dfa41373519555fd6d167",
       "harvested_at": "2026-12-04T01:14:05.332Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "review",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:11.242Z",
+        "text_sample": "Alibaba Experience TERANGA BLAT Powered by Alibaba /e//e/e/elle TERANGA here it was the opening ca Dakar 2026 The opening ceremony of the Dakar 2028 Youth Olympic Games will be held at the Diamniadio ",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 309,
+          "han_chars": 0,
+          "latin_chars": 281,
+          "other_chars": 0,
+          "caption_frame_share": 0.667,
+          "caption_avg_chars": 99,
+          "caption_area_share": 0.208,
+          "caption_risk": "high",
+          "chinese_risk": "none",
+          "promo_risk": "medium",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "yes"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "yes"
+        }
+      }
     },
     {
       "id": "alibaba:BRc357mnJOA",
@@ -3041,8 +4099,8 @@
       },
       "needs_review": true,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "intelligence",
         "goes",
@@ -3061,7 +4119,42 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/alibaba-ct.png"
       },
-      "review_note": "Oovie x Alibaba interview; flat wall, full-bleed."
+      "review_note": "Oovie x Alibaba interview; flat wall, full-bleed.",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:13.239Z",
+        "text_sample": "Intelligence Goes Beyond Live Music How Alibaba Turns OOVIE's Music into Interactive Visuals Experiences Riccardo Acciarino CEO of OOVIE Visual, Interactive, Experience How Alibaba Turns OOVIE's Music",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 207,
+          "han_chars": 0,
+          "latin_chars": 203,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 49,
+          "caption_area_share": 0.035,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "alibaba:TyOGqybYTQ8",
@@ -3142,8 +4235,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "where",
         "growth",
@@ -3158,7 +4251,42 @@
       "sha256": "9fc8130dfe4cd454c214a2968e73a413ce4394e95f743488b8c71fd1c8b96d67",
       "harvested_at": "2026-12-04T01:16:34.620Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:15.240Z",
+        "text_sample": "ONE WORD TO DESCRIBE YOUR ALIBABA JOURNEY I think it would be architecting ONE WORD TO DESCRIBE YOUR ALIBABA JOURNEY",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 97,
+          "han_chars": 0,
+          "latin_chars": 97,
+          "other_chars": 0,
+          "caption_frame_share": 0.667,
+          "caption_avg_chars": 21,
+          "caption_area_share": 0.12,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "dji:XL3em_C2KxA",
@@ -3239,8 +4367,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "none",
       "topic_keywords": [
         "not",
         "your",
@@ -3256,7 +4384,44 @@
       "sha256": "65779de99eb9179e6d3b73189b3a49f85bb524a9d5fc58928cc8f5f4261927b1",
       "harvested_at": "2026-12-04T01:17:50.852Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions",
+        "chinese_residue",
+        "promo_copy"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:17.023Z",
+        "text_sample": "ACTION 4 TILLION",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 14,
+          "han_chars": 0,
+          "latin_chars": 13,
+          "other_chars": 0,
+          "caption_frame_share": 0,
+          "caption_avg_chars": 0,
+          "caption_area_share": 0,
+          "caption_risk": "none",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "no",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "no",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "dji:nOcwxoNpZ0c",
@@ -3337,8 +4502,8 @@
       },
       "needs_review": false,
       "content_type": "demo",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "can",
         "you",
@@ -3354,7 +4519,42 @@
       "sha256": "72ae5277d579aaf9502c3760a54e29ceff192944c4ee344de3d8a755c0de0432",
       "harvested_at": "2026-12-04T01:18:40.080Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:19.396Z",
+        "text_sample": "SHOT ON OSMO NANO BLOME FREES TIG STIGA TIGP TOP CYBEFSHAR SHOT ON COMO NANO BLONS TREMES FIGE STIGA CYBErSHAPE SHOT ON SMO NANO BLOMSTARBERGS alon VP PHEN PTK STIGA STIGA GR ATIGP CYBEFSHAPE",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 158,
+          "han_chars": 0,
+          "latin_chars": 158,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 53,
+          "caption_area_share": 0.027,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": null,
+          "vlm_burned_in_captions": null,
+          "vlm_ad_copy": null
+        },
+        "vlm": {
+          "language": null,
+          "burned_in_captions": null,
+          "ad_copy": null
+        }
+      }
     },
     {
       "id": "dji:TFdhFwgvEwo",
@@ -3435,8 +4635,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "when",
         "frozen",
@@ -3453,7 +4653,42 @@
       "sha256": "d42f2e77950d59dc458cd51ae7d7b6596eb3a5508080411f2e203735d476533d",
       "harvested_at": "2026-12-04T01:19:05.152Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:21.405Z",
+        "text_sample": "SHOT ON DJI MAVIC 4 PRO SHOT ON DJI MAVIC 4 PRO SHOT ON DJI MAVIC 4 PRO SHOT ON DJI MAVIC 4 PRO",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 72,
+          "han_chars": 0,
+          "latin_chars": 68,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 18,
+          "caption_area_share": 0.007,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "dji:5oMiQNM7joA",
@@ -3534,8 +4769,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "human",
         "cannonball",
@@ -3550,7 +4785,42 @@
       "sha256": "af7308e4324fbe1e1d9794a4a02bae7290ef8a076fc9354eda879ae9c72fcda8",
       "harvested_at": "2026-12-04T01:20:00.727Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:23.399Z",
+        "text_sample": "SHOT ON OSMO 360 II Performed by professionals Do not attempt. SHOT ON OSMO 360 II Performed by professionals. Do not attempt. Performed by professionals. Do not attempt. I| 092 OWSO NO LOHS SHOT ON O",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 212,
+          "han_chars": 0,
+          "latin_chars": 191,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 53,
+          "caption_area_share": 0.022,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "dji:nFouQmuLDXU",
@@ -3631,8 +4901,8 @@
       },
       "needs_review": false,
       "content_type": "demo",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "moves",
         "before",
@@ -3648,7 +4918,43 @@
       "sha256": "d1cebec10c5b0c2f478c0969542447b3a70dd8ca4550c1335e747f9c3b28fa3c",
       "harvested_at": "2026-12-04T01:20:48.970Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions",
+        "promo_copy"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:25.384Z",
+        "text_sample": "EJI OSMO MOBILE 8P Camera Movement Start End • Tilt Locked JI OSMO MOBILE 8P Camera Movement End Start Tilt Locked LI OSMO MOBILE 8P Camera Movement End Start • Tilt Locked DJI OSMO MOBILE 8P Camera M",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 188,
+          "han_chars": 0,
+          "latin_chars": 182,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 47,
+          "caption_area_share": 0.012,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "medium",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "yes"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "yes"
+        }
+      }
     },
     {
       "id": "dji:Us4_qJVpn1s",
@@ -3729,8 +5035,8 @@
       },
       "needs_review": true,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "wait",
         "moment",
@@ -3749,7 +5055,43 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/dji-ct.png"
       },
-      "review_note": "Istanbul tower at dusk; flat sky band triggered borderline, full-bleed."
+      "review_note": "Istanbul tower at dusk; flat sky band triggered borderline, full-bleed.",
+      "text_risk_reasons": [
+        "burned_in_captions",
+        "promo_copy"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:27.633Z",
+        "text_sample": "Wait for it.p. 2106m ash SHOT ON DJI LITO X1 SHOT ON DJI LITO X1 SHOT ON DJI LITO X1",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 65,
+          "han_chars": 0,
+          "latin_chars": 56,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 17,
+          "caption_area_share": 0.02,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "medium",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "yes"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "yes"
+        }
+      }
     },
     {
       "id": "huawei:wa4qjjVlJQQ",
@@ -3781,8 +5123,8 @@
       "needs_review": true,
       "native_override": "manual",
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "here",
         "comes",
@@ -3804,7 +5146,42 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/huawei-rejects.png"
       },
-      "review_note": "MateBook product film on a black studio backdrop; flat backdrop caused a matte false positive. Full-bleed portrait, force-accepted."
+      "review_note": "MateBook product film on a black studio backdrop; flat backdrop caused a matte false positive. Full-bleed portrait, force-accepted.",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:29.594Z",
+        "text_sample": "This is the And then I put it into an envelope. And then I put it into an envelope.",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 65,
+          "han_chars": 0,
+          "latin_chars": 63,
+          "other_chars": 0,
+          "caption_frame_share": 0.333,
+          "caption_avg_chars": 12,
+          "caption_area_share": 0.028,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "huawei:I1ml3l6x6YY",
@@ -3836,8 +5213,8 @@
       "needs_review": true,
       "native_override": "manual",
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "huawei",
         "vitaaau",
@@ -3857,7 +5234,42 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/huawei-rejects.png"
       },
-      "review_note": "Ping-pong lifestyle film with flat white walls; matte false positive. Full-bleed portrait, force-accepted."
+      "review_note": "Ping-pong lifestyle film with flat white walls; matte false positive. Full-bleed portrait, force-accepted.",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:31.504Z",
+        "text_sample": "Decoding China 2026 Witness the launch of latest wireless products and solutions Analyst Talk October 27-29, Shanghai _Al, robots and smart devices",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 126,
+          "han_chars": 0,
+          "latin_chars": 114,
+          "other_chars": 0,
+          "caption_frame_share": 0.333,
+          "caption_avg_chars": 42,
+          "caption_area_share": 0.088,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "none",
+          "vlm_burned_in_captions": "no",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "none",
+          "burned_in_captions": "no",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "xiaomi:Mzl2Q2QiidQ",
@@ -3938,8 +5350,8 @@
       },
       "needs_review": false,
       "content_type": "b-roll",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "you",
         "can",
@@ -3957,7 +5369,42 @@
       "sha256": "ef3210ff81c283b83b6080a0c2f1197d7ce7cacc1df6306119bf7dacba0d5d52",
       "harvested_at": "2026-12-04T01:29:42.781Z",
       "status": "active",
-      "content_type_source": "contact-sheet"
+      "content_type_source": "contact-sheet",
+      "text_risk_reasons": [
+        "burned_in_captions"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:33.615Z",
+        "text_sample": "88 AM 530 700 100 104 108 1500 170 08:16 1y Morning Mix is Theorin My Morning Mix is Theorin 08:16",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 78,
+          "han_chars": 0,
+          "latin_chars": 43,
+          "other_chars": 0,
+          "caption_frame_share": 0.667,
+          "caption_avg_chars": 17,
+          "caption_area_share": 0.012,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "none",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "no"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "no"
+        }
+      }
     },
     {
       "id": "xiaomi:qQHJt2mAbsw",
@@ -3989,8 +5436,8 @@
       "needs_review": true,
       "native_override": "manual",
       "content_type": "graphic",
-      "on_screen_language": "unknown",
-      "text_risk": "unknown",
+      "on_screen_language": "en",
+      "text_risk": "medium",
       "topic_keywords": [
         "meet",
         "innovative",
@@ -4014,7 +5461,43 @@
         "at": "2026-12-04T09:30:00+08:00",
         "sheet": "scripts/short-video/output/vertical-harvest/review/xiaomi-qQHJ.png"
       },
-      "review_note": "Back Display product graphic on off-white background; flat background caused a matte false positive. Force-accepted."
+      "review_note": "Back Display product graphic on off-white background; flat background caused a matte false positive. Force-accepted.",
+      "text_risk_reasons": [
+        "burned_in_captions",
+        "promo_copy"
+      ],
+      "text_policy_action": "allow",
+      "text_audit": {
+        "status": "ok",
+        "policy_version": 1,
+        "mode": "flag",
+        "ocr_backend": "macos-vision",
+        "vlm_engine": "qwen3-vl-moe",
+        "sampled_at": "2026-12-04T04:37:35.714Z",
+        "text_sample": "Back Display *Image simulated for demonstration purposes only. Actual Ul may vary. supporeror back Lisplay notinespons and services may vary py appl Back Display Calling 08:16 Max 1 Incoming call Spea",
+        "signals": {
+          "ocr_frames": 3,
+          "total_chars": 303,
+          "han_chars": 0,
+          "latin_chars": 264,
+          "other_chars": 0,
+          "caption_frame_share": 1,
+          "caption_avg_chars": 84,
+          "caption_area_share": 0.074,
+          "caption_risk": "medium",
+          "chinese_risk": "none",
+          "promo_risk": "medium",
+          "promo_terms": [],
+          "vlm_language": "en",
+          "vlm_burned_in_captions": "yes",
+          "vlm_ad_copy": "yes"
+        },
+        "vlm": {
+          "language": "en",
+          "burned_in_captions": "yes",
+          "ad_copy": "yes"
+        }
+      }
     }
   ]
 }

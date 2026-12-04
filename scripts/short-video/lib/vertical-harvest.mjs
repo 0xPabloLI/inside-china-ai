@@ -15,6 +15,8 @@ import { dirname, join, relative } from "node:path";
 import * as yaml from "js-yaml";
 import { DEFAULT_REGISTRY_URL, loadRegistry, resolveEntity } from "./vertical-sources.mjs";
 import { analyzeFrameRgb, decideNativeVertical } from "./vertical-native.mjs";
+import { auditTextFrames, loadTextPolicy } from "./vertical-text-audit.mjs";
+import { ocrImage } from "./vertical-ocr.mjs";
 import {
   DEFAULT_POOL_TTL_DAYS,
   POOL_STATUS,
@@ -260,7 +262,7 @@ export function catalogEntriesFor(entry) {
     license: "Official channel — editorial use with credit; commercial reuse requires permission",
     orientation: "vertical",
     source_language: "en",
-    on_screen_language: "unknown",
+    on_screen_language: entry.on_screen_language ?? "unknown",
     vertical_native: true,
     source_type: "official",
     source_url: entry.source_url,
@@ -333,6 +335,8 @@ const defaultDeps = {
     "/opt/homebrew/bin/ffprobe",
     "/usr/local/bin/ffprobe",
   ]),
+  ocrFrame: ocrImage,
+  vlmFrame: null,
   now: () => new Date(),
   log: () => {},
 };
@@ -464,6 +468,8 @@ export async function harvestEntity(options, deps = {}) {
     refresh = false,
     dryRun = false,
     forceAccept = [],
+    textAudit = true,
+    textPolicy = null,
     registry = loadRegistry(DEFAULT_REGISTRY_URL),
     poolPath,
     catalogPath,
@@ -745,6 +751,40 @@ export async function harvestEntity(options, deps = {}) {
       continue;
     }
 
+    // Text audit runs before the pool write: the same three frames the native
+    // detector already sampled are enough to say what language the burned-in
+    // text is in and how risky it is. Defaults to mark-only; an enforced policy
+    // is the only thing that turns a configured reject into a rejection.
+    const policy = textPolicy ?? loadTextPolicy();
+    const text = textAudit
+      ? await auditTextFrames({
+          frames: sample.frames.map((frame) => ({
+            file: frame.file,
+            display: toCatalogPath(rootDir, frame.file),
+            at: frame.at,
+          })),
+          policy,
+          ocrFrame: d.ocrFrame,
+          vlmFrame: d.vlmFrame,
+        })
+      : {
+          status: "disabled",
+          on_screen_language: "unknown",
+          text_risk: "unknown",
+          reasons: [],
+          action: "unknown",
+          audit: { status: "disabled" },
+        };
+    if (policy.mode === "enforce" && text.action === "reject") {
+      report.rejected.push({
+        video_id: candidate.video_id,
+        kind: "text_risk",
+        reason: `text risk ${text.text_risk}: ${text.reasons.join(", ") || "policy"}`,
+      });
+      rmSync(dir, { recursive: true, force: true });
+      continue;
+    }
+
     const clipPath = toCatalogPath(rootDir, target);
     const framePaths = sample.frames.map((frame) => toCatalogPath(rootDir, frame.file));
     const frameSize = sample.frameSize ?? {
@@ -773,11 +813,14 @@ export async function harvestEntity(options, deps = {}) {
       native_evidence: overrideEligible
         ? `${native.reason}; manual override (--force-accept) after contact-sheet review`
         : native.evidence,
-      needs_review: overrideEligible ? true : native.needsReview,
+      needs_review: overrideEligible ? true : native.needsReview || text.action === "review",
       ...(overrideEligible ? { native_override: "manual" } : {}),
       content_type: inferContentType(candidate.title),
-      on_screen_language: "unknown",
-      text_risk: "unknown",
+      on_screen_language: text.on_screen_language ?? "unknown",
+      text_risk: text.text_risk ?? "unknown",
+      text_risk_reasons: text.reasons ?? [],
+      text_policy_action: text.action ?? "unknown",
+      text_audit: text.audit ?? { status: text.status ?? "unknown" },
       topic_keywords: [...new Set([...tokenize(candidate.title), ...tokenize(need)])].slice(0, 12),
       rights: source.rights ?? "editorial_credit",
       credit: `${resolution.matched.name} official YouTube`,
@@ -812,6 +855,9 @@ export async function harvestEntity(options, deps = {}) {
       needs_review: entry.needs_review,
       native_override: entry.native_override ?? null,
       content_type: entry.content_type,
+      on_screen_language: entry.on_screen_language,
+      text_risk: entry.text_risk,
+      text_policy_action: entry.text_policy_action,
     });
   }
 

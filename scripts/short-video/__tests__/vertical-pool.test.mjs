@@ -68,6 +68,18 @@ describe("vertical pool schema", () => {
     expect(() => parsePool({ version: 1, entries: [entry(), entry()] })).toThrow(/duplicate/);
   });
 
+  it("rejects unknown text audit enum values", () => {
+    expect(() =>
+      parsePool({ version: 1, entries: [entry({ on_screen_language: "fr" })] }),
+    ).toThrow(/on_screen_language/);
+    expect(() => parsePool({ version: 1, entries: [entry({ text_risk: "severe" })] })).toThrow(
+      /text_risk/,
+    );
+    expect(() =>
+      parsePool({ version: 1, entries: [entry({ text_policy_action: "block" })] }),
+    ).toThrow(/text_policy_action/);
+  });
+
   it("rejects a non-portrait entry without explicit native=false", () => {
     expect(() =>
       parsePool({
