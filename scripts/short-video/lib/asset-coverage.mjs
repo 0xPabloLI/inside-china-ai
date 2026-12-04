@@ -170,8 +170,9 @@ function orientationLine(orientation) {
 }
 
 function groupLine(group) {
+  const entries = `${group.total} ${group.total === 1 ? "entry" : "entries"}`;
   return [
-    `  ${group.id.padEnd(28)} ${String(group.total).padStart(3)} entries`,
+    `  ${group.id.padEnd(28)} ${entries.padStart(10)}`,
     orientationLine(group.orientation),
     `native ${group.nativeVertical}`,
     `zh ${group.chineseText}`,

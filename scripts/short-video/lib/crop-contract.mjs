@@ -143,7 +143,7 @@ export function checkCropContract(scenes, { meta = null, mediaDimensions = null 
           level: "fail",
           category: CATEGORY,
           check: CHECK,
-          detail: `${prefix}: ${geometry}, but meta.cropExemptions[${JSON.stringify(String(scene.id))}] is empty — an exception with no confirmed safe region is not an exception`,
+          detail: `${prefix}: ${geometry}, but meta.cropExemptions[${JSON.stringify(String(scene.id))}] is not a non-empty string — an exception with no confirmed safe region is not an exception`,
           fix: 'Write a non-empty reason naming the confirmed safe region and approver, or switch the picture to fit:"contain".',
         });
       }
