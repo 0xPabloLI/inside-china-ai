@@ -11,7 +11,7 @@
  * threshold can be re-evaluated without another network run.
  */
 import { parseCSV } from "./analytics-utils.mjs";
-import { decideNativeVertical, NATIVE_THRESHOLDS } from "./vertical-native.mjs";
+import { decideNativeVertical } from "./vertical-native.mjs";
 
 /** Hard-edge vs soft-edge boundary: a letterbox jumps, a sky does not. */
 export const BOUNDARY_HARD_DELTA = 24;
@@ -110,7 +110,7 @@ export function confusionFor(records, { thresholds = {} } = {}) {
 }
 
 /** The pre-2C-2 detector, kept explicit so every report has a real before. */
-export const LEGACY_THRESHOLDS = Object.freeze({
+const LEGACY_THRESHOLDS = Object.freeze({
   frameAggregation: "max",
   maxBorderShare: 0.16,
   cleanBorderShare: 0.08,
@@ -366,5 +366,3 @@ export function formatGroupTable(groups) {
   }
   return lines.join("\n");
 }
-
-export { NATIVE_THRESHOLDS };
