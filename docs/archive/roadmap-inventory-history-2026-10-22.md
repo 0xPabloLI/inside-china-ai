@@ -1279,3 +1279,8 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 - **Round CCLXXXIX 盘点全段（原文）**：**Last inventory**: 2026-12-03（**Round CCLXXXIX：轮转记账 9 个已合并 PR**（无单一票主；逐条见 archive「Round CCLXXXIX 下沉」）——版式门禁 census 仪器 #1730（`#1728`：76 包实测 chart-claim 2 / narrative 8+42 / attention 4）、依赖补丁 #1725（`#1721`）、内容发布 #1720、30–40s 剪辑默认 #1717（`#1712`）、渲染音频隔离 #1715（`#1714`）、截图层翻译 #1706、共享去 AI 味门禁与写作 skill #1729、renovate #1710/#1697；**有产出差异（混合：仪器与依赖补丁无观众侧变化，内容发布有成片）**；1A 空、① 空、② `#541`、③④ 空）
 - **Round CCLXXXV 一句话档案（原文）**：**Round CCLXXXV**（`#1693` SearXNG 生命周期：`buildToolPath()` 把 Homebrew/系统目录并入子进程 PATH，受限 PATH 下 colima 不再被误判为未运行；真启动失败记 `service-unavailable`、不进零结果/隔离，良性跳过仍 fail-open；PR #1694，squash `84b4cb4f`；**有产出差异（enabling fix）**；1A/1B 空）
+
+## Round CCXCI 下沉（2026-12-04）
+
+- **Round CCXC 盘点全段（原文）**：**Last inventory**: 2026-12-04（**Round CCXC：#1711 2C 竖屏供给层收口**——2C-0..2C-6 全交，42 条竖屏池、B 站端到端、TikTok/抖音/小红书 manual-assisted 接管；PR #1748，squash `309b49ec`；**有产出差异（竖屏素材供给）**；1A 空、1B = #1696 Phase 3/4 与 §9 五问、②③④ 空）
+- **Round CCLXXXVI 一句话档案（原文）**：**Round CCLXXXVI**（`#1696` 素材战略 Phase 0/1：33 个公司素材 + 4 个内容包审计，原生竖屏视频 0；Top 10 来源清单 v1（3 确认 / 1 待抽样 / 6 待确认）；AgiBot 2 万台海报 L4 英文化 8.2s 9:16 样板（本地）；3 条同题试点；PR #1698，squash `e7f02e36`；**有产出差异（新素材能力）**；1A 空、1B = #1696 Phase 2–4）
