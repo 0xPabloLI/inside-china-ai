@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { NATIVE_THRESHOLDS, analyzeFrameRgb, decideNativeVertical } from "../lib/vertical-native.mjs";
+import {
+  NATIVE_THRESHOLDS,
+  analyzeFrameRgb,
+  decideNativeVertical,
+} from "../lib/vertical-native.mjs";
 import { normalizeProbe } from "../lib/vertical-harvest.mjs";
 
 const W = 90;
@@ -175,7 +179,11 @@ describe("decideNativeVertical", () => {
       W,
       H,
     );
-    const strict = decideNativeVertical({ width: 720, height: 1280, frames: [stats, stats, stats] });
+    const strict = decideNativeVertical({
+      width: 720,
+      height: 1280,
+      frames: [stats, stats, stats],
+    });
     expect(strict.native).toBe(false);
     expect(strict.band).toBe("reject");
     const loose = decideNativeVertical({
@@ -198,7 +206,11 @@ describe("decideNativeVertical", () => {
       return busy(x, y);
     });
     const stats = analyzeFrameRgb(embedded, W, H);
-    const review = decideNativeVertical({ width: 720, height: 1280, frames: [stats, stats, stats] });
+    const review = decideNativeVertical({
+      width: 720,
+      height: 1280,
+      frames: [stats, stats, stats],
+    });
     expect(review.native).toBe(true);
     expect(review.needsReview).toBe(true);
     expect(review.band).toBe("review");
@@ -240,7 +252,11 @@ describe("decideNativeVertical", () => {
       W,
       H,
     );
-    const clean = analyzeFrameRgb(frame((x, y) => [(x + y) % 200, (x * 2) % 200, (y * 2) % 200]), W, H);
+    const clean = analyzeFrameRgb(
+      frame((x, y) => [(x + y) % 200, (x * 2) % 200, (y * 2) % 200]),
+      W,
+      H,
+    );
     const worstCase = decideNativeVertical({
       width: 720,
       height: 1280,

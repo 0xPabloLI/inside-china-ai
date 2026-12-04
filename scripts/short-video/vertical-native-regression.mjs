@@ -14,13 +14,7 @@
  * download. Clips are never committed (output/ is gitignored).
  */
 import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyzeFrameRgb } from "./lib/vertical-native.mjs";
@@ -41,7 +35,14 @@ import {
 } from "./lib/ytdlp-guard.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const DEFAULT_CSV = join(HERE, "..", "..", "docs", "research", "asset-vertical-source-census-2026-12.csv");
+const DEFAULT_CSV = join(
+  HERE,
+  "..",
+  "..",
+  "docs",
+  "research",
+  "asset-vertical-source-census-2026-12.csv",
+);
 
 function resolveBinary(envKey, name, candidates) {
   if (process.env[envKey]) return process.env[envKey];
@@ -104,7 +105,8 @@ function probeSize(ffprobe, file) {
     "json",
     file,
   ]);
-  if (result.status !== 0) return { ok: false, error: errorLine(result.stderr) || "ffprobe failed" };
+  if (result.status !== 0)
+    return { ok: false, error: errorLine(result.stderr) || "ffprobe failed" };
   try {
     const parsed = JSON.parse(result.stdout);
     const stream = parsed?.streams?.[0] ?? {};
@@ -209,7 +211,22 @@ function downloadFullClip({ ytdlp, ffmpegDir, proxy, url, dest }) {
 function trimClip(ffmpeg, source, dest) {
   return run(
     ffmpeg,
-    ["-v", "error", "-ss", "0", "-t", "4", "-i", source, "-c", "copy", "-avoid_negative_ts", "make_zero", "-y", dest],
+    [
+      "-v",
+      "error",
+      "-ss",
+      "0",
+      "-t",
+      "4",
+      "-i",
+      source,
+      "-c",
+      "copy",
+      "-avoid_negative_ts",
+      "make_zero",
+      "-y",
+      dest,
+    ],
     { timeout: 60000 },
   );
 }
@@ -301,7 +318,12 @@ function collectOne(row, context) {
       raw: true,
     });
     if (!raw.ok) {
-      const record = { version: 1, videoId: row.videoId, ok: false, error: `frame ${index + 1}: ${raw.error}` };
+      const record = {
+        version: 1,
+        videoId: row.videoId,
+        ok: false,
+        error: `frame ${index + 1}: ${raw.error}`,
+      };
       writeFileSync(statsPath, `${JSON.stringify(record, null, 2)}\n`, "utf8");
       return record;
     }
@@ -347,22 +369,24 @@ async function mapWithConcurrency(items, concurrency, worker) {
 }
 
 function toRows(records, labelled, missing) {
-  return records.map((record, index) => {
-    if (!record?.ok) {
-      missing.push({
-        videoId: labelled[index].videoId,
-        company: labelled[index].company,
-        error: record?.error ?? "not collected",
-      });
-      return null;
-    }
-    return {
-      ...labelled[index],
-      width: record.width,
-      height: record.height,
-      frames: record.frames,
-    };
-  }).filter(Boolean);
+  return records
+    .map((record, index) => {
+      if (!record?.ok) {
+        missing.push({
+          videoId: labelled[index].videoId,
+          company: labelled[index].company,
+          error: record?.error ?? "not collected",
+        });
+        return null;
+      }
+      return {
+        ...labelled[index],
+        width: record.width,
+        height: record.height,
+        frames: record.frames,
+      };
+    })
+    .filter(Boolean);
 }
 
 function csvEscape(value) {
@@ -506,7 +530,9 @@ async function main(argv) {
   };
 
   const stamp = report.generated_at.replace(/[:.]/g, "-");
-  const reportPath = options.report ? resolve(options.report) : join(outDir, `report-${stamp}.json`);
+  const reportPath = options.report
+    ? resolve(options.report)
+    : join(outDir, `report-${stamp}.json`);
   writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
   if (!options.noIndex) {
     writeFileSync(join(outDir, "latest.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
@@ -522,7 +548,9 @@ async function main(argv) {
     return 0;
   }
   process.stdout.write(`\n${formatVariantTable(variants)}\n\n`);
-  process.stdout.write(`${formatGroupTable(metricsBy(baseline.decisions, (record) => record.company))}\n\n`);
+  process.stdout.write(
+    `${formatGroupTable(metricsBy(baseline.decisions, (record) => record.company))}\n\n`,
+  );
   process.stdout.write(
     `2C-2 FN ${falseNegatives.length}: flat-scene ${flatShare.flat} · hard-matte ${flatShare.hardMatte} · embedded ${flatShare.embedded} · container ${flatShare.container} · mixed ${flatShare.mixed} (flat share ${(flatShare.flatShare * 100).toFixed(1)}%)\n`,
   );
@@ -530,7 +558,9 @@ async function main(argv) {
     `legacy FN ${legacyFalseNegatives.length}: flat-scene ${legacyFlatShare.flat} · hard-matte ${legacyFlatShare.hardMatte} · embedded ${legacyFlatShare.embedded} · container ${legacyFlatShare.container} · mixed ${legacyFlatShare.mixed} (flat share ${(legacyFlatShare.flatShare * 100).toFixed(1)}%)\n`,
   );
   if (missing.length) {
-    process.stdout.write(`missing ${missing.length}: ${missing.map((row) => row.videoId).join(", ")}\n`);
+    process.stdout.write(
+      `missing ${missing.length}: ${missing.map((row) => row.videoId).join(", ")}\n`,
+    );
   }
   process.stdout.write(`report ${reportPath}\n`);
   return 0;

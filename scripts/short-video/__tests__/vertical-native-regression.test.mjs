@@ -133,15 +133,17 @@ describe("threshold variants", () => {
       id: "mixed",
       frames: [frame(), frame({ border: 0.5 }), frame()],
     });
-    const guarded = evaluateVariants([mixed], [
-      VARIANT_DEFS.find((variant) => variant.id === "baseline"),
-    ])[0];
+    const guarded = evaluateVariants(
+      [mixed],
+      [VARIANT_DEFS.find((variant) => variant.id === "baseline")],
+    )[0];
     expect(guarded.detector).toMatchObject({ tp: 1, fp: 0, fn: 0, tn: 0 });
     expect(guarded.auto).toMatchObject({ tp: 0, fp: 0, fn: 1, tn: 0 });
     expect(guarded.accepted).toEqual({ clean: 0, review: 1, rejected: 0 });
-    const unguarded = evaluateVariants([mixed], [
-      VARIANT_DEFS.find((variant) => variant.id === "package-no-guard"),
-    ])[0];
+    const unguarded = evaluateVariants(
+      [mixed],
+      [VARIANT_DEFS.find((variant) => variant.id === "package-no-guard")],
+    )[0];
     expect(unguarded.accepted).toEqual({ clean: 1, review: 0, rejected: 0 });
   });
 });
