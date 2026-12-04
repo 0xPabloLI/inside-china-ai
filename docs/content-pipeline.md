@@ -655,7 +655,9 @@ Hook 是开头的 4.5–5 秒（目标带，见上节「hook 时长口径」）�
 
 判定由 `scene-rules.mjs` 的 `checkHookVisualPriority` 执行：只进 `🧭 Editorial Suggestions`，不进退出码。适用增量包，不回溯已发布成片。
 
-**动感优先于「有视频」（2026-12-04 用户裁决）**：包内有多个视频候选时，hook 先选 **`motionScore` 最高**的一段，或它的 1–2s 高动感切片，而不是只选「第一段能用的官方视频」。`motionScore` 用同一尺度估计前 1.5–2s 的帧间变化 + 剪辑密度（0–100），记录在 `meta.hookMotionScore` / `meta.maxMotionScore`；hook 分数明显低于最高候选时，必须换 hook，或在 `meta.assetOrderReason` 写明不能用（spoiler / 事实错位 / 版权 / 原声限制）。当前 `checkHookVisualPriority` 只判「有没有 evidence motion」，不判强度；这条先作为写稿/审片硬规则，后续再接入机检。M4 这类「官方电影感但慢热」的素材，不能因为它是官方片就直接占 hook。
+**动感优先于「有视频」（2026-12-04 用户裁决）**：包内有多个视频候选时，hook 先选 **`motionScore` 最高**的一段，或它的 1–2s 高动感切片，而不是只选「第一段能用的官方视频」。`motionScore` 用同一尺度估计前 1.5–2s 的帧间变化 + 剪辑密度（0–100），记录在 `meta.hookMotionScore` / `meta.maxMotionScore`；hook 分数明显低于最高候选时，必须换 hook，或在 `meta.assetOrderReason` 写明不能用（spoiler / 事实错位 / 版权 / 原声限制）。M4 这类「官方电影感但慢热」的素材，不能因为它是官方片就直接占 hook。
+
+机检（#1744）：`lib/motion-score.mjs` 以 8fps / 64×36 灰度帧差 + 硬切密度给每条 bound clip 打 0–100 分；`checkHookMotionEnergy` 在 preflight 比较 hook 与最强 clip，低于 80% 且没有 `meta.assetOrderReason` / `meta.hookVisualPriorityReason` 时进 `🧭 Editorial Suggestions`（advisory，不改退出码）；`videoFit = 5` 的 hook 行同判，降为 WARN。作者可用 `node scripts/short-video/motion-score.mjs --content <slug>` 查看每条 clip 的分数与建议的 `meta.hookMotionScore` / `meta.maxMotionScore`（`--json` 供脚本消费，`--check` 在有违规时退出 1）。
 
 ### 素材排序：video 先于 image（#1621，editorial）
 

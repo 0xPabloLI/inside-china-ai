@@ -35,6 +35,7 @@ import {
 import { readReport, summarizeBrollReport } from "./lib/b-roll/report.mjs";
 import { mediaAbsolutePath, validateMedia } from "./lib/media-bg.mjs";
 import { isQuarterTurn, probeImageDimensions, probeMedia } from "./lib/media-probe.mjs";
+import { collectMotionScores } from "./lib/motion-score.mjs";
 import { resolveOutputVideo } from "./lib/assemble.mjs";
 import { expectedBedFromPolicy, resolveAudioMode } from "./lib/audio-policy.mjs";
 import {
@@ -474,6 +475,17 @@ for (const scene of scenes) {
     : { width: probe.width, height: probe.height };
 }
 
+// #1744: one short decode per bound clip gives all hook candidates the same
+// 0-100 motion scale. A missing or unreadable clip is already the media gate's
+// finding; here it only removes that candidate from the comparison.
+const { scores: motionScores, errors: motionScoreErrors } = collectMotionScores(
+  scenes,
+  CONTENT_DIR_ABS,
+);
+for (const [sceneId, message] of Object.entries(motionScoreErrors)) {
+  console.log(`  ⚠️  Scene ${sceneId}: motion score unavailable — ${message}`);
+}
+
 const sceneResults = runAllSceneDataChecks(scenes, seriesMeta, {
   longForm,
   meta,
@@ -481,6 +493,7 @@ const sceneResults = runAllSceneDataChecks(scenes, seriesMeta, {
   sceneDurations,
   industryContext,
   mediaDimensions,
+  motionScores,
 });
 
 // Passing checks collapse to one line per category: the gate is read for what
@@ -638,11 +651,17 @@ if (scenesWithMedia.length > 0) {
 // declared video-fit with 3 stills / 0 clips; DeepSeek with 2 stills / 0 clips.
 {
   const { checkVideoFit } = await import("./lib/video-fit.mjs");
-  const report = checkVideoFit({ scenes, meta, contentDirAbs: CONTENT_DIR_ABS });
+  const report = checkVideoFit({
+    scenes,
+    meta,
+    contentDirAbs: CONTENT_DIR_ABS,
+    motionScores,
+  });
   console.log("\n🎯 Video-Fit Inventory");
   console.log("─".repeat(50));
   for (const row of report.rows) {
     if (row.level === "pass") pass("VideoFit", row.check, row.detail);
+    else if (row.level === "warn") warn("VideoFit", row.check, row.detail, row.fix);
     else fail("VideoFit", row.check, row.detail, row.fix);
   }
 }
