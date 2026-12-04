@@ -56,7 +56,7 @@ export interface MediaField {
    * full-width media-led hook — the scene-data schema and preflight enforce
    * both.
    */
-  fill?: "blur";
+  fill?: "blur" | "flat";
   /**
    * #1559: the media-led hook's full-canvas-width band. `true` fills the
    * frame width with the contained picture (1080×608 for a 16:9 source) and
@@ -276,6 +276,21 @@ export interface AttentionSpec {
   cue?: string | string[];
 }
 
+/** Where a scene's copy sits relative to its media (#1750). */
+export type TextPlacement =
+  "outside-media" | "lower-third" | "overlay" | "side-panel" | "full-card";
+
+/**
+ * Author-checked subject-free region for copy that sits over media (#1750),
+ * normalized to the 1080x1920 canvas. This is evidence, not a face detector:
+ * the author (or a focus-analysis pass) says this rect is safe for text.
+ */
+export interface TextSafe {
+  rect: { x: number; y: number; width: number; height: number };
+  source: "manual" | "focus-analysis";
+  note?: string;
+}
+
 /** A single scene definition (from scene-data.mjs). */
 export interface SceneData {
   id: number;
@@ -300,6 +315,10 @@ export interface SceneData {
   avatar?: AvatarField;
   /** Layout variant for scene rendering (required for non-cta scenes). */
   layout?: string;
+  /** Where the copy sits relative to the picture (#1750). Required for media scenes in new packs. */
+  textPlacement?: TextPlacement;
+  /** Subject-free evidence for overlay / lower-third copy (#1750). */
+  textSafe?: TextSafe;
   /** Native chart grammar (#1398), valid only with `layout: "chart"`. */
   info?: InfoSpec;
   /** E/I/P/R role for the pack-level narrative arc audit (#1398). */
