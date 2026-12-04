@@ -469,6 +469,30 @@ hook 之后紧随一张覆盖全部 scene 的预览表。TTS 按 batch 计费—
 
    **media-first 的底板二选一：`blur` 或 `flat`（2026-11-29，#1634）** — `media-first` 与全宽 media-led hook 的 `contain` 画面必须显式声明底板，缺省直接 FAIL：`fill: "blur"` 用同源模糊把画面延伸到画布边缘；`fill: "flat"` 不画任何扩展层，画面就是画布 `#0a0a14` 上的一块屏幕（用户 2026-11-29 裁决：大屏幕不等于要给画面垫一层模糊玻璃）。两种都要求 `fit: "contain"`。**同一支片内只能选一种**：一个包里同时出现 `blur` 与 `flat` 时，preflight 的 `Media bed consistency` 会 WARN 并列出两组 scene id——底板是审美判断，管线只提示不一致，不替作者决定（#1650）。ERNIE 包的 scene 3/4/5 已按 flat 交付。
 
+   **文字不得压人物脸 / 关键动作 / 关键信息（#1750，2026-12-04 用户裁决）** — 这是版式契约，不是某支片子的固定模板。先按素材与焦点选版，再声明 `textPlacement`：
+
+   | 素材 / 焦点 | 文案量 | 默认版式 |
+   | --- | --- | --- |
+   | 人物脸、听证、采访、宣誓 | 任意 | copy **outside-media**（`media-first` + `contain` + `flat`，或 `media-bottom-bar`）；禁止无安全区的 overlay |
+   | 产品 / 模型特写 | 1–2 行 | 全幅产品 hero + 下方 short lower-third 或 `media-split` 侧栏；`lower-third` 必须给 `textSafe` |
+   | 横向视频 / 官方演示 | 1–2 行 | `media-first` + `contain` + `flat`；3–4 行改用 `media-bottom-bar` + `contain` |
+   | 数据图 / 政策 / quote | 任意 | `full-card` 或全屏文字；小图只做辅助，不压字 |
+   | 影视 / 娱乐蒙太奇 | 短句 | `outside-media` 为主；需要逐镜压字时逐镜给 `textSafe` |
+
+   每个绑定**可读媒体**的 `narrative` / `hook` / `fullscreen` scene 声明 `textPlacement`：
+
+   | 值 | 含义 | 哪些布局会推断出它 | 是否需要 `textSafe` |
+   | --- | --- | --- | --- |
+   | `outside-media` | 文字在画面矩形之外（上、下、侧） | `media-bottom-bar`（文字在不透明独立板，任何 fit）；`media-first` + `contain` + `flat`；`media-led` hook + `contain`；`media.mode:"card"` | 否 |
+   | `side-panel` | 文字在画面侧栏 | `media-split` | 否 |
+   | `lower-third` | 文字在画面下方色带 | `media-first` + `blur` / `cover`；`media-led` hook + `cover` | 是 |
+   | `overlay` | 文字分布在画面多个色带 | `media-overlay`；`hero-center` hook 带媒体；`fullscreen` | 是 |
+   | `full-card` | 文字在不透明卡片 / 无字面媒体 | `stacked-cards`；info 模板 | 否 |
+
+   覆盖型（`lower-third` / `overlay`）必须写 `textSafe: { rect: { x, y, width, height }, source: "manual" | "focus-analysis" }`，矩形用 0–1 画布坐标，是作者核对过的无主体区域；`checkTextPlacement` 会校验形状与越界。事件类（`storyType` 含 hearing / press-conference / keynote / conference）默认 `outside-media` 或 `side-panel`，要覆盖只能带 `textSafe`。`createdAt >= 2026-12-05` 的新包必须逐 scene 显式声明；旧包不追溯、不因此要求重渲。**这不是逐帧人脸识别**：v1 把「作者确认过安全区」变成机器可查的证据，面部框 / 主体框自动检测后续再接。
+
+   **按内容类型选默认，而不是所有模板都抄 V3 的下方独立板**：听证 / 发布会 / 主题演讲用 `media-first` + `contain` + `flat`（或 `media-bottom-bar`）把文字放到画面外；产品 / 模型发布用全幅产品 hero + 下方 short lower-third 或侧栏，避开产品主体，覆盖时必须给 `textSafe`；数据 / 政策 / quote 用全屏文字卡或小图 + 文字为主（`full-card`）；影视 / 娱乐蒙太奇按镜头切换用 `outside-media`，需要压字时逐镜给安全区。9:16 的纵向空间有限，统一抄一种版式会让产品特写、数据图和 quote 都变形。
+
    8c. **数字人声明评估（必须执行，Agent 自主判定 + 理由义务，#256）** — scene-data 写完后，按 `docs/video-script-writing-guide.md` →「数字人（scene.avatar）使用策略」评估本包是否声明数字人：对照声明白名单（CTA / 关键论点 payoff / 程式化数据时刻）与黑名单（hook / 高情感段 / 突发新闻表述）。**决策权在脚本 Agent**：不再有 human-approve 硬门，`run` 不会因为 `approval.approved=false` 拒绝执行（`approve` 退化为可选记录）。**理由义务双向**——加与不加都必须给出理由，且结论必须同时落在两处：(1) 对话里明说「本包加/不加数字人及理由」，(2) `plan --reason "<理由>"` 把结论写进 `output/<pipelineId>/avatar-decision.json`（choice `use`/`skip` + reason）。缺理由不阻断，但 `plan`/`run` 都会打出 `[Digital Human] Decision: use|skip|UNRECORDED` 与「未记录决策理由」WARN。**完成标准**：对话中有一次明确的加/不加结论 **且** `avatar-decision.json` 已落盘（静默跳过 = 未完成此步；只有对话没有记录、或只有记录没对用户说，都按未完成算）。`plan dry-run` 的机械警告（hook 声明 / 出镜段数 / 单段时长）会拦截明显违规，但语义判断在本步。
    8d. **素材缺口回流账本（必须执行）** — 本轮 sourcing 结束后运行 `node scripts/short-video/asset-gaps.mjs --record --content <dir>`。它从 scene-data + `output/<dir>/media-patch.json` + 8b 的 `stock-relevance-report.json` + Stage 4 的 `b-roll-report.json` 推导「声明了 `assetNeed` 却没有素材」的场景，把工具失败、内容判决与「落空后改走生成」分开归因（原因码与边界见 `docs/media-asset-management.md` §2「素材缺口账本」），并入 `knowledge/asset-gaps.json`。**8b 的豁免只说明「本包可以不带这张图」，不等于素材库已有**——缺口保持 open，直到 Stage 0 真正入库并 `--satisfy`；因不可满足而把 `mediaStrategy` 改成 `b-roll` 也不会抹掉记录（8b 报告仍在）。下一轮 Stage 0 的预获取优先级由本账本决定。**完成标准**：命令输出 `Recorded N gap(s)` 或 `No asset gaps recorded`（后者也必须真的跑过）。
 

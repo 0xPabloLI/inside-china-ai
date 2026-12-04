@@ -94,6 +94,7 @@ export const scenes = [
 - ≥2 scenes mention sources
 - "China", "AI", and main subject each appear in ≥2 scenes
 - **Media density**: at least `min(2, 可承载画面的场次)` scenes must carry `media`; `data` / `stat-reveal` / `cta` cannot draw media and `hook` is manually curated, so neither counts as capable. A pack of nothing but those is exempt. Preflight only warns (`Media density (pre-generation)`) because the media is produced inside the run; the block is at Step 1.6, after sourcing and generation (#1296)
+- **Text placement (#1750)**: every `narrative` / `hook` / `fullscreen` scene that binds media declares `textPlacement` (`outside-media` / `lower-third` / `overlay` / `side-panel` / `full-card`). On-media placements (`lower-third` / `overlay`) also need `textSafe.rect` in 0–1 canvas coordinates. New packs from 2026-12-05 fail preflight without it; event stories (hearing / press-conference / keynote / conference) default to copy outside the picture even in older packs
 
 ## Scene Visuals (Remotion)
 

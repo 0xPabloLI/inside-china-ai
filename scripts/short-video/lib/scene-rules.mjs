@@ -90,6 +90,7 @@ import { MEDIA_DEPENDENT_LAYOUTS, NO_MEDIA_TYPES } from "./final-media-gate.mjs"
 import { runIndustryFactChecks } from "./industry-facts.mjs";
 import { checkMediaFieldSchema } from "./media-field-schema.mjs";
 import { checkEventCoverage } from "./event-coverage.mjs";
+import { checkTextPlacement } from "./text-placement.mjs";
 import { checkMediaLanguageContract } from "./media-language.mjs";
 import { checkCropContract } from "./crop-contract.mjs";
 import { mediaRoleOf, MEDIA_ROLE, MEDIA_ROLES } from "./media-role.mjs";
@@ -4343,6 +4344,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     ...checkAssetNeedAnnotation(scenes),
     ...checkMediaFieldSchema(scenes),
     ...checkEventCoverage(scenes, meta),
+    ...checkTextPlacement(scenes, meta),
     ...checkMediaLanguageContract(scenes, { meta }),
     ...checkMediaFirstContract(scenes),
     ...checkMediaBedConsistency(scenes),
