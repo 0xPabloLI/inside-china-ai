@@ -164,9 +164,9 @@
 
 ### 5.2 Phase 3（另开实施票，不在本 session）
 
-- `catalog.yml` 增加 `orientation` / `source_language` / `on_screen_language` / `has_burned_in_text` / `vertical_native` / `source_type` / `rights` 字段；先补 Huawei / NIO / Tencent 的公司素材条目。
-- `asset-gaps.mjs` 增加按公司/题材统计：`native_vertical_count`、`chinese_text_assets`、`horizontal_only`。
-- 渲染检查增加 `source_orientation` / `crop_mode` / `crop_area_pct`；9:16 成片横屏全幅裁切超阈值默认 FAIL，除非显式 `intentional_crop` 且人工确认 safe region。
+- `catalog.yml` 增加 `orientation` / `source_language` / `on_screen_language` / `vertical_native` / `source_type` / `source_url` / `rights` / `captured_at`（#1696 Phase 3 已落地，写入方 `vertical-harvest.mjs` 的 `catalogEntriesFor`；2C backfill 覆盖 7 家已采集公司）。
+- `asset-gaps.mjs` 增加按公司/题材统计（#1696 Phase 3 已落地，`--coverage [--catalog] [--json]`）：JSON 键为 `nativeVertical`、`chineseText`、`horizontalOnlyGroups`，每组另有 `horizontalOnly`。
+- 渲染检查增加 `source_orientation` / `crop_mode` / `crop_area_pct`；9:16 成片横屏全幅裁切超阈值默认 FAIL，除非显式 `intentional_crop` 且人工确认 safe region（#1696 Phase 3 已落地 `crop-contract.mjs`；实现里的人工例外键是 `meta.cropExemptions[sceneId]`）。
 - 英文成片增加「中文残留」OCR 抽帧 gate。
 
 ### 5.3 需要用户拍板的 5 件事（#1696 §9）

@@ -34,7 +34,7 @@ import {
 } from "./lib/caption-readability.mjs";
 import { readReport, summarizeBrollReport } from "./lib/b-roll/report.mjs";
 import { mediaAbsolutePath, validateMedia } from "./lib/media-bg.mjs";
-import { probeMedia } from "./lib/media-probe.mjs";
+import { isQuarterTurn, probeImageDimensions, probeMedia } from "./lib/media-probe.mjs";
 import { resolveOutputVideo } from "./lib/assemble.mjs";
 import { expectedBedFromPolicy, resolveAudioMode } from "./lib/audio-policy.mjs";
 import {
@@ -455,14 +455,21 @@ if (!preMode && existsSync(SCENE_DURATIONS_PATH)) {
 // declared video (~60ms) keeps the shape verdict at preflight instead of
 // trusting an authored convention. A missing/unreadable file is reported by
 // the media background checks; this map simply leaves it unmeasured.
+// #1696 Phase 3: stills need the same measurement for the landscape crop
+// contract (a 16:9 hero photo in a cover band is the defect, not only video).
 const mediaDimensions = {};
 for (const scene of scenes) {
   const media = scene?.media;
-  if (media?.type !== "video" || !media.path) continue;
-  const probe = probeMedia(mediaAbsolutePath(media.path, CONTENT_DIR_ABS));
+  if ((media?.type !== "video" && media?.type !== "image") || !media.path) continue;
+  const absolute = mediaAbsolutePath(media.path, CONTENT_DIR_ABS);
+  if (media.type === "image") {
+    const still = probeImageDimensions(absolute);
+    if (still?.width && still?.height) mediaDimensions[scene.id] = still;
+    continue;
+  }
+  const probe = probeMedia(absolute);
   if (!probe?.width || !probe?.height) continue;
-  const rotated = probe.rotation === 90 || probe.rotation === 270;
-  mediaDimensions[scene.id] = rotated
+  mediaDimensions[scene.id] = isQuarterTurn(probe.rotation)
     ? { width: probe.height, height: probe.width }
     : { width: probe.width, height: probe.height };
 }

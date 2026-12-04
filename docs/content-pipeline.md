@@ -49,6 +49,8 @@ Stage 0 的「素材集合」不只有全文与媒体 URL。进入 Stage 1 前�
 > **位图素材先查官方英文源（#1712）**：网页截图/图表/UI 裁图/新闻配图/发布会 slide 的语言在像素里，page-capture 的文本层翻译管不到。顺序固定为：公司英文站 / 英文 CMS / 英文新闻稿 → 英文媒体 → 中文源；中文帖子若有英文原文，先切回原文再截。选中位图时在 scene-data 记录 `sourceUrl` / `sourceLang` / `onScreenLanguage` / `textKind`；中文 `chart` / `ui` 不允许进英文包，中文 `slide` / `event-photo` 只有 `documentary: true` + `documentaryReason` + 英文标注才允许保留。
 
 1. **读缺口账本**（上一轮生产的回流）：`node scripts/short-video/asset-gaps.mjs --query "<公司/人物/模型/术语>"`。open 缺口是预获取优先级——它们已经让至少一个真实包空手而归。账本形状与生命周期见 `docs/media-asset-management.md` §2「素材缺口账本」。
+
+   **库级覆盖先看一眼（#1696 Phase 3，非阻断）**：`node scripts/short-video/asset-gaps.mjs --coverage` 按公司 / 内容包列出原生竖屏条数、中文屏显素材数与 horizontal-only 组（JSON 键为 `nativeVertical` / `chineseText` / `horizontalOnlyGroups`）；本轮实体若落在 horizontal-only 组，优先补官方竖屏源而不是再拿横屏硬裁。它只报告，不改变 Stage 0 的完成判据。
 2. **查库内复用**：`node scripts/rag/query.mjs "<实体或概念>" --type asset-catalog --format json`。命中 → 按 `docs/media-asset-management.md` §1 复制进 `content/<slug>/assets/`（hook 必须；全局路径不能直接写成 `media.path`），在 scene-data 里引用；不要重复下载。
 3. **缺口预取**：对每个「本轮必需 + 库内无命中」的实体/概念，从官方或一手渠道预取 **1–2 条**（公司 logo/代表图、人物典型照、产品/术语图、主题特定画面）。只预取本轮素材里点名过的对象，不做整题批量下载。
 4. **入库与质量底线**：全局可复用的素材放 `scripts/short-video/assets/` 并写 `catalog.yml`（description / keywords / source / license / width / height）；短边 <720p 不入全局库——包内素材交给媒体轨 1.5b 的 `autoUpscaleIfNeeded`（`lib/media-track.mjs`；`upscale: false` 完全跳过，`upscale: "resample"` 换成确定性 Lanczos 重采样——图表/截图这类带字形的素材必须走这条，Real-ESRGAN 会改写字形并丢 tile），或换高清源。写完先跑 `npm run lint:catalog` 核对声明尺寸与盘上实测（不符即红；文件缺失/probe 失败只警告），再执行 `node scripts/rag/index.mjs`（索引前跑同一校验，内容错误时拒绝写入）。
