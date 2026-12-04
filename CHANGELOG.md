@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.146.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.145.0...tanstack_start_ts-v1.146.0) (2026-12-04)
+
+
+### Features
+
+* **short-video:** 2C-2 detector regression + flat-background review band ([#1711](https://github.com/0xPabloLI/inside-china-ai/issues/1711)) ([#1745](https://github.com/0xPabloLI/inside-china-ai/issues/1745)) ([f5c7beb](https://github.com/0xPabloLI/inside-china-ai/commit/f5c7bebee0de767e833a35f8b6aafdca6668a420))
+* **short-video:** 2C-5 vertical text audit + 42-clip OCR backfill ([#1711](https://github.com/0xPabloLI/inside-china-ai/issues/1711)) ([#1747](https://github.com/0xPabloLI/inside-china-ai/issues/1747)) ([c3cdf87](https://github.com/0xPabloLI/inside-china-ai/commit/c3cdf8774d594e06fb821173a5da1d1c47845176))
+* **short-video:** backfill seven vertical cohorts + news-entity coverage matrix ([#1711](https://github.com/0xPabloLI/inside-china-ai/issues/1711)) ([#1743](https://github.com/0xPabloLI/inside-china-ai/issues/1743)) ([74f33e7](https://github.com/0xPabloLI/inside-china-ai/commit/74f33e7d703ec147751afabc2bfa7c116e411e52))
+* **short-video:** native vertical pool + harvest CLI ([#1711](https://github.com/0xPabloLI/inside-china-ai/issues/1711)) ([#1741](https://github.com/0xPabloLI/inside-china-ai/issues/1741)) ([3565469](https://github.com/0xPabloLI/inside-china-ai/commit/35654691ba9cf7554d3b04b7420801e784463fdf))
+* **short-video:** promote narrative-arc to FAIL with chart-at-peak exception ([#1737](https://github.com/0xPabloLI/inside-china-ai/issues/1737)) ([#1740](https://github.com/0xPabloLI/inside-china-ai/issues/1740)) ([f1f7330](https://github.com/0xPabloLI/inside-china-ai/commit/f1f73306106dd0217c66845885381c2a2d313dd8))
+* **vertical:** platform adapters for Bilibili/Douyin/TikTok/Xiaohongshu ([#1711](https://github.com/0xPabloLI/inside-china-ai/issues/1711) 2C-6) ([#1748](https://github.com/0xPabloLI/inside-china-ai/issues/1748)) ([309b49e](https://github.com/0xPabloLI/inside-china-ai/commit/309b49ec9fd0dc598b44a3171b39e82d6883c170))
+
 ## [1.145.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.144.0...tanstack_start_ts-v1.145.0) (2026-12-03)
 
 
