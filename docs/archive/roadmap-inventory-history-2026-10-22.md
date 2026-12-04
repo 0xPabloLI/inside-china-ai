@@ -1274,3 +1274,8 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
   - PR #1706 `e2897a8b` — 证据截图文本层翻译
   - PR #1729 `4d341703` — 共享去 AI 味门禁与写作 skill
   - PR #1697 `3f51463b` — renovate 小版本与补丁
+
+## Round CCXC 下沉（2026-12-04）
+
+- **Round CCLXXXIX 盘点全段（原文）**：**Last inventory**: 2026-12-03（**Round CCLXXXIX：轮转记账 9 个已合并 PR**（无单一票主；逐条见 archive「Round CCLXXXIX 下沉」）——版式门禁 census 仪器 #1730（`#1728`：76 包实测 chart-claim 2 / narrative 8+42 / attention 4）、依赖补丁 #1725（`#1721`）、内容发布 #1720、30–40s 剪辑默认 #1717（`#1712`）、渲染音频隔离 #1715（`#1714`）、截图层翻译 #1706、共享去 AI 味门禁与写作 skill #1729、renovate #1710/#1697；**有产出差异（混合：仪器与依赖补丁无观众侧变化，内容发布有成片）**；1A 空、① 空、② `#541`、③④ 空）
+- **Round CCLXXXV 一句话档案（原文）**：**Round CCLXXXV**（`#1693` SearXNG 生命周期：`buildToolPath()` 把 Homebrew/系统目录并入子进程 PATH，受限 PATH 下 colima 不再被误判为未运行；真启动失败记 `service-unavailable`、不进零结果/隔离，良性跳过仍 fail-open；PR #1694，squash `84b4cb4f`；**有产出差异（enabling fix）**；1A/1B 空）
