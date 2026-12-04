@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  assertCaptionCardLayout,
   assertEnglishCaption,
   buildCaptionCard,
   cardCopyBlock,
@@ -36,6 +37,26 @@ describe("Feishu caption card", () => {
     const body = JSON.stringify(card.body);
     const hashtagBlocks = body.split("#chinaai").length - 1;
     expect(hashtagBlocks).toBe(1);
+  });
+
+  it("accepts a card whose copy block contains caption + hashtags", () => {
+    const card = buildCaptionCard({ title: "AgiBot Raises Again", caption, hashtags });
+    expect(assertCaptionCardLayout(card, { caption, hashtags })).toContain("#agibot");
+  });
+
+  it("rejects the split-hashtag card shape that shipped on 2026-12-04", () => {
+    const card = buildCaptionCard({ title: "AgiBot Raises Again", caption, hashtags });
+    card.body.elements.push({ tag: "markdown", content: "**#chinaai #agibot**" });
+    expect(() => assertCaptionCardLayout(card, { caption, hashtags })).toThrow(
+      /outside the single copy block/,
+    );
+  });
+
+  it("rejects a copy block that drops the hashtags", () => {
+    const card = buildCaptionCard({ title: "AgiBot Raises Again", caption, hashtags });
+    card.body.elements.find((el) => el.tag === "interactive_container").elements[0].content =
+      caption;
+    expect(() => assertCaptionCardLayout(card, { caption, hashtags })).toThrow(/missing hashtags/);
   });
 
   it("rejects Chinese copy", () => {

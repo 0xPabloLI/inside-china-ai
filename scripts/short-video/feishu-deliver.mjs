@@ -23,6 +23,7 @@ import { resolveOutputVideo } from "./lib/assemble.mjs";
 import { packageFilePaths } from "./lib/platforms/generate-publish-package.mjs";
 import { getPlatformProfile } from "./lib/platforms/index.mjs";
 import {
+  assertCaptionCardLayout,
   buildCaptionCard,
   deliveryIdempotencyKey,
   markRecalled,
@@ -211,6 +212,7 @@ async function main() {
   const hashtags = Array.isArray(metadata.hashtags) ? metadata.hashtags : [];
   const title = String(metadata.title ?? meta?.title ?? "").trim();
   const card = buildCaptionCard({ title, caption, hashtags });
+  assertCaptionCardLayout(card, { caption, hashtags });
 
   const ledgerFile = join(__dirname, "output", pipelineId, "publish", "feishu-deliveries.json");
   const config = resolveDeliveryConfig();

@@ -13,7 +13,7 @@
 ### MoneyPrinterTurbo (harry0703/MoneyPrinterTurbo, 123k★)
 
 - **调研日期**: 2026-09-14
-- **本地路径**: `docs/research/MoneyPrinterTurbo/`（gitignored, 1.0G）
+- **本地路径**: 已于 2026-12-04 删除（原 `docs/research/MoneyPrinterTurbo/`，gitignored，1.0G；上游 https://github.com/harry0703/MoneyPrinterTurbo 可随时重新 clone）
 - **技术栈**: Python + MoviePy + ffmpeg + PIL（不用 Remotion）
 - **素材机制**: LLM 提取搜索词 → Pexels/Pixabay/Coverr API 搜视频 → 按方向/时长/分辨率过滤 → 下载 → ffmpeg 拼接
 - **质感来源**: (1) 素材本身是专业实拍 1080×1920; (2) MoviePy 拼接去重 + 转场; (3) 字幕弹跳动画 + 圆角背景 + BGM

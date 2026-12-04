@@ -1,6 +1,6 @@
 # Source Materials Index
 
-> Last updated: 2026-08-08
+> Last updated: 2026-12-04
 > This index maps all source materials → articles → video content in the China AI News content pipeline.
 > For RAG indexing: materials are indexed by `##` heading; articles by `##` section; scene-data by scene.
 
@@ -11,6 +11,7 @@
 | `deepseek-liang-investor-meeting-research.md`        | DeepSeek 融资/AGI 路线/算力 | `deepseek-art-of-restraint`              | `deepseek` (standalone) + `restraint/pt1` + `restraint/pt3`  | ✅ Published |
 | `china-llm-distillation-research.md`                 | 蒸馏风波/加密 CoT/基准测试  | `china-llm-distillation-storm`           | `distillation/pt1` + `distillation/pt2` + `distillation/pt3` | ✅ Published |
 | `bytedance-zhang-yiming-no-distillation-research.md` | ByteDance 反蒸馏政策        | `bytedance-zhang-yiming-no-distillation` | `bytedance-distillation` (standalone)                        | ✅ Published |
+| `nvidia-senate-hearing-sources.md`                   | Nvidia 芯片走私/出口管制    | —                                        | `nvidia-senate-hearing` (standalone, v3 CBS 1080p four-shot cut)    | ✅ Delivered |
 
 ### Original PDF Sources
 
@@ -32,6 +33,7 @@
 | Baidu (ERNIE)           | `docs/refs/company-profiles/baidu-profile.md`     | ERNIE team, Wenxin Yiyan                                          | 2026-08-08   |
 | Huawei (Ascend/Pangu)   | `docs/refs/company-profiles/huawei-profile.md`    | Ascend 950, chip export controls, CANN ecosystem                  | 2026-08-08   |
 | AgiBot (智元机器人)     | `docs/refs/company-profiles/agibot-profile.md`    | Humanoid robots, 20K units, RMB 60B valuation, Hong Kong IPO      | 2026-12-02   |
+| Rednote (小红书)      | `docs/refs/company-profiles/rednote-profile.md`   | Official name, 400M MAU, ad-heavy model, IPO prep, AI investments | 2026-12-04   |
 
 ## Event Timelines
 
