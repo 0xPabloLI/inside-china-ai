@@ -1,6 +1,6 @@
 # Media Asset Management
 
-> Status: Active — last updated 2026-10-16
+> Status: Active — last updated 2026-12-04
 > Scope: Where to put image/video/audio files for the short-video pipeline.
 
 ## 1. Where to put new files
@@ -87,6 +87,8 @@ An **asset catalog** (`scripts/short-video/assets/catalog.yml`) holds text metad
   keywords: [robot, humanoid, unitree, walking]
 ```
 
+Phase 2C adds provenance and shape fields on top of the base format: `entity_id`, `video_id`, `orientation` (`vertical` / `horizontal` / `square`), `source_language`, `on_screen_language` (`en` / `zh` / `mixed` / `other` / `none`), `vertical_native` (true only when the frame itself is portrait — a portrait container around a horizontal block does not count), `native_confidence` / `native_evidence`, `source_type`, `source_url`, `rights`, `captured_at` and `status`. They are optional on legacy entries; when `orientation` is absent the coverage report derives it from `width` / `height`, but `vertical_native` is never inferred. The 2C backfill covers the seven harvested companies; the remaining entries are listed as backlog.
+
 `file` and `description` are required (the RAG chunker skips entries without them); `width` / `height` are **required for every new entry** (#1003), both positive integers. `npm run lint:catalog` validates the declarations; `node scripts/rag/index.mjs` runs the same check before indexing and refuses to write on errors:
 
 - a **global-library** entry (catalog path under `assets/`, i.e. `scripts/short-video/assets/`) must be at least 720p on the short side (`DEFAULT_TARGET_SHORT_SIDE`); package-local media under `content/<slug>/assets/` has no floor — it is indexed for search and upscaled per package by `autoUpscaleIfNeeded`. An asset whose pixels are glyphs (charts, screenshots, UI captures) declares `upscale: "resample"` instead of relying on the default: the deterministic kernel adds 1.0–1.5× without inventing or dropping pixels, while the default Real-ESRGAN pass rewrites text and drops tiles (#1382, #1399);
@@ -95,6 +97,17 @@ An **asset catalog** (`scripts/short-video/assets/catalog.yml`) holds text metad
 - entries that predate the rule and have no readable local file are frozen in `LEGACY_CATALOG_FILES_WITHOUT_DIMENSIONS`; the list may only shrink — the validator errors once a frozen file becomes readable, so backfill the dimensions and delete the path. It also reports a frozen path that disappears from the catalog or gains dimensions.
 
 Each entry becomes one RAG chunk with `content_type: "asset-catalog"`. The chunk text is composed from `description` + `keywords` + `file` + dimensions (when declared) + `source` + `license` + `used_in` (only present fields). Query results include `metadata.file_path`, `metadata.width` and `metadata.height` so Agent can locate the file and check its size directly.
+
+### Library coverage report (#1696 Phase 3)
+
+The per-pack gate (`vertical-harvest.mjs --coverage <slug>`) answers "can this pack ship with enough native vertical media?". The library-level question is separate:
+
+```bash
+node scripts/short-video/asset-gaps.mjs --coverage          # human summary
+node scripts/short-video/asset-gaps.mjs --coverage --json   # machine-readable
+```
+
+It reads `assets/catalog.yml` (override with `--catalog <path>`) and reports, per company and content pack, the orientation mix, `native_vertical_count`, Chinese on-screen text count, `horizontal_only` groups, and the entries still missing `orientation` / `on_screen_language` / `vertical_native`. It is a report, not a gate: a horizontal-only group is a fact for the next sourcing round, not a build failure. The company view folds `assets/company/<entity>/` and `assets/vertical/<entity>/` into one row so the library's depth is not split across two pools.
 
 **Why not multimodal embeddings?** Ollama supports text embedding models (e.g. `bge-m3`, `nomic-embed-text`). Multimodal models that embed images/video frames directly (e.g. CLIP, Llama-Vision-Embed) exist but require a separate embedding pipeline with image extraction from video frames. For a local-first stack with <20 assets, text-metadata catalog is the pragmatic path — the description text captures the semantic content that a vision model would extract, and `bge-m3` already runs locally. When the library grows to 1000+ assets with no human-written descriptions, revisit multimodal.
 
@@ -148,6 +161,28 @@ asset-sourcer 构建跨内容已用素材索引（扫描各内容包 `assets/` �
 尺寸来源：优先使用下载后的 ffprobe（视频，`width`/`height`，已按 rotation 归一到观看方向）或 focus frame（图片）；两者都没有时用取源元数据 `resolution` 兜底。三者都没有时按非横屏处理（维持 cover），不猜。`asset-analysis.json` 记录 `width`/`height`/`landscape`，作为最终 `media-patch` 里 contain/cover 选择的审计痕迹。
 
 Hook 与正文同构：pack 自己声明了正文 `fit` 时沿用声明多数（`declaredBodyFit`；`hookRequiredFitFor` 取同一多数并回落 cover）；没有声明的 pack，hook 按自身源宽高比（横屏 contain、竖/方 cover，VLM 判 contain 时保留），不再写死 cover——把竖屏 hook 强塞进 contain 会让整个 hook 段变成窄条。`contain` 自 #1021 起对 hook 合法。
+
+### 横屏 evidence 的全幅裁切门禁（#1696 Phase 3）
+
+自动取材的 contain 默认（#963）只管它自己写出的 `fit`；手写 pack 仍可以用 `cover` 把一张 16:9 evidence 图塞进 9:16 画幅。`lib/crop-contract.mjs` 在 preflight 里量源尺寸并裁决：
+
+- 只审 **evidence** 图片/视频，以及 `media.mode: "fullscreen"`（整幅画面，背景也算主角）；
+- 横屏定义 `width / height >= 1.1`；竖屏/方形不审——cover 在竖屏上裁高度，是平台主轴；
+- `crop_area_pct` 是 cover 后损失的源宽度百分比。`media-bottom-bar` 按 1080×1206 媒体带算，其余全幅布局按 1080×1920 算；
+- **超过 40% 默认 FAIL**（16:9 进媒体带 49.6%，进全幅 68.4%；4:3 进媒体带 32.8% 放行，进全幅 57.8% FAIL）；
+- `createdAt < 2026-12-05` 的旧包只 WARN，避免回溯阻断重渲染；新包 FAIL；
+- 例外必须写在 `meta.cropExemptions`，值为非空字符串，注明人工确认的 safe region 与批准人：
+
+```js
+meta: {
+  createdAt: "2026-12-05",
+  cropExemptions: {
+    7: "safe region x 0.18-0.74 y 0-1 confirmed by Pablo 2026-12-05",
+  },
+}
+```
+
+空字符串不算例外（门禁 FAIL 并点名）。`media.mode: "card"`、`media-first`、media-led hook 的 contain 带都不在全幅口径内。横屏 motion evidence 的布局问题由 #1625 的 `checkMotionEvidenceLayout` 单独裁决，本门禁不重复报同一处。
 
 ## 3. Key paths the codebase expects
 
