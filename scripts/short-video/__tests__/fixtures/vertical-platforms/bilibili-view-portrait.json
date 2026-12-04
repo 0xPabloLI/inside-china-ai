@@ -1,0 +1,19 @@
+{
+  "code": 0,
+  "message": "0",
+  "data": {
+    "bvid": "BV1sJxx61EbC",
+    "title": "灵犀X2 便利店 24 小时无人值守挑战",
+    "owner": {
+      "mid": 630319191,
+      "name": "商汤科技SenseTime"
+    },
+    "pubdate": 1795000000,
+    "duration": 31,
+    "dimension": {
+      "width": 1080,
+      "height": 1920,
+      "rotate": 0
+    }
+  }
+}

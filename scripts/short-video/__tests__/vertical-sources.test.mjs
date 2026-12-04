@@ -109,6 +109,77 @@ describe("vertical-sources registry", () => {
       }),
     ).toThrow(/priority/);
   });
+
+  it("rejects a platform without an adapter", () => {
+    expect(() =>
+      parseRegistry({
+        entities: [
+          {
+            id: "x",
+            name: "X",
+            sources: [
+              {
+                platform: "vimeo",
+                url: "https://vimeo.com/example",
+                priority: "P1",
+                status: "verified",
+              },
+            ],
+          },
+        ],
+      }),
+    ).toThrow(/unknown platform vimeo/);
+  });
+
+  it("normalizes a platform URL and fills the handle before dedupe", () => {
+    const parsed = parseRegistry({
+      entities: [
+        {
+          id: "x",
+          name: "X",
+          sources: [
+            {
+              platform: "bilibili",
+              url: "https://space.bilibili.com/630319191/",
+              priority: "P1",
+              status: "verified",
+            },
+          ],
+        },
+      ],
+    });
+    expect(parsed.entities[0].sources[0]).toMatchObject({
+      url: "https://space.bilibili.com/630319191",
+      handle: "630319191",
+    });
+  });
+
+  it("dedupes two spellings of the same platform URL", () => {
+    expect(() =>
+      parseRegistry({
+        entities: [
+          {
+            id: "x",
+            name: "X",
+            sources: [
+              {
+                platform: "bilibili",
+                url: "https://space.bilibili.com/630319191/",
+                priority: "P1",
+                status: "verified",
+              },
+              {
+                platform: "bilibili",
+                url: "https://space.bilibili.com/630319191",
+                priority: "P2",
+                status: "verified",
+              },
+            ],
+          },
+        ],
+      }),
+    ).toThrow(/duplicate source url/);
+  });
 });
 
 describe("resolveEntity", () => {
@@ -157,6 +228,8 @@ describe("resolveEntity", () => {
     expect(platforms.has("youtube")).toBe(true);
     expect(platforms.has("bilibili")).toBe(true);
     expect(result.coverage.vertical_ready).toBe(true);
+    expect(result.coverage.platforms.youtube).toMatchObject({ count: 1, vertical_ready: true });
+    expect(result.coverage.platforms.bilibili).toMatchObject({ count: 1, vertical_ready: true });
   });
 
   it("keeps a candidate platform channel out of ready", () => {
@@ -242,5 +315,16 @@ describe("CLI", () => {
   it("rejects a missing entity flag with exit 2", async () => {
     const code = await runCli([], { stdout: () => {} });
     expect(code).toBe(2);
+  });
+
+  it("prints platform adapters with access and rate limit", async () => {
+    const lines = [];
+    const code = await runCli(["--platforms"], { stdout: (line) => lines.push(line) });
+    expect(code).toBe(0);
+    const text = lines.join("\n");
+    expect(text).toContain("bilibili · end_to_end · access ok");
+    expect(text).toContain("tiktok · manual_assisted · access login_required");
+    expect(text).toContain("xiaohongshu · manual_assisted · access rate_limited");
+    expect(text).toContain("20/h");
   });
 });
