@@ -37,7 +37,7 @@ import { CANVAS, MEDIA_BAND } from "./safe-zones.mjs";
 export const MAX_LANDSCAPE_CROP_PCT = 40;
 
 /** Packs authored before this date get a WARN; new packs get a FAIL. */
-export const CROP_CONTRACT_ENFORCED_FROM = "2026-12-05";
+const CROP_CONTRACT_ENFORCED_FROM = "2026-12-05";
 
 const CHECK = "Landscape source crop contract";
 const CATEGORY = "Media";
