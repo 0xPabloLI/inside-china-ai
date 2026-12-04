@@ -182,13 +182,18 @@ async function main() {
   }
 
   // The same inventory gate as verify-video: re-rendering an old package must
-  // not resurrect a videoFit claim its assets cannot support.
+  // not resurrect a videoFit claim its assets cannot support. Motion scores are
+  // best-effort here too, so the hook row matches verify-video's judgement.
   {
+    const contentDirAbs = resolve(__dirname, "content", contentDir);
     const { checkVideoFit } = await import("./lib/video-fit.mjs");
+    const { collectMotionScores } = await import("./lib/motion-score.mjs");
+    const { scores: motionScores } = collectMotionScores(scenes, contentDirAbs);
     const report = checkVideoFit({
       scenes,
       meta,
-      contentDirAbs: resolve(__dirname, "content", contentDir),
+      contentDirAbs,
+      motionScores,
     });
     for (const row of report.rows) {
       if (row.level === "fail") {

@@ -12,6 +12,8 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mediaRoleOf } from "./media-role.mjs";
+import { evaluateHookMotion } from "./motion-score.mjs";
+import { isCtaScene } from "./scene-kind.mjs";
 
 const VIDEO_FIT_POLICY_DATE = "2026-11-20";
 const VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".webm", ".m4v"]);
@@ -172,10 +174,6 @@ function isHook(scene, index) {
   return scene?.visualType === "hook" || index === 0;
 }
 
-function isCta(scene) {
-  return scene?.visualType === "cta" || scene?.sceneType === "cta";
-}
-
 /**
  * Production readiness bit. A package can start rendering once the curated
  * assets clear the minimum density floor (score 2: 3 stills, or a short motion
@@ -191,7 +189,12 @@ export function assetReadyFromInventory(inventory = {}) {
  * returns gate rows. Keeping it pure lets tests encode the two published
  * failures without decoding real videos.
  */
-export function evaluateVideoFit({ inventory = {}, meta = {}, scenes = [] } = {}) {
+export function evaluateVideoFit({
+  inventory = {},
+  meta = {},
+  scenes = [],
+  motionScores = {},
+} = {}) {
   const measured = scoreVideoFit(inventory);
   const actual = measured.score;
   const assetReady = assetReadyFromInventory(inventory);
@@ -242,7 +245,7 @@ export function evaluateVideoFit({ inventory = {}, meta = {}, scenes = [] } = {}
   }
 
   if (actual >= 3) {
-    const renderable = scenes.filter((scene) => !isCta(scene));
+    const renderable = scenes.filter((scene) => !isCtaScene(scene));
     const withMedia = renderable.filter(sceneHasMedia);
     const coverage = renderable.length ? withMedia.length / renderable.length : 0;
     rows.push({
@@ -280,11 +283,21 @@ export function evaluateVideoFit({ inventory = {}, meta = {}, scenes = [] } = {}
     });
 
     if (actual >= 5) {
+      const motion = hookHasMotion ? evaluateHookMotion(scenes, meta, motionScores) : null;
+      const motionDetail = motion
+        ? `${hook.media.path}; motion ${motion.hookScore}/100 vs best ${motion.maxScore}/100 at scene ${motion.bestScene?.id ?? "?"}`
+        : hookHasMotion
+          ? `${hook.media.path}`
+          : "hook media is not a video clip";
       rows.push({
-        level: hookHasMotion ? "pass" : "fail",
-        check: "videoFit 5 hook is motion",
-        detail: hookHasMotion ? `${hook.media.path}` : "hook media is not a video clip",
-        fix: "Use one of the motion clips as the hook background.",
+        level: !hookHasMotion ? "fail" : motion?.violates ? "warn" : "pass",
+        check: "videoFit 5 hook is the most dynamic motion",
+        detail: motionDetail,
+        fix: !hookHasMotion
+          ? "Use one of the motion clips as the hook background."
+          : motion?.violates
+            ? "Open on the strongest clip, or its 1-2s high-motion teaser; if it cannot open, record meta.assetOrderReason."
+            : "",
       });
     }
 
@@ -299,9 +312,9 @@ export function evaluateVideoFit({ inventory = {}, meta = {}, scenes = [] } = {}
   return { actual, assetReady, claimed, measured, rows };
 }
 
-export function checkVideoFit({ scenes, meta, contentDirAbs }) {
+export function checkVideoFit({ scenes, meta, contentDirAbs, motionScores = {} }) {
   const inventory = scanAssetInventory(join(contentDirAbs, "assets"));
-  return evaluateVideoFit({ inventory, meta, scenes });
+  return evaluateVideoFit({ inventory, meta, scenes, motionScores });
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

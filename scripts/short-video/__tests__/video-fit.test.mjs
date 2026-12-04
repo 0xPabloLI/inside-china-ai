@@ -174,3 +174,49 @@ test("assetReady is 1 only when the curated inventory clears the density floor",
   expect(twoStills.assetReady).toBe(0);
   expect(twoStills.actual).toBe(1);
 });
+
+test("videoFit 5 warns when the hook is motion but not the most dynamic clip", () => {
+  const result = evaluateVideoFit({
+    inventory: {
+      videos: [clip("a.mp4", 8), clip("b.mp4", 8)],
+      images: [still("1"), still("2"), still("3"), still("4")],
+    },
+    meta: { createdAt: "2026-11-20", videoFit: 5 },
+    scenes: [
+      scene(1, "hook", { path: "a.mp4", type: "video" }, "evidence"),
+      scene(2, "explainer", { path: "b.mp4", type: "video" }, "evidence"),
+      scene(3, "demo", { path: "1.png", type: "image" }),
+      scene(4, "why", { path: "2.png", type: "image" }),
+      scene(5, "cta"),
+    ],
+    motionScores: { 1: { score: 10 }, 2: { score: 30 } },
+  });
+  const hookRow = result.rows.find((row) => row.check.includes("most dynamic"));
+  expect(hookRow.level).toBe("warn");
+  expect(hookRow.detail).toContain("10/100");
+  expect(hookRow.fix).toContain("strongest clip");
+});
+
+test("a declared reason clears the videoFit motion warning", () => {
+  const result = evaluateVideoFit({
+    inventory: {
+      videos: [clip("a.mp4", 8), clip("b.mp4", 8)],
+      images: [still("1"), still("2"), still("3"), still("4")],
+    },
+    meta: {
+      createdAt: "2026-11-20",
+      videoFit: 5,
+      assetOrderReason: "The faster montage spoils the reveal.",
+    },
+    scenes: [
+      scene(1, "hook", { path: "a.mp4", type: "video" }, "evidence"),
+      scene(2, "explainer", { path: "b.mp4", type: "video" }, "evidence"),
+      scene(3, "demo", { path: "1.png", type: "image" }),
+      scene(4, "why", { path: "2.png", type: "image" }),
+      scene(5, "cta"),
+    ],
+    motionScores: { 1: { score: 10 }, 2: { score: 30 } },
+  });
+  const hookRow = result.rows.find((row) => row.check.includes("most dynamic"));
+  expect(hookRow.level).toBe("pass");
+});
