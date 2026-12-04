@@ -64,6 +64,7 @@ import { existsSync } from "fs";
 import { CANVAS, SUBTITLE_LANE, SUBTITLE_LANE_BOTTOM, SUBTITLE_LANE_TOP } from "./safe-zones.mjs";
 import { FFMPEG_BIN } from "./ffmpeg-bins.mjs";
 import { FPS, TRANSITION_FRAMES, sceneTimeline } from "./timeline.mjs";
+import { meanAbsDiffSeries } from "./frame-diff.mjs";
 
 /** ffmpeg writes raw frames to a pipe; a 60s 1080p decode is ~25MB at 1/15. */
 const RAW_MAX_BUFFER = 512 * 1024 * 1024;
@@ -156,32 +157,10 @@ export function sceneScanWindows(
  * Mean absolute luma difference between consecutive frames.
  * Index 0 is 0 (a frame has no predecessor); index i compares i-1 → i.
  *
- * @param {Buffer} gray - raw 8-bit gray frames, concatenated
- * @param {{width:number,height:number}} size
- * @returns {Float64Array}
+ * Implementation lives in frame-diff.mjs (#1744) so clip motion scoring and
+ * finished-video QA share one pixel loop.
  */
-export function meanAbsDiffSeries(gray, { width, height } = LUMA_PROBE) {
-  const frameSize = width * height;
-  if (
-    !Number.isInteger(frameSize) ||
-    frameSize <= 0 ||
-    !Buffer.isBuffer(gray) ||
-    gray.length < frameSize
-  ) {
-    throw new Error("gray frames and a positive probe size are required");
-  }
-  const count = Math.floor(gray.length / frameSize);
-  const series = new Float64Array(count);
-  for (let i = 1; i < count; i += 1) {
-    let sum = 0;
-    const prev = (i - 1) * frameSize;
-    const cur = i * frameSize;
-    for (let k = 0; k < frameSize; k += 1) sum += Math.abs(gray[prev + k] - gray[cur + k]);
-    series[i] = sum / frameSize;
-  }
-  return series;
-}
-
+export { meanAbsDiffSeries };
 /**
  * Longest run of consecutive still frames inside one scan window.
  *

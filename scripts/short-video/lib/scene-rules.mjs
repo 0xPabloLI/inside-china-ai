@@ -94,6 +94,9 @@ import { checkTextPlacement } from "./text-placement.mjs";
 import { checkMediaLanguageContract } from "./media-language.mjs";
 import { checkCropContract } from "./crop-contract.mjs";
 import { mediaRoleOf, MEDIA_ROLE, MEDIA_ROLES } from "./media-role.mjs";
+import { evaluateHookMotion, HOOK_MOTION_TOLERANCE } from "./motion-score.mjs";
+import { isCtaScene } from "./scene-kind.mjs";
+import { assetOrderReasonOf } from "./asset-order-reason.mjs";
 import { isCompactMediaScene, mediaCopyRowCount, MEDIA_COPY_LIMIT } from "./media-copy.mjs";
 import { skipsMediaSourcing, sceneClaimPhrases, isUsableSearchHints } from "./claim-keywords.mjs";
 import {
@@ -446,10 +449,6 @@ function sceneHasBoundMotion(scene) {
   return sceneHasBoundMedia(scene) && scene.media.type === "video";
 }
 
-function sceneIsCta(scene) {
-  return scene?.visualType === "cta" || scene?.sceneType === "cta";
-}
-
 /**
  * Editorial check (#1542): the strongest available motion clip should open the
  * video, not sit until the payoff. This is deliberately advisory: "attractive"
@@ -482,7 +481,7 @@ export function checkHookVisualPriority(scenes, meta = {}) {
   // alone. Only ignore CTA media — a CTA clip cannot carry the opening.
   const laterMotion = scenes
     .slice(2)
-    .filter((scene) => !sceneIsCta(scene) && sceneHasBoundMotion(scene));
+    .filter((scene) => !isCtaScene(scene) && sceneHasBoundMotion(scene));
 
   if (laterMotion.length === 0) {
     return [
@@ -529,6 +528,60 @@ export function checkHookVisualPriority(scenes, meta = {}) {
 }
 
 /**
+ * Motion-energy ranking (#1744): among the renderable evidence clips bound to
+ * the pack, the hook should be the most dynamic one — or its high-motion
+ * teaser — not merely *a* video. Measured by lib/motion-score.mjs on the same
+ * 0-100 scale for every candidate.
+ *
+ * Advisory like the two checks above: a slow official film can be the right
+ * opener when it sets up the claim, and a faster montage can spoil the reveal.
+ * The author can keep the slower clip by recording `meta.assetOrderReason` (or
+ * the older `meta.hookVisualPriorityReason`). `meta.hookMotionScore` /
+ * `meta.maxMotionScore` are optional recorded evidence; when present, the
+ * measured values stay authoritative and the declared pair is reported in the
+ * detail so a stale hand-written score is visible.
+ */
+export function checkHookMotionEnergy(scenes, meta = {}, opts = {}) {
+  const verdict = evaluateHookMotion(scenes, meta, opts.motionScores ?? {});
+  if (!verdict) return [];
+
+  const bestId = verdict.bestScene?.id ?? "?";
+  const declaredPair =
+    Number.isFinite(meta?.hookMotionScore) && Number.isFinite(meta?.maxMotionScore)
+      ? `; declared ${meta.hookMotionScore}/${meta.maxMotionScore}`
+      : "";
+
+  if (!verdict.violates) {
+    return [
+      {
+        level: "pass",
+        category: "Hook",
+        check: HOOK_MOTION_ENERGY_CHECK,
+        detail:
+          `hook motion ${verdict.hookScore}/100; strongest clip ${verdict.maxScore}/100 ` +
+          `at scene ${bestId} (ratio ${verdict.ratio})` +
+          `${verdict.reason ? `; declared reason: ${verdict.reason}` : ""}${declaredPair}`,
+      },
+    ];
+  }
+
+  return [
+    {
+      level: "warn",
+      category: "Hook",
+      check: HOOK_MOTION_ENERGY_CHECK,
+      detail:
+        `hook motion ${verdict.hookScore}/100 vs strongest clip ${verdict.maxScore}/100 ` +
+        `at scene ${bestId} (ratio ${verdict.ratio} < ${HOOK_MOTION_TOLERANCE})${declaredPair}`,
+      fix:
+        `Use scene ${bestId}'s clip — or a 1-2s high-motion teaser from it — as the hook, ` +
+        `or add meta.assetOrderReason explaining why the stronger clip cannot open ` +
+        `(spoiler / fact mismatch / rights / original audio).`,
+    },
+  ];
+}
+
+/**
  * Asset order priority (#1621): when a pack binds both stills and motion, the
  * moving picture should open the film and stills should follow as support.
  * The user rule (2026-11-29) is "move media forward; video before image; keep
@@ -542,7 +595,7 @@ export function checkHookVisualPriority(scenes, meta = {}) {
  */
 export function checkAssetOrderPriority(scenes, meta = {}) {
   const mediaScenes = (scenes ?? []).filter(
-    (scene) => !sceneIsCta(scene) && sceneHasBoundMedia(scene),
+    (scene) => !isCtaScene(scene) && sceneHasBoundMedia(scene),
   );
   if (mediaScenes.length === 0) return [];
 
@@ -643,6 +696,7 @@ function checkHookLayoutSelection(scenes, opts = {}, meta = null) {
 }
 
 const HOOK_VISUAL_PRIORITY_CHECK = "Hook visual priority";
+const HOOK_MOTION_ENERGY_CHECK = "Hook motion energy";
 const ASSET_ORDER_CHECK = "Asset order priority";
 
 function sceneHasBoundMedia(scene) {
@@ -650,19 +704,10 @@ function sceneHasBoundMedia(scene) {
 }
 
 /**
- * Why an asset-order exception is allowed. `assetOrderReason` is the #1621
- * umbrella field; `hookVisualPriorityReason` stays valid for packs written
- * under #1542, so one recorded reason clears both advisories.
- *
- * @returns {{reason: string, field: string}|null}
+ * Why an asset-order exception is allowed is shared with #1744 in
+ * asset-order-reason.mjs: `assetOrderReason` is the #1621 umbrella field, and
+ * `hookVisualPriorityReason` stays valid for packs written under #1542.
  */
-function assetOrderReasonOf(meta) {
-  for (const field of ["assetOrderReason", "hookVisualPriorityReason"]) {
-    const value = typeof meta?.[field] === "string" ? meta[field].trim() : "";
-    if (value) return { reason: value, field };
-  }
-  return null;
-}
 
 /**
  * First sentence of a hook, terminator included. Splitting on `[.!?]` alone
@@ -4377,6 +4422,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     () => checkHookCompellingElement(scenes),
     () => checkHookLayoutSelection(scenes, opts, meta),
     () => checkHookVisualPriority(scenes, meta),
+    () => checkHookMotionEnergy(scenes, meta, opts),
     () => checkAssetOrderPriority(scenes, meta),
     () => checkHookSentenceFamily(scenes),
     () => checkHookDuration(scenes, opts),
