@@ -21,10 +21,10 @@ import {
 } from "./ytdlp-guard.mjs";
 import { parseMetadata } from "./vertical-platforms.mjs";
 
-export const BILIBILI_VIEW_ENDPOINT = "https://api.bilibili.com/x/web-interface/view";
+const BILIBILI_VIEW_ENDPOINT = "https://api.bilibili.com/x/web-interface/view";
 export const BILIBILI_METADATA_LIMIT = 12;
 
-export function bilibiliViewUrl(bvid) {
+function bilibiliViewUrl(bvid) {
   return `${BILIBILI_VIEW_ENDPOINT}?bvid=${encodeURIComponent(bvid)}`;
 }
 
@@ -125,7 +125,7 @@ export function buildBilibiliClipDownloadArgs({
  * One metadata request. A captcha/412/error envelope is a null result with an
  * error string, never a guessed title or size.
  */
-export async function fetchBilibiliMetadata({ bvid, fetchJson, headers = {} }) {
+async function fetchBilibiliMetadata({ bvid, fetchJson, headers = {} }) {
   try {
     const payload = await fetchJson(bilibiliViewUrl(bvid), {
       headers: {

@@ -23,17 +23,11 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_PLATFORM_CONFIG_PATH = join(HERE, "..", "config", "vertical-platforms.json");
 
 /** Preference when two sources are otherwise equal; YouTube stays the 2A mainstay. */
-export const PLATFORM_ORDER = Object.freeze([
-  "youtube",
-  "bilibili",
-  "tiktok",
-  "douyin",
-  "xiaohongshu",
-]);
+const PLATFORM_ORDER = Object.freeze(["youtube", "bilibili", "tiktok", "douyin", "xiaohongshu"]);
 
-export const HARVEST_MODES = Object.freeze(["end_to_end", "adapter_only", "blocked"]);
-export const LOGIN_MODES = Object.freeze(["none", "cookies_optional", "cookie", "cdp_profile"]);
-export const ACCESS_STATUSES = Object.freeze([
+const HARVEST_MODES = Object.freeze(["end_to_end", "adapter_only", "blocked"]);
+const LOGIN_MODES = Object.freeze(["none", "cookies_optional", "cookie", "cdp_profile"]);
+const ACCESS_STATUSES = Object.freeze([
   "ok",
   "blocked",
   "rate_limited",
@@ -164,12 +158,12 @@ export function loadPlatformConfig(path = DEFAULT_PLATFORM_CONFIG_PATH) {
 }
 
 let cachedDefault = null;
-export function defaultPlatformConfig() {
+function defaultPlatformConfig() {
   if (!cachedDefault) cachedDefault = loadPlatformConfig();
   return cachedDefault;
 }
 
-export function findPlatform(id, config = defaultPlatformConfig()) {
+function findPlatform(id, config = defaultPlatformConfig()) {
   return config.platforms[id] ?? null;
 }
 
@@ -179,7 +173,7 @@ export function getPlatform(id, config = defaultPlatformConfig()) {
   return platform;
 }
 
-export function platformIds(config = defaultPlatformConfig()) {
+function platformIds(config = defaultPlatformConfig()) {
   return Object.keys(config.platforms);
 }
 
@@ -532,7 +526,7 @@ function normalizeUploadDate(value) {
 }
 
 /** yt-dlp `-J` shape, shared by YouTube and TikTok. */
-export function parseYtdlpMetadata(payload) {
+function parseYtdlpMetadata(payload) {
   const data = Array.isArray(payload?.entries) ? payload.entries[0] : payload;
   if (!data || typeof data !== "object") return null;
   const id = data.id ?? null;
@@ -552,7 +546,7 @@ export function parseYtdlpMetadata(payload) {
 }
 
 /** Bilibili `x/web-interface/view` payload. `dimension.rotate` is display rotation. */
-export function parseBilibiliMetadata(payload) {
+function parseBilibiliMetadata(payload) {
   if (!payload || typeof payload !== "object") return null;
   if (payload.code != null && Number(payload.code) !== 0) return null;
   const data = payload.data ?? payload;
@@ -575,7 +569,7 @@ export function parseBilibiliMetadata(payload) {
 }
 
 /** Douyin item detail (`aweme_detail`): duration and create_time are epoch/ms. */
-export function parseDouyinMetadata(payload) {
+function parseDouyinMetadata(payload) {
   const data =
     payload?.aweme_detail ??
     payload?.aweme ??
@@ -603,7 +597,7 @@ export function parseDouyinMetadata(payload) {
 }
 
 /** Xiaohongshu note detail: `video.duration` is milliseconds on the web payload. */
-export function parseXiaohongshuMetadata(payload) {
+function parseXiaohongshuMetadata(payload) {
   const data =
     payload?.note ??
     payload?.note_card ??

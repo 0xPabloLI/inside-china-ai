@@ -498,7 +498,7 @@ const HARVEST_PRIORITY_RANK = Object.freeze({ P0: 0, P1: 1, P2: 2, P3: 3, P4: 4 
  *     the harvester re-checks every clip's pixels anyway;
  *   - adapter-only platforms are never downloaded from, even when a row exists.
  */
-export function isHarvestableSource(source, platformConfig) {
+function isHarvestableSource(source, platformConfig) {
   const platform = platformConfig?.platforms?.[source.platform];
   if (!platform) return false;
   if (platform.harvest !== "end_to_end" || platform.access.status !== "ok") return false;
@@ -518,7 +518,7 @@ export function isHarvestableSource(source, platformConfig) {
 }
 
 /** Priority first, then YouTube before Bilibili, then the measured native ratio. */
-export function rankHarvestSources(sources, platformConfig) {
+function rankHarvestSources(sources, platformConfig) {
   return [...sources].sort(
     (a, b) =>
       (HARVEST_PRIORITY_RANK[a.priority] ?? 9) - (HARVEST_PRIORITY_RANK[b.priority] ?? 9) ||
