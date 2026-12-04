@@ -31,6 +31,7 @@
  */
 
 import { MEDIA_ROLE, mediaRoleOf } from "./media-role.mjs";
+import { LANDSCAPE_RATIO, positiveNumber } from "./media-shape.mjs";
 import { CANVAS, MEDIA_BAND } from "./safe-zones.mjs";
 
 /** A picture that loses more than this share of its width is a crop defect. */
@@ -41,14 +42,9 @@ const CROP_CONTRACT_ENFORCED_FROM = "2026-12-05";
 
 const CHECK = "Landscape source crop contract";
 const CATEGORY = "Media";
-const LANDSCAPE_RATIO = 1.1;
 
 const fullFrameAspect = CANVAS.width / CANVAS.height;
 const mediaBandAspect = CANVAS.width / MEDIA_BAND.bottom;
-
-function numericSize(value) {
-  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
-}
 
 /**
  * The aspect ratio of the window this scene draws its picture into.
@@ -114,8 +110,8 @@ export function checkCropContract(scenes, { meta = null, mediaDimensions = null 
     if (role !== MEDIA_ROLE.EVIDENCE && !fullscreen) continue;
 
     const dims = mediaDimensions[scene.id] ?? mediaDimensions[String(scene.id)];
-    const width = numericSize(dims?.width);
-    const height = numericSize(dims?.height);
+    const width = positiveNumber(dims?.width);
+    const height = positiveNumber(dims?.height);
     if (!width || !height) continue;
 
     const sourceRatio = width / height;

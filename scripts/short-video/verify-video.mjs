@@ -34,7 +34,7 @@ import {
 } from "./lib/caption-readability.mjs";
 import { readReport, summarizeBrollReport } from "./lib/b-roll/report.mjs";
 import { mediaAbsolutePath, validateMedia } from "./lib/media-bg.mjs";
-import { probeImageDimensions, probeMedia } from "./lib/media-probe.mjs";
+import { isQuarterTurn, probeImageDimensions, probeMedia } from "./lib/media-probe.mjs";
 import { resolveOutputVideo } from "./lib/assemble.mjs";
 import { expectedBedFromPolicy, resolveAudioMode } from "./lib/audio-policy.mjs";
 import {
@@ -469,8 +469,7 @@ for (const scene of scenes) {
   }
   const probe = probeMedia(absolute);
   if (!probe?.width || !probe?.height) continue;
-  const rotated = probe.rotation === 90 || probe.rotation === 270;
-  mediaDimensions[scene.id] = rotated
+  mediaDimensions[scene.id] = isQuarterTurn(probe.rotation)
     ? { width: probe.height, height: probe.width }
     : { width: probe.width, height: probe.height };
 }

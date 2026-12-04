@@ -14,39 +14,28 @@
  * (`entries without declared fields`), not something to infer from filenames.
  */
 
-const VERTICAL = "vertical";
-const HORIZONTAL = "horizontal";
-const SQUARE = "square";
-const UNKNOWN = "unknown";
-
-const ORIENTATIONS = [VERTICAL, HORIZONTAL, SQUARE, UNKNOWN];
+import { ORIENTATIONS, orientationOf } from "./media-shape.mjs";
 
 const DECLARED_FIELDS = ["orientation", "on_screen_language", "vertical_native"];
 
-function positiveNumber(value) {
-  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
-}
+/** Values the harvest/text audit actually writes; `unknown` means OCR unavailable. */
+const LANGUAGE_VALUES = new Set(["en", "zh", "mixed", "other", "none", "unknown"]);
 
 /**
- * Orientation from the declared field, falling back to width/height.
+ * Whether a field carries usable data, not merely a key.
  *
- * The 1.1 threshold matches the Phase 0 audit: anything within 10% of square is
- * called square rather than pretending a 1.05:1 crop is portrait.
- *
- * @param {object} entry catalog entry
- * @returns {"vertical"|"horizontal"|"square"|"unknown"}
+ * YAML parses a bare `orientation:` as null, and a hand-typed `orientation:
+ * portrait` is present but outside the vocabulary. Counting either as covered
+ * would let the report claim a field exactly when the module's own consumer
+ * (`orientationOf`) proved it carries no data.
  */
-export function orientationOf(entry) {
-  if (ORIENTATIONS.includes(entry?.orientation) && entry.orientation !== UNKNOWN) {
-    return entry.orientation;
-  }
-  const width = positiveNumber(entry?.width);
-  const height = positiveNumber(entry?.height);
-  if (!width || !height) return UNKNOWN;
-  const ratio = width / height;
-  if (ratio >= 1.1) return HORIZONTAL;
-  if (ratio <= 1 / 1.1) return VERTICAL;
-  return SQUARE;
+function hasUsableField(entry, field) {
+  const value = entry?.[field];
+  if (value === undefined || value === null) return false;
+  if (field === "orientation") return orientationOf(entry) !== "unknown";
+  if (field === "on_screen_language") return LANGUAGE_VALUES.has(value);
+  if (field === "vertical_native") return typeof value === "boolean";
+  return true;
 }
 
 /**
@@ -120,7 +109,6 @@ export function summarizeCatalog(entries) {
         id: group.id,
         kind: group.kind,
         ...emptyRow(),
-        files: [],
       });
     }
     const row = groups.get(group.id);
@@ -140,20 +128,18 @@ export function summarizeCatalog(entries) {
       summary.chineseText += 1;
     }
 
-    const missing = DECLARED_FIELDS.filter((field) => entry?.[field] === undefined);
+    const missing = DECLARED_FIELDS.filter((field) => !hasUsableField(entry, field));
     for (const field of DECLARED_FIELDS) {
-      if (entry?.[field] !== undefined) summary.fieldCoverage[field] += 1;
+      if (hasUsableField(entry, field)) summary.fieldCoverage[field] += 1;
     }
     if (missing.length > 0) {
       row.missingFields += 1;
       summary.backlog.push({ file, missing });
     }
-
-    row.files.push(file);
   }
 
   summary.groups = [...groups.values()]
-    .map(({ files, ...row }) => ({
+    .map((row) => ({
       ...row,
       horizontalOnly: row.orientation.horizontal > 0 && row.orientation.vertical === 0,
     }))

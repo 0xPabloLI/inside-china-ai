@@ -9,12 +9,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runCli } from "../asset-gaps.mjs";
-import {
-  formatCoverage,
-  groupOf,
-  orientationOf,
-  summarizeCatalog,
-} from "../lib/asset-coverage.mjs";
+import { formatCoverage, groupOf, summarizeCatalog } from "../lib/asset-coverage.mjs";
+import { orientationOf } from "../lib/media-shape.mjs";
 
 const entry = (patch = {}) => ({
   file: "assets/company/agibot/clip-a.mp4",
@@ -125,6 +121,24 @@ describe("catalog coverage", () => {
     expect(lines).toContain("native vertical 2");
     expect(lines.indexOf("Companies")).toBeLessThan(lines.indexOf("Content packs"));
     expect(lines).toContain("Backfill backlog: 4 entries");
+  });
+
+  it("treats null and out-of-vocabulary declarations as missing", () => {
+    const summary = summarizeCatalog([
+      entry({ orientation: null, on_screen_language: null, vertical_native: null }),
+      entry({
+        file: "assets/company/agibot/wide.mp4",
+        orientation: "portrait",
+        on_screen_language: "fr",
+        vertical_native: "yes",
+      }),
+    ]);
+    expect(summary.fieldCoverage).toEqual({
+      orientation: 0,
+      on_screen_language: 0,
+      vertical_native: 0,
+    });
+    expect(summary.backlog).toHaveLength(2);
   });
 
   it("runs through asset-gaps.mjs --coverage", async () => {
