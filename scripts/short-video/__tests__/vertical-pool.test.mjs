@@ -69,9 +69,9 @@ describe("vertical pool schema", () => {
   });
 
   it("rejects unknown text audit enum values", () => {
-    expect(() =>
-      parsePool({ version: 1, entries: [entry({ on_screen_language: "fr" })] }),
-    ).toThrow(/on_screen_language/);
+    expect(() => parsePool({ version: 1, entries: [entry({ on_screen_language: "fr" })] })).toThrow(
+      /on_screen_language/,
+    );
     expect(() => parsePool({ version: 1, entries: [entry({ text_risk: "severe" })] })).toThrow(
       /text_risk/,
     );
