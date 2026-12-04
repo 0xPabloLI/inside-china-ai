@@ -330,9 +330,13 @@ export const NarrativeScene: React.FC<{
               </SlideUp>
             )}
             {displayTexts.result && (
-              <StampIn delay={0.6} duration={0.5}>
+              // #1750: stampIn scales 2→1 around the glyph centre. Inside the
+              // bar's overflow:hidden the first glyph leaves the content box
+              // for the whole entrance and reads as clipped. Fade the payoff
+              // in instead; the bar is a caption surface, not a poster.
+              <FadeIn delay={0.6} duration={0.5}>
                 <ResultText variant="media-bottom-bar" />
-              </StampIn>
+              </FadeIn>
             )}
             {displayTexts.source && (
               <FadeIn delay={0.8} duration={0.5}>

@@ -9,7 +9,10 @@
  * Add a row here when a brand/source name is routinely misread. Keep entries
  * ASCII-safe; the boundary check is word-based.
  */
-export const FIXED_NAMES = Object.freeze([Object.freeze({ display: "36Kr", spoken: "36 K R" })]);
+export const FIXED_NAMES = Object.freeze([
+  Object.freeze({ display: "36Kr", spoken: "36 K R" }),
+  Object.freeze({ display: "Rednote", spoken: "Red Note" }),
+]);
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

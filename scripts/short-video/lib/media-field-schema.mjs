@@ -336,6 +336,21 @@ export function checkMediaFieldSchema(scenes) {
       });
     }
 
+    // 2026-12-04 user rule: an image is shown whole. Real-ESRGAN's 256px tiles
+    // can drop blocks (the Capitol 2×2 artifact); a scene must point at the
+    // original asset, not at an `-upscaled` derivative. The image default now
+    // resamples deterministically, so this catches the hand-written shortcut.
+    const imagePath = typeof media.path === "string" ? media.path : "";
+    if (/-upscaled\.(jpe?g|png|webp)$/i.test(imagePath)) {
+      results.push({
+        level: "fail",
+        category: "Media",
+        check: `Media field schema: Scene ${scene.id} image is a complete source`,
+        detail: `media.path points at an upscaled derivative (${imagePath}) — Real-ESRGAN tiling can drop whole blocks, which reads as a chopped picture`,
+        fix: 'Point at the original asset and set `upscale: false` (source already ≥720px) or `upscale: "resample"` (deterministic scale, no tiles).',
+      });
+    }
+
     // `upscale` gained a second, non-boolean member in #1399. Both render seams
     // spell the dispatch as `upscale === "resample" ? … : undefined`, so a
     // mistyped string ("resampl") silently falls through to Real-ESRGAN — the

@@ -810,9 +810,9 @@
       "tier": 7,
       "hashtag": "rednote",
       "matchKeys": ["xiaohongshu", "rednote"],
-      "aliases": ["Xiaohongshu", "小红书", "RedNote"],
+      "aliases": ["Xiaohongshu", "小红书", "Rednote", "RedNote", "rednote", "Little Red Book"],
       "overseasAwareness": "mid",
-      "presentation": "China's RedNote",
+      "presentation": "China's Rednote",
       "colorKey": null
     }
   ]

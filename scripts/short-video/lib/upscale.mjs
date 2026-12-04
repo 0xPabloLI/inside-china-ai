@@ -539,9 +539,11 @@ export function upscaleImage(inputPath, outputPath, targetShortSide = DEFAULT_TA
  * @param {string} filePath - Path to media file
  * @param {number} [targetShortSide=720] - Target short side resolution
  * @param {Object} [options]
- * @param {"sr"|"resample"} [options.strategy="sr"] - `resample` keeps glyphs
- *   (charts/screenshots) at the cost of inventing nothing; `sr` is the photo
- *   path. Videos always take `sr` — resample is single-frame.
+ * @param {"sr"|"resample"} [options.strategy] - `resample` keeps glyphs and
+ *   never drops tiles (charts/screenshots, and the default for images since
+ *   2026-12-04 because a complete picture beats invented detail); `sr` is the
+ *   photo path and remains the default for video. Videos always take `sr` —
+ *   resample is single-frame.
  * @returns {{ upscaled: boolean, path: string, strategy?: string, error?: string }}
  */
 export function autoUpscaleIfNeeded(
@@ -566,8 +568,15 @@ export function autoUpscaleIfNeeded(
     return { upscaled: false, path: filePath };
   }
 
-  // Deterministic path: an explicit opt-in per asset (`upscale: "resample"`).
-  if (options.strategy === "resample" && !res.isVideo) {
+  // Images default to the deterministic path. Real-ESRGAN's 256px tiles can
+  // drop whole blocks on architecture/photo textures (the 2026-12-04 Capitol
+  // 2×2 tile artifact); an unsplit, slightly softer picture is the correct
+  // trade. Callers can still pass strategy:"sr" explicitly for a video frame.
+  const effectiveStrategy = options.strategy ?? (res.isVideo ? "sr" : "resample");
+
+  // Deterministic path: explicit opt-in per asset (`upscale: "resample"`) or
+  // the image default above.
+  if (effectiveStrategy === "resample" && !res.isVideo) {
     const resampled = resampleImage(filePath, { targetShortSide, filter: options.filter });
     if (resampled.success) {
       return { upscaled: true, path: resampled.path, strategy: "resample" };

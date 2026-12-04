@@ -450,12 +450,15 @@ describe("pipeline integration scenarios", () => {
     expect(result.path).toBe("/fake/content/assets/video.mp4");
   });
 
-  // Scenario #9: 640x360 file → upscaled to 720p
-  it("pipeline: 640x360 file is upscaled", () => {
+  // Scenario #9: 640x360 file → upscaled to 720p. Images now default to the
+  // deterministic resample path so Real-ESRGAN's tile drops cannot split a
+  // picture (2026-12-04 user rule).
+  it("pipeline: 640x360 image is resampled, not tiled", () => {
     execFileSync.mockReturnValue("640x360");
     const result = autoUpscaleIfNeeded("/fake/content/assets/bg.jpg");
     expect(result.upscaled).toBe(true);
-    expect(result.path).toContain("-upscaled.");
+    expect(result.path).toContain("-resampled.");
+    expect(result.strategy).toBe("resample");
   });
 
   // Scenario #13: no media in scene → skip (function receives non-existent path)

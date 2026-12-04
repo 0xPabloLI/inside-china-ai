@@ -136,6 +136,47 @@ export function cardCopyBlock(card) {
   return block?.content ?? "";
 }
 
+const HASHTAG_TOKEN = /#[A-Za-z0-9_]+/g;
+
+/**
+ * Hard gate for the one-block contract. The caption card is the user's
+ * copy-paste surface: caption + every hashtag must live in the same markdown
+ * block, with no hashtag in a sibling block. A pretty card that splits them is
+ * a regression, not a style choice (2026-12-04 user report on the Nvidia card).
+ */
+export function assertCaptionCardLayout(card, { caption = "", hashtags = [] } = {}) {
+  const elements = card?.body?.elements ?? [];
+  const containers = elements.filter((el) => el.tag === "interactive_container");
+  if (containers.length !== 1) {
+    throw new Error(
+      `Caption card needs exactly one interactive_container copy block (found ${containers.length})`,
+    );
+  }
+  const copy = cardCopyBlock(card).trim();
+  if (!copy) throw new Error("Caption card copy block is empty");
+
+  const outside = JSON.stringify(elements.filter((el) => el !== containers[0]));
+  const outsideTags = outside.match(HASHTAG_TOKEN) ?? [];
+  if (outsideTags.length > 0) {
+    throw new Error(
+      `Caption card must not put hashtags outside the single copy block (found ${outsideTags.join(", ")})`,
+    );
+  }
+
+  const base = String(caption ?? "").trim();
+  if (base && !copy.includes(base)) {
+    throw new Error("Caption card copy block must contain the full caption");
+  }
+  const missing = (hashtags ?? [])
+    .map((tag) => String(tag ?? "").trim())
+    .filter(Boolean)
+    .filter((tag) => !copy.includes(tag));
+  if (missing.length > 0) {
+    throw new Error(`Caption card copy block is missing hashtags: ${missing.join(", ")}`);
+  }
+  return copy;
+}
+
 export function readDeliveryLedger(file) {
   if (!existsSync(file)) {
     return { version: DELIVERY_LEDGER_VERSION, deliveries: {} };
