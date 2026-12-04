@@ -6,7 +6,7 @@
  */
 
 /** Default probe shape when a caller does not pass one. */
-export const DEFAULT_FRAME_PROBE = Object.freeze({ width: 72, height: 128 });
+const DEFAULT_FRAME_PROBE = Object.freeze({ width: 72, height: 128 });
 
 /**
  * Mean absolute luma difference between consecutive frames.

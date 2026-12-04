@@ -116,7 +116,7 @@ export function motionScoreFromDiff(stats = {}) {
  * @param {number} [opts.timeoutMs]
  * @returns {object}
  */
-export function scoreMotionWindow(videoPath, opts = {}) {
+function scoreMotionWindow(videoPath, opts = {}) {
   if (!videoPath || !existsSync(videoPath)) {
     throw new Error(`motion score: file not found: ${videoPath}`);
   }
