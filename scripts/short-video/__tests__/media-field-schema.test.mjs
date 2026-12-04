@@ -134,6 +134,16 @@ describe("media field schema (#836)", () => {
     expect(text).toContain("resampl");
   });
 
+  it("FAILS an upscaled image derivative and names the complete-source fix", () => {
+    const results = checkMediaFieldSchema([
+      mediaScene({ type: "image", path: "assets/capitol-upscaled.jpg" }),
+    ]);
+    const text = failureText(results);
+    expect(text).toContain("complete source");
+    expect(text).toContain("upscaled.jpg");
+    expect(failures(results).some((r) => (r.fix ?? "").includes("upscale: false"))).toBe(true);
+  });
+
   it("FAILS evidence:true without provenance before render, not at the gate", () => {
     const results = checkMediaFieldSchema([
       mediaScene({ type: "image", path: "assets/x.png", evidence: true }),

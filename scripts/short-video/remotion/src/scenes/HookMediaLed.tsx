@@ -195,16 +195,20 @@ export const HookMediaLed: React.FC<{
   // Same-source blur across the entire canvas; the sharp picture renders in a
   // 1080×608 container that a 16:9 source fills edge to edge. The plate below
   // is a flat translucent bed over the blur, not a dim over the picture.
+  // `fill:"flat"` keeps the bare canvas instead: the picture reads as a screen
+  // and no blurred duplicate of the subject fills the copy/subtitle lanes.
   const fullWidthMediaLayer = media ? (
     <>
-      <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-        <MediaBackground
-          media={{ ...media, fill: "blur" as const }}
-          duration={duration}
-          contentDir={contentDir}
-          fillOnly
-        />
-      </div>
+      {media.fill !== "flat" && (
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+          <MediaBackground
+            media={{ ...media, fill: "blur" as const }}
+            duration={duration}
+            contentDir={contentDir}
+            fillOnly
+          />
+        </div>
+      )}
       <div
         style={{
           position: "absolute",

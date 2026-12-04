@@ -89,6 +89,7 @@ import { sceneClipFrames } from "./timeline.mjs";
 import { MEDIA_DEPENDENT_LAYOUTS, NO_MEDIA_TYPES } from "./final-media-gate.mjs";
 import { runIndustryFactChecks } from "./industry-facts.mjs";
 import { checkMediaFieldSchema } from "./media-field-schema.mjs";
+import { checkEventCoverage } from "./event-coverage.mjs";
 import { checkMediaLanguageContract } from "./media-language.mjs";
 import { mediaRoleOf, MEDIA_ROLE, MEDIA_ROLES } from "./media-role.mjs";
 import { isCompactMediaScene, mediaCopyRowCount, MEDIA_COPY_LIMIT } from "./media-copy.mjs";
@@ -4340,6 +4341,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     ...checkInstructCoverage(scenes, opts),
     ...checkAssetNeedAnnotation(scenes),
     ...checkMediaFieldSchema(scenes),
+    ...checkEventCoverage(scenes, meta),
     ...checkMediaLanguageContract(scenes, { meta }),
     ...checkMediaFirstContract(scenes),
     ...checkMediaBedConsistency(scenes),
