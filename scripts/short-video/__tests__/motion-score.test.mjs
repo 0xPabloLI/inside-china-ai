@@ -98,7 +98,7 @@ describe("evaluateHookMotion", () => {
     );
     expect(verdict.hookScore).toBe(10);
     expect(verdict.maxScore).toBe(13);
-    expect(verdict.ratio).toBe(0.77);
+    expect(verdict.ratio).toBe(0.769);
     expect(verdict.violates).toBe(true);
   });
 
@@ -145,14 +145,15 @@ describe("evaluateHookMotion", () => {
     ).toBeNull();
   });
 
-  it("accepts path-keyed scores for callers without scene ids", () => {
+  it("keeps the displayed ratio on the same side of the boundary as the verdict", () => {
     const verdict = evaluateHookMotion(
       [hook("assets/slow.mp4"), video(3, "assets/fast.mp4")],
       {},
-      { "assets/slow.mp4": 10, "assets/fast.mp4": 20 },
+      { 1: { score: 39 }, 3: { score: 49 } },
     );
-    expect(verdict.hookScore).toBe(10);
-    expect(verdict.maxScore).toBe(20);
+    expect(verdict.violates).toBe(true);
+    expect(verdict.ratio).toBe(0.796);
+    expect(String(verdict.ratio)).not.toBe("0.8");
   });
 });
 

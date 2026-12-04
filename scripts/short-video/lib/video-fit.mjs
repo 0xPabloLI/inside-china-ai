@@ -13,6 +13,7 @@ import { dirname, extname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mediaRoleOf } from "./media-role.mjs";
 import { evaluateHookMotion } from "./motion-score.mjs";
+import { isCtaScene } from "./scene-kind.mjs";
 
 const VIDEO_FIT_POLICY_DATE = "2026-11-20";
 const VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".webm", ".m4v"]);
@@ -173,10 +174,6 @@ function isHook(scene, index) {
   return scene?.visualType === "hook" || index === 0;
 }
 
-function isCta(scene) {
-  return scene?.visualType === "cta" || scene?.sceneType === "cta";
-}
-
 /**
  * Production readiness bit. A package can start rendering once the curated
  * assets clear the minimum density floor (score 2: 3 stills, or a short motion
@@ -248,7 +245,7 @@ export function evaluateVideoFit({
   }
 
   if (actual >= 3) {
-    const renderable = scenes.filter((scene) => !isCta(scene));
+    const renderable = scenes.filter((scene) => !isCtaScene(scene));
     const withMedia = renderable.filter(sceneHasMedia);
     const coverage = renderable.length ? withMedia.length / renderable.length : 0;
     rows.push({

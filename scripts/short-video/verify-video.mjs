@@ -483,7 +483,12 @@ const { scores: motionScores, errors: motionScoreErrors } = collectMotionScores(
   CONTENT_DIR_ABS,
 );
 for (const [sceneId, message] of Object.entries(motionScoreErrors)) {
-  console.log(`  ⚠️  Scene ${sceneId}: motion score unavailable — ${message}`);
+  warn(
+    "Hook",
+    "motion score unavailable",
+    `scene ${sceneId}: ${message}`,
+    "Check the clip path or codec; the hook ranking skips this candidate until it decodes.",
+  );
 }
 
 const sceneResults = runAllSceneDataChecks(scenes, seriesMeta, {

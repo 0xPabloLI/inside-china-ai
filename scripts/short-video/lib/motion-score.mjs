@@ -29,10 +29,13 @@
  */
 
 import { existsSync } from "fs";
-import { resolve } from "path";
 import { spawnSync } from "child_process";
 import { ffmpegMeasureCmd } from "./tts/ffmpeg-cmd.mjs";
 import { mediaRoleOf, MEDIA_ROLE } from "./media-role.mjs";
+import { mediaAbsolutePath } from "./media-bg.mjs";
+import { meanAbsDiffSeries } from "./frame-diff.mjs";
+import { isCtaScene } from "./scene-kind.mjs";
+import { assetOrderReasonOf } from "./asset-order-reason.mjs";
 
 /** Score schema version; bump when the sampling or normalization changes. */
 export const MOTION_SCORE_VERSION = "motion-score-v1";
@@ -66,22 +69,14 @@ export function analyzeFrameDiffs(buffer, opts = {}) {
   const cutThreshold = opts.cutThreshold ?? MOTION_SAMPLE.cutThreshold;
   const frameSize = width * height;
   const frameCount = Math.floor((buffer?.length ?? 0) / frameSize);
-  const diffs = [];
 
-  for (let index = 1; index < frameCount; index += 1) {
-    const previous = (index - 1) * frameSize;
-    const current = index * frameSize;
-    let total = 0;
-    for (let pixel = 0; pixel < frameSize; pixel += 1) {
-      total += Math.abs(buffer[current + pixel] - buffer[previous + pixel]);
-    }
-    diffs.push(total / frameSize);
-  }
-
-  if (diffs.length === 0) {
+  if (frameCount < 2) {
     return { frameCount, meanDiff: 0, maxDiff: 0, cutCount: 0, diffs: [] };
   }
 
+  // Index 0 is the sentinel "no predecessor"; the comparable diffs start at 1.
+  const series = meanAbsDiffSeries(buffer, { width, height });
+  const diffs = Array.from(series.slice(1));
   const meanDiff = diffs.reduce((sum, value) => sum + value, 0) / diffs.length;
   const maxDiff = Math.max(...diffs);
   const cutCount = diffs.filter((value) => value >= cutThreshold).length;
@@ -198,16 +193,14 @@ function scoreEntry(value) {
 
 function sceneMotionScore(scene, motionScores) {
   if (!scene?.media?.path || !motionScores) return null;
-  return scoreEntry(motionScores[scene.id]) ?? scoreEntry(motionScores[scene.media.path]);
-}
-
-function isCta(scene) {
-  return scene?.visualType === "cta" || scene?.sceneType === "cta";
+  return scoreEntry(motionScores[scene.id]);
 }
 
 function isRenderableEvidenceVideo(scene) {
   return (
-    !isCta(scene) && scene?.media?.type === "video" && mediaRoleOf(scene) === MEDIA_ROLE.EVIDENCE
+    !isCtaScene(scene) &&
+    scene?.media?.type === "video" &&
+    mediaRoleOf(scene) === MEDIA_ROLE.EVIDENCE
   );
 }
 
@@ -243,17 +236,14 @@ export function evaluateHookMotion(scenes, meta = {}, motionScores = {}) {
   if (maxScore <= 0) return null;
 
   const ratio = hookEntry.score / maxScore;
-  const declared =
-    typeof meta?.assetOrderReason === "string" && meta.assetOrderReason.trim()
-      ? meta.assetOrderReason.trim()
-      : typeof meta?.hookVisualPriorityReason === "string" && meta.hookVisualPriorityReason.trim()
-        ? meta.hookVisualPriorityReason.trim()
-        : null;
+  const declared = assetOrderReasonOf(meta)?.reason ?? null;
 
   return {
     hookScore: hookEntry.score,
     maxScore,
-    ratio: Number(ratio.toFixed(2)),
+    // Three decimals keep the displayed value on the same side of the 0.8
+    // boundary as the raw comparison (39/49 must not render "0.8 < 0.8").
+    ratio: Number(ratio.toFixed(3)),
     bestScene: best.scene,
     reason: declared,
     violates: ratio < HOOK_MOTION_TOLERANCE && !declared,
@@ -277,7 +267,7 @@ export function collectMotionScores(scenes, contentDirAbs, opts = {}) {
   const errors = {};
   for (const scene of scenes ?? []) {
     if (scene?.media?.type !== "video" || !scene.media.path) continue;
-    const absolute = resolve(contentDirAbs, scene.media.path);
+    const absolute = mediaAbsolutePath(scene.media.path, contentDirAbs);
     try {
       scores[scene.id] =
         scoreMotionWindow(absolute, {

@@ -49,11 +49,15 @@ let meta = {};
 try {
   const mod = await import(`file://${join(contentDir, "scene-data.mjs")}`);
   scenes = mod.scenes || mod.default?.scenes;
-  const metaMod = await import(`file://${join(contentDir, "meta.mjs")}`);
-  meta = metaMod.meta || {};
 } catch (error) {
   console.error(`❌ cannot load content pack ${content}: ${error.message}`);
   process.exit(2);
+}
+try {
+  const metaMod = await import(`file://${join(contentDir, "meta.mjs")}`);
+  meta = metaMod.meta || {};
+} catch {
+  // meta.mjs is optional; the motion comparison works without it.
 }
 if (!Array.isArray(scenes) || scenes.length === 0) {
   console.error(`❌ ${content}: scene-data.mjs has no scenes`);

@@ -94,6 +94,8 @@ import { checkMediaLanguageContract } from "./media-language.mjs";
 import { checkCropContract } from "./crop-contract.mjs";
 import { mediaRoleOf, MEDIA_ROLE, MEDIA_ROLES } from "./media-role.mjs";
 import { evaluateHookMotion, HOOK_MOTION_TOLERANCE } from "./motion-score.mjs";
+import { isCtaScene } from "./scene-kind.mjs";
+import { assetOrderReasonOf } from "./asset-order-reason.mjs";
 import { isCompactMediaScene, mediaCopyRowCount, MEDIA_COPY_LIMIT } from "./media-copy.mjs";
 import { skipsMediaSourcing, sceneClaimPhrases, isUsableSearchHints } from "./claim-keywords.mjs";
 import {
@@ -446,10 +448,6 @@ function sceneHasBoundMotion(scene) {
   return sceneHasBoundMedia(scene) && scene.media.type === "video";
 }
 
-function sceneIsCta(scene) {
-  return scene?.visualType === "cta" || scene?.sceneType === "cta";
-}
-
 /**
  * Editorial check (#1542): the strongest available motion clip should open the
  * video, not sit until the payoff. This is deliberately advisory: "attractive"
@@ -482,7 +480,7 @@ export function checkHookVisualPriority(scenes, meta = {}) {
   // alone. Only ignore CTA media — a CTA clip cannot carry the opening.
   const laterMotion = scenes
     .slice(2)
-    .filter((scene) => !sceneIsCta(scene) && sceneHasBoundMotion(scene));
+    .filter((scene) => !isCtaScene(scene) && sceneHasBoundMotion(scene));
 
   if (laterMotion.length === 0) {
     return [
@@ -596,7 +594,7 @@ export function checkHookMotionEnergy(scenes, meta = {}, opts = {}) {
  */
 export function checkAssetOrderPriority(scenes, meta = {}) {
   const mediaScenes = (scenes ?? []).filter(
-    (scene) => !sceneIsCta(scene) && sceneHasBoundMedia(scene),
+    (scene) => !isCtaScene(scene) && sceneHasBoundMedia(scene),
   );
   if (mediaScenes.length === 0) return [];
 
@@ -705,19 +703,10 @@ function sceneHasBoundMedia(scene) {
 }
 
 /**
- * Why an asset-order exception is allowed. `assetOrderReason` is the #1621
- * umbrella field; `hookVisualPriorityReason` stays valid for packs written
- * under #1542, so one recorded reason clears both advisories.
- *
- * @returns {{reason: string, field: string}|null}
+ * Why an asset-order exception is allowed is shared with #1744 in
+ * asset-order-reason.mjs: `assetOrderReason` is the #1621 umbrella field, and
+ * `hookVisualPriorityReason` stays valid for packs written under #1542.
  */
-function assetOrderReasonOf(meta) {
-  for (const field of ["assetOrderReason", "hookVisualPriorityReason"]) {
-    const value = typeof meta?.[field] === "string" ? meta[field].trim() : "";
-    if (value) return { reason: value, field };
-  }
-  return null;
-}
 
 /**
  * First sentence of a hook, terminator included. Splitting on `[.!?]` alone
