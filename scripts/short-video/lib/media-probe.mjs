@@ -108,18 +108,7 @@ export function parseProbeOutput(rawOutput) {
   // Check for audio stream
   const hasAudio = data.streams.some((s) => s.codec_type === "audio");
 
-  // Parse rotation — check tags.rotate first, then side_data_list[].rotation
-  let rotation = 0;
-  if (videoStream.tags?.rotate) {
-    rotation = parseInt(videoStream.tags.rotate, 10) || 0;
-  } else if (Array.isArray(videoStream.side_data_list)) {
-    for (const sd of videoStream.side_data_list) {
-      if (typeof sd.rotation === "number") {
-        rotation = sd.rotation;
-        break;
-      }
-    }
-  }
+  const rotation = rotationOf(videoStream);
 
   return {
     durationMs: Math.round(durationSec * 1000),
@@ -129,6 +118,45 @@ export function parseProbeOutput(rawOutput) {
     height: videoStream.height || 0,
     rotation,
   };
+}
+
+/**
+ * ffprobe's display rotation for a stream.
+ *
+ * Codes the same rule for video and stills: tags.rotate first (older ffmpeg),
+ * then side_data_list[].rotation (current). Callers that judge display shape
+ * swap width/height when `isQuarterTurn(rotation)` is true.
+ *
+ * @param {object|null} stream
+ * @returns {number} degrees
+ */
+function rotationOf(stream) {
+  let rotation = 0;
+  if (stream?.tags?.rotate) {
+    rotation = parseInt(stream.tags.rotate, 10) || 0;
+  } else if (Array.isArray(stream?.side_data_list)) {
+    for (const sideData of stream.side_data_list) {
+      if (typeof sideData.rotation === "number") {
+        rotation = sideData.rotation;
+        break;
+      }
+    }
+  }
+  return rotation;
+}
+
+/**
+ * Whether a rotation swaps the display axes.
+ *
+ * ffprobe reports the same quarter turn as +90 or -90 depending on the source
+ * and container. `Math.abs(rotation) % 180 === 90` accepts both signs, so a
+ * portrait JPEG is not classified as landscape just because its EXIF says -90.
+ *
+ * @param {number} rotation degrees
+ * @returns {boolean}
+ */
+export function isQuarterTurn(rotation) {
+  return Math.abs(rotation) % 180 === 90;
 }
 
 /**
@@ -197,8 +225,13 @@ export function probeMedia(videoPath) {
  * Never throws. A missing or undecodable file returns null, and the caller
  * must read that as "not measured" — never as "rejected".
  *
+ * Dimensions are the **display** shape: a 4032×3024 JPEG with EXIF orientation
+ * 90 returns 3024×4032, matching what browsers and Remotion draw. The crop
+ * gate compares source shape against the frame, so coded dimensions would
+ * invert a rotated portrait into a false "landscape" verdict.
+ *
  * @param {string} imagePath - absolute path to the image
- * @returns {{width: number, height: number}|null}
+ * @returns {{width: number, height: number, rotation: number}|null}
  */
 export function probeImageDimensions(imagePath) {
   if (!imagePath || !existsSync(imagePath)) return null;
@@ -217,13 +250,34 @@ export function probeImageDimensions(imagePath) {
       ],
       { encoding: "utf8", timeout: 10000 },
     );
-    const parsed = JSON.parse(raw);
-    const stream = Array.isArray(parsed?.streams) ? parsed.streams[0] : null;
-    const width = Number(stream?.width);
-    const height = Number(stream?.height);
-    if (!(width > 0) || !(height > 0)) return null;
-    return { width, height };
+    return parseImageDimensionsOutput(raw);
   } catch {
     return null;
   }
+}
+
+/**
+ * Pure parser for `probeImageDimensions` (#1304, EXIF shape #1753).
+ *
+ * @param {string} raw ffprobe JSON
+ * @returns {{width: number, height: number, rotation: number}|null}
+ */
+export function parseImageDimensionsOutput(raw) {
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const stream = Array.isArray(parsed?.streams) ? parsed.streams[0] : null;
+  const codedWidth = Number(stream?.width);
+  const codedHeight = Number(stream?.height);
+  if (!(codedWidth > 0) || !(codedHeight > 0)) return null;
+  const rotation = rotationOf(stream);
+  const swap = isQuarterTurn(rotation);
+  return {
+    width: swap ? codedHeight : codedWidth,
+    height: swap ? codedWidth : codedHeight,
+    rotation,
+  };
 }

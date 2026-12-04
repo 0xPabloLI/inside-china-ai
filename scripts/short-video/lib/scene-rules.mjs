@@ -91,6 +91,7 @@ import { runIndustryFactChecks } from "./industry-facts.mjs";
 import { checkMediaFieldSchema } from "./media-field-schema.mjs";
 import { checkEventCoverage } from "./event-coverage.mjs";
 import { checkMediaLanguageContract } from "./media-language.mjs";
+import { checkCropContract } from "./crop-contract.mjs";
 import { mediaRoleOf, MEDIA_ROLE, MEDIA_ROLES } from "./media-role.mjs";
 import { isCompactMediaScene, mediaCopyRowCount, MEDIA_COPY_LIMIT } from "./media-copy.mjs";
 import { skipsMediaSourcing, sceneClaimPhrases, isUsableSearchHints } from "./claim-keywords.mjs";
@@ -4346,6 +4347,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     ...checkMediaFirstContract(scenes),
     ...checkMediaBedConsistency(scenes),
     ...checkMotionEvidenceLayout(scenes, { meta, mediaDimensions: opts.mediaDimensions }),
+    ...checkCropContract(scenes, { meta, mediaDimensions: opts.mediaDimensions }),
     ...checkMediaCopyDensity(scenes, { meta }),
     ...checkSearchHintsSchema(scenes, claimPhrases),
     ...checkMediaStrategyContract(scenes),

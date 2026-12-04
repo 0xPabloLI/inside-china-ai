@@ -19,7 +19,12 @@ import { describe, it, expect, vi } from "vitest";
 import { existsSync, mkdtempSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { parseProbeOutput, probeMedia, probeImageDimensions } from "../lib/media-probe.mjs";
+import {
+  parseImageDimensionsOutput,
+  parseProbeOutput,
+  probeImageDimensions,
+  probeMedia,
+} from "../lib/media-probe.mjs";
 
 // ─── parseProbeOutput: pure function tests ───
 
@@ -279,5 +284,40 @@ describe("probeImageDimensions", () => {
     const fake = join(dir, "not-an-image.jpg");
     writeFileSync(fake, "this is not a JPEG");
     expect(probeImageDimensions(fake)).toBeNull();
+  });
+
+  it("swaps coded dimensions when EXIF rotation makes the display shape portrait", () => {
+    const raw = JSON.stringify({
+      streams: [
+        {
+          width: 4032,
+          height: 3024,
+          side_data_list: [{ rotation: 90 }],
+        },
+      ],
+    });
+    expect(parseImageDimensionsOutput(raw)).toEqual({
+      width: 3024,
+      height: 4032,
+      rotation: 90,
+    });
+  });
+
+  it("honours the legacy tags.rotate form for stills", () => {
+    const raw = JSON.stringify({
+      streams: [{ width: 1920, height: 1080, tags: { rotate: "-90" } }],
+    });
+    expect(parseImageDimensionsOutput(raw)).toEqual({
+      width: 1080,
+      height: 1920,
+      rotation: -90,
+    });
+  });
+
+  it("returns null for malformed or dimensionless image JSON", () => {
+    expect(parseImageDimensionsOutput("not json")).toBeNull();
+    expect(
+      parseImageDimensionsOutput(JSON.stringify({ streams: [{ width: 0, height: 0 }] })),
+    ).toBeNull();
   });
 });

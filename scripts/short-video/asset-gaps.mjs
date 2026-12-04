@@ -11,8 +11,13 @@
  *   node scripts/short-video/asset-gaps.mjs --query "unitree,humanoid" [--json]
  *   node scripts/short-video/asset-gaps.mjs --record --content <slug> [--json]
  *   node scripts/short-video/asset-gaps.mjs --satisfy <gap-id|need-substring> [--by <path>]
+ *   node scripts/short-video/asset-gaps.mjs --coverage [--catalog <catalog.yml>] [--json]
  *
  * Ledger: `knowledge/asset-gaps.json` (tracked; `--ledger <path>` overrides).
+ * `--coverage` reads the asset catalog instead of the ledger and reports the
+ * library's orientation / language mix by company and content pack (#1696
+ * Phase 3). It is a report, not a gate; exit 0 even when a group is
+ * horizontal-only.
  *
  * `--record` replays a package's own artifacts — scene-data, media-patch and
  * the Stage 3 8b relevance report. It never searches or downloads; the run
@@ -31,6 +36,8 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import * as yaml from "js-yaml";
+import { formatCoverage, summarizeCatalog } from "./lib/asset-coverage.mjs";
 import {
   GAP_STATUS,
   deriveGaps,
@@ -71,6 +78,8 @@ const parseArgs = (args) => {
     satisfy: flag("satisfy"),
     by: flag("by"),
     ledger: flag("ledger"),
+    coverage: args.includes("--coverage"),
+    catalog: flag("catalog"),
   };
 };
 
@@ -178,6 +187,39 @@ export async function runCli(args, opts = {}) {
     // the asset. A path that does not exist makes that claim false.
     err(`❌ --by path does not exist: ${parsed.by}`);
     return 1;
+  }
+  if (parsed.coverage && (parsed.record || parsed.satisfy)) {
+    err("❌ --coverage reads the catalog; it cannot be combined with --record or --satisfy");
+    return 1;
+  }
+
+  if (parsed.coverage) {
+    const catalogPath = parsed.catalog
+      ? resolve(parsed.catalog)
+      : join(repoRoot, "scripts", "short-video", "assets", "catalog.yml");
+    if (!existsSync(catalogPath)) {
+      err(`❌ catalog not found: ${catalogPath}`);
+      return 1;
+    }
+    let entries;
+    try {
+      entries = yaml.load(readFileSync(catalogPath, "utf8"));
+    } catch (error) {
+      err(`❌ catalog is unreadable: ${error.message}`);
+      return 1;
+    }
+    if (!Array.isArray(entries)) {
+      err(`❌ catalog must be a YAML list: ${catalogPath}`);
+      return 1;
+    }
+    const summary = summarizeCatalog(entries);
+    if (parsed.json) {
+      out(JSON.stringify({ catalog: catalogPath, ...summary }, null, 2));
+      return 0;
+    }
+    out(`Catalog: ${catalogPath}`);
+    for (const line of formatCoverage(summary)) out(line);
+    return 0;
   }
 
   const { ledger, corrupt } = loadLedgerAt(ledgerPath);
