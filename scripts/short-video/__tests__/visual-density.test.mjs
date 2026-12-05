@@ -117,24 +117,37 @@ describe("checkVisualDensity", () => {
     expect(failChecks(results)).toContain("Visual density has ≥8 distinct motion clips");
   });
 
-  it("fails when unallowed still runtime exceeds 30%", () => {
+  it("fails when still runtime exceeds 30%", () => {
     const results = checkVisualDensity(
       eightScenes(),
       { visualDensity: spec({ stills: [] }) },
       { sceneDurations: durations([5, 5, 10, 5, 5, 5, 5, 5]) },
     );
-    const detail = results.find((r) => r.level === "fail")?.detail ?? "";
-    expect(detail).toContain("still runtime");
-    expect(detail).toContain("33.3%");
+    expect(
+      results.some(
+        (r) =>
+          r.level === "fail" && r.detail.includes("still runtime") && r.detail.includes("33.3%"),
+      ),
+    ).toBe(true);
   });
 
-  it("excludes stills with an allowed reason from the share", () => {
+  it("counts allowed stills in the share but passes under 30%", () => {
     const results = checkVisualDensity(
       eightScenes(),
       { visualDensity: spec() },
-      { sceneDurations: durations([5, 5, 10, 5, 5, 5, 5, 5]) },
+      { sceneDurations: durations([5, 5, 5, 5, 5, 5, 5, 5]) },
     );
     expect(failChecks(results)).toEqual([]);
+    expect(results[0].detail).toContain("still runtime 25%");
+  });
+
+  it("fails an unallowed still even when under the share cap", () => {
+    const results = checkVisualDensity(
+      eightScenes(),
+      { visualDensity: spec({ stills: [{ scene: 4, reason: "official-document" }] }) },
+      { sceneDurations: durations([5, 5, 2, 2, 5, 5, 5, 5]) },
+    );
+    expect(failChecks(results)).toContain("Visual density stills have an allowed reason");
   });
 
   it("fails a montage beat longer than 3s", () => {

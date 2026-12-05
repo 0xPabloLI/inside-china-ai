@@ -34,9 +34,10 @@ One possible 46.5s cut. Times are target scene durations, not measured TTS.
 | 12  | 38.5–42.5 | 12    | Official document still — allowed still             | Final measure list                  |
 | 13  | 42.5–46.5 | 13    | CTA — no media                                      | One ask                             |
 
-Metrics: **13 cuts / 46.5s = 4.2 cuts per 15s**; allowed still runtime 8s =
-17.2%; **10 distinct motion sources** (7 wall + 3 new beat sources, 3 beats reuse
-wall sources with different windows). That is the intended pass shape.
+Metrics: **13 cuts / 46.5s = 4.2 cuts per 15s**; 12s of still runtime
+(meeting photo + two documents, all allowed) = **25.8%, under the 30% cap**; **10
+distinct motion sources** (7 wall + 3 new beat sources, 3 beats reuse wall
+sources with different windows). That is the intended pass shape.
 
 ## 7-panel trope wall
 
@@ -91,8 +92,8 @@ Rules the gate enforces:
   never increases `distinct`.
 - `montage: true` rows must be `endSec - startSec <= maxShotSec` (3s default).
   A single official clip may be longer; omit `montage`.
-- A still counts toward `maxStillRuntimeShare` unless it declares an allowed
-  reason.
+- Every still counts toward `maxStillRuntimeShare`; an allowed reason only makes
+  the still acceptable, it does not exempt the runtime.
 - New culture / entertainment packs (`contentCategory` or `storyType` hit) must
   declare the object; legacy packs without it stay ungated.
 

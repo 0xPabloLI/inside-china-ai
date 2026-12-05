@@ -34,7 +34,9 @@
  * A clip row is one cut. A 6-9 panel trope wall is therefore 6-9 rows that all
  * point at the same scene; `source` is the distinct source video, so repeating
  * the same source never inflates `distinct`. `maxShotSec` applies only to rows
- * marked `montage: true` — a single official clip may be longer.
+ * marked `montage: true` — a single official clip may be longer. `stills` only
+ * declares why a still is acceptable; every still runtime still counts toward
+ * `maxStillRuntimeShare`, so a wall of official documents cannot pass.
  */
 import { getPlatformProfile } from "./platforms/index.mjs";
 
@@ -325,6 +327,18 @@ export function checkVisualDensity(scenes, meta = {}, opts = {}) {
     exemptStills.add(scene.id);
   }
 
+  const stillScenes = rows.filter((scene) => scene?.media?.type === "image");
+  const unallowedStills = stillScenes.filter((scene) => !exemptStills.has(scene.id));
+  if (unallowedStills.length > 0) {
+    results.push(
+      fail(
+        "Visual density stills have an allowed reason",
+        `scenes ${unallowedStills.map((scene) => scene.id).join(", ")} are stills without an allowed reason`,
+        "Declare each still in `stills` as official-document / meeting-photo / quote-card, or replace it with a motion clip.",
+      ),
+    );
+  }
+
   const measured = new Map();
   for (const row of Array.isArray(opts.sceneDurations) ? opts.sceneDurations : []) {
     if (row && Number.isFinite(row.duration) && row.sceneId != null) {
@@ -350,10 +364,8 @@ export function checkVisualDensity(scenes, meta = {}, opts = {}) {
   }
 
   let stillRuntime = 0;
-  for (const scene of rows) {
-    if (scene?.media?.type === "image" && !exemptStills.has(scene.id)) {
-      stillRuntime += sceneDuration(scene, measured);
-    }
+  for (const scene of stillScenes) {
+    stillRuntime += sceneDuration(scene, measured);
   }
 
   const distinct = sources.size;
@@ -380,7 +392,7 @@ export function checkVisualDensity(scenes, meta = {}, opts = {}) {
       fail(
         `Visual density still runtime ≤${fmt(maxStillShare.value * 100)}%`,
         `still runtime ${fmt(stillShare * 100)}% (${fmt(stillRuntime)}s of ${fmt(totalSec)}s) exceeds ${fmt(maxStillShare.value * 100)}%`,
-        "Convert the weakest still to a motion clip, or declare it as official-document / meeting-photo / quote-card.",
+        "Convert the weakest still to a motion clip. An allowed reason explains a still; it does not exempt it from the 30% cap.",
       ),
     );
   }
