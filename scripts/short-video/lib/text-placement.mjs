@@ -47,6 +47,20 @@ export const TEXT_PLACEMENT_SINCE = "2026-12-05";
 /** Story types whose default is "copy outside the picture". */
 const EVENT_STORY_TYPE = /(hearing|press-conference|keynote|conference)/i;
 
+/** True when `meta.storyType` names a long event briefing. */
+export function isEventStory(meta) {
+  return EVENT_STORY_TYPE.test(typeof meta?.storyType === "string" ? meta.storyType : "");
+}
+
+/**
+ * True when a pack is authored on/after the text-placement cutover. A missing
+ * date is an authoring fixture, not a retroactive failure.
+ */
+export function isNewTextPlacementPack(meta) {
+  const createdAt = typeof meta?.createdAt === "string" ? meta.createdAt.slice(0, 10) : "";
+  return Boolean(createdAt) && createdAt >= TEXT_PLACEMENT_SINCE;
+}
+
 /** Placements that put copy on top of the picture and therefore need evidence. */
 const ON_MEDIA = new Set(["lower-third", "overlay"]);
 
@@ -211,9 +225,7 @@ export function checkTextPlacement(scenes, meta = {}) {
   // pack meta; do not turn that into a retroactive failure. Real packs carry
   // meta.createdAt.
   const isNewPack = Boolean(createdAt) && createdAt >= TEXT_PLACEMENT_SINCE;
-  const isEventStory = EVENT_STORY_TYPE.test(
-    typeof meta?.storyType === "string" ? meta.storyType : "",
-  );
+  const eventStory = isEventStory(meta);
   let declaredCount = 0;
   let checkedCount = 0;
 
@@ -251,7 +263,7 @@ export function checkTextPlacement(scenes, meta = {}) {
 
     const placement = declared ?? inferTextPlacement(scene);
     const onMedia = ON_MEDIA.has(placement);
-    const enforce = isNewPack || isEventStory || declared !== undefined;
+    const enforce = isNewPack || eventStory || declared !== undefined;
 
     if (enforce && onMedia) {
       const safe = validateTextSafe(scene.textSafe);
@@ -269,7 +281,7 @@ export function checkTextPlacement(scenes, meta = {}) {
 
     // An event story defaults to copy outside the picture. An overlay is
     // allowed only when the author supplied the same safe-rect evidence.
-    if (isEventStory && !["outside-media", "side-panel"].includes(placement)) {
+    if (eventStory && !["outside-media", "side-panel"].includes(placement)) {
       if (!onMedia || !validateTextSafe(scene.textSafe).ok) {
         results.push(
           fail(
@@ -295,11 +307,7 @@ export function checkTextPlacement(scenes, meta = {}) {
     }
   }
 
-  if (
-    results.length === 0 &&
-    checkedCount > 0 &&
-    (isNewPack || isEventStory || declaredCount > 0)
-  ) {
+  if (results.length === 0 && checkedCount > 0 && (isNewPack || eventStory || declaredCount > 0)) {
     results.push({
       level: "pass",
       category: "Media",
