@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "updatedAt": "2026-12-05",
-  "note": "Microdrama clip catalog for #1746. Entries are source metadata, not video files; captures stay in per-pack assets/. A source that is needs_source is not usable in a pack until verified.",
+  "note": "Microdrama clip catalog for #1746/#1765. Entries are source metadata, not video files; 3-5s captures live in the consuming pack's assets/ (gitignored). needs_source is not usable in a pack until verified.",
   "entries": [
     {
       "id": "shen-qiao-wei-wan",
@@ -56,63 +56,139 @@
     },
     {
       "id": "shi-ba-sui-tai-nai-nai",
-      "title": "Shi Ba Sui Tai Nai Nai",
+      "title": "Shi Ba Sui Tai Nai Nai (十八岁太奶奶驾到，重整家族荣耀)",
       "category": "family comedy / rebirth",
-      "platform": "unknown",
-      "sourceUrl": null,
-      "window": null,
-      "durationSec": null,
-      "orientation": "unknown",
-      "crop": null,
-      "hasBurnedInText": null,
-      "watermark": null,
-      "rights": "unconfirmed",
-      "rightsNote": "Named in the 2026-12-04 pack research as a found title; no verified URL/window yet",
-      "status": "needs_source",
-      "capturedAt": "2026-12-04"
+      "platform": "bilibili",
+      "sourceUrl": "https://www.bilibili.com/video/BV1rnshziEZm?p=1",
+      "window": "23.8-26.8",
+      "durationSec": 3,
+      "orientation": "vertical",
+      "crop": "560x820 at x=140, y=60 (red title column, watermark band and bottom subtitles cropped)",
+      "hasBurnedInText": true,
+      "watermark": "red vertical title on the left + platform mark + burned subtitles; crop removes the title column and lower band",
+      "rights": "unconfirmed-platform-copy",
+      "rightsNote": "Bilibili upload of the season-3 official trailer; documentary use with source note, confirm clearance before paid distribution",
+      "status": "verified-in-pack",
+      "capturedAt": "2026-12-05"
     },
     {
       "id": "shan-hun-lao-ban",
-      "title": "Shan Hun Lao Ban",
+      "title": "Shan Hun Lao Ban Shi Hao Men (闪婚老伴是豪门)",
+      "category": "family / elder romance",
+      "platform": "bilibili",
+      "sourceUrl": "https://www.bilibili.com/video/BV1shUsYzEaZ",
+      "window": "869.0-873.0",
+      "durationSec": 4,
+      "orientation": "vertical",
+      "crop": "810x1060 at x=135, y=60 (3:4 source trimmed to a vertical window; platform mark and bottom subtitles cropped)",
+      "hasBurnedInText": true,
+      "watermark": "top-center platform mark + bottom subtitles; crop removes both",
+      "rights": "unconfirmed-platform-copy",
+      "rightsNote": "Bilibili upload of the full cut by 影视之音; documentary use with source note, confirm clearance before paid distribution",
+      "status": "verified-in-pack",
+      "capturedAt": "2026-12-05"
+    },
+    {
+      "id": "jia-li-jia-wai",
+      "title": "Jia Li Jia Wai (家里家外)",
+      "category": "family / period comeback",
+      "platform": "bilibili",
+      "sourceUrl": "https://www.bilibili.com/video/BV1adQRYyEFV",
+      "window": "138.0-141.0",
+      "durationSec": 3,
+      "orientation": "vertical",
+      "crop": "720x820 at y=60 (bottom episode marker and subtitles cropped)",
+      "hasBurnedInText": true,
+      "watermark": "top-right 麻辣短剧 diagonal mark + bottom episode marker/subtitles; crop removes the lower band",
+      "rights": "unconfirmed-platform-copy",
+      "rightsNote": "Bilibili upload of episode 18 by 红果免费短剧; documentary use with source note, confirm clearance before paid distribution",
+      "status": "verified-in-pack",
+      "capturedAt": "2026-12-05"
+    },
+    {
+      "id": "yin-ta-ru-shi",
+      "title": "Yin Ta Ru Shi (引她入室)",
+      "category": "revenge",
+      "platform": "bilibili",
+      "sourceUrl": "https://www.bilibili.com/video/BV1gZ421u7r5",
+      "window": "139.5-143.5",
+      "durationSec": 4,
+      "orientation": "vertical",
+      "crop": "1080x1500 at y=80 (bottom subtitles cropped)",
+      "hasBurnedInText": true,
+      "watermark": "platform mark + burned subtitles; crop removes the lower band",
+      "rights": "unconfirmed-platform-copy",
+      "rightsNote": "Bilibili upload of episode 1 by 光与光剧场; documentary use with source note, confirm clearance before paid distribution",
+      "status": "verified-in-pack",
+      "capturedAt": "2026-12-05"
+    },
+    {
+      "id": "bei-qiang-gong",
+      "title": "Bei Qiang Gong Hou, Wo Sheng Zhi Le (被抢功后，我升职了)",
+      "category": "workplace / comeback",
+      "platform": "bilibili",
+      "sourceUrl": "https://www.bilibili.com/video/BV1tyGx6HEyM",
+      "window": "120.0-124.0",
+      "durationSec": 4,
+      "orientation": "vertical",
+      "crop": "540x750 at y=45 (bottom episode marker and subtitles cropped)",
+      "hasBurnedInText": true,
+      "watermark": "bottom episode marker + subtitles; crop removes them (540x960 source)",
+      "rights": "unconfirmed-platform-copy",
+      "rightsNote": "Bilibili upload of episode 2 by 上海轶瞳网络; documentary use with source note, confirm clearance before paid distribution",
+      "status": "verified-in-pack",
+      "capturedAt": "2026-12-05"
+    },
+    {
+      "id": "xian-hun-hou-ai",
+      "title": "He An Lian Dui Xiang Xian Hun Hou Ai Le (和暗恋对象先婚后爱了)",
       "category": "sweet romance",
-      "platform": "unknown",
-      "sourceUrl": null,
-      "window": null,
-      "durationSec": null,
-      "orientation": "unknown",
-      "crop": null,
-      "hasBurnedInText": null,
-      "watermark": null,
-      "rights": "unconfirmed",
-      "rightsNote": "Named in the 2026-12-04 pack research as a found title; no verified URL/window yet",
-      "status": "needs_source",
-      "capturedAt": "2026-12-04"
+      "platform": "bilibili",
+      "sourceUrl": "https://www.bilibili.com/video/BV1P7CJYLECD",
+      "window": "72.0-76.0",
+      "durationSec": 4,
+      "orientation": "vertical",
+      "crop": "720x900 at y=60 (bottom episode marker and subtitles cropped)",
+      "hasBurnedInText": true,
+      "watermark": "top-right platform tag + bottom episode marker/subtitles; crop removes the lower band",
+      "rights": "unconfirmed-platform-copy",
+      "rightsNote": "Bilibili upload of episode 44 by 红果短剧 platform account; documentary use with source note, confirm clearance before paid distribution",
+      "status": "verified-in-pack",
+      "capturedAt": "2026-12-05"
     }
   ],
   "queue": [
     {
       "category": "revenge",
-      "status": "needs_discovery",
+      "status": "filled",
       "query": "复仇 短剧 预告 bilibili",
-      "why": "The 2026-12-04 wall covered CEO romance / rebirth / time travel only; revenge is one of the five genres named by NRTA."
+      "why": "The 2026-12-04 wall covered CEO romance / rebirth / time travel only; revenge is one of the five genres named by NRTA.",
+      "filledBy": "yin-ta-ru-shi",
+      "filledAt": "2026-12-05"
     },
     {
       "category": "workplace / comeback",
-      "status": "needs_discovery",
+      "status": "filled",
       "query": "职场 逆袭 短剧 预告 bilibili",
-      "why": "Adds a non-romance trope and a different visual palette; useful as panel 7 and a closing beat."
+      "why": "Adds a non-romance trope and a different visual palette; useful as panel 7 and a closing beat.",
+      "filledBy": "bei-qiang-gong",
+      "filledAt": "2026-12-05"
     },
     {
       "category": "sweet romance (second source)",
-      "status": "needs_discovery",
+      "status": "filled",
       "query": "甜宠 短剧 预告 bilibili",
-      "why": "One source cannot carry both the wall and the individual beats; a second title keeps distinct count honest."
+      "why": "One source cannot carry both the wall and the individual beats; a second title keeps distinct count honest.",
+      "filledBy": "xian-hun-hou-ai",
+      "filledAt": "2026-12-05"
     },
     {
       "category": "family / elder comeback",
-      "status": "needs_discovery",
+      "status": "filled",
       "query": "家庭 逆袭 短剧 预告 bilibili",
-      "why": "Backfills Shi Ba Sui Tai Nai Nai if its source cannot be verified."
+      "why": "Backfills Shi Ba Sui Tai Nai Nai if its source cannot be verified.",
+      "filledBy": "jia-li-jia-wai",
+      "filledAt": "2026-12-05"
     }
   ]
 }
