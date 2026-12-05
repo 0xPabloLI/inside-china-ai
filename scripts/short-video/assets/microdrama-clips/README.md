@@ -7,7 +7,8 @@ what do we know about its rights" before a pack downloads anything.
 - `entries` — a title with a verified source, window and crop. `needs_source`
   means the title was named in research but has no verified URL/window yet.
 - `queue` — categories still missing from the wall, with the search query and
-  the reason that category matters.
+  the reason that category matters. A `filled` row keeps the original query for
+  provenance and names the entry that closed it in `filledBy`.
 
 Rules:
 
@@ -18,5 +19,9 @@ Rules:
    and confirm clearance before paid distribution.
 4. A reused source is one distinct clip; a new window on the same source adds a
    cut, not a distinct count.
+5. Name each capture `microdrama-<entry id>.mp4` (`microdrama-zhi-bi.mp4`). Keep
+   it muted, 3–5s, and cropped exactly as the entry's `crop` field says.
+6. The catalog row is the record; a capture that drifts from its `window` or
+   `crop` is a new row, not an edit hidden in the assets directory.
 
 Reference storyboard: `docs/refs/microdrama-visual-density-storyboard.md`.
