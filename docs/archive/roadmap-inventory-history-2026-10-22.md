@@ -1298,3 +1298,10 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
   - PR #1751 `be7238ce` — whole-image media / event shot coverage / one-block captions（`#1750`）
   - PR #1740 `f1f73306` — narrative-arc promoted to FAIL with chart-at-peak exception（`#1737`）
   - PR #1738 `4cb97937` — chart-claim / attention gates promoted, arcRole backfill（`#1728`）
+
+## Round CCXCIV 下沉（2026-12-05）
+
+- **Round CCXCIII 盘点全段（原文）**：**Last inventory**: 2026-12-05（**Round CCXCIII：#1750 文本避让 v1.1 几何收口并闭票**——底栏单行宽度门禁（真实品牌字体逐字表，超宽新包/事件 FAIL、旧包 WARN）+ `textSafe` 须覆盖实际副本带、排除 `cropFocus` 焦点；PR #1760，squash `5d527045`；**无产出差异（enabling fix：只加 preflight 门禁，不改像素）**；1A 空、1B = #1746 视觉密度阈值拍板 / #1696 Phase 4，②③④ 空）
+- **Round CCXC 一句话档案（原文）**：**Round CCXC**（`#1711` 2C 竖屏供给层收口：2C-0..2C-6 全交，42 条 pool、B 站端到端、三平台 manual-assisted；PR #1748，squash `309b49ec`；**有产出差异（竖屏素材供给）**；1A 空、1B = #1696 Phase 3/4 与 §9 五问）
+- **轮转记账 1 个已合并 PR（逐条 PR #N）**：
+  - PR #1763 `163b9391` — visual density gate for culture packs（`#1746`）
