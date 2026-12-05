@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-05",
+  "note": "Microdrama clip catalog for #1746. Entries are source metadata, not video files; captures stay in per-pack assets/. A source that is needs_source is not usable in a pack until verified.",
+  "entries": [
+    {
+      "id": "shen-qiao-wei-wan",
+      "title": "Shen Qiao Wei Wan",
+      "category": "CEO romance",
+      "platform": "bilibili",
+      "sourceUrl": "https://www.bilibili.com/video/BV19kGn67EWw",
+      "window": "42.0-46.8",
+      "durationSec": 4.8,
+      "orientation": "vertical",
+      "crop": "620x950 at x=100, y=150 (corner logo and bottom subtitles removed)",
+      "hasBurnedInText": true,
+      "watermark": "corner logo + bottom subtitles; crop removes both",
+      "rights": "unconfirmed-platform-copy",
+      "rightsNote": "Bilibili upload of the official trailer; documentary use with source note, confirm clearance before paid distribution",
+      "status": "verified-in-pack",
+      "capturedAt": "2026-12-04"
+    },
+    {
+      "id": "rebirth-home-day-one",
+      "title": "Rebirth Home Day One, She Settles Everything",
+      "category": "rebirth",
+      "platform": "bilibili",
+      "sourceUrl": "https://www.bilibili.com/video/BV1ifoPBmEsx",
+      "window": "31.0-35.8",
+      "durationSec": 4.8,
+      "orientation": "vertical",
+      "crop": "1080x1580 at y=200",
+      "hasBurnedInText": true,
+      "watermark": "platform mark + burned subtitles; crop keeps the face and removes the lower band",
+      "rights": "unconfirmed-platform-copy",
+      "rightsNote": "Bilibili upload of episode 1; documentary use with source note, confirm clearance before paid distribution",
+      "status": "verified-in-pack",
+      "capturedAt": "2026-12-04"
+    },
+    {
+      "id": "zhi-bi",
+      "title": "Zhi Bi",
+      "category": "time travel",
+      "platform": "bilibili",
+      "sourceUrl": "https://www.bilibili.com/video/BV1Dr421n7kJ",
+      "window": "19.5-24.3",
+      "durationSec": 4.8,
+      "orientation": "vertical",
+      "crop": "568x680 at x=700, y=0 (wall panel); 1080x608 at 18.5-23.0 for the book-page beat",
+      "hasBurnedInText": true,
+      "watermark": "burned Chinese subtitles; the 1080x608 beat crops them out",
+      "rights": "unconfirmed-platform-copy",
+      "rightsNote": "Bilibili upload of the trailer; documentary use with source note, confirm clearance before paid distribution",
+      "status": "verified-in-pack",
+      "capturedAt": "2026-12-04"
+    },
+    {
+      "id": "shi-ba-sui-tai-nai-nai",
+      "title": "Shi Ba Sui Tai Nai Nai",
+      "category": "family comedy / rebirth",
+      "platform": "unknown",
+      "sourceUrl": null,
+      "window": null,
+      "durationSec": null,
+      "orientation": "unknown",
+      "crop": null,
+      "hasBurnedInText": null,
+      "watermark": null,
+      "rights": "unconfirmed",
+      "rightsNote": "Named in the 2026-12-04 pack research as a found title; no verified URL/window yet",
+      "status": "needs_source",
+      "capturedAt": "2026-12-04"
+    },
+    {
+      "id": "shan-hun-lao-ban",
+      "title": "Shan Hun Lao Ban",
+      "category": "sweet romance",
+      "platform": "unknown",
+      "sourceUrl": null,
+      "window": null,
+      "durationSec": null,
+      "orientation": "unknown",
+      "crop": null,
+      "hasBurnedInText": null,
+      "watermark": null,
+      "rights": "unconfirmed",
+      "rightsNote": "Named in the 2026-12-04 pack research as a found title; no verified URL/window yet",
+      "status": "needs_source",
+      "capturedAt": "2026-12-04"
+    }
+  ],
+  "queue": [
+    {
+      "category": "revenge",
+      "status": "needs_discovery",
+      "query": "复仇 短剧 预告 bilibili",
+      "why": "The 2026-12-04 wall covered CEO romance / rebirth / time travel only; revenge is one of the five genres named by NRTA."
+    },
+    {
+      "category": "workplace / comeback",
+      "status": "needs_discovery",
+      "query": "职场 逆袭 短剧 预告 bilibili",
+      "why": "Adds a non-romance trope and a different visual palette; useful as panel 7 and a closing beat."
+    },
+    {
+      "category": "sweet romance (second source)",
+      "status": "needs_discovery",
+      "query": "甜宠 短剧 预告 bilibili",
+      "why": "One source cannot carry both the wall and the individual beats; a second title keeps distinct count honest."
+    },
+    {
+      "category": "family / elder comeback",
+      "status": "needs_discovery",
+      "query": "家庭 逆袭 短剧 预告 bilibili",
+      "why": "Backfills Shi Ba Sui Tai Nai Nai if its source cannot be verified."
+    }
+  ]
+}
