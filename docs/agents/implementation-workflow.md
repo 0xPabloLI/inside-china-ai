@@ -192,7 +192,7 @@ Review 报告不能只生成后忽略。
 
 **调研回填门（Hard gate）**：`docs/research/` 的新增或更新是某张票的交付物时，闭票前要三样齐备，缺一即该票未完成：文档头部写 `> **下游票**：`（承接票号，或 `无下游：<原因>`；字段由 `npm run lint:docs` 规则 3b 判，改动集内不看历史豁免）；每个声明的下游票收到一条「结论摘要 + 文档路径」评论（票正文 write-once，不代改）；结论改动了 Tier / Wave / 阻塞边 / frontier 时同轮更新 `docs/issue-roadmap.md` 对应行。还没有承接票时先落一张执行期跟踪票（形态参照 `#529`/`#1108`）并把它写进字段。
 
-**汇报门（Hard gate）**：同一任务涉及多张 PR（含收尾记账 / roadmap PR）时，必须等全部相关 PR 的 `state` 都是 `MERGED` 才发最终汇报；任一 PR 仍为 `OPEN`、`BLOCKED` 或 `DIRTY` 时不得先发完成汇报，只能在需要用户决策的阻塞点提问。汇报前用 `gh pr view <n> --json state` 逐张核对，不凭上一次看到的检查结果推断。
+**汇报门（Hard gate）**：同一任务涉及多张 PR（含收尾记账 / roadmap PR）时，必须等全部相关 PR 的 `state` 都是 `MERGED` 才发最终汇报；任一 PR 的 `state` 不是 `MERGED`（含 `OPEN` 与 `CLOSED`）时不得先发完成汇报，只能在需要用户决策的阻塞点提问。汇报前用 `gh pr view <n> --json state,mergeStateStatus` 逐张核对（`BLOCKED`/`DIRTY` 属于 `mergeStateStatus`），不凭上一次看到的检查结果推断。
 
 1. 所有 ticket acceptance criteria 与 checklist 和实际验证结果一致。
 2. 运行最终 Verification Gate。
