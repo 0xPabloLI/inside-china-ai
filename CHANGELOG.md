@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.150.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.149.0...tanstack_start_ts-v1.150.0) (2026-12-05)
+
+
+### Features
+
+* **short-video:** visual density gate for culture packs ([#1746](https://github.com/0xPabloLI/inside-china-ai/issues/1746)) ([#1763](https://github.com/0xPabloLI/inside-china-ai/issues/1763)) ([163b939](https://github.com/0xPabloLI/inside-china-ai/commit/163b9391f650b0df44aba9d2a0e9c6bda1accb8f))
+
 ## [1.149.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.148.0...tanstack_start_ts-v1.149.0) (2026-12-05)
 
 
