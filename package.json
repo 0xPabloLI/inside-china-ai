@@ -163,7 +163,7 @@
     "@modelcontextprotocol/server": "2.4.0",
     "hono": "4.13.22",
     "launch-editor": "2.14.2",
-    "minimatch": "11.0.9"
+    "minimatch": "11.0.10"
   },
   "version": "1.149.0"
 }
