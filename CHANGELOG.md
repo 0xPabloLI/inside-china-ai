@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.149.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.148.0...tanstack_start_ts-v1.149.0) (2026-12-05)
+
+
+### Features
+
+* **short-video:** add text-safe media placement contract ([#1757](https://github.com/0xPabloLI/inside-china-ai/issues/1757)) ([aa932f1](https://github.com/0xPabloLI/inside-china-ai/commit/aa932f19c1e4ee06f8d8c80badd6b58ed415450e))
+* **short-video:** make text-safe contract geometric and reject wrapping bars ([#1750](https://github.com/0xPabloLI/inside-china-ai/issues/1750)) ([#1760](https://github.com/0xPabloLI/inside-china-ai/issues/1760)) ([5d52704](https://github.com/0xPabloLI/inside-china-ai/commit/5d52704514406adbdbc77da627133008e13f7737))
+* **short-video:** rank hook by measured motion energy ([#1744](https://github.com/0xPabloLI/inside-china-ai/issues/1744)) ([#1756](https://github.com/0xPabloLI/inside-china-ai/issues/1756)) ([9bd8fb7](https://github.com/0xPabloLI/inside-china-ai/commit/9bd8fb770a91147d5c25a6413c66e24e5dbc98b2))
+
 ## [1.148.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.147.0...tanstack_start_ts-v1.148.0) (2026-12-04)
 
 
