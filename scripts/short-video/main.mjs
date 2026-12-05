@@ -513,6 +513,19 @@ async function main() {
       process.exit(1);
     }
 
+    // #1746: culture / entertainment packs need a clip montage, not minimum
+    // media coverage. Preflight judges the declared contract; Step 1.6 is the
+    // last chance after sourcing and generation have bound the real scenes.
+    const { checkVisualDensity } = await import("./lib/visual-density.mjs");
+    const visualDensity = checkVisualDensity(scenes, meta);
+    for (const row of visualDensity) {
+      if (row.level === "fail") {
+        console.error(`❌ Step 1.6: ${row.check} FAILED — ${row.detail}\n`);
+        console.error(`   ${row.fix}\n`);
+        process.exit(1);
+      }
+    }
+
     // #1305: persist the resolved scenes. `verify-video` imports
     // `scene-data.mjs`, the AUTHORED state, where every `media` is null —
     // sourcing (1.5), patching (1.5c) and generation (1.5d) all bind media in
