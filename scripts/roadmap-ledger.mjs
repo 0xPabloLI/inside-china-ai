@@ -57,7 +57,7 @@ export function trackerFiles() {
 }
 
 /** Bots and rotation/release PRs are ledger mechanics, not deliveries to record. */
-export const BOT_AUTHOR = /(?:\[bot\]$|bot$|release-please|dependabot|github-actions)/i;
+export const BOT_AUTHOR = /(?:\[bot\]$|bot$|^app\/|release-please|dependabot|github-actions)/i;
 export const MECHANICAL_TITLE = /^(?:chore\([^)]*\):\s*release|docs\(roadmap\)|chore\(main\):)/i;
 
 export const DEFAULT_WINDOW_DAYS = 14;

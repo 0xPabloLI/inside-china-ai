@@ -100,6 +100,7 @@ describe("collectCandidates", () => {
       [
         pr({ number: 1301, mergedAt: OLD }),
         pr({ number: 1302, author: { login: "release-please[bot]" } }),
+        pr({ number: 1306, author: { login: "app/renovate" } }),
         pr({ number: 1303, title: "docs(roadmap): round CXCIV — rotation" }),
         pr({ number: 1304, title: "chore(main): release tanstack_start_ts 1.73.1" }),
         pr({ number: 1305, mergedAt: null }),
@@ -109,7 +110,7 @@ describe("collectCandidates", () => {
     expect(result.candidates).toHaveLength(0);
     expect(result.skipped).toMatchObject({
       "outside-window": 2,
-      bot: 1,
+      bot: 2,
       mechanical: 2,
     });
   });

@@ -1289,3 +1289,12 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 - **Round CCXCI 盘点全段（原文）**：**Last inventory**: 2026-12-04（**Round CCXCI：#1696 Phase 3 交付**——`asset-gaps --coverage` 库级报告、横屏全幅裁切 gate（新包 >40% 宽度损失 FAIL / 旧包 WARN / `meta.cropExemptions` 人工例外），图片 probe 补 EXIF 显示尺寸；PR #1753，squash `843057ed`；**有产出差异（素材质量门禁与可观测性）**；1A 空、1B = #1696 Phase 4 复盘与 §9 五问待用户拍板、②③④ 空）
 - **Round CCLXXXVII 一句话档案（原文）**：**Round CCLXXXVII**（`#1707` 国内平台竖屏源 2B：30 家种子 × 四平台，29 家 B 站源写入注册表（27 官方认证 + 2 候选）；TikTok/抖音 blocked、小红书 rate-limited；PR #1716，squash `6ab30e7a`；**有产出差异（新素材能力）**；1A/1B 空）
+
+## Round CCXCIII 下沉（2026-12-05）
+
+- **Round CCXCII 盘点全段（原文）**：**Last inventory**: 2026-12-04（**Round CCXCII：#1744 hook 动感机检交付**——motion-score 0–100（ffmpeg 帧差 + 硬切密度）、preflight editorial 与 `videoFit 5` WARN、作者 CLI；PR #1756，squash `9bd8fb77`；**无产出差异（enabling fix：只加 advisory/WARN，不改像素与退出码）**；1A 空、1B = #1746 视觉密度阈值拍板 / #1750 Nvidia 验收 / #1696 Phase 4，②③④ 空）
+- **轮转记账 4 个已合并 PR（逐条 PR #N）**：
+  - PR #1757 `aa932f19` — text-safe media placement contract v1（`#1750`）
+  - PR #1751 `be7238ce` — whole-image media / event shot coverage / one-block captions（`#1750`）
+  - PR #1740 `f1f73306` — narrative-arc promoted to FAIL with chart-at-peak exception（`#1737`）
+  - PR #1738 `4cb97937` — chart-claim / attention gates promoted, arcRole backfill（`#1728`）
