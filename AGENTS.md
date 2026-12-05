@@ -90,6 +90,7 @@
 
 - Prefer Chinese for collaboration text.
 - Prefer evidence from logs, APIs, tests and runtime artifacts over speculation.
+- 最终汇报等所有相关 PR 合并后再发；细则见 `docs/agents/implementation-workflow.md` §9 汇报门。
 - If the user requests a plan first, stop after the plan until approval.
 - Keep implementation scoped and avoid unrelated refactors.
 
