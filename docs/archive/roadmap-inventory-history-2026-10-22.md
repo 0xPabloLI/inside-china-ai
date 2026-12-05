@@ -1310,5 +1310,6 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 - **Round CCXCIV 盘点全段（原文）**：**Last inventory**: 2026-12-05（**Round CCXCIV：#1746 视觉密度合同并闭票**——`checkVisualDensity` 在 preflight + Step 1.6 判 ≥8 distinct / 静帧≤30% / montage≤3s / 每 15s≥4 剪，新文化包未声明即 FAIL、旧包不追溯；PR #1763，squash `163b9391`；**无产出差异（enabling fix：只加门禁，不改像素）**；1A 空、1B = #1765 微短剧片段库（ready-for-agent）/ #1696 Phase 4，②③④ 空）
 - **Round CCXCI 一句话档案（原文）**：**Round CCXCI**（`#1696` Phase 3：`asset-gaps --coverage` 库级报告 + 横屏全幅裁切 gate + 图片 EXIF 显示尺寸；PR #1753，squash `843057ed`；**有产出差异（质量门禁）**；1A 空、1B = #1696 Phase 4 与 §9 五问）
-- **轮转记账 1 个已合并 PR（逐条 PR #N）**：
+- **轮转记账 2 个已合并 PR（逐条 PR #N）**：
+  - PR #1767 `6a8892be` — docs(agents): wait for all related PRs before final report（agent 文档规则：汇报前等齐相关 PR；无票主）
   - PR #1768 `77a7233b` — microdrama clip library and four-genre backfill（`#1765`）
