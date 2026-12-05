@@ -1,11 +1,12 @@
 # Microdrama visual density — reference storyboard
 
-> Status: reference for `#1746`. This is a target shape, not a renderable pack.
-> The five verified titles come from the 2026-12-04 pack research; the missing
-> categories are explicit discovery rows, not invented clips.
+> Status: reference for `#1746` / `#1765`. This is a target shape, not a renderable pack.
+> Nine titles are now `verified-in-pack`; the 2026-12-05 capture pass filled
+> every discovery row and wrote a 3–5s excerpt per title into the consuming
+> pack's gitignored `assets/`.
 > Clip metadata lives in `scripts/short-video/assets/microdrama-clips/catalog.json`.
 >
-> **下游票**: `#1746`（visualDensity gate）。片段采集跟进票见本文末。
+> **下游票**: `#1746`（visualDensity gate）、`#1765`（片段采集，已交付）。
 
 ## What the 2026-12-04 pack did
 
@@ -30,14 +31,15 @@ One possible 46.5s cut. Times are target scene durations, not measured TTS.
 | 8   | 26.5–30.5 | 8     | Official document still — allowed still             | The policy text is the evidence     |
 | 9   | 30.5–32.5 | 9     | Individual clip beat (reuse wall source)            | Genre contrast before the caveat    |
 | 10  | 32.5–36.5 | 10    | Native data chart                                   | "not a ban" correction              |
-| 11  | 36.5–38.5 | 11    | Individual clip beat (new source)                   | Close the loop on the opening wall  |
+| 11  | 36.5–38.5 | 11    | Individual clip beat (reuse wall source, new window) | Close the loop on the opening wall  |
 | 12  | 38.5–42.5 | 12    | Official document still — allowed still             | Final measure list                  |
 | 13  | 42.5–46.5 | 13    | CTA — no media                                      | One ask                             |
 
 Metrics: **13 cuts / 46.5s = 4.2 cuts per 15s**; 12s of still runtime
-(meeting photo + two documents, all allowed) = **25.8%, under the 30% cap**; **10
-distinct motion sources** (7 wall + 3 new beat sources, 3 beats reuse wall
-sources with different windows). That is the intended pass shape.
+(meeting photo + two documents, all allowed) = **25.8%, under the 30% cap**; **9
+distinct motion sources** (7 wall + 2 new beat sources, 3 beats reuse wall
+sources with different windows — the library has 9 titles, so two wall titles
+also carry the new beat windows). That is the intended pass shape.
 
 ## 7-panel trope wall
 
@@ -46,18 +48,20 @@ subject. The first three panels must be the strongest motion, ordered by
 `motionScore` (#1744); the English labels are burned at 64px so they survive the
 band scale.
 
-| Panel | Category        | Source                                     | Window       | Status        |
-| ----- | --------------- | ------------------------------------------ | ------------ | ------------- |
-| 1     | CEO romance     | Shen Qiao Wei Wan — `BV19kGn67EWw`          | 42.0–43.5    | verified      |
-| 2     | rebirth         | Rebirth Home Day One — `BV1ifoPBmEsx`       | 31.0–32.5    | verified      |
-| 3     | time travel     | Zhi Bi — `BV1Dr421n7kJ`                     | 19.5–21.0    | verified      |
-| 4     | family comedy   | Shi Ba Sui Tai Nai Nai                      | 2.0–3.5      | needs source  |
-| 5     | sweet romance   | Shan Hun Lao Ban                            | 5.0–6.5      | needs source  |
-| 6     | revenge         | discovery queue: `复仇 短剧 预告`           | 0.0–1.5      | needs source  |
-| 7     | workplace       | discovery queue: `职场 逆袭 短剧 预告`      | 0.0–1.5      | needs source  |
+| Panel | Category        | Source                                     | Window       | Excerpt (pack `assets/`)                    | Status   |
+| ----- | --------------- | ------------------------------------------ | ------------ | ------------------------------------------- | -------- |
+| 1     | CEO romance     | Shen Qiao Wei Wan — `BV19kGn67EWw`          | 42.0–43.5    | `microdrama-shen-qiao-wei-wan.mp4`          | verified |
+| 2     | rebirth         | Rebirth Home Day One — `BV1ifoPBmEsx`       | 31.0–32.5    | `microdrama-rebirth-home-day-one.mp4`       | verified |
+| 3     | time travel     | Zhi Bi — `BV1Dr421n7kJ`                     | 19.5–21.0    | `microdrama-zhi-bi.mp4`                     | verified |
+| 4     | family comedy   | Shi Ba Sui Tai Nai Nai — `BV1rnshziEZm?p=1` | 24.0–25.5    | `microdrama-shi-ba-sui-tai-nai-nai.mp4`     | verified |
+| 5     | family / elder  | Shan Hun Lao Ban Shi Hao Men — `BV1shUsYzEaZ` | 869.5–871.0 | `microdrama-shan-hun-lao-ban.mp4`          | verified |
+| 6     | revenge         | Yin Ta Ru Shi — `BV1gZ421u7r5`              | 140.0–141.5  | `microdrama-yin-ta-ru-shi.mp4`              | verified |
+| 7     | workplace       | Bei Qiang Gong Hou, Wo Sheng Zhi Le — `BV1tyGx6HEyM` | 121.0–122.5 | `microdrama-bei-qiang-gong.mp4`    | verified |
 
-Panels 4–7 are **not** real links yet. Do not put them in a pack as if they were;
-fill the catalog first, then copy the verified window.
+Panels 4–7 were filled by the 2026-12-05 capture pass (`#1765`). Two titles stay
+out of the wall and carry the new beat windows instead: `Jia Li Jia Wai` and
+`He An Lian Dui Xiang Xian Hun Hou Ai Le` — both `verified-in-pack` in the
+catalog with their own excerpts.
 
 ## `meta.visualDensity` shape
 
@@ -109,6 +113,17 @@ Rules the gate enforces:
 
 ## Catalog and follow-up
 
-`scripts/short-video/assets/microdrama-clips/catalog.json` carries the verified
-entries and the discovery queue. The physical excerpt library (3–5s clips with
-rights notes) is a content-production follow-up, not part of the code gate.
+`scripts/short-video/assets/microdrama-clips/catalog.json` carries 9
+`verified-in-pack` entries and no `needs_source` rows. The 2026-12-05 pass
+(`#1765`) filled the four discovery categories and wrote one 3–5s excerpt per
+title into the consuming pack's gitignored `assets/`:
+
+`microdrama-shen-qiao-wei-wan.mp4` · `microdrama-rebirth-home-day-one.mp4` ·
+`microdrama-zhi-bi.mp4` · `microdrama-shi-ba-sui-tai-nai-nai.mp4` ·
+`microdrama-shan-hun-lao-ban.mp4` · `microdrama-jia-li-jia-wai.mp4` ·
+`microdrama-yin-ta-ru-shi.mp4` · `microdrama-bei-qiang-gong.mp4` ·
+`microdrama-xian-hun-hou-ai.mp4`
+
+The excerpts are muted, cropped per the catalog's `crop` field, 3–4s long, and
+gitignored with the rest of the pack's `assets/`. The catalog remains the
+source of truth for source URL, window, crop and rights note.
