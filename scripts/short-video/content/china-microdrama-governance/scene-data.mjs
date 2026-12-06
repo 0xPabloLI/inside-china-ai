@@ -57,7 +57,8 @@ export const scenes = [
       type: "video",
       path: "assets/microdrama-shen-qiao-wei-wan.mp4",
       videoStartOffsetMs: 2000,
-      source: "Shen Qiao Wei Wan, Bilibili upload of the official trailer, BV19kGn67EWw, captured 2026-12-04",
+      source:
+        "Shen Qiao Wei Wan, Bilibili upload of the official trailer, BV19kGn67EWw, captured 2026-12-04",
       sourceUrl: "https://www.bilibili.com/video/BV19kGn67EWw",
       sourceLang: "zh",
       onScreenLanguage: "zh",
@@ -91,7 +92,8 @@ export const scenes = [
       type: "video",
       path: "assets/microdrama-rebirth-home-day-one.mp4",
       videoStartOffsetMs: 2000,
-      source: "Rebirth Home Day One, Bilibili upload of episode 1, BV1ifoPBmEsx, captured 2026-12-04",
+      source:
+        "Rebirth Home Day One, Bilibili upload of episode 1, BV1ifoPBmEsx, captured 2026-12-04",
       sourceUrl: "https://www.bilibili.com/video/BV1ifoPBmEsx",
       sourceLang: "zh",
       onScreenLanguage: "zh",
