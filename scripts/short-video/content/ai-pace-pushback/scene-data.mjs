@@ -21,7 +21,7 @@ export const scenes = [
     texts: {
       badge: "AI FORUM · HONG KONG",
       subject: "CHINA AI ADVISERS",
-      hookText: "CHINA SAID NO TO THE AI SLOWDOWN",
+      hookText: "CHINA REFUSED THE SLOWDOWN",
     },
   },
   {
@@ -46,6 +46,10 @@ export const scenes = [
       textKind: "ui",
       sourceLang: "en",
       fit: "contain",
+      // A 2.9:1 page capture inside a 820×686 card leaves ~60% of the card
+      // black. Blur extends the same pixels behind the picture so the card
+      // reads as one window instead of a white sliver in a black box.
+      fill: "blur",
       upscale: false,
       animation: "none",
       evidence: true,
@@ -63,7 +67,7 @@ export const scenes = [
     texts: {
       company: "OPENAI · NOV 30",
       action: "SEPTEMBER PAUSE",
-      result: "TOP MODELS PAUSED",
+      result: "FOR SAFETY WORK",
     },
   },
   {
@@ -87,15 +91,16 @@ export const scenes = [
       textKind: "slide",
       sourceLang: "en",
       fit: "contain",
+      fill: "blur",
       upscale: false,
       animation: "none",
     },
     textPlacement: "outside-media",
     voiceover: "Anthropic moved its next model to January and wants a 60 to 90 day wait.",
     texts: {
-      company: "AMODEI · NOV 30",
-      action: "ESSAY PART 2",
-      result: "60 TO 90 DAY WAIT",
+      company: "DARIO AMODEI",
+      action: "ESSAY, PART 2",
+      result: "SLIPS TO JANUARY",
     },
   },
   {
@@ -122,6 +127,7 @@ export const scenes = [
       textKind: "ui",
       sourceLang: "en",
       fit: "contain",
+      fill: "blur",
       upscale: false,
       animation: "none",
       evidence: true,
@@ -135,11 +141,16 @@ export const scenes = [
       },
     },
     textPlacement: "outside-media",
-    voiceover:
-      "At a Hong Kong forum this week, the head of Peng Cheng Laboratory rejected the premise.",
+    // 188 WPM in v1 (5.10s / 16 words): the peak of the whole cut. 0.88 buys
+    // ~0.6s and lands the scene at ~167, inside the new spread gate.
+    ttsSpeed: 0.88,
+    // The proper noun lives on the card, not in the voice: a two-word
+    // fixed-name respelling restores as one timing token and fails canonical
+    // verification against the hyphenated keyEntities form (Gate 1, 2026-12-06).
+    voiceover: "At a Hong Kong forum this week, a Shenzhen lab director rejected the premise.",
     texts: {
-      company: "GAO WEN · HK FORUM",
-      action: "REJECTED THE CALL",
+      company: "GAO WEN",
+      action: "PENG CHENG LAB",
       result: "KEEP BUILDING",
     },
   },
@@ -168,11 +179,14 @@ export const scenes = [
     retentionMechanism: "loop-closure",
     media: null,
     voiceover:
-      "Xue Lan warned labs may not know when a model crosses the line. Self-improvement is already here.",
+      "A Chinese professor warned labs may not know when a model crosses the line. Self-improvement is already here.",
     texts: {
       title: "THE RISK",
       subtitle: "XUE LAN · TSINGHUA",
-      points: ["LABS CANNOT SEE THE LINE", "RECURSION IS ALREADY HERE"],
+      // Two points only: the "recursion" label invented a term the voiceover
+      // never says, and a two-item array renders two 10px dots above the cards
+      // that read as stray pixels. Both are gone.
+      points: ["LABS CAN'T SEE THE LINE", "SELF-IMPROVEMENT IS HERE"],
     },
   },
   {
