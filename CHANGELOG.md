@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.0.2](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.0.1...tanstack_start_ts-v2.0.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **short-video:** resolve ffmpeg-full from PATH on Linux ([37a3516](https://github.com/0xPabloLI/inside-china-ai/commit/37a351651a8cd8c8984e89952ccaadd840b9d986))
+* **short-video:** resolve ffmpeg-full from PATH on Linux ([37e948e](https://github.com/0xPabloLI/inside-china-ai/commit/37e948e59adfe67bfd36fa0be0095a15e483daff))
+* **short-video:** resolve the Linux ffmpeg-full from PATH ([60aa25d](https://github.com/0xPabloLI/inside-china-ai/commit/60aa25d0ecf6c84e187169de4c891eddb8a0415d))
+
 ## [2.0.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.0.0...tanstack_start_ts-v2.0.1) (2026-12-06)
 
 
