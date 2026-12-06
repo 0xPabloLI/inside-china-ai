@@ -20,8 +20,21 @@ export const scenes = [
       "Six weeks. Anthropic pushed its next model back. China's advisers say keep building.",
     texts: {
       badge: "AI FORUM · HONG KONG",
-      subject: "CHINA AI ADVISERS",
+      // 2026-12-06 v5: the old subject "CHINA AI ADVISERS" sat at 64px right
+      // above a 78px claim that also started with "CHINA" — two equal-weight
+      // headlines and a redundant word. The subject is now the person making
+      // the claim; the claim keeps the frame's loudest line.
+      subject: "GAO WEN",
       hookText: "CHINA REFUSED THE SLOWDOWN",
+      highlight: { field: "hookText", text: "SLOWDOWN" },
+      // No revealText: at 80px it is a hair taller than the 78px claim, so the
+      // frame read as two equal headlines (v5 still, 1.2s). The claim is the
+      // hook; the two cards below are the receipts.
+      stats: [
+        { num: "SEP", label: "OPENAI PAUSED" },
+        { num: "6", unit: " WKS", label: "ANTHROPIC DELAY" },
+      ],
+      source: "HKUST FORUM · DEC 2",
     },
   },
   {

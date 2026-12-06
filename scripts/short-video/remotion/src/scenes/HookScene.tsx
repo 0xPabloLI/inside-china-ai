@@ -13,7 +13,7 @@ import { Circle } from "@remotion/rough-notation";
 import type { MediaField, SceneData } from "../types";
 import { BrandBar, BadgePill, StatCard, Slot } from "../components/visuals";
 import { useFocusLight } from "../components/focus-light";
-import { SlideUp, ScaleIn, StampIn } from "../components/animations/entrance";
+import { ScaleIn, StampIn } from "../components/animations/entrance";
 import { SPACING, ANNOTATION, CANVAS, COLOR, accentColorFor } from "../components/shared";
 import { NumberPulse, ScanSweep } from "../components/animations/loops";
 import { MediaBackground } from "../components/MediaBackground";
@@ -142,11 +142,11 @@ export const HookScene: React.FC<{ scene: SceneData; duration: number; contentDi
   const hookBand = hookMediaBand(media);
 
   // #738: the focal — a number when the pack is number-led, otherwise the
-  // claim — is the protagonist. The reveal is the one event that may take the
-  // light off it. Only the branch that renders asks for the light, so the
-  // wireframe never lights two heroes.
+  // claim — is the protagonist. Only the branch that renders asks for the
+  // light, so the wireframe never lights two heroes. The claim reads its light
+  // as a hard drop shadow only (see the claim block); `useFocusLight` is not
+  // called for it, because the amber halo is exactly what read as ink bleed.
   const numberLight = useFocusLight("hook", "bigNumber", duration);
-  const hookTextLight = useFocusLight("hook", "hookText", duration);
   const revealLight = useFocusLight("hook", "revealText", duration);
 
   // Media-led dispatch (2026-11-15): the picture is the protagonist and the
@@ -193,8 +193,13 @@ export const HookScene: React.FC<{ scene: SceneData; duration: number; contentDi
             canvas, below discrimination threshold in the delivered frame.
             #738 removed the corner radial tint: a second key light with no
             subject. Only the sweep remains; the hook's number/claim is the
-            only thing that glows. */}
-        <ScanSweep duration={duration} />
+            only thing that glows.
+            2026-12-06 v5: the sweep is a thin full-width light line. Over a
+            centred text block it reads as a stray rule crossing the copy (the
+            ai-pace-pushback hook shipped with one at y≈900), so it now runs
+            only in the number-led variant — that branch has a big numeric
+            subject to sweep across, and its pulse still carries motion. */}
+        {txt.bigNumber && <ScanSweep duration={duration} />}
         <BrandBar showBrand={!txt.badge} bleed={!!media && media.mode !== "card"} />
 
         {/* Kicker slot — optional badge pill (NOT breaking badge) */}
@@ -417,8 +422,17 @@ export const HookScene: React.FC<{ scene: SceneData; duration: number; contentDi
                       color: COLOR.text,
                       letterSpacing: "2px",
                       lineHeight: 1.1,
-                      // #738: the claim is the protagonist in the claim-led hook.
-                      ...hookTextLight,
+                      // #738's protagonist light is a 24px + 80px amber halo.
+                      // On 78px serif caps at 1080p it reads as ink bleed: the
+                      // v5 still at 1.2s showed a brown smudge behind every
+                      // glyph, which is why the ai-pace-pushback hook was
+                      // rejected twice. The claim is already the largest
+                      // object in the frame, so it keeps only the hard drop
+                      // shadow (depth, no colour) and the amber underline
+                      // carries the accent. The number-led branch keeps its
+                      // light — a giant numeral can wear a halo without
+                      // looking smeared.
+                      textShadow: "0 4px 12px rgba(0,0,0,0.55)",
                     }}
                   >
                     <SplitHighlight
@@ -473,17 +487,20 @@ export const HookScene: React.FC<{ scene: SceneData; duration: number; contentDi
         <Slot variant="support" top={HOOK_BANDS.support.top} height={HOOK_BANDS.support.height}>
           {stats.length > 0 && (
             <div style={{ display: "flex", gap: 24, justifyContent: "center", width: "100%" }}>
+              {/* Cover-frame contract: the cards are the receipts behind the
+                  claim, and frame 0 is the TikTok cover. A 0.8s SlideUp left
+                  the thumbnail with a floating source line and an empty lower
+                  third (v5 still, 0.2s), so the cards now rest from frame 0. */}
               {stats.map((s, i) => (
-                <SlideUp key={i} delay={0.8 + i * 0.15} duration={0.5}>
-                  <StatCard
-                    num={s.num}
-                    unit={s.unit}
-                    label={s.label}
-                    color={i === 0 ? COLOR.amber : color}
-                    sceneId={sceneId}
-                    index={i}
-                  />
-                </SlideUp>
+                <StatCard
+                  key={i}
+                  num={s.num}
+                  unit={s.unit}
+                  label={s.label}
+                  color={i === 0 ? COLOR.amber : color}
+                  sceneId={sceneId}
+                  index={i}
+                />
               ))}
             </div>
           )}
