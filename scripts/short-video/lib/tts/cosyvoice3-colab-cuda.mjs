@@ -79,11 +79,46 @@ export function resolveColabBin(deps = {}) {
   return "colab";
 }
 
+/**
+ * Reachability probe for the Colab control plane (#1785).
+ *
+ * The CLI and ADC can be installed on a host that cannot reach Google at all
+ * (the cloud VM egress allows Kaggle/Modal/Feishu but not `*.googleapis.com`).
+ * Availability must fail closed there: otherwise the CUDA chain selects Colab
+ * as its rank-2 link and the run dies at `colab run`, skipping Modal entirely.
+ * Cached per process — the answer cannot change inside one TTS batch.
+ */
+let colabReachability = null;
+export async function colabReachable(deps = {}) {
+  if (process.env.COSYVOICE3_COLAB_SKIP_PROBE === "1") return true;
+  const fetchImpl = deps.fetchImpl;
+  if (!fetchImpl && colabReachability !== null) return colabReachability;
+  let reachable;
+  try {
+    const res = await (fetchImpl ?? fetch)("https://colab.research.google.com", {
+      method: "HEAD",
+      signal: AbortSignal.timeout(3000),
+    });
+    reachable = res.status < 500;
+  } catch {
+    reachable = false;
+  }
+  if (!fetchImpl) colabReachability = reachable;
+  return reachable;
+}
+
 async function isAvailable(deps = {}) {
   if (deps.assumeAvailable === true) return true;
   if (!existsSync(COLAB_TEMPLATE)) return false;
   if (!existsSync(deps.refAudioPath ?? CV3_REF_AUDIO)) return false;
   if (!existsSync(ADC_PATH)) return false;
+  if (!(await colabReachable(deps))) {
+    console.log(
+      "  ⚠️ [Colab] CLI and ADC are present but colab.research.google.com is unreachable — " +
+        "treating Colab as unavailable (set COSYVOICE3_COLAB_SKIP_PROBE=1 to bypass)",
+    );
+    return false;
+  }
   try {
     const probe = deps.execFile ?? execFileAsync;
     // `colab` has no --version flag (Click exits 2); help is the probe.
