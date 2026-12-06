@@ -429,7 +429,7 @@ hook 之后紧随一张覆盖全部 scene 的预览表。TTS 按 batch 计费—
 
 **`main.mjs` 支持**：`node main.mjs --content <dir>`（如 `deepseek`、`distillation/pt1`、`restraint/pt1`；要求目录内 `meta.mjs` + `scene-data.mjs` 两者齐备）。
 
-> **默认声明（2026-09-10 用户裁决，长期约定）**：本 Stage **默认不调用 TikTok CSI / AI Outline**。默认路径 = 自有架构（S.T.A.R.T. 主框架 + 自有 hashtag/title/caption 策略），Agent 静默执行、不暂停、不询问。仅当用户在对话中**显式点名**（如"用 TikTok AI Outline"、"让 TikTok 帮我写 tag/caption/分镜"）时才启用 opt-in 路径（见步骤 5）。
+> **默认声明（2026-09-10 用户裁决，长期约定）**：本 Stage **默认不调用 TikTok CSI / AI Outline**。默认路径 = 自有架构（S.T.A.R.T. 主框架 + 自有 hashtag/caption 策略；TikTok 无 title 字段），Agent 静默执行、不暂停、不询问。仅当用户在对话中**显式点名**（如"用 TikTok AI Outline"、"让 TikTok 帮我写 tag/caption/分镜"）时才启用 opt-in 路径（见步骤 5）。
 
 ### 步骤
 
@@ -439,7 +439,7 @@ hook 之后紧随一张覆盖全部 scene 的预览表。TTS 按 batch 计费—
 4. **提炼核心叙事线** — 从素材中提取 3-5 个关键点，确定每个 scene 的素材需求（详见 `docs/video-script-writing-guide.md` → Scene 模板）。素材菜单里包含**真实截图**这一项：断言建立在具体公开页面上时，该 scene 用那个页面的实拍（约定与语言规范见同文档 → 截图证据约定）
 5. **AI Outline 话题描述（opt-in 旁路，默认跳过）** — **默认整步跳过**（等价于旧的"用户跳过"降级分支）：不生成话题描述、不暂停、不询问。仅当用户显式点名启用时：Agent 基于核心叙事线生成一段含具体公司名+数字+事件的话题描述（≤30 词），输出到对话中，**Agent 暂停**等用户在 TikTok 移动端 CSI → AI Outline 中输入并抄回结果。
 6. **按 S.T.A.R.T. 映射表设计 scene** — 逐 scene 按叙事角色设计。每个 scene 填写 `narrativeRole`（S.T.A.R.T. 角色）和 `retentionMechanism`（留存机制），以及 voiceover、素材需求。W7 检查 open loop (S2)、W8 检查 pattern interrupt (S5)、W9 检查 loop closure (S9)；三项均为编辑建议（不阻断，见 MRL-2）。详见 `docs/video-script-writing-guide.md` → Step 3。每个 scene 的画面描述与 `assetNeed` 先过同文档 → 画面描述合同（锚点 / 动作 / 结果，#529）。
-7. **设计 SEO 标题**（≤60 chars）——默认只用 Agent 自有生成的 title；仅当 opt-in 且已拿到 AI Outline 结果时才对比两者取更优者
+7. **不生成 title** —— TikTok 没有 title 字段。把 hook 放在 caption 第一句（≤100 chars），正文不超过 200 chars，再接 3-5 个 hashtags；不要为发布包写 `title` 字段。
 8. **写 `scene-data.mjs`** — 逐 scene 写入 scene-data（新建 content dir 时见 `docs/content-scaffold-guide.md`）。**素材密度是门不是建议（#1296）**：`checkMediaDensity` 要求「可承载画面的场次」（排除 `data` / `stat-reveal` / `cta` 与人工策展的 `hook`）里至少 `min(2, 场次数)` 场带 `media`。**它不在 preflight 拦截**——preflight 跑在 Step 1.5 之前，而画面是这一趟跑出来的（采购 → 生成），在那里判 FAIL 会死锁；preflight 只报 `Media density (pre-generation)` 警告，硬拦截在 **Step 1.6**（生成之后、渲染之前）。2026-11-13 三条视频全空，就是 17/37 个包零画面却一路绿灯的结果。每个 scene 的 `media` 字段必须匹配 Step 4 确定的素材要求——未手工指定 media 的 scene 写 `assetNeed`（**密度门的达标路径**，也决定 VLM 判据）与 `searchHints`（可选，具体→泛化，最多 4 条）；不写也不会失去认领：asset-sourcer 会从 voiceover 派生 claim（#354）。asset-sourcer 按 claim 做 per-scene 搜索 + VLM 相关性审查 + 跨内容复用上限，采购按 **stock video 优先**（#355 D1a；见 `docs/video-script-writing-guide.md` → assetNeed / searchHints 约定）。**不再需要逐 scene 选 `mediaStrategy`**（#355）：缺省/`"asset"` 走同一条兜底链——采购（视频优先）→ 复用/upscale → 生成（默认 T2I 快路径；有 `aiVideo.prompt` 且视频预算允许时 T2V）→ 纯版式。只有需要覆盖时才写：`"source-only"`（只采购、绝不生成）、`"b-roll"` / `"ai-image"`（跳过采购直接生成、必须配 8 维 `aiVideo.prompt` / 6 维 `aiImage.prompt`）、`"asset-then-broll"` / `"asset-then-ai-image"`（先采购、落空再按指定形态生成）。链上自动生成的静图 prompt 依次取自 `aiImage.prompt` / `assetNeed` / voiceover；显式生成策略仍必须手写 prompt。字段契约、模板、预算与 HITL 见 `docs/video-production-runbook.md` → B-roll Generation 与 AI Image (T2I) generation。落盘时若实质改写了 Step 0 已确认的台词、数字或 scene 组成，按 MRL-2 的「改动回流守卫」先给用户看改动行。
    **长活动镜头覆盖（2026-12-04 用户口径）**：听证、发布会、长活动按每 40–45s **4–6 个不同真实机位**规划（wide room、subject at table、questioner/reaction、arrival、exterior），不能反复裁同一路画面。声明 `meta.eventCoverage = { kind, minDistinctShots, shots: [{ scene, label }] }`：每个 motion scene 至少要出现一次，label 必须唯一，40s+ 默认至少 4 个（更短至少 3 个）；`storyType` 含 hearing/press-conference/keynote/conference 时未声明即 FAIL（product/model launch 不强制）。`checkEventCoverage` 在 preflight 对重复 label、漏掉的 motion scene、低于声明数量直接 FAIL。拿不到多机位时在 source doc 说明，用 arrival/exterior/stills 补足，不要伪造 coverage。
    **文化/娱乐包需要剪辑墙，不是最低覆盖（#1746，2026-12-04 用户口径）**：微短剧 / 电影 / 剧集 / 综艺按每 45–60s **8–12 个不同真实动态素材**规划，montage 单镜 1.5–3s，优先 6–9 格 trope wall；静帧只用于官方文件、会议照、引用卡，两个动态素材加一张图表不算视觉处理。声明 `meta.visualDensity = { kind, clips: [{ scene, source, startSec, endSec, montage }], stills: [{ scene, reason }] }`：`clips` 里一行 = 一个剪辑点，trope wall 的每一格都是一行，`source` 相同的行只算一个 distinct，复用同一素材不能凑数；`stills` 只允许 `official-document` / `meeting-photo` / `quote-card` 三种原因，声明的静帧仍计入 30% 上限。默认阈值 ≥8 distinct motion clips / 静帧占比 ≤30% / montage 单镜 ≤3s / 每 15s ≥4 剪，可在 `visualDensity` 内按题材覆盖。`checkVisualDensity` 在 preflight 与 Step 1.6 同判；新文化包（`contentCategory` 或 `storyType` 命中 culture/entertainment/microdrama/film/tv/variety）未声明即 FAIL，旧包不追溯。参考分镜与可复用片段目录见 `docs/refs/microdrama-visual-density-storyboard.md`。
@@ -722,9 +722,9 @@ node scripts/short-video/verify-hook-payoff.mjs --content <dir> --semantic --str
 
 ### AI Outline 话题描述规则（Step 5 细则，仅 opt-in 时适用）
 
-> TikTok AI Outline 仅移动端可用。输出质量取决于输入具体度——含公司名+数字时大幅提升。实测（2026-08-27）：泛输入→clickbait；具体输入→Title/Hook/Hashtags 均可用。
+> TikTok AI Outline 仅移动端可用。输出质量取决于输入具体度——含公司名+数字时大幅提升。实测（2026-08-27）：泛输入→clickbait；具体输入→Hook/Hashtags 均可用。
 
-**AI Outline 输出用途**：消费映射表→Step 5 scene 设计；Hashtags→对比标签池；Hook→参考改写；Title→对比取优。Script 内容不用。
+**AI Outline 输出用途**：消费映射表→Step 5 scene 设计；Hashtags→对比标签池；Hook→参考改写。TikTok 没有 title 字段，AI Outline 的 Title 不进入发布包。Script 内容不用。
 
 要求（1-2 句≤30 词、含公司名+数字+事件）与降级路径见 Step 5。
 

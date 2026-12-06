@@ -24,11 +24,12 @@ const mockMetadata = {
 };
 
 describe("buildCaption", () => {
-  it("assembles title + description into caption", () => {
+  it("uses description only and ignores the legacy title field", () => {
     const result = buildCaption(mockMetadata);
     expect(result).toBe(
-      "DeepSeek's $1.4B Funding Round Paused\n\nA leaked investor meeting reveals DeepSeek's strategy.\nFollow for more China AI news.\n\n#chinaai #deepseek #ai",
+      "A leaked investor meeting reveals DeepSeek's strategy.\nFollow for more China AI news.\n\n#chinaai #deepseek #ai",
     );
+    expect(result).not.toContain("Funding Round Paused");
   });
 
   it("caption is <= 2200 chars", () => {
@@ -45,14 +46,14 @@ describe("buildCaption", () => {
     expect(result.length).toBeLessThanOrEqual(2200);
   });
 
-  it("handles missing title gracefully", () => {
+  it("handles caption without a title", () => {
     const result = buildCaption({ description: "desc" });
     expect(result).toBe("desc");
   });
 
-  it("handles missing description gracefully", () => {
+  it("does not fall back to a legacy title", () => {
     const result = buildCaption({ title: "Title" });
-    expect(result).toBe("Title");
+    expect(result).toBe("");
   });
 
   it("handles empty metadata", () => {
