@@ -1311,40 +1311,54 @@ export async function preflightKernelSlot(kernelId, opts = {}, deps = {}) {
       }
     }
     if (!isTerminal(lastTarget) && lastTarget.phase === "queued" && reclaimStale) {
-      // An interrupted run leaves its own kernel QUEUED; nothing will ever
-      // start it, and every later run behind the same slug waits on it (#1785).
-      // QUEUED holds no GPU and no output, so deleting it is free.
-      log(
-        `  ♻️ [Kaggle] Slot precheck: ${kernelId} sat QUEUED for ${fmtDuration(waitedMs)} — ` +
-          `deleting the orphan so the next push can take the slot ` +
-          `(set COSYVOICE3_KAGGLE_RECLAIM_STALE=0 to keep it)`,
-      );
-      try {
-        const deleted = await deleteOwnKernel(kernelId, { execFile, timeoutMs: probeTimeoutMs });
-        const after = await probeKernelStatus(kernelId, { execFile, probeTimeoutMs });
-        if (isTerminal(after)) {
-          lastTarget = after;
-        } else if (after.phase === "unknown") {
-          // A successful delete makes the status probe 404; treat that as gone.
-          lastTarget = {
-            ...after,
-            phase: "cancel",
-            statusLine: `deleted (${deleted || "no output"})`,
-          };
-        }
-        if (isTerminal(lastTarget)) {
-          log(`  ✓ [Kaggle] Slot precheck: ${kernelId} deleted — safe to push`);
-        } else {
+      // `lastTarget` can be stale: a failed probe keeps the previous phase, and
+      // the kernel may have flipped QUEUED → RUNNING since that poll. Deleting
+      // a RUNNING kernel destroys in-flight work, so the delete is gated on one
+      // fresh probe that still reads QUEUED. An unreadable fresh probe is not
+      // evidence of QUEUED and aborts the reclaim.
+      const fresh = await probeKernelStatus(kernelId, { execFile, probeTimeoutMs });
+      if (!fresh.ok || fresh.phase !== "queued") {
+        log(
+          `  ⚠️ [Kaggle] Slot precheck: ${kernelId} reads ` +
+            `${fresh.phase.toUpperCase()} on a fresh probe — not deleting it`,
+        );
+        if (fresh.phase !== "unknown") lastTarget = fresh;
+      } else {
+        // An interrupted run leaves its own kernel QUEUED; nothing will ever
+        // start it, and every later run behind the same slug waits on it (#1785).
+        // QUEUED holds no GPU and no output, so deleting it is free.
+        log(
+          `  ♻️ [Kaggle] Slot precheck: ${kernelId} sat QUEUED for ${fmtDuration(waitedMs)} — ` +
+            `deleting the orphan so the next push can take the slot ` +
+            `(set COSYVOICE3_KAGGLE_RECLAIM_STALE=0 to keep it)`,
+        );
+        try {
+          const deleted = await deleteOwnKernel(kernelId, { execFile, timeoutMs: probeTimeoutMs });
+          const after = await probeKernelStatus(kernelId, { execFile, probeTimeoutMs });
+          if (isTerminal(after)) {
+            lastTarget = after;
+          } else if (after.phase === "unknown") {
+            // A successful delete makes the status probe 404; treat that as gone.
+            lastTarget = {
+              ...after,
+              phase: "cancel",
+              statusLine: `deleted (${deleted || "no output"})`,
+            };
+          }
+          if (isTerminal(lastTarget)) {
+            log(`  ✓ [Kaggle] Slot precheck: ${kernelId} deleted — safe to push`);
+          } else {
+            log(
+              `  ⚠️ [Kaggle] Slot precheck: ${kernelId} still ${after.phase.toUpperCase()} ` +
+                `after delete (${deleted || "no output"})`,
+            );
+          }
+        } catch (e) {
           log(
-            `  ⚠️ [Kaggle] Slot precheck: ${kernelId} still ${after.phase.toUpperCase()} ` +
-              `after delete (${deleted || "no output"})`,
+            `  ⚠️ [Kaggle] Slot precheck: could not delete ${kernelId}: ` +
+              `${firstLine(String(e.stderr || e.stdout || e.message || "unknown").trim())}`,
           );
         }
-      } catch (e) {
-        log(
-          `  ⚠️ [Kaggle] Slot precheck: could not delete ${kernelId}: ` +
-            `${firstLine(String(e.stderr || e.stdout || e.message || "unknown").trim())}`,
-        );
       }
     }
     if (!isTerminal(lastTarget)) {

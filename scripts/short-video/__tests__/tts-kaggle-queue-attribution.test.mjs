@@ -202,7 +202,15 @@ describe("preflightKernelSlot — never stack a version behind a live slug (#135
     const { execFile, commands } = makeCli({
       list: JSON.stringify([{ ref: "xpabloli/k", lastRunTime: iso(3_600_000) }]),
       statuses: {
-        "xpabloli/k": ["k queued: now", "k queued: now", "k queued: now", "k queued: now", gone],
+        // initial probe + three polls, one fresh pre-delete probe, then gone
+        "xpabloli/k": [
+          "k queued: now",
+          "k queued: now",
+          "k queued: now",
+          "k queued: now",
+          "k queued: now",
+          gone,
+        ],
       },
     });
     const { deps } = makeClock();
@@ -216,6 +224,30 @@ describe("preflightKernelSlot — never stack a version behind a live slug (#135
     expect(logs.some((l) => l.includes("deleting the orphan"))).toBe(true);
     expect(logs.some((l) => l.includes("deleted — safe to push"))).toBe(true);
     expect(result.target.phase).toBe("cancel");
+  });
+
+  it("does not delete when the fresh pre-delete probe reads RUNNING", async () => {
+    const { execFile, commands } = makeCli({
+      list: JSON.stringify([{ ref: "xpabloli/k", lastRunTime: iso(60_000) }]),
+      statuses: {
+        "xpabloli/k": [
+          "k queued: now",
+          "k queued: now",
+          "k queued: now",
+          "k queued: now",
+          "k running: now",
+        ],
+      },
+    });
+    const { deps } = makeClock();
+    await expect(
+      preflightKernelSlot(
+        "xpabloli/k",
+        { waitBudgetMs: 3000, pollIntervalMs: 1000 },
+        { execFile, ...deps, log: () => {} },
+      ),
+    ).rejects.toThrow(/still RUNNING/);
+    expect(commands.some((c) => c.includes("kaggle kernels delete"))).toBe(false);
   });
 
   it("keeps a QUEUED slug and fails closed when reclaim is disabled", async () => {
