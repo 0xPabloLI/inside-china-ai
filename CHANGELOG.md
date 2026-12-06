@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.0.3...tanstack_start_ts-v2.1.0) (2026-12-06)
+
+
+### Features
+
+* **microdrama:** 7-panel wall + 14-cut 47s cut ([#1771](https://github.com/0xPabloLI/inside-china-ai/issues/1771)) ([#1789](https://github.com/0xPabloLI/inside-china-ai/issues/1789)) ([582e4f6](https://github.com/0xPabloLI/inside-china-ai/commit/582e4f62804f38467966c898d10da9db4e53fb3d))
+
 ## [2.0.3](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.0.2...tanstack_start_ts-v2.0.3) (2026-12-06)
 
 
