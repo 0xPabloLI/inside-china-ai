@@ -591,15 +591,15 @@ pip3 install pysubs2   # ASS subtitle generation
 
 > Full configuration (max effort parameters, post-processing matrix, prosody) in `docs/video-production-runbook.md` → TTS Engine Configuration.
 
-| Priority | Engine                     | Venv / Runtime                   | Notes                                                                                     |
-| -------- | -------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1        | **CosyVoice3-Kaggle-CUDA** | Kaggle CLI + `~/.kaggle`         | DEFAULT (ADR-0019). P100, full emotion fidelity, ~8-10min/batch, 30h/week.                |
-| 2        | **CosyVoice3-Colab-CUDA**  | Python `colab-cli` + Google ADC  | FREE FALLBACK. Same CosyVoice3 CUDA voice; tried before the paid provider.                |
-| 3        | **CosyVoice3-Modal-CUDA**  | Modal CLI + `modal token new`    | PAID FALLBACK. A100, same CUDA emotion as Kaggle; used when the free CUDA slots fail.     |
-| —        | **CosyVoice3-MLX**         | `~/.video-tts-env` (Python 3.12) | Apple-Silicon-only opt-in (`TTS_ENGINE=cosyvoice3-mlx`). Not in the automatic chain.      |
-| —        | **F5-TTS-MLX**             | `~/.video-tts-env` (Python 3.12) | Apple-Silicon-only opt-in (`TTS_ENGINE=f5-mlx` + `TTS_ALLOW_LOCAL=1`). Last local resort. |
-| —        | edge-tts                   | npm                              | Manual opt-in only; network-dependent, no voice cloning.                                  |
-| —        | macOS say                  | built-in                         | Manual opt-in only; last resort, no voice cloning.                                        |
+| Priority | Engine                     | Venv / Runtime                                            | Notes                                                                                                                                                                                                                                    |
+| -------- | -------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | **CosyVoice3-Kaggle-CUDA** | Kaggle CLI + `~/.kaggle`                                  | DEFAULT (ADR-0019). P100, full emotion fidelity, ~8-10min/batch, 30h/week.                                                                                                                                                               |
+| 2        | **CosyVoice3-Colab-CUDA**  | Python `colab-cli` + Google ADC + reachable control plane | FREE FALLBACK. Same CosyVoice3 CUDA voice; tried before the paid provider. Availability probes `colab.research.google.com` (3s, cached); CLI+ADC without Google egress counts as unavailable (`COSYVOICE3_COLAB_SKIP_PROBE=1` bypasses). |
+| 3        | **CosyVoice3-Modal-CUDA**  | Modal CLI + `modal token new`                             | PAID FALLBACK. A100, same CUDA emotion as Kaggle; used when the free CUDA slots fail.                                                                                                                                                    |
+| —        | **CosyVoice3-MLX**         | `~/.video-tts-env` (Python 3.12)                          | Apple-Silicon-only opt-in (`TTS_ENGINE=cosyvoice3-mlx`). Not in the automatic chain.                                                                                                                                                     |
+| —        | **F5-TTS-MLX**             | `~/.video-tts-env` (Python 3.12)                          | Apple-Silicon-only opt-in (`TTS_ENGINE=f5-mlx` + `TTS_ALLOW_LOCAL=1`). Last local resort.                                                                                                                                                |
+| —        | edge-tts                   | npm                                                       | Manual opt-in only; network-dependent, no voice cloning.                                                                                                                                                                                 |
+| —        | macOS say                  | built-in                                                  | Manual opt-in only; last resort, no voice cloning.                                                                                                                                                                                       |
 
 **Environment variables**:
 

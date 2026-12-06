@@ -195,6 +195,50 @@ describe("preflightKernelSlot — never stack a version behind a live slug (#135
     expect(commands.some((c) => c.includes("kaggle kernels push"))).toBe(false);
   });
 
+  it("deletes an orphan QUEUED slug after the budget and proceeds (#1785)", async () => {
+    const gone = Object.assign(new Error("Command failed: kaggle kernels status"), {
+      stdout: "Cannot access kernel 'xpabloli/k' (Permission 'kernels.get' was denied).",
+    });
+    const { execFile, commands } = makeCli({
+      list: JSON.stringify([{ ref: "xpabloli/k", lastRunTime: iso(3_600_000) }]),
+      statuses: {
+        "xpabloli/k": ["k queued: now", "k queued: now", "k queued: now", "k queued: now", gone],
+      },
+    });
+    const { deps } = makeClock();
+    const logs = [];
+    const result = await preflightKernelSlot(
+      "xpabloli/k",
+      { waitBudgetMs: 3000, pollIntervalMs: 1000 },
+      { execFile, ...deps, log: (msg) => logs.push(msg) },
+    );
+    expect(commands.some((c) => c.includes("kaggle kernels delete xpabloli/k -y"))).toBe(true);
+    expect(logs.some((l) => l.includes("deleting the orphan"))).toBe(true);
+    expect(logs.some((l) => l.includes("deleted — safe to push"))).toBe(true);
+    expect(result.target.phase).toBe("cancel");
+  });
+
+  it("keeps a QUEUED slug and fails closed when reclaim is disabled", async () => {
+    process.env.COSYVOICE3_KAGGLE_RECLAIM_STALE = "0";
+    try {
+      const { execFile, commands } = makeCli({
+        list: JSON.stringify([{ ref: "xpabloli/k", lastRunTime: iso(60_000) }]),
+        statuses: { "xpabloli/k": "k queued: now" },
+      });
+      const { deps } = makeClock();
+      await expect(
+        preflightKernelSlot(
+          "xpabloli/k",
+          { waitBudgetMs: 3000, pollIntervalMs: 1000 },
+          { execFile, ...deps, log: () => {} },
+        ),
+      ).rejects.toThrow(/still QUEUED[\s\S]*Not pushing/);
+      expect(commands.some((c) => c.includes("kaggle kernels delete"))).toBe(false);
+    } finally {
+      delete process.env.COSYVOICE3_KAGGLE_RECLAIM_STALE;
+    }
+  });
+
   it("keeps waiting (and fails closed) when the status probe dies mid-wait", async () => {
     const probeError = Object.assign(new Error("Command failed"), {
       stdout: "504 Gateway Timeout",

@@ -11,6 +11,7 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { buildWavBuffer } from "../lib/audio/wav.mjs";
 import {
+  colabReachable,
   createCosyVoice3ColabCudaEngine,
   parseColabOutput,
   renderColabScript,
@@ -26,6 +27,25 @@ describe("engine chain", () => {
     expect(PRIORITY.indexOf("cosyvoice3-colab-cuda")).toBeLessThan(
       PRIORITY.indexOf("cosyvoice3-modal-cuda"),
     );
+  });
+});
+
+describe("colabReachable", () => {
+  it("is false when Google is unreachable despite an installed CLI", async () => {
+    const fetchImpl = async () => {
+      throw new Error("getaddrinfo ENOTFOUND colab.research.google.com");
+    };
+    expect(await colabReachable({ fetchImpl })).toBe(false);
+  });
+
+  it("is true when the Colab control plane answers", async () => {
+    const fetchImpl = async () => ({ status: 200 });
+    expect(await colabReachable({ fetchImpl })).toBe(true);
+  });
+
+  it("is false on a 5xx from the control plane", async () => {
+    const fetchImpl = async () => ({ status: 503 });
+    expect(await colabReachable({ fetchImpl })).toBe(false);
   });
 });
 
