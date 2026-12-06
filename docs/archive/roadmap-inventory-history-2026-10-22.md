@@ -1321,6 +1321,6 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 - **轮转记账 5 个已合并 PR（逐条 PR #N）**：
   - PR #1786 `03f6c1bf` — 回收遗留 QUEUED Kaggle 内核 + Colab 控制面探测（`#1785`）
   - PR #1781 `e88df10a` — TTS 自动链收敛 CUDA-only、跨主机一致（无票主）
-  - PR #1778 `37a35165` — Linux 从 PATH 解析 ffmpeg-full，修 #394 字幕门禁误判
+  - PR #1778 `37a35165` — Linux 从 PATH 解析 ffmpeg-full，修 #394 字幕门禁误判（无票主）
   - PR #1776 `bd1e2311` — edge-tts / say 需显式接受模板音色（无票主）
   - PR #1773 `2b03aeea` — drop title field + Linux 管线 + 两个内容包（无票主）
