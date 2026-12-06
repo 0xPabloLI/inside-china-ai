@@ -93,6 +93,7 @@ import { checkEventCoverage } from "./event-coverage.mjs";
 import { checkVisualDensity } from "./visual-density.mjs";
 import { checkTextPlacement } from "./text-placement.mjs";
 import { checkTextSafeGeometry } from "./text-safe-geometry.mjs";
+import { EVIDENCE_CARD } from "./safe-zones.mjs";
 import { checkBarCopyFit } from "./bar-copy-fit.mjs";
 import { checkMediaLanguageContract } from "./media-language.mjs";
 import { checkCropContract } from "./crop-contract.mjs";
@@ -2885,6 +2886,150 @@ export function checkMediaDensityPreflight(scenes, opts = {}) {
   );
 }
 
+/**
+ * Contain-band coverage (2026-12-06): a contained picture has to fill
+ * the window it is given, or the window is the defect.
+ *
+ * The evidence card is a fixed 820×594 box; `fit:"contain"` keeps the whole
+ * capture but scales it to the card's WIDTH, so a wide page slice only ever
+ * covers a stripe of the height — 1416×482 covers 47%, 2000×1000 covers 69%.
+ * Everything above and below that stripe is the card's own canvas, i.e. black.
+ * v1 of ai-pace-pushback shipped three of these (47 / 69 / 47% coverage) and
+ * measured 81-97% near-black frames; every existing gate passed because
+ * `fit:"contain"` was legal, the bytes were intact and the provenance matched.
+ *
+ * The contract: a card whose picture covers less than 72% of the card height
+ * must declare a bed — `fill:"blur"` (same-source extension, the preferred
+ * answer) or `"flat"` (a deliberate screen on the canvas). The card is 820×594,
+ * so 16:9 covers 78% (pass) and a 2:1 slice covers 69% (fail); 2.9:1 covers
+ * 47%.
+ *
+ * Dimensions come from `mediaDimensions` (verify-video probes each declared
+ * still). A file that does not exist yet is skipped here — this check runs
+ * again from `checkFinalMedia` after sourcing, which is where a newly captured
+ * asset gets measured.
+ */
+export function checkContainBandCoverage(scenes, { mediaDimensions = null } = {}) {
+  const CHECK = "Contain-band coverage";
+  const CATEGORY = "Media";
+  const results = [];
+  if (!mediaDimensions) return results;
+  if (process.env.VIDEO_ALLOW_THIN_BAND === "1") {
+    return [
+      {
+        level: "warn",
+        category: CATEGORY,
+        check: CHECK,
+        detail: "waived by VIDEO_ALLOW_THIN_BAND=1 — contained pictures may leave bare canvas",
+      },
+    ];
+  }
+  const MIN_COVERAGE = 0.72;
+  for (const scene of scenes || []) {
+    const media = scene?.media;
+    if (!media || media.type !== "image") continue;
+    if (media.fit !== "contain" || media.mode !== "card") continue;
+    if (resolveRenderLayout(scene) !== "media-bottom-bar") continue;
+    if (media.fill === "blur" || media.fill === "flat" || media.backdrop) continue;
+    const dims = mediaDimensions[scene.id] ?? mediaDimensions[String(scene.id)];
+    if (!dims?.width || !dims?.height) continue;
+    const aspect = dims.width / dims.height;
+    const pictureHeight = Math.min(EVIDENCE_CARD.height, EVIDENCE_CARD.width / aspect);
+    const coverage = pictureHeight / EVIDENCE_CARD.height;
+    if (coverage >= MIN_COVERAGE) continue;
+    const bare = Math.round(EVIDENCE_CARD.height - pictureHeight);
+    results.push({
+      level: "fail",
+      category: CATEGORY,
+      check: CHECK,
+      detail: `Scene ${scene.id}: ${dims.width}×${dims.height} (${aspect.toFixed(2)}:1) fills ${Math.round(coverage * 100)}% of the ${EVIDENCE_CARD.width}×${EVIDENCE_CARD.height} evidence card — a ${Math.round(pictureHeight)}px strip with ${bare}px of bare canvas around it`,
+      fix: `Add \`fill: "blur"\` to scene ${scene.id}'s media (same-source extension behind the capture), or recapture the evidence at 4:3 or taller`,
+    });
+  }
+  return results;
+}
+
+/**
+ * Per-scene pace spread (2026-12-06).
+ *
+ * The existing WPM contract is absolute: 115 floor, 225 hard ceiling, 165
+ * target. A scene at 209 passes all three — and that is exactly how v1
+ * shipped 209 WPM next to 116 in the same 42 seconds. Nothing compared the
+ * scenes with each other, so "legal per line, jarring as a cut" had no owner.
+ *
+ * This gate is the video-level view, and it only runs post-render (durations
+ * come from `audio/scene-durations.json`):
+ *   - no BODY scene above 205 WPM — a gross-outlier sanity line just under the
+ *     225 hard block, not a second intelligibility gate, and
+ *   - max − min ≤ 70 WPM across the body of the cut.
+ *
+ * Hook, quote and CTA are excluded from the spread: they are deliberately a
+ * different register (the hook is the energy peak, the quote is slower than
+ * prose by design). Including them would make every well-built cut fail for
+ * its own structure. Waiver: `VIDEO_ALLOW_PACE_SPREAD=1` for a deliberate
+ * staccato cut, recorded in the verify output.
+ */
+export function checkPacingSpread(scenes, { sceneDurations = null } = {}) {
+  const CHECK = "Pace spread (whole cut)";
+  const CATEGORY = "Voiceover";
+  const results = [];
+  if (!sceneDurations || process.env.VIDEO_ALLOW_PACE_SPREAD === "1") return results;
+  const durations = new Map(
+    (Array.isArray(sceneDurations) ? sceneDurations : []).map((row) => [
+      Number(row.sceneId ?? row.id),
+      Number(row.duration),
+    ]),
+  );
+  const rows = [];
+  for (const scene of scenes || []) {
+    const duration = durations.get(Number(scene.id));
+    const text = String(scene?.voiceover ?? "").trim();
+    if (!Number.isFinite(duration) || duration <= 0) continue;
+    if (!/[a-zA-Z]/.test(text)) continue; // whitespace WPM is the EN metric only
+    if (["hook", "quote", "cta"].includes(scene.visualType)) continue;
+    const words = text.split(/\s+/).filter(Boolean).length;
+    if (words < 5) continue;
+    rows.push({ id: scene.id, words, duration, wpm: (words / duration) * 60 });
+  }
+  if (rows.length < 3) return results;
+
+  const HOT = 205;
+  const SPREAD = 70;
+  for (const row of rows) {
+    if (row.wpm <= HOT) continue;
+    results.push({
+      level: "fail",
+      category: CATEGORY,
+      check: CHECK,
+      detail: `Scene ${row.id}: ${row.wpm.toFixed(0)} WPM (${row.words} words / ${row.duration.toFixed(2)}s) — gross outlier above ${HOT}`,
+      fix: `Rewrite scene ${row.id} with fewer syllables, or declare \`ttsSpeed\` ≤ 0.9 (floor 0.85) so the engine actually slows — a short line at the same rate only shortens the scene`,
+    });
+  }
+  const wpms = rows.map((row) => row.wpm);
+  const min = Math.min(...wpms);
+  const max = Math.max(...wpms);
+  if (max - min > SPREAD) {
+    const slow = rows.find((row) => row.wpm === min);
+    const fast = rows.find((row) => row.wpm === max);
+    results.push({
+      level: "fail",
+      category: CATEGORY,
+      check: CHECK,
+      detail: `Body pace range ${min.toFixed(0)}–${max.toFixed(0)} WPM (spread ${(max - min).toFixed(0)} > ${SPREAD}) — scene ${slow?.id} vs scene ${fast?.id} read as two different narrators`,
+      fix: `Bring the fast scene down (\`ttsSpeed\`, floor 0.85) or lift the slow one; one cut should sit inside a ~70 WPM band`,
+    });
+  }
+  if (results.length === 0) {
+    results.push({
+      level: "pass",
+      category: CATEGORY,
+      check: CHECK,
+      detail: `${rows.length} EN scenes · ${min.toFixed(0)}–${max.toFixed(0)} WPM (spread ${(max - min).toFixed(0)})`,
+    });
+  }
+  return results;
+}
+
 // ─── protagonist light (#738) ───
 
 /**
@@ -4378,6 +4523,8 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     ...checkHookMediaContract(scenes),
     ...checkNarrativeMediaWarning(scenes, claimPhrases),
     ...checkMediaDensityPreflight(scenes, { meta }),
+    ...checkContainBandCoverage(scenes, { mediaDimensions: opts.mediaDimensions }),
+    ...checkPacingSpread(scenes, { sceneDurations: opts.sceneDurations }),
     ...checkTextConcatenation(scenes),
     ...checkLayoutField(scenes),
     ...checkSemanticBeats(scenes),

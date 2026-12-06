@@ -40,6 +40,19 @@ import { FAILURE_CLASS } from "./failure-class.mjs";
 export const MAX_TTS_SPEED = 1.2;
 
 /**
+ * Floor for an author-declared slow-down (2026-12-06).
+ *
+ * The #252 ladder only ever speeds a take UP, so [1.0, 1.2] was enough. It is
+ * not enough when one scene is written denser than its neighbours: scene 4 of
+ * r-20261206T025456 measured 209 WPM against 116-155 elsewhere, and the clamp
+ * silently rewrote the authored 0.88 to 1.0 — the fix looked applied and
+ * changed nothing. 0.85 is the mirror of the 1.2 ceiling (the same 15% band)
+ * and stays above the point where CosyVoice3's mel interpolation audibly
+ * blurs consonants in our A/B takes.
+ */
+export const MIN_TTS_SPEED = 0.85;
+
+/**
  * Hook speed floor (#244, 2026-09-13 HITL verdict). Three A/B rounds
  * (output/_hook_ab_test{,2,3}) with real ears established that 1.0x hooks
  * read slow AND carry the ref-audio accent residue, while 1.1x takes read
@@ -113,7 +126,7 @@ function isEnglishText(text) {
 }
 
 function clampSpeed(speed) {
-  return Math.min(Math.max(speed, 1.0), MAX_TTS_SPEED);
+  return Math.min(Math.max(speed, MIN_TTS_SPEED), MAX_TTS_SPEED);
 }
 
 /** Whether the out-of-range TTS_SPEED warning has already been emitted. */
@@ -127,7 +140,7 @@ let warnedClamp = false;
  * The env replaces the English baseline and never lifts the Chinese 1.0.
  *
  * @param {{id: number, voiceover?: string, ttsText?: string, visualType?: string, refStyle?: string, ttsSpeed?: number}} scene
- * @returns {number} speed multiplier in [1.0, 1.2]; 1.0 means "no compensation"
+ * @returns {number} speed multiplier in [0.85, 1.2]; 1.0 means "no compensation"
  */
 export function resolveSceneSpeed(scene) {
   const text = scene?.ttsText || scene?.voiceover || "";

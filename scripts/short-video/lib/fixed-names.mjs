@@ -8,6 +8,17 @@
  *
  * Add a row here when a brand/source name is routinely misread. Keep entries
  * ASCII-safe; the boundary check is word-based.
+ *
+ * Pinyin names are the second failure family: CosyVoice3 reads an unmarked
+ * syllable with the English vowel system, so `Peng` came out "Ping" and `Xue`
+ * came out "Xu" in r-20261206T025456 (Whisper confirmed twice on isolated
+ * clips). But a multi-word entry cannot be fixed by respelling alone:
+ * restore-tokens writes the original back as ONE token ("Peng Cheng"), while
+ * canonical verification merges the voiceover's proper noun into the
+ * hyphenated keyEntities form ("peng-cheng-laboratory") — Gate 1 then fails
+ * before render. So do not add a multi-word display here until restore splits
+ * a phrase into its words; for those names, write the line without them and
+ * let the card carry the spelling (ai-pace-pushback v2 does exactly that).
  */
 export const FIXED_NAMES = Object.freeze([
   Object.freeze({ display: "36Kr", spoken: "36 K R" }),

@@ -37,6 +37,7 @@ import { DEFAULT_NARRATIVE_LAYOUT, HOOK_MEDIA_LED_LAYOUT } from "./text-slots.mj
 import { NO_MEDIA_TYPES } from "./claim-keywords.mjs";
 import { resolveMediaPlan } from "./media-strategies.mjs";
 import { checkHookMediaQuality } from "./hook-media.mjs";
+import { EVIDENCE_CARD } from "./safe-zones.mjs";
 import {
   inspectMediaFile,
   shown,
@@ -119,6 +120,38 @@ function inspectPresentMedia(scene, contentDir, probeVideo) {
       failures: [{ reason: "broken-media", code: verdict.code, path, detail: verdict.detail }],
       warnings: [],
     };
+  }
+
+  // The bytes are fine — now ask whether the picture fills the window it was
+  // given (2026-12-06). A 2.9:1 capture in the fixed 820×594 card covers 47%
+  // of it; without an explicit bed the remaining 53% is canvas, i.e. the black
+  // band v1 shipped on three scenes. `checkContainBandCoverage` makes the same
+  // judgement at preflight when the file already exists; this call is the one
+  // that sees a freshly sourced asset.
+  if (
+    effectiveLayout(scene) === "media-bottom-bar" &&
+    media.mode === "card" &&
+    media.fit === "contain" &&
+    media.fill !== "blur" &&
+    media.fill !== "flat" &&
+    !media.backdrop &&
+    process.env.VIDEO_ALLOW_THIN_BAND !== "1"
+  ) {
+    const aspect = verdict.width / verdict.height;
+    const pictureHeight = Math.min(EVIDENCE_CARD.height, EVIDENCE_CARD.width / aspect);
+    const coverage = pictureHeight / EVIDENCE_CARD.height;
+    if (coverage < 0.72) {
+      return {
+        failures: [
+          {
+            reason: "thin-contain-band",
+            path,
+            detail: `${verdict.width}×${verdict.height} (${aspect.toFixed(2)}:1) fills ${Math.round(coverage * 100)}% of the ${EVIDENCE_CARD.width}×${EVIDENCE_CARD.height} card — ${Math.round(EVIDENCE_CARD.height - pictureHeight)}px of bare canvas reads as a broken slide, not evidence; add fill:"blur" or fill:"flat"`,
+          },
+        ],
+        warnings: [],
+      };
+    }
   }
 
   // Flag integrity before geometry: a marker that reads as "evidence" to an
