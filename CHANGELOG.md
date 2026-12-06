@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.3.0...tanstack_start_ts-v2.3.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **short-video:** return exit 2 when subtitle OCR is unavailable ([#1805](https://github.com/0xPabloLI/inside-china-ai/issues/1805)) ([#1806](https://github.com/0xPabloLI/inside-china-ai/issues/1806)) ([675d0f8](https://github.com/0xPabloLI/inside-china-ai/commit/675d0f8ba5a0407cc6e3d8b46ed42730f68786b9))
+
 ## [2.3.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.2.0...tanstack_start_ts-v2.3.0) (2026-12-06)
 
 
