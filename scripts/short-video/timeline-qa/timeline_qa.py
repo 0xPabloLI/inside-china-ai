@@ -448,7 +448,7 @@ def snap_to_beats(times: Sequence[float], beats: np.ndarray, tol: float = 0.08) 
 def check(audio: np.ndarray, cues: Sequence[tuple[float, float, str]], cuts: Sequence[float],
           model_size: str, tol_ms: float, fps: float, prompt: str | None,
           download_root: str | None = None, vad: Sequence[tuple[float, float]] | None = None,
-          repeats: int = 3, strict_beats: bool = False) -> dict:
+          repeats: int = 3, strict_beats: bool = False, min_sim: float = 0.6) -> dict:
     runs = ensemble_words(audio, model_size, prompt, download_root, repeats)
     pieces = runs[0]
     if vad is None:
@@ -471,7 +471,7 @@ def check(audio: np.ndarray, cues: Sequence[tuple[float, float, str]], cuts: Seq
     for k, ((s, e, txt), ref, vr) in enumerate(zip(cues, refs, vad_refs), start=1):
             drift = None if ref is None else round((s - ref) * 1000)
             sim = round(char_sim(txt, "".join(p.text for p in pieces if s - 0.2 <= p.start <= e + 0.2)), 2)
-            ok = (ref is not None and abs(drift) <= tol_ms and sim >= 0.6)
+            ok = (ref is not None and abs(drift) <= tol_ms and sim >= min_sim)
             low = vr is not None and abs(vr - s) > 0.25
             rows.append({"index": k, "cue_start": round(s, 3), "cue_end": round(e, 3),
                          "asr_start": None if ref is None else round(ref, 3),
@@ -586,7 +586,8 @@ def cmd_check(args) -> int:
     cuts = [float(x) for x in args.cuts.split(",")] if args.cuts else [c[0] for c in cues]
     prompt = args.prompt or "".join(c[2] for c in cues)
     report = check(audio, cues, cuts, args.asr_model, args.tol_ms, args.fps, prompt,
-                   args.download_root, vad_segments(audio), args.repeats, args.strict_beats)
+                   args.download_root, vad_segments(audio), args.repeats, args.strict_beats,
+                   args.min_sim)
     if args.out:
         Path(args.out).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     cs = report["cue_sync"]
@@ -634,6 +635,7 @@ def main(argv=None) -> int:
     c.add_argument("--out", default=None)
     c.add_argument("--repeats", type=int, default=3, help="多解码参数取中位数，1 表示单次")
     c.add_argument("--strict-beats", action="store_true", help="切点不落 beat 也判失败（默认只告警）")
+    c.add_argument("--min-sim", type=float, default=0.6, help="字幕文本与 ASR 文本的拼音相似度下限（唱词可降到 0.45）")
     c.set_defaults(func=cmd_check)
 
     args = ap.parse_args(argv)
