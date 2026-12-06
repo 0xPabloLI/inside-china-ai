@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.0.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.150.0...tanstack_start_ts-v2.0.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* **short-video:** drop the title field from publish packages
+
+### Bug Fixes
+
+* **short-video:** keep frame extraction ffmpeg-tolerant and preserve Part n/N ([97cb4d3](https://github.com/0xPabloLI/inside-china-ai/commit/97cb4d34438836ef7d619a917aae289847819f7c))
+* **short-video:** run on Linux, and keep TTS on CUDA when the Kaggle queue stalls ([660bb5f](https://github.com/0xPabloLI/inside-china-ai/commit/660bb5faae60d9b36404d7a8b2f2ce2601e590f9))
+
+
+### Code Refactoring
+
+* **short-video:** drop the title field from publish packages ([6c915df](https://github.com/0xPabloLI/inside-china-ai/commit/6c915df7c1fef63e67c01f0068dce7c301e1717a))
+
 ## [1.150.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.149.0...tanstack_start_ts-v1.150.0) (2026-12-05)
 
 
