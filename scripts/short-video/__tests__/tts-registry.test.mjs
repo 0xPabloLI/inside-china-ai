@@ -221,7 +221,9 @@ describe("TTS Engine Registry — selectEngine()", () => {
     await expect(selectEngine()).rejects.toThrow(/No TTS engine available/);
     await expect(selectEngine()).rejects.toThrow(/Kaggle CLI/);
     await expect(selectEngine()).rejects.toThrow(/Modal CLI/);
-    await expect(selectEngine()).rejects.toThrow(/video-tts-env/);
+    await expect(selectEngine()).rejects.toThrow(/Colab ADC/);
+    // The hint must not send an operator to engines the chain cannot select.
+    await expect(selectEngine()).rejects.toThrow(/TTS_ALLOW_LOCAL=1/);
   });
 
   // S3b: TTS_ENGINE=edge-tts forces edge-tts even when Kaggle CUDA available.
