@@ -33,11 +33,24 @@ export { parseLoudnormJson };
  * which is why this module imports the resolver without weakening the burn
  * boundary.
  */
+/** First existing executable `name` on PATH, as an absolute path. */
+function resolveFromPath(name) {
+  for (const dir of String(process.env.PATH ?? "").split(":")) {
+    if (!dir) continue;
+    const candidate = join(dir, name);
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
 export const FFMPEG_FULL =
   process.env.FFMPEG_FULL ||
   (existsSync("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg")
     ? "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
-    : "ffmpeg");
+    : // On Linux the bare name is not a path, so existsSync can never accept it
+      // and the Step 0.4 preflight rejects a libass-capable system ffmpeg.
+      // Resolve the PATH entry so the probe and the burn share one binary.
+      resolveFromPath("ffmpeg") || "ffmpeg");
 
 /**
  * Default bed gain (0-1) for both local mix paths, calibrated on the shipped
