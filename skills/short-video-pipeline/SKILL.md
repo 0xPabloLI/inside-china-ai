@@ -383,19 +383,18 @@ After all automated checks pass, the agent generates a complete publishing packa
 
 - **Caption** (platform cap 2,200 chars; feed-readable cap is much smaller): put the hook in the **first visible line ≤100 chars** (hard 150), keep the body before hashtags **≤200** (hard 300), include SEO keywords ("China AI" / "DeepSeek") + one specific ask + 3-5 hashtags at the end. New packs (`meta.createdAt ≥ 2026-11-25`) fail `generate-caption` / `verify-video` B6 above the hard caps; older packs are warned.
 - **English + USD-only**: the Feishu caption card is English-only. Amounts use the `$` symbol with **no RMB/HKD original, exchange rate, or `USD`/`RMB` label**. `$8.5 billion` is correct; `$8.5B (RMB 60B)` and `USD VALUATION` are blocked by `checkCaptionLanguage` / `checkCurrencyUsdOnly`.
-- **One copy block**: the Feishu card carries `caption + hashtags` inside **one** markdown block. Never split hashtags into a separate block; the user must be able to select once and paste into TikTok. Delivery must call `buildCaptionCard` and then `assertCaptionCardLayout`; a hand-written card with a second hashtag markdown, or a copy block that drops a tag, is rejected before send. The title sits outside the copy block; the blue box is the only block the user selects.
+- **One copy block**: the Feishu card carries `caption + hashtags` inside **one** markdown block. Never split hashtags into a separate block; the user must be able to select once and paste into TikTok. Delivery must call `buildCaptionCard` and then `assertCaptionCardLayout`; a hand-written card with a second hashtag markdown, or a copy block that drops a tag, is rejected before send. There is no title field anywhere: the blue box is the only block the user selects, and it contains caption + hashtags only.
 - **Auto delivery**: after verify passes, `feishu-deliver.mjs` sends the video then the card to `FEISHU_CHAT_ID`, records the message ids in `output/{pipelineId}/publish/feishu-deliveries.json`, and recalls the previous pair for the same slug. Do not ask for a second confirmation on finished videos; send first, then recall the old version. Manual preview: `--dry-run`; off: `FEISHU_DELIVERY=off`.
   - Broad: `#chinaai #ai #technews`
   - Niche: `#deepseek #chinatech`
   - Don't: `#fyp #foryou` (too generic)
-- **Title** (≤60 chars): compelling + factual, includes main keyword
 - **Hashtag set**: 3-5 mixed reach (broad + niche + video-specific)
 - **Primary goal tag**: which hook pattern was used (P1a/P1b/P2a/P3a/P5a/P6a etc.) + goal (completion/saves/comments/shares)
 
 **User executes in TikTok App** (cannot be automated without API — see `docs/archive/video-automation-roadmap.md` ISSUE-01):
 
 ```
-📋 Publishing Package for [Video Title]
+📋 Publishing Package for [Video Slug]
 
 ✅ Automated checks: ALL PASSED (0 failures)
 
@@ -403,7 +402,6 @@ After all automated checks pass, the agent generates a complete publishing packa
   Caption: [first line = hook, ≤100 chars]
            [optional 1 short supporting line; body ≤200 total]
   Hashtags: #chinaai #deepseek #ai #technews #chinatech
-  Title: [agent writes title here, ≤60 chars]
   Hook pattern: P1a Result-First (goal: completion)
 
 👤 User executes in TikTok App or Studio (the default path is the agent
@@ -559,7 +557,7 @@ pip3 install pysubs2   # ASS subtitle generation
 | File                                 | Role                                                                                                                                                             |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `content/{article}/scene-data.mjs`   | Scene definitions: voiceover + visual metadata. **Edit this first** to change content.                                                                           |
-| `content/{article}/meta.mjs`         | Pipeline metadata: `{ pipelineId, title }`.                                                                                                                      |
+| `content/{article}/meta.mjs`         | Pipeline metadata: `{ pipelineId, subject, ... }`. TikTok has no title field; do not add one.                                                                     |
 | `lib/tts/registry.mjs`               | TTS engine selector. Automatic chain: CosyVoice3-Kaggle-CUDA > CosyVoice3-Modal-CUDA > CosyVoice3-MLX > F5-TTS-MLX; edge-tts / say are `TTS_ENGINE` opt-in only. |
 | `lib/tts/cosyvoice3-kaggle-cuda.mjs` | CosyVoice3-Kaggle-CUDA engine adapter (default — P100 GPU, full emotion fidelity, Apache-2.0, ~8-10min/batch).                                                   |
 | `kaggle/cosyvoice3_cuda_kernel.py`   | Kaggle kernel template for CosyVoice3 CUDA inference (deps + model download + batch inference).                                                                  |

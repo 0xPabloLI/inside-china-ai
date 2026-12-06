@@ -24,28 +24,39 @@ const caption =
 const hashtags = ["#chinaai", "#agibot", "#humanoidrobot", "#embodiedai", "#robotics"];
 
 describe("Feishu caption card", () => {
-  it("keeps caption and hashtags in one copy block", () => {
+  it("copies exactly the TikTok caption and hashtags, with no headline", () => {
     const card = buildCaptionCard({ title: "AgiBot Raises Again", caption, hashtags });
     const copy = cardCopyBlock(card);
-    expect(copy).toContain(caption);
+    expect(copy.startsWith(caption)).toBe(true);
+    expect(copy).not.toContain("AgiBot Raises Again");
     for (const tag of hashtags) expect(copy).toContain(tag);
     expect(copy.indexOf(caption)).toBeLessThan(copy.indexOf("#chinaai"));
+    expect(card.body.elements).toHaveLength(1);
+    expect(card.body.elements[0].tag).toBe("interactive_container");
+  });
+
+  it("rejects any headline or content floating outside the copy block", () => {
+    const card = buildCaptionCard({ caption, hashtags });
+    card.body.elements.unshift({ tag: "markdown", content: "**AgiBot Raises Again**" });
+    expect(() => assertCaptionCardLayout(card, { caption, hashtags })).toThrow(
+      /outside the single copy block/,
+    );
   });
 
   it("does not put hashtags in a separate body block", () => {
-    const card = buildCaptionCard({ title: "AgiBot Raises Again", caption, hashtags });
+    const card = buildCaptionCard({ caption, hashtags });
     const body = JSON.stringify(card.body);
     const hashtagBlocks = body.split("#chinaai").length - 1;
     expect(hashtagBlocks).toBe(1);
   });
 
   it("accepts a card whose copy block contains caption + hashtags", () => {
-    const card = buildCaptionCard({ title: "AgiBot Raises Again", caption, hashtags });
+    const card = buildCaptionCard({ caption, hashtags });
     expect(assertCaptionCardLayout(card, { caption, hashtags })).toContain("#agibot");
   });
 
   it("rejects the split-hashtag card shape that shipped on 2026-12-04", () => {
-    const card = buildCaptionCard({ title: "AgiBot Raises Again", caption, hashtags });
+    const card = buildCaptionCard({ caption, hashtags });
     card.body.elements.push({ tag: "markdown", content: "**#chinaai #agibot**" });
     expect(() => assertCaptionCardLayout(card, { caption, hashtags })).toThrow(
       /outside the single copy block/,
@@ -53,7 +64,7 @@ describe("Feishu caption card", () => {
   });
 
   it("rejects a copy block that drops the hashtags", () => {
-    const card = buildCaptionCard({ title: "AgiBot Raises Again", caption, hashtags });
+    const card = buildCaptionCard({ caption, hashtags });
     card.body.elements.find((el) => el.tag === "interactive_container").elements[0].content =
       caption;
     expect(() => assertCaptionCardLayout(card, { caption, hashtags })).toThrow(/missing hashtags/);
@@ -61,15 +72,14 @@ describe("Feishu caption card", () => {
 
   it("rejects Chinese copy", () => {
     expect(containsCjk("智元完成新融资")).toBe(true);
-    expect(() =>
-      buildCaptionCard({ title: "智元融资", caption: "AgiBot raised again.", hashtags }),
-    ).toThrow(/English-only/);
+    expect(() => buildCaptionCard({ caption: "智元完成新融资。", hashtags })).toThrow(
+      /English-only/,
+    );
   });
 
   it("rejects currency labels", () => {
     expect(() =>
       buildCaptionCard({
-        title: "AgiBot Raises Again",
         caption: "AgiBot raised at an RMB 60B valuation.",
         hashtags,
       }),

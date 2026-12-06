@@ -118,8 +118,8 @@ describe("buildPublishPackage", () => {
       meta: META,
     });
     expect(pkg.description.length).toBeLessThanOrEqual(100);
-    expect(pkg.title.length).toBeLessThanOrEqual(20);
     expect(pkg.hashtags.length).toBeLessThanOrEqual(2);
+    expect(pkg.metadataJson.title).toBeUndefined();
   });
 
   it("carries articleUrl in the metadata JSON for the final-stage readiness seam (#429)", () => {

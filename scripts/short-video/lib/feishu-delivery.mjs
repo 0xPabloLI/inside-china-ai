@@ -80,16 +80,13 @@ function formatCardDate(date = new Date()) {
  *
  * Layout:
  *   header  CHINA AI NEWS / Video brief · <date>
- *   title   bold English headline (not part of the copy block)
- *   box     ONE markdown block = caption + hashtags, so a single select/copy
- *           grabs both. No second hashtag block is allowed.
+ *   box     ONE markdown block = caption + hashtags, exactly the text TikTok
+ *           will publish. There is no title field anywhere in the pipeline.
  */
-export function buildCaptionCard({ title, caption, hashtags = [], date = new Date() }) {
-  const cleanTitle = String(title ?? "").trim();
+export function buildCaptionCard({ caption, hashtags = [], date = new Date() }) {
   const copy = buildCopyText({ caption, hashtags }).trim();
-  if (!cleanTitle) throw new Error("Feishu caption card needs a title");
   if (!copy) throw new Error("Feishu caption card needs a caption");
-  assertEnglishCaption({ title: cleanTitle, copy });
+  assertEnglishCaption({ copy });
 
   return {
     schema: "2.0",
@@ -108,11 +105,6 @@ export function buildCaptionCard({ title, caption, hashtags = [], date = new Dat
       padding: "12px 12px 20px 12px",
       vertical_spacing: "12px",
       elements: [
-        {
-          tag: "markdown",
-          content: `**${cleanTitle}**`,
-          text_size: "heading-4",
-        },
         {
           tag: "interactive_container",
           width: "fill",
@@ -140,9 +132,10 @@ const HASHTAG_TOKEN = /#[A-Za-z0-9_]+/g;
 
 /**
  * Hard gate for the one-block contract. The caption card is the user's
- * copy-paste surface: caption + every hashtag must live in the same markdown
- * block, with no hashtag in a sibling block. A pretty card that splits them is
- * a regression, not a style choice (2026-12-04 user report on the Nvidia card).
+ * copy-paste surface: the exact TikTok caption + every hashtag must live in
+ * the same markdown block, with nothing in a sibling element. TikTok has no
+ * title, so a headline in the card is itself a regression (2026-12-04 Nvidia
+ * split-hashtag card; 2026-12-05 Tencent floating headline).
  */
 export function assertCaptionCardLayout(card, { caption = "", hashtags = [] } = {}) {
   const elements = card?.body?.elements ?? [];
@@ -155,11 +148,17 @@ export function assertCaptionCardLayout(card, { caption = "", hashtags = [] } = 
   const copy = cardCopyBlock(card).trim();
   if (!copy) throw new Error("Caption card copy block is empty");
 
-  const outside = JSON.stringify(elements.filter((el) => el !== containers[0]));
+  const outsideElements = elements.filter((el) => el !== containers[0]);
+  const outside = JSON.stringify(outsideElements);
   const outsideTags = outside.match(HASHTAG_TOKEN) ?? [];
   if (outsideTags.length > 0) {
     throw new Error(
       `Caption card must not put hashtags outside the single copy block (found ${outsideTags.join(", ")})`,
+    );
+  }
+  if (outsideElements.length > 0) {
+    throw new Error(
+      `Caption card must not put content outside the single copy block (found ${outsideElements.length} sibling element(s))`,
     );
   }
 
@@ -198,7 +197,7 @@ export function readDeliveryLedger(file) {
  */
 export function recordDelivery(
   file,
-  { slug, runId, chatId, messageIds, title, deliveredAt, pendingRecall = [] },
+  { slug, runId, chatId, messageIds, deliveredAt, pendingRecall = [] },
 ) {
   if (!slug) throw new Error("recordDelivery: slug is required");
   if (!Array.isArray(messageIds) || messageIds.length === 0) {
@@ -210,7 +209,6 @@ export function recordDelivery(
     runId: runId ?? null,
     chatId,
     messageIds: [...messageIds],
-    title: title ?? null,
     deliveredAt: deliveredAt ?? new Date().toISOString(),
     pendingRecall: [...new Set(pendingRecall.filter(Boolean))],
   };

@@ -100,7 +100,6 @@ async function main() {
   for (const { platform, paths, pkg, violations: v } of results) {
     const profile = listPlatformProfiles().find((p) => p.platform === platform);
     console.log(`📝 ${profile.displayName} package (${platform}):`);
-    console.log(`   Title (SEO): ${pkg.title} (${pkg.title.length} chars)`);
     console.log(`   Description: ${pkg.description.length} chars (incl. CTA)`);
     console.log(`   Hashtags:    ${pkg.hashtags.join(" ")} (${pkg.hashtags.length})`);
     console.log(
