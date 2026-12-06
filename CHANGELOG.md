@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.1.0...tanstack_start_ts-v2.1.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **qc:** gate contain-band coverage and whole-cut pace spread; fix quote size, deco dots, black card ([f7557a2](https://github.com/0xPabloLI/inside-china-ai/commit/f7557a251c585ef6b05a8fb195e798b5c316ba40))
+* **qc:** 证据卡覆盖率 + 整片语速极差硬门; 修引言字号/装饰点/黑边 ([501d666](https://github.com/0xPabloLI/inside-china-ai/commit/501d6665c5b6387988bf46168e8bc6337bf8400e)), closes [#1793](https://github.com/0xPabloLI/inside-china-ai/issues/1793)
+
 ## [2.1.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.0.3...tanstack_start_ts-v2.1.0) (2026-12-06)
 
 
