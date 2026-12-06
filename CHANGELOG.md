@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.2.0...tanstack_start_ts-v2.3.0) (2026-12-06)
+
+
+### Features
+
+* **qc:** gate whole-cut near-black ratio in post-render verify ([#1796](https://github.com/0xPabloLI/inside-china-ai/issues/1796)) ([#1802](https://github.com/0xPabloLI/inside-china-ai/issues/1802)) ([2585621](https://github.com/0xPabloLI/inside-china-ai/commit/2585621182b16da971ea95a42e2b391e15868a31))
+
 ## [2.2.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.1.1...tanstack_start_ts-v2.2.0) (2026-12-06)
 
 
