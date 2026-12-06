@@ -192,6 +192,7 @@ node scripts/short-video/main.mjs --content _test-fixtures/hook-standard --skip-
 - **一帧内重点 ≤1**：每个模板的 `beats` 按时间排序、每个 target 只出现一次；拍点之间的间隔必须 ≥ `FOCUS_LIGHT.transferOffFrames`（8 帧），因此任一帧最多一个 target 处于 `level 1`。违反即 `resolveLightTimeline()` 抛错——渲染失败，而不是「风格不佳」。
 - **转移灭灯 8 帧**：新拍点亮起的那一帧，前一处已经离开 `level 1`，并在 8 帧内线性退回它的静止值（主角退回 0.55，配角退回 0）。衰减跑在 shadow alpha 上，内容本身不降透明度。
 - **光落在元素自己身上**（`textShadow` / `boxShadow`；纯图形未来用 `drop-shadow`，当前没有图形主角），不是额外的一层定位 div：Remotion 没有布局 pass，任何「测量主角盒子」的做法都要么拿不到值、要么变成第二个真源；而 style 不参与布局，TextGate 的 fit 契约看到的盒子与改动前逐像素相同。
+- **`kind` 三族（2026-12-06）**：`text`（tone halo + 硬投影）、`box`（halo 走 `boxShadow`）、`shadow`（只有 `LIGHT_TIERS.soft.focus.hardShadow`，无彩色光）。`shadow` 专给 78px 级 claim：24/80px amber halo 在这个字号上读作字后墨渍（`ai-pace-pushback` 连交两版都被点名），因此 `LIGHT_PLANS.hook.kindByTarget.hookText = "shadow"`，同模板的 `bigNumber` 仍走 `text`。三族的数值都取自 `LIGHT_TIERS`，plan 与渲染端仍是同一真源。
 - **背景色不是光**：`<Glow>` 是底色（blue corner vignette，0.10），也是目前唯一的全场景背景装饰；不标记主体，让某物跳出来用 `useFocusLight`。画框结构线（`FrameGlow`）于 2026-11-14 退役，`GridBg` / `Scanlines` 于 2026-11-15 随 `#1215` 延伸清理退役。
 - **被删掉的是「第二盏主光灯」**：`data` / `stat-reveal` / `quote` / `hook` 原来各自手写了一个 0.12–0.15 的 amber/red 角部 radial，颜色与主角光同源、位置与内容无关——那是第二盏同色溢光灯，不是底色，随本票一并删除。保留的是模板已声明的 blue 底色（`<Glow>`，0.10），两者区别就是「零点一几的品牌底色」与「零点一几的主角同色光」。
 
