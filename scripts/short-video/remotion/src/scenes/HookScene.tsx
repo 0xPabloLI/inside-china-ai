@@ -143,10 +143,12 @@ export const HookScene: React.FC<{ scene: SceneData; duration: number; contentDi
 
   // #738: the focal — a number when the pack is number-led, otherwise the
   // claim — is the protagonist. Only the branch that renders asks for the
-  // light, so the wireframe never lights two heroes. The claim reads its light
-  // as a hard drop shadow only (see the claim block); `useFocusLight` is not
-  // called for it, because the amber halo is exactly what read as ink bleed.
+  // light, so the wireframe never lights two heroes. The claim's plan kind is
+  // `shadow` (LIGHT_PLANS.hook.kindByTarget): the system still supplies it,
+  // but as the hard drop shadow only, because the amber halo read as ink bleed
+  // at 78px. The plan and this call stay the single source of the treatment.
   const numberLight = useFocusLight("hook", "bigNumber", duration);
+  const hookTextLight = useFocusLight("hook", "hookText", duration);
   const revealLight = useFocusLight("hook", "revealText", duration);
 
   // Media-led dispatch (2026-11-15): the picture is the protagonist and the
@@ -422,17 +424,16 @@ export const HookScene: React.FC<{ scene: SceneData; duration: number; contentDi
                       color: COLOR.text,
                       letterSpacing: "2px",
                       lineHeight: 1.1,
-                      // #738's protagonist light is a 24px + 80px amber halo.
-                      // On 78px serif caps at 1080p it reads as ink bleed: the
-                      // v5 still at 1.2s showed a brown smudge behind every
-                      // glyph, which is why the ai-pace-pushback hook was
-                      // rejected twice. The claim is already the largest
-                      // object in the frame, so it keeps only the hard drop
-                      // shadow (depth, no colour) and the amber underline
-                      // carries the accent. The number-led branch keeps its
-                      // light — a giant numeral can wear a halo without
-                      // looking smeared.
-                      textShadow: "0 4px 12px rgba(0,0,0,0.55)",
+                      // #738's system light, in its `shadow` family: on 78px
+                      // serif caps the 24px + 80px amber halo reads as a brown
+                      // smudge behind every glyph (the ai-pace-pushback hook
+                      // shipped that way twice). The claim is already the
+                      // largest object in the frame, so it keeps depth only —
+                      // the hard drop shadow from LIGHT_TIERS — and the amber
+                      // underline carries the accent. The number-led branch
+                      // keeps its halo: a giant numeral wears one without
+                      // smearing.
+                      ...hookTextLight,
                     }}
                   >
                     <SplitHighlight
