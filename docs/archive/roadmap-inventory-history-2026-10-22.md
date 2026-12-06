@@ -1321,6 +1321,6 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 - **轮转记账 5 个已合并 PR（逐条 PR #N）**：
   - PR #1786 `03f6c1bf` — fix(tts): 回收遗留 QUEUED 内核 + Colab 控制面探测（`#1785`）
   - PR #1781 `e88df10a` — refactor(tts): make the automatic engine chain CUDA-only and host-independent（无票主）
-  - PR #1778 `37a35165` — fix(short-video): resolve ffmpeg-full from PATH on Linux（`#394`）
+  - PR #1778 `37a35165` — fix(short-video): resolve ffmpeg-full from PATH on Linux（无票主；修 #394 字幕门禁误判）
   - PR #1776 `bd1e2311` — fix(tts): block edge-tts / say unless the template voice is explicitly accepted（无票主）
   - PR #1773 `2b03aeea` — refactor(short-video)!: drop the title field, run the pipeline on Linux（无票主）
