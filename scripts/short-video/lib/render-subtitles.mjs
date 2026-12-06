@@ -610,4 +610,17 @@ export async function verifyRenderSubtitles({
   return { ...report, summary: summarizeReport(report) };
 }
 
+/**
+ * Map a gate report to the CLI exit contract: 0 pass, 1 gate failure, 2 cannot
+ * run. `ocr-unavailable` is the latter — a missing local backend is an
+ * operational failure, not evidence that the rendered cut lacks subtitles.
+ *
+ * @param {{ok: boolean, reason?: string | null}} report
+ * @returns {0 | 1 | 2}
+ */
+export function exitCodeForReport(report) {
+  if (report.ok) return 0;
+  return report.reason === "ocr-unavailable" ? 2 : 1;
+}
+
 export { summarizeReport };
