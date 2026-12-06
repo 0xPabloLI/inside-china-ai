@@ -145,7 +145,16 @@ describe("ASS burn boundary (#1118)", () => {
     // The burn needs libass. Prefer the Homebrew ffmpeg-full when it exists,
     // otherwise use the PATH binary (the cloud host's ffmpeg is built with
     // libass); a decode-only FFMPEG_BIN override must never leak in.
-    const expected = existsSync(HOMEBREW_FFMPEG) ? HOMEBREW_FFMPEG : "ffmpeg";
+    // macOS keeps the bare name when ffmpeg-full is absent (a non-libass
+    // Homebrew ffmpeg must not be adopted); Linux resolves the PATH entry.
+    const expected = existsSync(HOMEBREW_FFMPEG)
+      ? HOMEBREW_FFMPEG
+      : process.platform === "darwin"
+        ? "ffmpeg"
+        : (process.env.PATH || "")
+            .split(":")
+            .map((dir) => dir && join(dir, "ffmpeg"))
+            .find((p) => p && existsSync(p)) || "ffmpeg";
     expect(resolved).toBe(expected);
     expect(resolved).not.toBe("/tmp/not-libass");
   });
