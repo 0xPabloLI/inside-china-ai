@@ -316,7 +316,12 @@ export function buildSeriesCaption(metadata, seriesMeta) {
   const partInfo = `Part ${seriesMeta.partNumber}/${seriesMeta.totalParts}`;
   const seriesLine = `${partInfo} ${hashtag}`;
 
-  const caption = `${baseCaption}\n\n${seriesLine}`;
+  // Reserve room for the series line before truncating the body: otherwise a
+  // caption near the 2,200 cap loses "Part n/N" — the one string that ties the
+  // series together. (Before the title removal the title prefix happened to
+  // absorb the truncation, which hid this.)
+  const roomForBody = Math.max(0, CAPTION_MAX - seriesLine.length - 2);
+  const caption = `${truncateAtSentence(baseCaption, roomForBody)}\n\n${seriesLine}`;
   return truncateAtSentence(caption, CAPTION_MAX);
 }
 

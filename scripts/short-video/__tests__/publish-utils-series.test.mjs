@@ -2,7 +2,8 @@ import { describe, it, expect } from "vitest";
 import { buildSeriesCaption, buildSeriesPinnedComment } from "../lib/publish-utils.mjs";
 
 const mockMetadata = {
-  title: "DeepSeek Distillation Part 1",
+  // Packs no longer carry a title (TikTok has no title field); the caption is
+  // the description block alone.
   description: "OpenAI accuses DeepSeek of distillation.\n\n#chinaai #deepseek",
   hashtags: ["#chinaai", "#deepseek"],
 };
@@ -19,7 +20,7 @@ describe("buildSeriesCaption", () => {
     const result = buildSeriesCaption(mockMetadata, validSeriesMeta);
     expect(result).toContain("Part 1/3");
     expect(result).toContain("#deepseekdistillation");
-    expect(result).toContain("DeepSeek Distillation Part 1");
+    expect(result.startsWith("OpenAI accuses DeepSeek of distillation.")).toBe(true);
   });
 
   it("truncates to 2200 chars", () => {
