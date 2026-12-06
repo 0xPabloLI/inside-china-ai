@@ -105,6 +105,24 @@ describe("pollKernelStatus — queue timeout is separate from run timeout", () =
     ).rejects.toThrow(/queue timeout.*NOT auto-falling back/s);
   });
 
+  it("tags an early queue fallback timeout so the registry can switch CUDA providers", async () => {
+    const queued = "k queued: position 1";
+    const { deps } = makeMockDeps(Array(20).fill(queued));
+    let caught;
+    try {
+      await pollKernelStatus(
+        "u/k",
+        { queueTimeoutMs: 60000, queueFallbackMs: 3000, pollIntervalMs: 1000 },
+        deps,
+      );
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught?.code).toBe("TTS_QUEUE_TIMEOUT");
+    expect(caught?.retryable).toBe(true);
+    expect(caught?.message).toMatch(/Queue fallback is enabled/);
+  });
+
   it("run timeout only counts RUNNING time, not queue wait", async () => {
     const outputs = ["k queued: p", "k running: now"];
     const { deps } = makeMockDeps(outputs.concat(Array(10).fill("k running: now")));

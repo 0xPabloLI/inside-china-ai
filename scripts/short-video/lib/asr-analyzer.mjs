@@ -44,7 +44,11 @@ const PYTHON_SCRIPT = process.env.ASR_ANALYZER_SCRIPT || join(__dirname, "asr_wo
 const HOME = process.env.HOME || "/Users/pabloli";
 const PYTHON_BIN =
   process.env.ASR_ANALYZER_PYTHON_BIN || join(HOME, ".video-tts-env", "bin", "python3");
-const FFMPEG_FULL = process.env.ASR_FFMPEG || "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg";
+const FFMPEG_FULL =
+  process.env.ASR_FFMPEG ||
+  (existsSync("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg")
+    ? "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
+    : "ffmpeg");
 
 const RESPONSE_TIMEOUT_MS = Number(process.env.ASR_RESPONSE_TIMEOUT_MS) || 120_000;
 

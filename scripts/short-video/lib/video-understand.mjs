@@ -23,7 +23,8 @@
  * @module video-understand
  */
 
-import { execFile } from "child_process";
+import { execFile, execFileSync } from "child_process";
+import { homedir } from "os";
 import {
   existsSync,
   writeFileSync,
@@ -48,12 +49,47 @@ const __dirname = dirname(__filename);
 
 // ─── Constants ───
 
-const HOME = process.env.HOME || "/Users/pabloli";
-const WHISPER_CLI = "/opt/homebrew/bin/whisper-cli";
+const HOME = process.env.HOME || homedir();
+
+// Resolve whisper-cli lazily: module-level `existsSync` makes this module
+// impossible to import under a mocked fs (the unit suite), and the host layout
+// is not known until the call anyway.
+function whisperCli() {
+  return (
+    process.env.WHISPER_CLI ||
+    (existsSync("/opt/homebrew/bin/whisper-cli")
+      ? "/opt/homebrew/bin/whisper-cli"
+      : existsSync(join(HOME, ".local/bin/whisper-cli"))
+        ? join(HOME, ".local/bin/whisper-cli")
+        : "whisper-cli")
+  );
+}
 // Model name from the ADR-0020 single source — the constant existed but had no
 // consumers, so this path was the de-facto (drift-prone) default instead.
-const WHISPER_MODEL = join(HOME, ".cache/whisper", `ggml-${DEFAULT_WHISPER_CPP_MODEL_NAME}.bin`);
-const FFMPEG_FULL = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg";
+const WHISPER_MODEL =
+  process.env.WHISPER_MODEL || join(HOME, ".cache/whisper", `ggml-${DEFAULT_WHISPER_CPP_MODEL_NAME}.bin`);
+
+function ffmpegFull() {
+  return (
+    process.env.FFMPEG_FULL ||
+    (existsSync("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg")
+      ? "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
+      : "ffmpeg")
+  );
+}
+
+/**
+ * Resolve a CLI path without requiring the caller to know the host layout.
+ * Absolute paths must exist; bare names are looked up on PATH.
+ */
+function resolveExecutable(candidate) {
+  if (candidate.includes("/")) return existsSync(candidate) ? candidate : null;
+  try {
+    return execFileSync("which", [candidate], { encoding: "utf8" }).trim() || null;
+  } catch {
+    return null;
+  }
+}
 // Bare name, resolved from PATH — same as video-downloaders.mjs. The absolute
 // `/opt/homebrew/bin/yt-dlp` was pinned here and drifted out of date: at
 // 2026.07.04 the TikTok extractor failed with "Unexpected response from
@@ -77,13 +113,15 @@ const YTDLP = "yt-dlp";
  *            modelFound: boolean, modelUsable: boolean, modelIssue: string|null}}
  */
 export function asrAvailability() {
-  const cliFound = existsSync(WHISPER_CLI);
+  const cli = whisperCli();
+  const cliPath = resolveExecutable(cli);
+  const cliFound = Boolean(cliPath);
   const modelFound = existsSync(WHISPER_MODEL);
   const modelIssue = modelFound ? ggmlModelIssue(WHISPER_MODEL) : "missing";
   const modelUsable = modelFound && !modelIssue;
   return {
     ok: cliFound && modelUsable,
-    cli: WHISPER_CLI,
+    cli: cliPath || cli,
     cliFound,
     model: WHISPER_MODEL,
     modelFound,
@@ -375,7 +413,7 @@ export async function transcribeVideo(videoPath, options = {}) {
 
   // Step 1: Extract audio (16kHz mono WAV for whisper.cpp)
   try {
-    await execFileAsync(FFMPEG_FULL, [
+    await execFileAsync(ffmpegFull(), [
       "-y",
       "-i",
       videoPath,
@@ -394,8 +432,9 @@ export async function transcribeVideo(videoPath, options = {}) {
   }
 
   // Check whisper-cli availability
-  if (!existsSync(WHISPER_CLI)) {
-    console.warn(`  [video-understand] whisper-cli not found at ${WHISPER_CLI}`);
+  const whisperCliPath = resolveExecutable(whisperCli());
+  if (!whisperCliPath) {
+    console.warn(`  [video-understand] whisper-cli not found at ${whisperCli()}`);
     return null;
   }
 
@@ -437,7 +476,7 @@ export async function transcribeVideo(videoPath, options = {}) {
       "-of",
       whisperPrefix,
     ];
-    await execFileAsync(WHISPER_CLI, whisperArgs);
+    await execFileAsync(whisperCliPath, whisperArgs);
   } catch (err) {
     console.warn(`  [video-understand] ASR failed: ${err.message}`);
     return null;
