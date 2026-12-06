@@ -240,6 +240,33 @@ describe("CSS surface", () => {
     expect(style.boxShadow).toContain("rgba(77,139,255");
   });
 
+  it("keeps a shadow-family target to the hard drop shadow, with no tone layer", () => {
+    const style = focusLightStyle({ tone: "amber", kind: "shadow" }, { level: 0.55, flash: 0 });
+    const layers = style.textShadow.split(", ");
+    expect(layers).toHaveLength(1);
+    const hard = LIGHT_TIERS.soft.focus.hardShadow;
+    expect(layers[0]).toBe(`0 ${hard.y}px ${hard.blurPx}px rgba(0,0,0,${hard.alpha})`);
+    expect(style.textShadow).not.toContain("rgba(245,158,11");
+    expect(style.boxShadow).toBeUndefined();
+  });
+
+  it("the hook's claim takes the shadow family; its number keeps the halo", () => {
+    expect(lightKindFor(LIGHT_PLANS.hook, "hookText")).toBe("shadow");
+    expect(lightKindFor(LIGHT_PLANS.hook, "bigNumber")).toBe("text");
+  });
+
+  it("rejects a kindByTarget that names a non-protagonist or an unknown family", () => {
+    const base = {
+      protagonist: ["a"],
+      tone: "amber",
+      kind: "text",
+      beats: [],
+    };
+    expect(validateLightPlan({ ...base, kindByTarget: { b: "shadow" } })).not.toEqual([]);
+    expect(validateLightPlan({ ...base, kindByTarget: { a: "glow" } })).not.toEqual([]);
+    expect(validateLightPlan({ ...base, kindByTarget: { a: "shadow" } })).toEqual([]);
+  });
+
   it("is a pure function of its input (same state, same string)", () => {
     const a = focusLightStyle({ tone: "amber", kind: "text" }, { level: 0.55, flash: 0 });
     const b = focusLightStyle({ tone: "amber", kind: "text" }, { level: 0.55, flash: 0 });

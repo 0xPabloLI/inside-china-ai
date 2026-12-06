@@ -177,7 +177,14 @@ export const FOCUS_LIGHT = {
  * inside an amber frame) and `kind` overrides the CSS family for one target (a
  * card that takes the focus in a text plan).
  *
- * @type {Record<string, {protagonist: string[], tone: keyof typeof LIGHT_TONES, kind: "text"|"box", beats: Array<{target: string, at: number, flash?: number, kind?: "text"|"box", tone?: keyof typeof LIGHT_TONES}>}>}
+ * `kind` has three families: `text` (tone halo + hard drop shadow), `box`
+ * (tone halo as box-shadow) and `shadow` (the hard drop shadow alone — no
+ * coloured glow). `shadow` is for a subject big enough that a halo reads as
+ * ink bleed rather than light: the hook's 78px claim. The values still come
+ * from `LIGHT_TIERS.soft.focus.hardShadow`, so the renderer and the plan stay
+ * one source of truth.
+ *
+ * @type {Record<string, {protagonist: string[], tone: keyof typeof LIGHT_TONES, kind: "text"|"box"|"shadow", kindByTarget?: Record<string, "text"|"box"|"shadow">, beats: Array<{target: string, at: number, flash?: number, kind?: "text"|"box"|"shadow", tone?: keyof typeof LIGHT_TONES}>}>}
  */
 export const LIGHT_PLANS = {
   /** The hook's focal claim/number is the subject; the reveal is the event. */
@@ -185,6 +192,11 @@ export const LIGHT_PLANS = {
     protagonist: ["bigNumber", "hookText"],
     tone: "amber",
     kind: "text",
+    // The claim is the frame's biggest object; at 78px the amber halo reads as
+    // a brown smudge behind every glyph (the ai-pace-pushback hook shipped
+    // that way twice), so it takes the shadow-only family. The number-led
+    // branch keeps its halo — a giant numeral can wear one without smearing.
+    kindByTarget: { hookText: "shadow" },
     // revealText: stampIn 0.8s + 0.5s.
     beats: [{ target: "revealText", at: 1.3, flash: 5 }],
   },
@@ -311,16 +323,18 @@ export function isLightLayoutExempt(visualType, layout) {
 
 /**
  * The CSS property family a target glows through: its own beat's `kind` when it
- * declares one, else the plan's. A template can mix them — a text headline and
- * a card that takes the focus later (contrast).
+ * declares one, else the plan's per-target override, else the plan's. A
+ * template can mix them — a text headline and a card that takes the focus later
+ * (contrast), or a claim that keeps only its hard shadow while the number next
+ * to it still glows (hook).
  *
- * @param {{kind: "text"|"box", beats: Array<{target: string, kind?: "text"|"box"}>}} plan
+ * @param {{kind: "text"|"box"|"shadow", kindByTarget?: Record<string, "text"|"box"|"shadow">, beats: Array<{target: string, kind?: "text"|"box"|"shadow"}>}} plan
  * @param {string} target
- * @returns {"text"|"box"}
+ * @returns {"text"|"box"|"shadow"}
  */
 export function lightKindFor(plan, target) {
   const beat = plan.beats?.find((entry) => entry.target === target);
-  return beat?.kind ?? plan.kind;
+  return beat?.kind ?? plan.kindByTarget?.[target] ?? plan.kind;
 }
 
 /**
@@ -363,7 +377,7 @@ function toFrame(seconds, fps) {
  * Returns `{}` when the target is dark, so an unlit element keeps exactly the
  * style it had before this ticket.
  *
- * @param {{tone: keyof typeof LIGHT_TONES, kind: "text"|"box"}} spec
+ * @param {{tone: keyof typeof LIGHT_TONES, kind: "text"|"box"|"shadow"}} spec
  * @param {{level: number, flash: number}} state
  * @returns {{textShadow?: string, boxShadow?: string, filter?: string}}
  */
@@ -376,13 +390,14 @@ export function focusLightStyle(spec, state) {
   if (flash > 0) {
     layers.push(`0 0 ${LIGHT_TIERS.flash.blurPx}px rgba(255,255,255,${round3(flash)})`);
   }
-  if (level > 0) {
+  if (level > 0 && spec.kind !== "shadow") {
     layers.push(`0 0 ${soft.blurPx}px rgba(${r},${g},${b},${round3(level * soft.alpha)})`);
     layers.push(`0 0 ${soft.farBlurPx}px rgba(${r},${g},${b},${round3(level * soft.farAlpha)})`);
   }
   if (spec.kind === "box") return { boxShadow: layers.join(", ") };
   // Text keeps a hard drop shadow under the glow: white copy over footage needs
-  // the contrast, and the source's 大字 form asks for it explicitly.
+  // the contrast, and the source's 大字 form asks for it explicitly. A
+  // `shadow` target takes this layer only — depth without colour.
   const hard = soft.hardShadow;
   layers.push(`0 ${hard.y}px ${hard.blurPx}px rgba(0,0,0,${hard.alpha})`);
   return { textShadow: layers.join(", ") };
@@ -400,7 +415,7 @@ function round3(value) {
  * Static validation of one plan. Returns human-readable errors; an empty array
  * means the plan obeys the budget.
  *
- * @param {{protagonist?: unknown, tone?: unknown, kind?: unknown, beats?: unknown}} plan
+ * @param {{protagonist?: unknown, tone?: unknown, kind?: unknown, kindByTarget?: unknown, beats?: unknown}} plan
  * @param {{fps?: number, durationFrames?: number}} [opts]
  * @returns {string[]}
  */
@@ -410,6 +425,7 @@ export function validateLightPlan(plan, opts = {}) {
   const errors = [];
   if (!plan || typeof plan !== "object") return ["plan is not an object"];
 
+  const KINDS = ["text", "box", "shadow"];
   const protagonist = plan.protagonist;
   if (!Array.isArray(protagonist) || protagonist.length === 0) {
     errors.push("protagonist must be a non-empty array of contract field names");
@@ -421,8 +437,24 @@ export function validateLightPlan(plan, opts = {}) {
       `tone "${String(plan.tone)}" is not one of ${Object.keys(LIGHT_TONES).join(" / ")}`,
     );
   }
-  if (!["text", "box"].includes(plan.kind)) {
-    errors.push(`kind "${String(plan.kind)}" must be text / box`);
+  if (!KINDS.includes(plan.kind)) {
+    errors.push(`kind "${String(plan.kind)}" must be text / box / shadow`);
+  }
+
+  const kindByTarget = plan.kindByTarget;
+  if (kindByTarget !== undefined) {
+    if (!kindByTarget || typeof kindByTarget !== "object" || Array.isArray(kindByTarget)) {
+      errors.push("kindByTarget must be an object of contract field name → text / box / shadow");
+    } else {
+      for (const [field, kind] of Object.entries(kindByTarget)) {
+        if (!Array.isArray(protagonist) || !protagonist.includes(field)) {
+          errors.push(`kindByTarget."${field}" is not a declared protagonist`);
+        }
+        if (!KINDS.includes(kind)) {
+          errors.push(`kindByTarget."${field}" must be text / box / shadow`);
+        }
+      }
+    }
   }
 
   const beats = plan.beats;
@@ -450,8 +482,8 @@ export function validateLightPlan(plan, opts = {}) {
         errors.push(`${where}.flash must be an integer ${min}–${max} frames`);
       }
     }
-    if (beat.kind !== undefined && !["text", "box"].includes(beat.kind)) {
-      errors.push(`${where}.kind must be text / box when present`);
+    if (beat.kind !== undefined && !KINDS.includes(beat.kind)) {
+      errors.push(`${where}.kind must be text / box / shadow when present`);
     }
     if (beat.tone !== undefined && !(beat.tone in LIGHT_TONES)) {
       errors.push(
