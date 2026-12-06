@@ -50,7 +50,7 @@ export const MAX_TTS_SPEED = 1.2;
  * and stays above the point where CosyVoice3's mel interpolation audibly
  * blurs consonants in our A/B takes.
  */
-export const MIN_TTS_SPEED = 0.85;
+const MIN_TTS_SPEED = 0.85;
 
 /**
  * Hook speed floor (#244, 2026-09-13 HITL verdict). Three A/B rounds
