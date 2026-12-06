@@ -474,6 +474,8 @@ hook 之后紧随一张覆盖全部 scene 的预览表。TTS 按 batch 计费—
 
    **整片语速跨度（2026-12-06）** — 单场 WPM 门只保证「听得清」（115–225），不保证「像同一个人念的」：v1 第 4 场 209 WPM、第 1/5 场 116–123，逐场都合法、连起来像换了播音员。post-render 的 `Pace spread (whole cut)` 用 `audio/scene-durations.json` 复算正文场（hook / quote / cta 按不同语域排除）：任一场 >205 WPM（225 硬阻断下的粗差线）或正文极差 >70 即 FAIL；豁免 `VIDEO_ALLOW_PACE_SPREAD=1`（刻意做断奏时在交付说明里写明）。另：`scene.ttsSpeed` 的下限从 1.0 放到 **0.85**（`MIN_TTS_SPEED`），此前作者写 0.88 会被静默夹回 1.0，看起来改了、其实没生效。
 
+   **整片近黑占比（2026-12-06，#1796）** — 覆盖率门只认识「contain 留黑边」这一条致黑路径；交付前的 `Whole-cut darkness` 直接量整片：按 `fps=10/时长` 抽 10 帧，算每帧 luminance < 12/255 的像素占比，取**中位数**，>75% 即 FAIL。标定：ai-pace-pushback v1（缺陷版）逐帧 81–98%、均值约 90%；修后 v4 中位 72%；另测三支常规成片（mosscode-phi / tencent-hy4 / nvidia-senate）中位 53 / 51 / 62%，75% 落在已修片与缺陷片之间。单帧黑场或深色 CTA 不改判——中位数才是判据。豁免 `VIDEO_ALLOW_DARK_CUT=1`（深色品牌片、夜景实拍），须在交付说明写明理由。
+
    **media-first 的底板二选一：`blur` 或 `flat`（2026-11-29，#1634）** — `media-first` 与全宽 media-led hook 的 `contain` 画面必须显式声明底板，缺省直接 FAIL：`fill: "blur"` 用同源模糊把画面延伸到画布边缘；`fill: "flat"` 不画任何扩展层，画面就是画布 `#0a0a14` 上的一块屏幕（用户 2026-11-29 裁决：大屏幕不等于要给画面垫一层模糊玻璃）。两种都要求 `fit: "contain"`。**同一支片内只能选一种**：一个包里同时出现 `blur` 与 `flat` 时，preflight 的 `Media bed consistency` 会 WARN 并列出两组 scene id——底板是审美判断，管线只提示不一致，不替作者决定（#1650）。ERNIE 包的 scene 3/4/5 已按 flat 交付。
 
    **文字不得压人物脸 / 关键动作 / 关键信息（#1750，2026-12-04 用户裁决）** — 这是版式契约，不是某支片子的固定模板。先按素材与焦点选版，再声明 `textPlacement`：
