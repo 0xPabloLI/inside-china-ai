@@ -1034,6 +1034,23 @@ export function parseKernelLogProgress(raw) {
   return { lastLogSeconds, lastHeartbeat, lastLine };
 }
 
+/**
+ * Delete one of our own kernels (#1785).
+ *
+ * Only ever called for a QUEUED kernel that outlived the wait budget: a queued
+ * kernel holds no GPU and produces no output, so deleting it loses nothing,
+ * while leaving it wedges every later run behind the same slug until a human
+ * runs `kaggle kernels delete`. RUNNING kernels are never touched here — they
+ * may still be writing artifacts.
+ */
+async function deleteOwnKernel(ref, { execFile: run = defaultExecFile, timeoutMs }) {
+  const { stdout } = await run("kaggle", ["kernels", "delete", ref, "-y"], {
+    timeout: timeoutMs,
+    killSignal: "SIGKILL",
+  });
+  return firstLine(String(stdout ?? "").trim());
+}
+
 async function probeKernelStatus(ref, { execFile: run = defaultExecFile, probeTimeoutMs }) {
   try {
     const { stdout } = await run("kaggle", ["kernels", "status", ref], {
@@ -1212,6 +1229,7 @@ export async function preflightKernelSlot(kernelId, opts = {}, deps = {}) {
     probeTimeoutMs = KAGGLE_PROBE_TIMEOUT_MS,
   } = opts;
   const exclusive = opts.exclusive ?? process.env.COSYVOICE3_KAGGLE_EXCLUSIVE !== "0";
+  const reclaimStale = opts.reclaimStale ?? process.env.COSYVOICE3_KAGGLE_RECLAIM_STALE !== "0";
   const execFile = deps.execFile ?? defaultExecFile;
   const sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const now = deps.now ?? Date.now;
@@ -1290,6 +1308,57 @@ export async function preflightKernelSlot(kernelId, opts = {}, deps = {}) {
           `  ⏳ [Kaggle] Slot precheck: ${kernelId} still ` +
             `${lastTarget.phase.toUpperCase()} (${fmtDuration(waitedMs)}/${fmtDuration(waitBudgetMs)})`,
         );
+      }
+    }
+    if (!isTerminal(lastTarget) && lastTarget.phase === "queued" && reclaimStale) {
+      // `lastTarget` can be stale: a failed probe keeps the previous phase, and
+      // the kernel may have flipped QUEUED → RUNNING since that poll. Deleting
+      // a RUNNING kernel destroys in-flight work, so the delete is gated on one
+      // fresh probe that still reads QUEUED. An unreadable fresh probe is not
+      // evidence of QUEUED and aborts the reclaim.
+      const fresh = await probeKernelStatus(kernelId, { execFile, probeTimeoutMs });
+      if (!fresh.ok || fresh.phase !== "queued") {
+        log(
+          `  ⚠️ [Kaggle] Slot precheck: ${kernelId} reads ` +
+            `${fresh.phase.toUpperCase()} on a fresh probe — not deleting it`,
+        );
+        if (fresh.phase !== "unknown") lastTarget = fresh;
+      } else {
+        // An interrupted run leaves its own kernel QUEUED; nothing will ever
+        // start it, and every later run behind the same slug waits on it (#1785).
+        // QUEUED holds no GPU and no output, so deleting it is free.
+        log(
+          `  ♻️ [Kaggle] Slot precheck: ${kernelId} sat QUEUED for ${fmtDuration(waitedMs)} — ` +
+            `deleting the orphan so the next push can take the slot ` +
+            `(set COSYVOICE3_KAGGLE_RECLAIM_STALE=0 to keep it)`,
+        );
+        try {
+          const deleted = await deleteOwnKernel(kernelId, { execFile, timeoutMs: probeTimeoutMs });
+          const after = await probeKernelStatus(kernelId, { execFile, probeTimeoutMs });
+          if (isTerminal(after)) {
+            lastTarget = after;
+          } else if (after.phase === "unknown") {
+            // A successful delete makes the status probe 404; treat that as gone.
+            lastTarget = {
+              ...after,
+              phase: "cancel",
+              statusLine: `deleted (${deleted || "no output"})`,
+            };
+          }
+          if (isTerminal(lastTarget)) {
+            log(`  ✓ [Kaggle] Slot precheck: ${kernelId} deleted — safe to push`);
+          } else {
+            log(
+              `  ⚠️ [Kaggle] Slot precheck: ${kernelId} still ${after.phase.toUpperCase()} ` +
+                `after delete (${deleted || "no output"})`,
+            );
+          }
+        } catch (e) {
+          log(
+            `  ⚠️ [Kaggle] Slot precheck: could not delete ${kernelId}: ` +
+              `${firstLine(String(e.stderr || e.stdout || e.message || "unknown").trim())}`,
+          );
+        }
       }
     }
     if (!isTerminal(lastTarget)) {
