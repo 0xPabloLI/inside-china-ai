@@ -77,11 +77,13 @@ describe("TTS Engine Registry — selectEngine()", () => {
     resetAllMocks();
     delete process.env.TTS_ENGINE;
     delete process.env.TTS_ALLOW_LOCAL;
+    delete process.env.TTS_ALLOW_TEMPLATE_VOICE;
   });
 
   afterEach(() => {
     delete process.env.TTS_ENGINE;
     delete process.env.TTS_ALLOW_LOCAL;
+    delete process.env.TTS_ALLOW_TEMPLATE_VOICE;
   });
 
   // S1: Kaggle CUDA available, no TTS_ENGINE set → Uses Kaggle CUDA (default)
@@ -151,6 +153,37 @@ describe("TTS Engine Registry — selectEngine()", () => {
     await expect(selectEngine()).rejects.toThrow(/TTS_LOCAL_BLOCKED/);
   });
 
+  // S2f: edge-tts is a template voice (no cloning). Forcing it used to be
+  // accepted silently — that is how ai-pace-pushback shipped on BrianNeural
+  // on 2026-12-05 while Kaggle CosyVoice3 was the intended voice.
+  it("S2f: refuses a forced edge-tts without TTS_ALLOW_TEMPLATE_VOICE=1", async () => {
+    vi.mocked(createEdgeTTSEngine).mockResolvedValue(
+      mockEngine("edge-tts", "edge-tts (en-US-BrianNeural)"),
+    );
+    process.env.TTS_ENGINE = "edge-tts";
+
+    await expect(selectEngine()).rejects.toThrow(/TTS_TEMPLATE_VOICE_BLOCKED/);
+  });
+
+  it("S2f-optin: accepts edge-tts when TTS_ALLOW_TEMPLATE_VOICE=1", async () => {
+    const edge = mockEngine("edge-tts", "edge-tts (en-US-BrianNeural)");
+    vi.mocked(createEdgeTTSEngine).mockResolvedValue(edge);
+    process.env.TTS_ENGINE = "edge-tts";
+    process.env.TTS_ALLOW_TEMPLATE_VOICE = "1";
+
+    const engine = await selectEngine();
+
+    expect(engine.name).toBe("edge-tts");
+    expect(engine).toBe(edge);
+  });
+
+  it("S2f-say: refuses a forced say without TTS_ALLOW_TEMPLATE_VOICE=1", async () => {
+    vi.mocked(createSayEngine).mockResolvedValue(mockEngine("say", "macOS say"));
+    process.env.TTS_ENGINE = "say";
+
+    await expect(selectEngine()).rejects.toThrow(/TTS_TEMPLATE_VOICE_BLOCKED/);
+  });
+
   // S2e: `npu` is no longer an engine name at all. The registry must not even
   // attempt it as a forced engine (the old code called the adapter and logged
   // "Forced engine ... not available" before falling back) — it resolves
@@ -195,7 +228,8 @@ describe("TTS Engine Registry — selectEngine()", () => {
     await expect(selectEngine()).rejects.toThrow(/video-tts-env/);
   });
 
-  // S3b: TTS_ENGINE=edge-tts forces edge-tts even when Kaggle CUDA available
+  // S3b: TTS_ENGINE=edge-tts forces edge-tts even when Kaggle CUDA available.
+  // The template-voice ack is the price of forcing it (S2f).
   it("S3b: uses edge-tts when TTS_ENGINE=edge-tts, even if Kaggle CUDA available", async () => {
     vi.mocked(createCosyVoice3KaggleCudaEngine).mockResolvedValue(
       mockEngine("cosyvoice3-kaggle-cuda"),
@@ -205,6 +239,7 @@ describe("TTS Engine Registry — selectEngine()", () => {
     vi.mocked(createEdgeTTSEngine).mockResolvedValue(edge);
 
     process.env.TTS_ENGINE = "edge-tts";
+    process.env.TTS_ALLOW_TEMPLATE_VOICE = "1";
     const engine = await selectEngine();
 
     expect(engine.name).toBe("edge-tts");
