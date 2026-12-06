@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.0.3](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.0.2...tanstack_start_ts-v2.0.3) (2026-12-06)
+
+
+### Bug Fixes
+
+* **tts:** fresh-probe gate before deleting a queued kernel; drop dead deps seams ([d161543](https://github.com/0xPabloLI/inside-china-ai/commit/d1615434fdf8776e77c400daa75cd765f3a1758a))
+* **tts:** reclaim orphan QUEUED kernels and probe Colab reachability ([#1785](https://github.com/0xPabloLI/inside-china-ai/issues/1785)) ([98db19b](https://github.com/0xPabloLI/inside-china-ai/commit/98db19bf2cb33f38e4df095ffdd1f0f591d86cf2))
+* **tts:** 回收遗留 QUEUED 内核 + Colab 控制面探测 ([03f6c1b](https://github.com/0xPabloLI/inside-china-ai/commit/03f6c1bf8a0ac1b0028fc375ce930799c614c1c9))
+
 ## [2.0.2](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.0.1...tanstack_start_ts-v2.0.2) (2026-12-06)
 
 
