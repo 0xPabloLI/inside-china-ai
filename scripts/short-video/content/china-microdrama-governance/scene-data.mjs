@@ -21,7 +21,7 @@ export const scenes = [
       type: "video",
       path: "assets/trope-wall-7panel-hold.mp4",
       source:
-        "Seven real microdrama clips: Shen Qiao Wei Wan (CEO romance), Rebirth Home Day One (rebirth), Zhi Bi (time travel), Shi Ba Sui Tai Nai Nai (family comedy), Xian Hun Hou Ai (sweet romance), Yin Ta Ru Shi (revenge), Bei Qiang Gong (workplace); Bilibili trailers, captured 2026-12-04",
+        "Seven real microdrama clips: Shen Qiao Wei Wan (CEO romance), Rebirth Home Day One (rebirth), Zhi Bi (time travel), Shi Ba Sui Tai Nai Nai (family comedy), Xian Hun Hou Ai (sweet romance), Yin Ta Ru Shi (revenge), Bei Qiang Gong (workplace); Bilibili uploads, first three captured 2026-12-04, the other four 2026-12-05",
       sourceUrl: "https://www.bilibili.com/video/BV19kGn67EWw",
       sourceLang: "zh",
       onScreenLanguage: "mixed",
@@ -57,7 +57,7 @@ export const scenes = [
       type: "video",
       path: "assets/microdrama-shen-qiao-wei-wan.mp4",
       videoStartOffsetMs: 2000,
-      source: "Shen Qiao Wei Wan official trailer, Bilibili BV19kGn67EWw, captured 2026-12-04",
+      source: "Shen Qiao Wei Wan, Bilibili upload of the official trailer, BV19kGn67EWw, captured 2026-12-04",
       sourceUrl: "https://www.bilibili.com/video/BV19kGn67EWw",
       sourceLang: "zh",
       onScreenLanguage: "zh",
@@ -91,7 +91,7 @@ export const scenes = [
       type: "video",
       path: "assets/microdrama-rebirth-home-day-one.mp4",
       videoStartOffsetMs: 2000,
-      source: "Rebirth Home Day One official episode, Bilibili BV1ifoPBmEsx, captured 2026-12-04",
+      source: "Rebirth Home Day One, Bilibili upload of episode 1, BV1ifoPBmEsx, captured 2026-12-04",
       sourceUrl: "https://www.bilibili.com/video/BV1ifoPBmEsx",
       sourceLang: "zh",
       onScreenLanguage: "zh",
@@ -125,7 +125,7 @@ export const scenes = [
       type: "video",
       path: "assets/microdrama-zhi-bi.mp4",
       videoStartOffsetMs: 2000,
-      source: "Zhi Bi official trailer, Bilibili BV1Dr421n7kJ, captured 2026-12-04",
+      source: "Zhi Bi, Bilibili upload of the trailer, BV1Dr421n7kJ, captured 2026-12-04",
       sourceUrl: "https://www.bilibili.com/video/BV1Dr421n7kJ",
       sourceLang: "zh",
       onScreenLanguage: "zh",
@@ -223,7 +223,8 @@ export const scenes = [
       type: "video",
       path: "assets/microdrama-jia-li-jia-wai.mp4",
       videoStartOffsetMs: 0,
-      source: "Jia Li Jia Wai official trailer, Bilibili BV1adQRYyEFV, captured 2026-12-04",
+      source:
+        "Jia Li Jia Wai, Bilibili upload of episode 18 by 红果免费短剧, BV1adQRYyEFV, captured 2026-12-05",
       sourceUrl: "https://www.bilibili.com/video/BV1adQRYyEFV",
       sourceLang: "zh",
       onScreenLanguage: "zh",
@@ -275,7 +276,8 @@ export const scenes = [
       type: "video",
       path: "assets/microdrama-yin-ta-ru-shi.mp4",
       videoStartOffsetMs: 1500,
-      source: "Yin Ta Ru Shi official trailer, Bilibili BV1gZ421u7r5, captured 2026-12-04",
+      source:
+        "Yin Ta Ru Shi, Bilibili upload of episode 1 by 光与光剧场, BV1gZ421u7r5, captured 2026-12-05",
       sourceUrl: "https://www.bilibili.com/video/BV1gZ421u7r5",
       sourceLang: "zh",
       onScreenLanguage: "zh",
@@ -309,7 +311,8 @@ export const scenes = [
       type: "video",
       path: "assets/microdrama-shan-hun-lao-ban.mp4",
       videoStartOffsetMs: 2000,
-      source: "Shan Hun Lao Ban official episode, Bilibili BV1shUsYzEaZ, captured 2026-12-04",
+      source:
+        "Shan Hun Lao Ban Shi Hao Men, Bilibili upload of the full cut by 影视之音, BV1shUsYzEaZ, captured 2026-12-05",
       sourceUrl: "https://www.bilibili.com/video/BV1shUsYzEaZ",
       sourceLang: "zh",
       onScreenLanguage: "zh",
@@ -362,7 +365,8 @@ export const scenes = [
       type: "video",
       path: "assets/microdrama-bei-qiang-gong.mp4",
       videoStartOffsetMs: 2000,
-      source: "Bei Qiang Gong official trailer, Bilibili BV1tyGx6HEyM, captured 2026-12-04",
+      source:
+        "Bei Qiang Gong Hou Wo Sheng Zhi Le, Bilibili upload of episode 2 by 上海轶瞳网络, BV1tyGx6HEyM, captured 2026-12-05",
       sourceUrl: "https://www.bilibili.com/video/BV1tyGx6HEyM",
       sourceLang: "zh",
       onScreenLanguage: "zh",
@@ -430,4 +434,7 @@ export const scenes = [
 export const metadata = {
   description:
     "China didn't ban microdramas — it logged 195,000 takedowns. Seven genres, one reset.",
+  commentHook:
+    "195,000 microdrama takedowns, zero genres banned. Does cutting their feed share actually change what gets made?",
+  trendingChecked: true,
 };
