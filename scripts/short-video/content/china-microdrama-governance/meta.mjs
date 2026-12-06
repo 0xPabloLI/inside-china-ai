@@ -10,26 +10,170 @@ export const meta = {
       "News explainer; the real drama clips are muted so the English voiceover carries every number and the not-a-ban correction",
   },
   createdAt: "2026-12-04",
-  // Eight beats: hook, the meeting, the takedown numbers, comment cleanup, the
-  // not-a-ban contrast, the mechanism, the other measures, and a CTA. The
-  // story has five official numbers plus one correction, so 40s is too tight.
+  // Fourteen beats: a seven-panel wall, seven individual genre beats, the
+  // meeting, two number scenes, the not-a-ban correction, the other measures,
+  // and a CTA. The re-cut trades a single 4.8s three-panel hook for a 10.5s
+  // wall that builds one genre at a time, then keeps the real clips on screen
+  // between the official numbers.
   scenePlan: {
-    minScenes: 7,
-    maxScenes: 8,
-    maxVoiceoverWords: 100,
-    maxDurationSec: 48,
+    minScenes: 14,
+    maxScenes: 14,
+    maxVoiceoverWords: 105,
+    maxDurationSec: 55,
     reason:
-      "Eight beats are needed to carry five official enforcement numbers and the correction that the tropes are being reduced, not banned.",
+      "Fourteen beats are needed to give seven genres individual clip beats and still carry five official enforcement numbers plus the not-a-ban correction.",
   },
   videoFit: 3,
   videoFitFormat: "news-explainer",
   assetReady: 1,
   videoFitHook:
-    "A three-panel wall of real microdrama clips (CEO romance, rebirth, time travel) opens the film; the 16:9 band keeps all three genres visible.",
+    "A seven-panel wall of real microdrama clips builds one genre at a time and holds on all seven; the 4:3 wall fills the 820×619 hook band.",
   videoFitEvidence:
-    "assets/trope-wall-framed.mp4 4.8s 1080x760 real clips; assets/nrta-meeting.png 699x466 official NRTA meeting photo; assets/zhibi-book.mp4 4.5s 1080x608 real clip",
+    "assets/trope-wall-7panel-hold.mp4 12.5s 1640x1238 real clips; assets/nrta-meeting.png 699x466 official NRTA meeting photo; seven individual beats from the 9-clip microdrama-clips catalog.",
   assetOrderReason:
-    "The three-panel clip wall has the highest motion energy and opens the film; the official meeting photo and the single drama clip follow as evidence.",
+    "The seven-panel clip wall has the highest motion energy and opens the film; the individual genre beats keep the real product on screen between the official numbers.",
+  visualDensity: {
+    kind: "microdrama",
+    minDistinctMotionClips: 8,
+    maxStillRuntimeShare: 0.3,
+    maxShotSec: 3,
+    minCutsPer15s: 4,
+    allowedStillReasons: ["official-document", "meeting-photo", "quote-card"],
+    categoryPool: [
+      "CEO romance",
+      "rebirth",
+      "time travel",
+      "family comedy",
+      "family / elder romance",
+      "family / period comeback",
+      "revenge",
+      "workplace comeback",
+      "sweet romance",
+    ],
+    clips: [
+      // Scene 1 — the seven-panel wall builds one panel every 1.5s.
+      {
+        scene: 1,
+        source: "shen-qiao-wei-wan",
+        category: "CEO romance",
+        startSec: 42.0,
+        endSec: 43.5,
+        montage: true,
+      },
+      {
+        scene: 1,
+        source: "rebirth-home-day-one",
+        category: "rebirth",
+        startSec: 31.0,
+        endSec: 32.5,
+        montage: true,
+      },
+      {
+        scene: 1,
+        source: "zhi-bi",
+        category: "time travel",
+        startSec: 19.5,
+        endSec: 21.0,
+        montage: true,
+      },
+      {
+        scene: 1,
+        source: "shi-ba-sui-tai-nai-nai",
+        category: "family comedy",
+        startSec: 23.8,
+        endSec: 25.3,
+        montage: true,
+      },
+      {
+        scene: 1,
+        source: "xian-hun-hou-ai",
+        category: "sweet romance",
+        startSec: 72.0,
+        endSec: 73.5,
+        montage: true,
+      },
+      {
+        scene: 1,
+        source: "yin-ta-ru-shi",
+        category: "revenge",
+        startSec: 139.5,
+        endSec: 141.0,
+        montage: true,
+      },
+      {
+        scene: 1,
+        source: "bei-qiang-gong",
+        category: "workplace comeback",
+        startSec: 120.0,
+        endSec: 121.5,
+        montage: true,
+      },
+
+      // Individual beats — four reuse a wall source on a new window, two add
+      // sources the wall does not carry.
+      {
+        scene: 2,
+        source: "shen-qiao-wei-wan",
+        category: "CEO romance",
+        startSec: 44.0,
+        endSec: 45.5,
+        montage: true,
+      },
+      {
+        scene: 3,
+        source: "rebirth-home-day-one",
+        category: "rebirth",
+        startSec: 33.0,
+        endSec: 34.5,
+        montage: true,
+      },
+      {
+        scene: 4,
+        source: "zhi-bi",
+        category: "time travel",
+        startSec: 21.5,
+        endSec: 23.0,
+        montage: true,
+      },
+      {
+        scene: 7,
+        source: "jia-li-jia-wai",
+        category: "family comedy",
+        startSec: 138.0,
+        endSec: 139.5,
+        montage: true,
+      },
+      {
+        scene: 9,
+        source: "yin-ta-ru-shi",
+        category: "revenge",
+        startSec: 141.0,
+        endSec: 142.5,
+        montage: true,
+      },
+      {
+        scene: 10,
+        source: "shan-hun-lao-ban",
+        category: "family / elder romance",
+        startSec: 871.0,
+        endSec: 872.5,
+        montage: true,
+      },
+      {
+        scene: 12,
+        source: "bei-qiang-gong",
+        category: "workplace comeback",
+        startSec: 122.0,
+        endSec: 123.5,
+        montage: true,
+      },
+    ],
+    stills: [
+      // The only still: the official NRTA meeting photo is the record of the
+      // 2026-12-01 meeting, not decoration.
+      { scene: 5, reason: "meeting-photo" },
+    ],
+  },
   storySpine: {
     phenomenon:
       "On 2026-12-01 the National Radio and Television Administration held a microdrama governance meeting and reported year-to-date enforcement: 195,000 title-instances taken offline, 280,000 duplicate works cleaned, 42,000 face-swap or voice-clone items removed, 959,000 promo posts cleaned, and 44 million comments removed.",
