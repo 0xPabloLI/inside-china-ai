@@ -27,6 +27,7 @@ import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { execFileSync } from "child_process";
 import { FFPROBE_BIN } from "./lib/ffmpeg-bins.mjs";
+import { evaluateNearBlackCut, measureNearBlackCut } from "./lib/near-black.mjs";
 import { runAllSceneDataChecks, usesShortFormDefault } from "./lib/scene-rules.mjs";
 import {
   auditCaptionReadability,
@@ -869,6 +870,37 @@ if (!preMode && results.fail.length === 0) {
         "Fix layout issues in Remotion components or scene-data",
       );
     }
+  }
+}
+
+// ─── Post-render: Whole-cut darkness (#1796) ───
+// The frame analysis above looks at one midpoint per scene for layout faults;
+// it never asks how much of the delivered cut is bare canvas. This samples the
+// whole file so the black-PPT class is caught regardless of which layout or
+// gate produced it.
+if (!preMode && existsSync(VIDEO_PATH)) {
+  console.log("\n🌑 Whole-cut Darkness");
+  console.log("─".repeat(50));
+  try {
+    const measurement = measureNearBlackCut({ videoPath: VIDEO_PATH });
+    const verdict = evaluateNearBlackCut({
+      ratios: measurement.ratios,
+      waived: process.env.VIDEO_ALLOW_DARK_CUT === "1",
+    });
+    if (verdict.level === "pass") {
+      pass("Frames", verdict.check, verdict.detail);
+    } else if (verdict.level === "warn") {
+      warn("Frames", verdict.check, verdict.detail, verdict.fix);
+    } else {
+      fail("Frames", verdict.check, verdict.detail, verdict.fix);
+    }
+  } catch (err) {
+    warn(
+      "Frames",
+      "Whole-cut darkness",
+      `not measurable — ${err.message}`,
+      "Check that ffmpeg can decode the rendered video",
+    );
   }
 }
 
