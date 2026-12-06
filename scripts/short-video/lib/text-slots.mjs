@@ -88,7 +88,10 @@ export const SLOT_FIELDS = {
   revealText: { preferredSize: 80, minSize: 56, fontWeight: 900, shrinkPriority: 35 },
 
   // Other templates
-  quote: { preferredSize: 48, minSize: 35, fontWeight: 600, shrinkPriority: 35 },
+  // A quote is the page's one argument; 48px put it BELOW the 68px burned
+  // subtitle, so the loudest line on screen was the caption (v1 scene 5). The
+  // gate still shrinks when a long quote cannot hold two lines at 96.
+  quote: { preferredSize: 96, minSize: 69, fontWeight: 600, shrinkPriority: 35 },
   title: { preferredSize: 60, minSize: 43, fontWeight: 900, shrinkPriority: 35 },
   attribution: {
     preferredSize: 40,
