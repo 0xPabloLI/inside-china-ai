@@ -558,7 +558,7 @@ pip3 install pysubs2   # ASS subtitle generation
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `content/{article}/scene-data.mjs`   | Scene definitions: voiceover + visual metadata. **Edit this first** to change content.                                                                           |
 | `content/{article}/meta.mjs`         | Pipeline metadata: `{ pipelineId, subject, ... }`. TikTok has no title field; do not add one.                                                                     |
-| `lib/tts/registry.mjs`               | TTS engine selector. Automatic chain: CosyVoice3-Kaggle-CUDA > CosyVoice3-Modal-CUDA > CosyVoice3-MLX > F5-TTS-MLX; edge-tts / say are `TTS_ENGINE` opt-in only. |
+| `lib/tts/registry.mjs`               | TTS engine selector. Automatic chain: CosyVoice3-Kaggle-CUDA > CosyVoice3-Modal-CUDA > CosyVoice3-MLX > F5-TTS-MLX; edge-tts / say are `TTS_ENGINE` opt-in only **and require `TTS_ALLOW_TEMPLATE_VOICE=1`**. |
 | `lib/tts/cosyvoice3-kaggle-cuda.mjs` | CosyVoice3-Kaggle-CUDA engine adapter (default — P100 GPU, full emotion fidelity, Apache-2.0, ~8-10min/batch).                                                   |
 | `kaggle/cosyvoice3_cuda_kernel.py`   | Kaggle kernel template for CosyVoice3 CUDA inference (deps + model download + batch inference).                                                                  |
 | `lib/tts/cosyvoice3-modal-cuda.mjs`  | CosyVoice3-Modal-CUDA engine adapter (paid fallback — A100 GPU, same CUDA emotion as Kaggle).                                                                    |
