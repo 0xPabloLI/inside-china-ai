@@ -90,7 +90,6 @@ export function resolveColabBin(deps = {}) {
  */
 let colabReachability = null;
 export async function colabReachable(deps = {}) {
-  if (deps.colabReachable !== undefined) return deps.colabReachable;
   if (process.env.COSYVOICE3_COLAB_SKIP_PROBE === "1") return true;
   const fetchImpl = deps.fetchImpl;
   if (!fetchImpl && colabReachability !== null) return colabReachability;
@@ -114,12 +113,10 @@ async function isAvailable(deps = {}) {
   if (!existsSync(deps.refAudioPath ?? CV3_REF_AUDIO)) return false;
   if (!existsSync(ADC_PATH)) return false;
   if (!(await colabReachable(deps))) {
-    if (!deps.quiet) {
-      console.log(
-        "  ⚠️ [Colab] CLI and ADC are present but colab.research.google.com is unreachable — " +
-          "treating Colab as unavailable (set COSYVOICE3_COLAB_SKIP_PROBE=1 to bypass)",
-      );
-    }
+    console.log(
+      "  ⚠️ [Colab] CLI and ADC are present but colab.research.google.com is unreachable — " +
+        "treating Colab as unavailable (set COSYVOICE3_COLAB_SKIP_PROBE=1 to bypass)",
+    );
     return false;
   }
   try {
