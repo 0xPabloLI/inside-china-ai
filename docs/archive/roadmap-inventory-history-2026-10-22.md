@@ -1333,3 +1333,10 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
   - PR #1798 `bcd46e64` — fix(hook): claim-led hook reads as one headline, not a smeared slide（`#738`、`#1793`）
   - PR #1797 `03b878d0` — feat(short-video): gate delivery on rendered subtitle pixels（`#1782`）
   - PR #1794 `f7557a25` — fix(qc): gate contain-band coverage and whole-cut pace spread（`#1793`）
+
+## Round CCXCVIII 下沉（2026-12-06）
+
+- **Round CCXCVII 盘点全段（原文）**：**Last inventory**: 2026-12-06（**Round CCXCVII：#1782 成片字幕像素门禁并闭票**——发送前每 cue 抽 2 帧、底部 30% OCR，任一 cue 无字或相似度 <0.6 即 FAIL，坏片不发也不撤回旧版；PR #1797，squash `03b878d0`；**无产出差异（enabling fix）**；frontier：1A 空、1B 空（`#1696` Phase 4 待数据）、② `#1783`/`#1780`、③④ 空）
+- **Round CCXCIV 一句话档案（原文）**：**Round CCXCIV**（`#1746` 视觉密度合同：`checkVisualDensity` 接入 preflight/Step 1.6 + 参考分镜与片段目录；PR #1763，squash `163b9391`；**无产出差异（enabling fix）**；1A 空、1B = #1765/#1696 Phase 4）
+- **轮转记账 1 个已合并 PR（逐条 PR #N）**：
+  - PR #1801 `07b46429` — docs: add news-spine mode for policy and enforcement stories（无票主）
