@@ -18,7 +18,7 @@ import { ocrImage } from "../vertical-ocr.mjs";
 
 function commandExists(command) {
   const result = spawnSync(command, ["--version"], { encoding: "utf8", timeout: 5000 });
-  return result.status === 0 || result.status === null;
+  return !result.error && result.status === 0;
 }
 
 function resolveTesseract(env = process.env) {
