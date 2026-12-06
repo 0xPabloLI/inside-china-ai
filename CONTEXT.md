@@ -87,7 +87,7 @@ _Avoid_: Metadata, source note, watermark
 
 ## TTS & Voice
 
-**TTS Engine Adapter**: A module in `lib/tts/` that implements a common interface (`isAvailable()`, `generate()`, `info`) for a specific TTS provider. Registered in `registry.mjs` via `ENGINE_FACTORIES` and selected by `PRIORITY` order or `TTS_ENGINE` env override. Current engines: CosyVoice3-Kaggle-CUDA (default), CosyVoice3-Modal-CUDA (paid fallback), CosyVoice3-MLX (local fallback), F5-TTS-MLX (backup), edge-tts and macOS `say` (manual opt-in).
+**TTS Engine Adapter**: A module in `lib/tts/` that implements a common interface (`isAvailable()`, `generate()`, `info`) for a specific TTS provider. Registered in `registry.mjs` via `ENGINE_FACTORIES` and selected by `PRIORITY` order or `TTS_ENGINE` env override. Current automatic chain (CUDA-only, ADR-0022): CosyVoice3-Kaggle-CUDA (default) → CosyVoice3-Colab-CUDA → CosyVoice3-Modal-CUDA, then fail closed. CosyVoice3-MLX, F5-TTS-MLX, edge-tts and macOS `say` are explicit `TTS_ENGINE` opt-ins, never auto-selected.
 _Avoid_: TTS provider, voice generator
 
 **Reference Voice**: The paired WAV audio sample + matching transcript used by the CosyVoice3 engines and F5-TTS-MLX for zero-shot voice cloning. All videos use the same Reference Voice for brand consistency. Format (24kHz mono WAV) and path details: `docs/video-production-runbook.md` → TTS Engine Configuration.

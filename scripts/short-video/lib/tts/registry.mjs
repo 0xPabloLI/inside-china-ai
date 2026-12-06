@@ -164,16 +164,22 @@ const ENGINE_FACTORIES = {
 
 /**
  * Priority order for AUTOMATIC selection (no TTS_ENGINE env).
- * Automatic fallback stops at f5-mlx — engines after it (edge-tts,
- * say) are manual opt-in only and must never be selected by this loop
- * (user rule 2026-09-10).
+ *
+ * CUDA-only on purpose (user rule 2026-12-06). The chain used to end at
+ * cosyvoice3-mlx → f5-mlx, which are MLX-only engines: on Linux they are
+ * unavailable, so the same pack silently ended on a different engine per
+ * machine (Linux → the template-voice tail, macOS → F5). A ladder whose tail
+ * depends on the host is not a ladder.
+ *
+ * Every engine that is not here is an explicit opt-in (`TTS_ENGINE=...`) and
+ * keeps its own guard: f5-mlx needs TTS_ALLOW_LOCAL=1, edge-tts/say need
+ * TTS_ALLOW_TEMPLATE_VOICE=1. When no CUDA provider is reachable the run
+ * fails closed with the provider errors — it never downgrades by itself.
  */
 export const PRIORITY = [
   "cosyvoice3-kaggle-cuda",
   "cosyvoice3-colab-cuda",
   "cosyvoice3-modal-cuda",
-  "cosyvoice3-mlx",
-  "f5-mlx",
 ];
 
 /**
@@ -272,7 +278,8 @@ export async function selectEngine() {
   }
 
   throw new Error(
-    "No TTS engine available. Install Kaggle CLI (~/.kaggle/kaggle.json) or Modal CLI (modal token new), CosyVoice3-MLX + F5-TTS-MLX (~/.video-tts-env), edge-tts, or run on macOS.",
+    "No TTS engine available. The automatic chain is CUDA-only: install Kaggle CLI (~/.kaggle/kaggle.json), Colab ADC (colab-cli), or Modal CLI (modal token new). " +
+      "Local and template voices are explicit opt-ins only — TTS_ENGINE=cosyvoice3-mlx / f5-mlx with TTS_ALLOW_LOCAL=1, or TTS_ENGINE=edge-tts / say with TTS_ALLOW_TEMPLATE_VOICE=1.",
   );
 }
 
@@ -1809,6 +1816,9 @@ export async function generateTTSWithEngine(scenes, outputDir, engine, options =
    *   replaces the original block (see above)
    */
   const attemptLocalFallback = async (gateErr) => {
+    // Reachable only when the main engine is already cosyvoice3-mlx (a forced
+    // TTS_ENGINE=cosyvoice3-mlx), so it can never downgrade a CUDA run: the
+    // automatic chain is CUDA-only since 2026-12-06.
     if (!shouldAttemptLocalFallback({ engineName: engine.name, err: gateErr })) return false;
 
     // #704: the LATEST verdicts decide which failures are still real — a scene

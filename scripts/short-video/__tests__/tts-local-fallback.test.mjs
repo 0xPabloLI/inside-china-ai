@@ -187,6 +187,8 @@ describe("TTS local fallback (#704)", () => {
     delete process.env.TTS_DISABLE_LOCAL_FALLBACK;
     delete process.env.TTS_SKIP_QUALITY_GATE;
     delete process.env.TTS_STRICT_QUALITY_GATE;
+    // 2026-12-06: the F5 rescue is opt-in; this suite tests the enabled path.
+    process.env.TTS_ALLOW_LOCAL = "1";
     warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
   });
@@ -198,6 +200,7 @@ describe("TTS local fallback (#704)", () => {
     delete process.env.TTS_DISABLE_LOCAL_FALLBACK;
     delete process.env.TTS_SKIP_QUALITY_GATE;
     delete process.env.TTS_STRICT_QUALITY_GATE;
+    delete process.env.TTS_ALLOW_LOCAL;
   });
 
   const warnText = () => warnSpy.mock.calls.flat().join(" ");
