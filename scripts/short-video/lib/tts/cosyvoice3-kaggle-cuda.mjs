@@ -1840,7 +1840,9 @@ export async function pollKernelStatus(kernelId, opts = {}, deps = {}) {
   const now = deps.now ?? Date.now;
   const log = deps.log ?? ((msg) => console.log(msg));
   const queueFallbackEnabled = queueFallbackMs != null && queueFallbackMs > 0;
-  const queueLimitMs = queueFallbackEnabled ? Math.min(queueTimeoutMs, queueFallbackMs) : queueTimeoutMs;
+  const queueLimitMs = queueFallbackEnabled
+    ? Math.min(queueTimeoutMs, queueFallbackMs)
+    : queueTimeoutMs;
 
   let phase = null; // null until the first status lands (so the first poll logs a transition)
   let waitStart = null; // fake-clock time the current QUEUED/UNKNOWN stretch began
@@ -2584,8 +2586,7 @@ export async function createCosyVoice3KaggleCudaEngine(deps = {}) {
         statusFile: containedPath(tempDir, "poll-status.json"),
         attributionFile: containedPath(tempDir, "kaggle-queue-attribution.json"),
         attempt,
-        queueFallbackMs:
-          process.env.TTS_QUEUE_FALLBACK === "0" ? null : KAGGLE_QUEUE_FALLBACK_MS,
+        queueFallbackMs: process.env.TTS_QUEUE_FALLBACK === "0" ? null : KAGGLE_QUEUE_FALLBACK_MS,
       };
       let stagedDir = null;
       let liveError = null;
