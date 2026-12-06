@@ -320,11 +320,19 @@ export async function launchEvidenceBrowser() {
   // importing the transitive "playwright" package directly would be a phantom
   // dependency that only works while the hoisted copy happens to be installed.
   const { chromium } = await import("@playwright/test");
+  // Extra Chromium flags, space separated. Some official sites (openai.com
+  // sits behind a Cloudflare interstitial) serve a bot-check page to a
+  // stock headless browser; `--disable-blink-features=AutomationControlled`
+  // is the one flag that has actually changed the outcome. Opt-in on
+  // purpose: the default launch stays the plain one CI expects.
+  const extraArgs = (process.env.EVIDENCE_CAPTURE_ARGS ?? "").trim();
+  const args = extraArgs ? extraArgs.split(/\s+/).filter(Boolean) : undefined;
   const executablePath = process.env.EVIDENCE_CAPTURE_EXECUTABLE;
-  if (executablePath) return chromium.launch({ headless: true, executablePath });
+  if (executablePath) return chromium.launch({ headless: true, executablePath, args });
   return chromium.launch({
     headless: true,
     channel: process.env.EVIDENCE_CAPTURE_CHANNEL || "chrome",
+    args,
   });
 }
 
@@ -494,6 +502,11 @@ export async function captureEvidenceShot({
     page = await browser.newPage({
       viewport: recipe.viewport,
       deviceScaleFactor: recipe.deviceScaleFactor,
+      // Headless Chromium's own UA is what a Cloudflare interstitial keys on;
+      // a normal desktop UA string is enough to get the real page back.
+      ...(process.env.EVIDENCE_CAPTURE_UA
+        ? { userAgent: process.env.EVIDENCE_CAPTURE_UA, locale: "en-US" }
+        : {}),
     });
     const shot = await captureFromPage(page, recipe, declared, outputAbs, translation);
     if (translation) {

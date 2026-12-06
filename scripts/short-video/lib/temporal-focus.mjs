@@ -28,7 +28,7 @@
  * @module temporal-focus
  */
 
-import { mkdtempSync, rmSync } from "fs";
+import { existsSync, mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { execFileSync } from "child_process";
@@ -39,7 +39,11 @@ import { FOCUS_ANALYZER_VERSION } from "./focus-cache.mjs";
 
 export const TEMPORAL_FOCUS_VERSION = "v1-2026-09-05";
 
-const FFMPEG_FULL = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg";
+const FFMPEG_FULL =
+  process.env.FFMPEG_FULL ||
+  (existsSync("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg")
+    ? "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
+    : "ffmpeg");
 
 /**
  * Compute the cache key for one temporal focus analysis (#100 protocol).

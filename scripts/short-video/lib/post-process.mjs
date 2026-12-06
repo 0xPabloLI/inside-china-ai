@@ -33,7 +33,11 @@ export { parseLoudnormJson };
  * which is why this module imports the resolver without weakening the burn
  * boundary.
  */
-export const FFMPEG_FULL = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg";
+export const FFMPEG_FULL =
+  process.env.FFMPEG_FULL ||
+  (existsSync("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg")
+    ? "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
+    : "ffmpeg");
 
 /**
  * Default bed gain (0-1) for both local mix paths, calibrated on the shipped

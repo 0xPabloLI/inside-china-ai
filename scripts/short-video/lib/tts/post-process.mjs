@@ -457,7 +457,8 @@ export async function runForcedAlignment(scenes, ttsResults, outputDir, options 
       // #1598: argv + env overlay — the venv python is addressed directly
       // instead of `source activate && python3`, so the paths never touch a
       // shell. The offline flags come from the same resolver as before.
-      const alignPython = join(homedir(), ".video-tts-env", "bin", "python3");
+      const alignPython =
+        process.env.TTS_ALIGN_PYTHON_BIN || join(homedir(), ".video-tts-env", "bin", "python3");
       await execFileAsync(
         alignPython,
         [alignScript, "--manifest", manifestPath, "--output", timingPath],

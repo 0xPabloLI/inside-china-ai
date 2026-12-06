@@ -177,6 +177,26 @@ export const PRIORITY = [
 ];
 
 /**
+ * Queue-timeout fallback chain. This is deliberately narrower than PRIORITY:
+ * a deep Kaggle queue is an infrastructure problem, so switch to another CUDA
+ * provider with the same CosyVoice3 voice; never drift to MLX/F5/edge-tts.
+ * A forced TTS_ENGINE still uses this chain unless TTS_QUEUE_FALLBACK=0.
+ */
+const QUEUE_FALLBACKS = {
+  "cosyvoice3-kaggle-cuda": ["cosyvoice3-colab-cuda", "cosyvoice3-modal-cuda"],
+  "cosyvoice3-cuda": ["cosyvoice3-colab-cuda", "cosyvoice3-modal-cuda"],
+  "cosyvoice3-colab-cuda": ["cosyvoice3-modal-cuda"],
+};
+
+/**
+ * @param {string} engineName
+ * @returns {string[]} engines to try after a QUEUED timeout, in order
+ */
+export function queueFallbackKeysFor(engineName) {
+  return QUEUE_FALLBACKS[engineName] ?? [];
+}
+
+/**
  * F5 is a local backup, not a silent default. Require an explicit opt-in so a
  * batch cannot drift onto the local voice just because Kaggle/MLX were
  * unavailable — the 2026-11-22 three-video run did exactly that via a forced
@@ -261,12 +281,104 @@ export async function generateTTS(scenes, outputDir, options = {}) {
   } finally {
     recordSpan(tprof, "tts-select", nowMs() - selectStartMs, { track: "voice" });
   }
-  // #1566: the ledger carries the selection cost even on a full cache hit —
-  // the wrapper is the only place that knows it, the engine seam does not.
-  return generateTTSWithEngine(scenes, outputDir, engine, {
+  const selectMs = nowMs() - selectStartMs;
+  return generateTTSWithQueueFallback(scenes, outputDir, engine, {
     ...options,
-    selectMs: nowMs() - selectStartMs,
+    selectMs,
   });
+}
+
+/**
+ * A provider can pass the cheap availability probe and still fail before any
+ * audio exists: Colab's ADC login expired, Modal's token was revoked, or the
+ * CLI vanished after selection. Those are infrastructure failures, so the
+ * queue fallback chain may advance to the next CUDA provider. Keep the match
+ * narrow — model/OOM/quality failures must not be swallowed.
+ *
+ * @param {unknown} err
+ * @returns {boolean}
+ */
+function isProviderUnavailableError(err) {
+  const text = `${err?.message ?? ""}\n${err?.stderr ?? ""}`;
+  return /No valid default credentials|application-default login|not authenticated|Authentication required|missing (?:API )?token|modal token new|ENOENT|command not found/i.test(
+    text,
+  );
+}
+
+/**
+ * Run TTS, switching CUDA providers when the engine reports a QUEUED timeout
+ * (`code: "TTS_QUEUE_TIMEOUT"`) or is unusable before generation (expired
+ * Colab ADC / missing Modal auth / missing CLI). Any other failure — including
+ * a quality-gate rejection or OOM — is rethrown without trying another engine,
+ * so this cannot silently downgrade voice quality.
+ *
+ * @param {Array} scenes
+ * @param {string} outputDir
+ * @param {TTSEngine} engine
+ * @param {object} [options]
+ * @param {object} [deps] - test seam: { generate, factories, env }
+ * @returns {Promise<TTSResult[]>}
+ */
+export async function generateTTSWithQueueFallback(
+  scenes,
+  outputDir,
+  engine,
+  options = {},
+  deps = {},
+) {
+  const generate = deps.generate ?? generateTTSWithEngine;
+  const factories = deps.factories ?? ENGINE_FACTORIES;
+  const env = deps.env ?? process.env;
+  const queueFallbackEnabled = env.TTS_QUEUE_FALLBACK !== "0";
+  const fallbackKeys = queueFallbackEnabled ? queueFallbackKeysFor(engine.name) : [];
+  let queueError = null;
+
+  for (const key of [engine.name, ...fallbackKeys]) {
+    if (key !== engine.name) {
+      let nextEngine = null;
+      try {
+        nextEngine = factories[key] ? await factories[key]() : null;
+      } catch (err) {
+        console.warn(
+          `  ⚠️ Queue fallback "${key}" probe failed: ${err?.message?.split("\n")[0] ?? err}`,
+        );
+      }
+      if (!nextEngine) {
+        console.log(`  ⚠️ Queue fallback "${key}" not available; skipping.`);
+        continue;
+      }
+      engine = nextEngine;
+      console.log(
+        `  🔁 TTS queue fallback: switching to ${engine.name} ` +
+          `(after ${queueError?.message?.split("\n")[0] ?? "queue timeout"})`,
+      );
+    }
+
+    try {
+      // #1566: the ledger carries the selection cost even on a full cache hit —
+      // the wrapper is the only place that knows it, the engine seam does not.
+      return await generate(scenes, outputDir, engine, {
+        ...options,
+      });
+    } catch (err) {
+      const queueTimeout = err?.code === "TTS_QUEUE_TIMEOUT";
+      const providerUnavailable = isProviderUnavailableError(err);
+      if (!queueFallbackEnabled || (!queueTimeout && !providerUnavailable)) throw err;
+      queueError = err;
+      console.warn(
+        queueTimeout
+          ? `  ⚠️ ${engine.name} exceeded its queue budget; trying the next CUDA engine...`
+          : `  ⚠️ ${engine.name} is not usable before generation; trying the next CUDA engine...`,
+      );
+    }
+  }
+
+  throw (
+    queueError ??
+    new Error(
+      "TTS queue fallback exhausted: no fallback engine was available after a queue timeout.",
+    )
+  );
 }
 
 /**

@@ -15,7 +15,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "child_process";
-import { readFileSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { dirname, join } from "path";
 import { fileURLToPath, pathToFileURL } from "url";
 
@@ -135,16 +135,19 @@ describe("upscale.mjs binary constants (#1118)", () => {
 });
 
 describe("ASS burn boundary (#1118)", () => {
-  it("post-process keeps its own unconditional ffmpeg-full and never sees FFMPEG_BIN", () => {
+  it("post-process resolves an ASS-capable ffmpeg without borrowing FFMPEG_BIN", () => {
     const moduleUrl = pathToFileURL(join(LIB_DIR, "post-process.mjs")).href;
     const program = `import { FFMPEG_FULL } from ${JSON.stringify(moduleUrl)}; process.stdout.write(FFMPEG_FULL);`;
     const resolved = execFileSync(process.execPath, ["--input-type=module", "-e", program], {
       encoding: "utf8",
       env: { ...process.env, FFMPEG_BIN: "/tmp/not-libass" },
     });
-    // The burn consumes libass, which only ffmpeg-full carries. A PATH fallback
-    // here would turn a missing install into a broken render at the last step.
-    expect(resolved).toBe(HOMEBREW_FFMPEG);
+    // The burn needs libass. Prefer the Homebrew ffmpeg-full when it exists,
+    // otherwise use the PATH binary (the cloud host's ffmpeg is built with
+    // libass); a decode-only FFMPEG_BIN override must never leak in.
+    const expected = existsSync(HOMEBREW_FFMPEG) ? HOMEBREW_FFMPEG : "ffmpeg";
+    expect(resolved).toBe(expected);
+    expect(resolved).not.toBe("/tmp/not-libass");
   });
 
   it("the burn preflight does not adopt the decode/probe fallback", () => {
