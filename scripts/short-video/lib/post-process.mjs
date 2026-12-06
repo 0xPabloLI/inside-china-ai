@@ -47,10 +47,15 @@ export const FFMPEG_FULL =
   process.env.FFMPEG_FULL ||
   (existsSync("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg")
     ? "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
-    : // On Linux the bare name is not a path, so existsSync can never accept it
-      // and the Step 0.4 preflight rejects a libass-capable system ffmpeg.
-      // Resolve the PATH entry so the probe and the burn share one binary.
-      resolveFromPath("ffmpeg") || "ffmpeg");
+    : process.platform === "darwin"
+      ? // macOS keeps the bare name on purpose: Homebrew's default ffmpeg has
+        // no libass, so adopting it would make the burn silently wrong. Without
+        // ffmpeg-full the Step 0.4 gate should fail loudly instead.
+        "ffmpeg"
+      : // Linux: the bare name is not a path, so existsSync can never accept it
+        // and the Step 0.4 preflight rejects a libass-capable system ffmpeg.
+        // Resolve the PATH entry so the probe and the burn share one binary.
+        resolveFromPath("ffmpeg") || "ffmpeg");
 
 /**
  * Default bed gain (0-1) for both local mix paths, calibrated on the shipped
