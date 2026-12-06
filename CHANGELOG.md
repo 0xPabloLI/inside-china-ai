@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.0.0...tanstack_start_ts-v2.0.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **tts:** block edge-tts / say unless the template voice is explicitly accepted ([bd1e231](https://github.com/0xPabloLI/inside-china-ai/commit/bd1e23113e781d26626fdc83fab72b0ee4577b35))
+
 ## [2.0.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v1.150.0...tanstack_start_ts-v2.0.0) (2026-12-06)
 
 
