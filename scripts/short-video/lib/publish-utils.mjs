@@ -34,27 +34,16 @@ function truncateAtSentence(str, maxLen) {
 
 /**
  * Build the full caption string from tiktok-metadata.json.
- * Format: title + "\n\n" + description (description includes hashtags).
+ * TikTok has no title field: the caption is description (which already
+ * includes hashtags). Legacy `title` keys are deliberately ignored.
  *
- * @param {Object} metadata - { title, description, hashtags, ... }
+ * @param {Object} metadata - { description, hashtags, ... }
  * @returns {string} Caption <= 2200 chars
  */
 export function buildCaption(metadata) {
   if (!metadata || typeof metadata !== "object") return "";
-
-  const title = metadata.title?.trim() || "";
   const description = metadata.description?.trim() || "";
-
-  let caption = "";
-  if (title && description) {
-    caption = title + "\n\n" + description;
-  } else if (title) {
-    caption = title;
-  } else if (description) {
-    caption = description;
-  }
-
-  return truncateAtSentence(caption, CAPTION_MAX);
+  return truncateAtSentence(description, CAPTION_MAX);
 }
 
 /**

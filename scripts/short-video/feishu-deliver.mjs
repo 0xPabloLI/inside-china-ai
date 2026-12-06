@@ -210,8 +210,7 @@ async function main() {
   const metadata = JSON.parse(readFileSync(paths.metadata, "utf8"));
   const caption = String(metadata.description ?? "").trim();
   const hashtags = Array.isArray(metadata.hashtags) ? metadata.hashtags : [];
-  const title = String(metadata.title ?? meta?.title ?? "").trim();
-  const card = buildCaptionCard({ title, caption, hashtags });
+  const card = buildCaptionCard({ caption, hashtags });
   assertCaptionCardLayout(card, { caption, hashtags });
 
   const ledgerFile = join(__dirname, "output", pipelineId, "publish", "feishu-deliveries.json");
@@ -300,7 +299,6 @@ async function main() {
     runId,
     chatId: config.chatId,
     messageIds: [video.messageId, cardMessageId],
-    title,
     pendingRecall,
   });
 

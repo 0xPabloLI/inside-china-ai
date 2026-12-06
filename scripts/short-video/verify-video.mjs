@@ -58,7 +58,6 @@ loadEnv();
 // Caption constraints come from the TikTok platform profile (#219 ticket 01)
 const tiktokProfile = getPlatformProfile("tiktok");
 const CAPTION_MAX_CHARS = tiktokProfile.caption.maxLength;
-const TITLE_MAX_CHARS = tiktokProfile.caption.titleMaxLength;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -186,7 +185,7 @@ if (!meta) {
   );
 } else {
   // Required existing fields
-  const requiredFields = ["subject", "pipelineId", "title", "article"];
+  const requiredFields = ["subject", "pipelineId", "article"];
   for (const field of requiredFields) {
     if (meta[field]) {
       pass("Meta", `meta.${field} exists`, String(meta[field]));
@@ -888,11 +887,10 @@ if (!preMode) {
     : "[company]";
   manual(
     "Publish",
-    "Title (< 60 chars)",
-    `Write in TikTok title field. Best practice: compelling + factual.\n` +
-      `  Example: "${exampleEntity}'s breakthrough reveals China's AI strategy"\n` +
-      `  Don't: clickbait like "You won't believe..."\n` +
-      `  Rule: include main keyword (${exampleEntity}/China AI) for SEO`,
+    "No title field",
+    `TikTok has no title field. Put the hook in the first sentence of the caption.\n` +
+      `  Example: "${exampleEntity}'s breakthrough reveals China's AI strategy."\n` +
+      `  Then add support and a call to action in the same caption block.`,
   );
   manual(
     "Publish",
@@ -1113,7 +1111,7 @@ if (!preMode && results.fail.length === 0) {
       "Caption",
       "Caption generation succeeded",
       e.message,
-      `Check scene-data.mjs for issues that cause invalid caption (title > ${TITLE_MAX_CHARS}, caption > ${CAPTION_MAX_CHARS}, hashtag count out of range, or first block/body over the readability caps)`,
+      `Check scene-data.mjs for issues that cause invalid caption (caption > ${CAPTION_MAX_CHARS}, hashtag count out of range, or first block/body over the readability caps)`,
     );
   }
 }

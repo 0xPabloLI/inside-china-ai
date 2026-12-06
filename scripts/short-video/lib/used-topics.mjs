@@ -178,7 +178,7 @@ export function formatUsedLine(pkg) {
     ? `published${pkg.publishedAt ? `@${pkg.publishedAt.slice(0, 10)}` : ""}`
     : "已建包未发布";
   const topics = (pkg.topics ?? []).join(", ") || "-";
-  return `- ${pkg.slug}｜${pkg.title || "（无标题）"}｜${pkg.createdAt || "-"}｜${state}｜topics: ${topics}`;
+  return `- ${pkg.slug}｜${pkg.title || pkg.slug}｜${pkg.createdAt || "-"}｜${state}｜topics: ${topics}`;
 }
 
 /** Machine shape consumed by the selection step (and by --out). */
