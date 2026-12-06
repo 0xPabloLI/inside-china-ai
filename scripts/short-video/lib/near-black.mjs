@@ -39,10 +39,10 @@ import { luminance } from "./frame-analysis.mjs";
 export const NEAR_BLACK_LUMINANCE = 12;
 
 /** Median frame ratio above this fails the cut. */
-export const NEAR_BLACK_MEDIAN_FAIL = 0.75;
+const NEAR_BLACK_MEDIAN_FAIL = 0.75;
 
 /** Fixed sample count; the interval is duration / count. */
-export const NEAR_BLACK_SAMPLE_COUNT = 10;
+const NEAR_BLACK_SAMPLE_COUNT = 10;
 
 /** Pixel sampling step (every Nth pixel in x and y). */
 const SAMPLE_STEP = 4;
