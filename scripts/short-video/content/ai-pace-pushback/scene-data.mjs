@@ -147,8 +147,7 @@ export const scenes = [
     // The proper noun lives on the card, not in the voice: a two-word
     // fixed-name respelling restores as one timing token and fails canonical
     // verification against the hyphenated keyEntities form (Gate 1, 2026-12-06).
-    voiceover:
-      "At a Hong Kong forum this week, a Shenzhen lab director rejected the premise.",
+    voiceover: "At a Hong Kong forum this week, a Shenzhen lab director rejected the premise.",
     texts: {
       company: "GAO WEN",
       action: "PENG CHENG LAB",

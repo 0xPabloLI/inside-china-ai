@@ -51,9 +51,7 @@ describe("checkContainBandCoverage", () => {
   it("does not judge layouts outside media-bottom-bar", () => {
     const scene = mediaScene({});
     scene.layout = "stacked-cards";
-    expect(
-      checkContainBandCoverage([scene], { mediaDimensions: dims(1416, 482) }),
-    ).toHaveLength(0);
+    expect(checkContainBandCoverage([scene], { mediaDimensions: dims(1416, 482) })).toHaveLength(0);
   });
 });
 
@@ -69,7 +67,10 @@ describe("checkPacingSpread", () => {
       scene(1, "one two three four five six seven eight nine ten"),
       scene(2, "one two three four five six seven eight nine ten"),
       scene(3, "one two three four five six seven eight nine ten"),
-      scene(4, "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"),
+      scene(
+        4,
+        "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen",
+      ),
     ];
     // 16 words in 4.6s = 209 WPM; 10 words in 5.8s = 103 WPM
     const durations = [
@@ -84,7 +85,9 @@ describe("checkPacingSpread", () => {
   });
 
   it("passes a cut that sits inside the band", () => {
-    const scenes = [1, 2, 3, 4].map((id) => scene(id, "one two three four five six seven eight nine ten"));
+    const scenes = [1, 2, 3, 4].map((id) =>
+      scene(id, "one two three four five six seven eight nine ten"),
+    );
     const durations = [1, 2, 3, 4].map((sceneId) => ({ sceneId, duration: 5.0 }));
     const rows = checkPacingSpread(scenes, { sceneDurations: durations });
     expect(rows).toHaveLength(1);
@@ -98,7 +101,9 @@ describe("checkPacingSpread", () => {
 
   it("honours the documented waiver", () => {
     process.env.VIDEO_ALLOW_PACE_SPREAD = "1";
-    const scenes = [1, 2, 3].map((id) => scene(id, "one two three four five six seven eight nine ten"));
+    const scenes = [1, 2, 3].map((id) =>
+      scene(id, "one two three four five six seven eight nine ten"),
+    );
     const durations = [
       { sceneId: 1, duration: 5.0 },
       { sceneId: 2, duration: 2.0 },
