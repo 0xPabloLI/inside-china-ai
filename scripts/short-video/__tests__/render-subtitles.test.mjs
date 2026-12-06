@@ -14,6 +14,7 @@ import {
   bestTextSimilarity,
   evaluateContestShape,
   evaluateRenderSubtitles,
+  exitCodeForReport,
   normalizeSubtitleText,
   parseSrt,
   planCueSamples,
@@ -277,5 +278,18 @@ describe("verifyRenderSubtitles orchestration", () => {
     expect(report.ok).toBe(false);
     expect(report.reason).toBe("contest-shape");
     expect(report.passed).toBe(3);
+  });
+});
+
+describe("exitCodeForReport", () => {
+  it("maps a pass to 0 and a pixel/contest gate failure to 1", () => {
+    expect(exitCodeForReport({ ok: true, reason: null })).toBe(0);
+    expect(exitCodeForReport({ ok: false, reason: "cue-mismatch" })).toBe(1);
+    expect(exitCodeForReport({ ok: false, reason: "contest-shape" })).toBe(1);
+    expect(exitCodeForReport({ ok: false, reason: "no-cues" })).toBe(1);
+  });
+
+  it("maps missing OCR to 2 (cannot run), not a gate failure", () => {
+    expect(exitCodeForReport({ ok: false, reason: "ocr-unavailable" })).toBe(2);
   });
 });

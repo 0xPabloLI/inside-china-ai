@@ -24,6 +24,7 @@ import { fileURLToPath } from "node:url";
 import {
   DEFAULT_CROP_BOTTOM,
   DEFAULT_MIN_SIMILARITY,
+  exitCodeForReport,
   verifyRenderSubtitles,
 } from "./lib/render-subtitles.mjs";
 
@@ -147,7 +148,7 @@ async function main() {
     if (report.contactSheet) console.log(`   contact sheet ${report.contactSheet}`);
   }
 
-  return report.ok ? 0 : 1;
+  return exitCodeForReport(report);
 }
 
 // §12: resolve argv[1] before comparing — import.meta.url is already realpath'd,
