@@ -36,8 +36,9 @@ scripts/short-video/content/{series-slug}/
 ```javascript
 export const meta = {
   pipelineId: "my-article", // Used for output directory: output/my-article/
-  title: "My Article Title", // Display name
+  subject: "tencent", // Main company/person/entity
   article: "my-article-slug", // Website article slug (for reference)
+  // No title field: TikTok has no title; the hook lives in the caption's first sentence.
   createdAt: "2026-11-20", // Packages on/after this date must declare videoFit
   videoFit: 4, // Measured from assets/ by lib/video-fit.mjs; never a webpage claim
   // Optional: only when a motion clip cannot open scene 1-2 (#1542).

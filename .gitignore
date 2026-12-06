@@ -244,3 +244,9 @@ scripts/short-video/assets/dh-fixtures/feathertalk/train_30s_180s.mp4
 scripts/short-video/assets/tts-comparison/
 # 外部参考 repo（调研用，不入库）
 docs/research/MoneyPrinterTurbo/
+
+# 本地声音样本（指向个人目录的软链，禁止入库/公开）
+scripts/short-video/voice-samples
+
+# 临时调试脚本
+inspect-tmp.mjs

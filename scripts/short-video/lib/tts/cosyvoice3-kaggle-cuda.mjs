@@ -108,6 +108,22 @@ const KAGGLE_QUEUE_TIMEOUT_MS = parseInt(
   process.env.COSYVOICE3_KAGGLE_QUEUE_TIMEOUT_MS || "2400000",
   10,
 ); // 40 min QUEUED/waiting budget
+// Queue fallback budget. A free-tier queue can be hours long (2026-12-05:
+// 4h43m before RUNNING). Waiting the full 40min budget cannot help when the
+// queue is that deep, so the orchestrator gets an early, explicit queue-timeout
+// signal and can try Colab/Modal. Set TTS_QUEUE_FALLBACK=0 (or this to 0) to
+// restore the old wait-the-whole-budget behaviour.
+const KAGGLE_QUEUE_FALLBACK_MS = (() => {
+  const raw = process.env.COSYVOICE3_KAGGLE_QUEUE_FALLBACK_MS;
+  if (raw == null || raw.trim() === "") return 480000;
+  const value = Number.parseInt(raw, 10);
+  if (!Number.isFinite(value) || value < 0 || String(value) !== raw.trim()) {
+    throw new Error(
+      `COSYVOICE3_KAGGLE_QUEUE_FALLBACK_MS must be a non-negative integer, got ${JSON.stringify(raw)}`,
+    );
+  }
+  return value;
+})();
 const KAGGLE_POLL_INTERVAL_MS = 15000; // 15s
 // Accelerator (#1520 acceptance): the Kaggle CLI exposes `--accelerator`, but
 // the metadata it writes stays `machine_shape: Gpu`; a request for
@@ -1681,6 +1697,7 @@ export function formatKernelTimeoutError({
   runTimeoutMs = KAGGLE_TIMEOUT_MS,
   attribution = null,
   attributionFile = null,
+  queueFallbackEnabled = false,
 }) {
   const conclusion = attribution?.conclusion ?? {
     cause: "unknown",
@@ -1721,15 +1738,20 @@ export function formatKernelTimeoutError({
     timeoutKind === "queue"
       ? freshPhase === "complete"
         ? `Do NOT re-push: the target is COMPLETE — collect its output with ` +
-          `\`kaggle kernels output ${kernelId} -p <dir>\`; ADR-0019 still forbids an automatic engine fallback.`
+          `\`kaggle kernels output ${kernelId} -p <dir>\` instead of paying for another run.`
         : freshPhase === "running"
           ? `Do NOT re-push blindly: the target is RUNNING — collect it with ` +
             `\`kaggle kernels output ${kernelId} -p <dir>\` when it finishes; the kernel's own wall-clock budget terminates a stuck run.`
           : isTerminalPhase(freshPhase)
-            ? `The target is ${String(freshPhase).toUpperCase()} — inspect its log/output before deciding; ` +
-              `ADR-0019 still forbids an automatic engine fallback.`
-            : `NOT auto-falling back (ADR-0019 quality red line) — decide manually: ` +
-              `wait and re-run, or set TTS_ENGINE explicitly.`
+            ? `The target is ${String(freshPhase).toUpperCase()} — inspect its log/output before deciding. ` +
+              (queueFallbackEnabled
+                ? `Queue fallback is enabled; the orchestrator will try the next CUDA provider.`
+                : `ADR-0019 still forbids an automatic engine fallback.`)
+            : queueFallbackEnabled
+              ? `Queue fallback is enabled — the orchestrator will try the next CUDA provider ` +
+                `(Colab/Modal) instead of waiting out the full queue budget.`
+              : `NOT auto-falling back (ADR-0019 quality red line) — decide manually: ` +
+                `wait and re-run, or set TTS_ENGINE explicitly.`
       : `Do NOT re-push blindly: a RUNNING kernel that is still logging is making progress; ` +
         `collect it with \`kaggle kernels output ${kernelId} -p <dir>\` when it finishes. ` +
         `The kernel's own wall-clock budget terminates a genuinely stuck run.`;
@@ -1757,8 +1779,11 @@ export function formatKernelTimeoutError({
  * be trusted as kernel truth, so the phase becomes UNKNOWN and polling
  * continues (queued budget applies) instead of misreading a crash.
  *
- * No automatic fallback on queue timeout (ADR-0019 quality red line): the
- * error explicitly hands the decision back to the operator.
+ * No automatic fallback on queue timeout by default (ADR-0019 quality red
+ * line): the error hands the decision back to the operator. When
+ * `queueFallbackMs` is set (the engine sets it from
+ * `COSYVOICE3_KAGGLE_QUEUE_FALLBACK_MS`, default 8min), the same queue timeout
+ * carries `code: "TTS_QUEUE_TIMEOUT"` so the registry can try Colab/Modal.
  *
  * Every probe is time-boxed (`probeTimeoutMs`) because the Kaggle CLI has no
  * HTTP timeout of its own — see the constant comment above (#808). A probe
@@ -1773,6 +1798,8 @@ export function formatKernelTimeoutError({
  * @param {object} [opts]
  * @param {number} [opts.runTimeoutMs] - budget for RUNNING state
  * @param {number} [opts.queueTimeoutMs] - budget for QUEUED/UNKNOWN wait
+ * @param {number|null} [opts.queueFallbackMs] - early queue budget that lets the
+ *   orchestrator try Colab/Modal; null/0 keeps the full queue budget
  * @param {number} [opts.pollIntervalMs]
  * @param {number} [opts.probeTimeoutMs] - per-probe exec timeout (#808)
  * @param {number} [opts.probeFailureBudgetMs] - dead-probe budget (#808)
@@ -1790,6 +1817,7 @@ export async function pollKernelStatus(kernelId, opts = {}, deps = {}) {
   const {
     runTimeoutMs = KAGGLE_TIMEOUT_MS,
     queueTimeoutMs = KAGGLE_QUEUE_TIMEOUT_MS,
+    queueFallbackMs = null,
     pollIntervalMs = KAGGLE_POLL_INTERVAL_MS,
     probeTimeoutMs = KAGGLE_PROBE_TIMEOUT_MS,
     probeFailureBudgetMs = KAGGLE_PROBE_FAILURE_BUDGET_MS,
@@ -1811,6 +1839,10 @@ export async function pollKernelStatus(kernelId, opts = {}, deps = {}) {
   const sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const now = deps.now ?? Date.now;
   const log = deps.log ?? ((msg) => console.log(msg));
+  const queueFallbackEnabled = queueFallbackMs != null && queueFallbackMs > 0;
+  const queueLimitMs = queueFallbackEnabled
+    ? Math.min(queueTimeoutMs, queueFallbackMs)
+    : queueTimeoutMs;
 
   let phase = null; // null until the first status lands (so the first poll logs a transition)
   let waitStart = null; // fake-clock time the current QUEUED/UNKNOWN stretch began
@@ -1837,18 +1869,26 @@ export async function pollKernelStatus(kernelId, opts = {}, deps = {}) {
     const target = { phase, statusLine, ...snapshot() };
     if (!attributionFile) {
       if (timeoutKind === "queue") {
-        return new Error(
+        const error = new Error(
           `Kaggle kernel waiting for ${fmtDuration(waitedMs)} — exceeded queue timeout ` +
-            `(${Math.round(queueTimeoutMs / 60000)}min). Another kernel holds Kaggle's single ` +
+            `(${Math.round(queueLimitMs / 60000)}min). Another kernel holds Kaggle's single ` +
             `free-tier GPU session (${kernelId} still ${String(phase).toUpperCase()}). ` +
-            `NOT auto-falling back (ADR-0019 quality red line) — decide manually: ` +
-            `wait and re-run, or set TTS_ENGINE explicitly.`,
+            (queueFallbackEnabled
+              ? `Queue fallback is enabled; the orchestrator will try the next CUDA provider (Colab/Modal).`
+              : `NOT auto-falling back (ADR-0019 quality red line) — decide manually: ` +
+                `wait and re-run, or set TTS_ENGINE explicitly.`),
         );
+        error.code = "TTS_QUEUE_TIMEOUT";
+        error.retryable = queueFallbackEnabled;
+        error.queueFallback = queueFallbackEnabled;
+        return error;
       }
-      return new Error(
+      const error = new Error(
         `Kaggle kernel timed out after ${fmtDuration(ranMs)} of RUNNING ` +
           `(run timeout ${Math.round(runTimeoutMs / 60000)}min)`,
       );
+      error.code = "TTS_RUN_TIMEOUT";
+      return error;
     }
 
     let attribution;
@@ -1906,18 +1946,23 @@ export async function pollKernelStatus(kernelId, opts = {}, deps = {}) {
         updatedAt: new Date(now()).toISOString(),
       });
     }
-    return new Error(
+    const error = new Error(
       formatKernelTimeoutError({
         timeoutKind,
         kernelId,
         queuedMs: timeoutKind === "queue" ? waitedMs : 0,
         ranMs: timeoutKind === "run" ? ranMs : 0,
-        queueTimeoutMs,
+        queueTimeoutMs: timeoutKind === "queue" ? queueLimitMs : queueTimeoutMs,
         runTimeoutMs,
         attribution,
         attributionFile,
+        queueFallbackEnabled,
       }),
     );
+    error.code = timeoutKind === "queue" ? "TTS_QUEUE_TIMEOUT" : "TTS_RUN_TIMEOUT";
+    error.retryable = timeoutKind === "queue" && queueFallbackEnabled;
+    error.queueFallback = timeoutKind === "queue" && queueFallbackEnabled;
+    return error;
   };
 
   while (true) {
@@ -2016,13 +2061,17 @@ export async function pollKernelStatus(kernelId, opts = {}, deps = {}) {
 
     if (waitStart !== null) {
       const waited = now() - waitStart;
-      if (waited > queueTimeoutMs) {
+      if (waited > queueLimitMs) {
         throw await timeoutError("queue", statusLine, waited, 0);
       }
       if (phase === "queued") {
         log(
           `  ⏳ [Kaggle] Kernel Status: QUEUED (waiting in line ${fmtDuration(waited)}, ` +
-            `queue budget ${Math.round(queueTimeoutMs / 60000)}min)`,
+            `queue budget ${Math.round(queueLimitMs / 60000)}min` +
+            (queueFallbackEnabled && queueLimitMs < queueTimeoutMs
+              ? `, then Colab/Modal fallback`
+              : "") +
+            `)`,
         );
       } else {
         log(`  ⏳ [Kaggle] Kernel Status: ${phase.toUpperCase()} (${statusLine})`);
@@ -2537,6 +2586,7 @@ export async function createCosyVoice3KaggleCudaEngine(deps = {}) {
         statusFile: containedPath(tempDir, "poll-status.json"),
         attributionFile: containedPath(tempDir, "kaggle-queue-attribution.json"),
         attempt,
+        queueFallbackMs: process.env.TTS_QUEUE_FALLBACK === "0" ? null : KAGGLE_QUEUE_FALLBACK_MS,
       };
       let stagedDir = null;
       let liveError = null;
@@ -2572,6 +2622,18 @@ export async function createCosyVoice3KaggleCudaEngine(deps = {}) {
           };
           console.log("  ✓ [TTS Live] batch 1 received over the log stream — kernel kept alive");
         } catch (err) {
+          // A queue timeout must reach the registry so it can try Colab/Modal;
+          // falling back to classic collection here would silently wait out the
+          // full 40min queue budget again.
+          if (err?.code === "TTS_QUEUE_TIMEOUT") {
+            if (stream) stream.stop();
+            try {
+              await control.update({ requestId, batch: 1, action: "stop" });
+            } catch {
+              // The kernel will hit its idle timeout; nothing else to do here.
+            }
+            throw err;
+          }
           liveError = err;
           console.warn(
             `  ⚠️ [TTS Live] session failed (${err.message.split("\n")[0]}) — ` +

@@ -21,7 +21,6 @@
 import { writeFileSync, mkdirSync, existsSync } from "fs";
 import { join } from "path";
 import {
-  deriveTitle,
   deriveDescription,
   deriveHashtags,
   derivePinnedComment,
@@ -72,13 +71,12 @@ function formatEntityName(raw) {
 function requireLimits(limits, fnName) {
   const ok =
     limits &&
-    typeof limits.title === "number" &&
     typeof limits.description === "number" &&
     typeof limits.hashtags?.min === "number" &&
     typeof limits.hashtags?.max === "number";
   if (!ok) {
     throw new Error(
-      `${fnName}: limits {title, description, hashtags:{min,max}} (from the ` +
+      `${fnName}: limits {description, hashtags:{min,max}} (from the ` +
         `platform profile) are required — caption limits are platform rules, ` +
         `not hardcoded values (#219 T02)`,
     );
@@ -95,11 +93,10 @@ function requireLimits(limits, fnName) {
  * @param {Array} p.scenes - scene list (scene-data.mjs)
  * @param {object} [p.metadata] - scene-data metadata
  * @param {object} [p.meta] - meta.mjs payload (keyEntities, manual hashtags)
- * @returns {{title, description, hashtags, captionText, metadataJson, pinnedComment, violations}}
+ * @returns {{description, hashtags, captionText, metadataJson, pinnedComment, violations}}
  */
 export function buildPublishPackage(profile, { scenes, metadata, meta } = {}) {
   const limits = {
-    title: profile.caption.titleMaxLength,
     description: profile.caption.maxLength,
     hashtags: { min: profile.hashtags.min, max: profile.hashtags.max },
   };
@@ -143,14 +140,16 @@ export function buildPublishPackage(profile, { scenes, metadata, meta } = {}) {
   }
 
   // ─── Derive caption components (platform limits injected) ───
-  const title = deriveTitle(scenes, enriched, { maxLength: limits.title });
+  // TikTok has no title field. Do not derive or emit one: the first caption
+  // sentence is the hook, and the only publishable text is description +
+  // hashtags.
   const description = deriveDescription(scenes, enriched, { maxLength: limits.description });
   const hashtags = deriveHashtags(scenes, enriched, limits.hashtags);
   const pinnedComment = derivePinnedComment(scenes, enriched);
 
   // ─── Assemble caption text (one-block format) ───
-  // TikTok has no title field — caption is a single text block; the title hook
-  // sentence is the first line of the description.
+  // TikTok has no title field — the caption is a single text block whose first
+  // sentence is the hook.
   const hashtagLine = hashtags.join(" ");
   const captionText = `${description}\n\n${hashtagLine}\n`;
   // Feed readability is measured on the assembled caption, so a manually
@@ -169,7 +168,6 @@ export function buildPublishPackage(profile, { scenes, metadata, meta } = {}) {
   } = classifyHashtags(hashtags, enriched);
 
   const metadataJson = {
-    title,
     description: `${description}\n\n${hashtagLine}`,
     // Readability metrics ride along for the HITL review and for verify-video's
     // B6; issues is empty when the caption is inside both soft bands.
@@ -205,9 +203,6 @@ export function buildPublishPackage(profile, { scenes, metadata, meta } = {}) {
 
   // ─── Validate constraints against the profile ───
   const violations = [];
-  if (title.length > limits.title) {
-    violations.push(`Title exceeds ${limits.title} chars (${title.length})`);
-  }
   if (captionText.length > limits.description) {
     violations.push(`Caption exceeds ${limits.description} chars (${captionText.length})`);
   }
@@ -248,7 +243,7 @@ export function buildPublishPackage(profile, { scenes, metadata, meta } = {}) {
     }
   }
 
-  return { title, description, hashtags, captionText, metadataJson, pinnedComment, violations };
+  return { description, hashtags, captionText, metadataJson, pinnedComment, violations };
 }
 
 /**

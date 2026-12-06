@@ -270,7 +270,7 @@ async function runManualMode() {
   const { metadata, caption, pinnedComment, videoValidation } = preparePublishData();
 
   console.log("📤 TikTok Manual Publishing Guide");
-  console.log(`📋 Metadata: ${metadata.title?.substring(0, 50)}...`);
+  console.log(`📋 Caption source: ${metadata.description?.substring(0, 50)}...`);
   console.log(`🎬 Video: ${(videoValidation.size / 1024 / 1024).toFixed(1)}MB`);
   console.log(`📝 Caption: ${caption.length} chars (limit: 2200)`);
 
@@ -408,7 +408,7 @@ async function runAutoMode() {
 
   console.log("📤 TikTok Auto-Publish via Publora");
   console.log("=".repeat(60));
-  console.log(`📋 Metadata: ${metadata.title?.substring(0, 50)}...`);
+  console.log(`📋 Caption source: ${metadata.description?.substring(0, 50)}...`);
   console.log(`🎬 Video: ${(videoValidation.size / 1024 / 1024).toFixed(1)}MB`);
   console.log(`📝 Caption: ${caption.length} chars (limit: 2200)`);
 

@@ -20,6 +20,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 import warnings
 
@@ -30,6 +31,13 @@ import whisperx
 
 DEVICE = "cpu"
 PAD_MS = 0.015  # 15ms padding on word end times
+
+# Resolve ffprobe portably: the Node parent may not carry Homebrew on PATH.
+FFPROBE_BIN = (
+    os.environ.get("FFPROBE_BIN")
+    or shutil.which("ffprobe")
+    or ("/opt/homebrew/bin/ffprobe" if os.path.exists("/opt/homebrew/bin/ffprobe") else "ffprobe")
+)
 
 # Best wav2vec2 model for English alignment (316M params vs base's 95M)
 ALIGN_MODEL = "facebook/wav2vec2-large-960h-lv60-self"
@@ -55,9 +63,11 @@ def align_text_to_audio(align_model, align_meta, audio_path, original_text):
     """Directly align KNOWN text to audio using wav2vec2 — no recognition."""
     import subprocess
     result = subprocess.run(
-        ["ffprobe", "-i", audio_path, "-show_entries", "format=duration", "-v", "quiet", "-of", "csv=p=0"],
+        [FFPROBE_BIN, "-i", audio_path, "-show_entries", "format=duration", "-v", "quiet", "-of", "csv=p=0"],
         capture_output=True, text=True
     )
+    if result.returncode != 0:
+        raise RuntimeError(f"ffprobe failed for {audio_path}: {result.stderr.strip()}")
     audio_duration = float(result.stdout.strip())
 
     segments = [{"text": original_text, "start": 0, "end": audio_duration}]

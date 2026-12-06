@@ -38,7 +38,11 @@ vi.mock("../lib/tts/post-process.mjs", () => ({
   getAtempo: vi.fn(() => null),
 }));
 
-import { selectEngine } from "../lib/tts/registry.mjs";
+import {
+  selectEngine,
+  generateTTSWithQueueFallback,
+  queueFallbackKeysFor,
+} from "../lib/tts/registry.mjs";
 import { createCosyVoice3KaggleCudaEngine } from "../lib/tts/cosyvoice3-kaggle-cuda.mjs";
 import { createCosyVoice3ModalCudaEngine } from "../lib/tts/cosyvoice3-modal-cuda.mjs";
 import { createCosyVoice3ColabCudaEngine } from "../lib/tts/cosyvoice3-colab-cuda.mjs";
@@ -245,5 +249,166 @@ describe("TTS Engine Registry — selectEngine()", () => {
 
     expect(createEdgeTTSEngine).not.toHaveBeenCalled();
     expect(createSayEngine).not.toHaveBeenCalled();
+  });
+});
+
+describe("TTS queue fallback", () => {
+  const queueTimeout = () =>
+    Object.assign(new Error("Kaggle kernel waiting for 8m — exceeded queue timeout"), {
+      code: "TTS_QUEUE_TIMEOUT",
+      queueFallback: true,
+    });
+
+  it("switches Kaggle → Colab on a QUEUED timeout", async () => {
+    const calls = [];
+    const kaggle = mockEngine("cosyvoice3-kaggle-cuda");
+    const colab = mockEngine("cosyvoice3-colab-cuda");
+    const generate = vi.fn(async (_scenes, _dir, engine) => {
+      calls.push(engine.name);
+      if (engine.name === "cosyvoice3-kaggle-cuda") throw queueTimeout();
+      return [{ sceneId: 1, audioPath: "colab.wav" }];
+    });
+    const factories = {
+      "cosyvoice3-colab-cuda": vi.fn(async () => colab),
+      "cosyvoice3-modal-cuda": vi.fn(async () => mockEngine("cosyvoice3-modal-cuda")),
+    };
+
+    const result = await generateTTSWithQueueFallback(
+      [],
+      "/tmp/out",
+      kaggle,
+      {},
+      {
+        generate,
+        factories,
+        env: { TTS_QUEUE_FALLBACK: "1" },
+      },
+    );
+
+    expect(calls).toEqual(["cosyvoice3-kaggle-cuda", "cosyvoice3-colab-cuda"]);
+    expect(factories["cosyvoice3-modal-cuda"]).not.toHaveBeenCalled();
+    expect(result[0].audioPath).toBe("colab.wav");
+  });
+
+  it("tries Modal if Colab is unavailable", async () => {
+    const calls = [];
+    const modal = mockEngine("cosyvoice3-modal-cuda");
+    const generate = vi.fn(async (_scenes, _dir, engine) => {
+      calls.push(engine.name);
+      if (engine.name === "cosyvoice3-kaggle-cuda") throw queueTimeout();
+      return [{ sceneId: 1, audioPath: "modal.wav" }];
+    });
+
+    const result = await generateTTSWithQueueFallback(
+      [],
+      "/tmp/out",
+      mockEngine("cosyvoice3-kaggle-cuda"),
+      {},
+      {
+        generate,
+        factories: {
+          "cosyvoice3-colab-cuda": vi.fn(async () => null),
+          "cosyvoice3-modal-cuda": vi.fn(async () => modal),
+        },
+        env: { TTS_QUEUE_FALLBACK: "1" },
+      },
+    );
+
+    expect(calls).toEqual(["cosyvoice3-kaggle-cuda", "cosyvoice3-modal-cuda"]);
+    expect(result[0].audioPath).toBe("modal.wav");
+  });
+
+  it("tries Modal when Colab fails on expired ADC credentials", async () => {
+    const calls = [];
+    const modal = mockEngine("cosyvoice3-modal-cuda");
+    const generate = vi.fn(async (_scenes, _dir, engine) => {
+      calls.push(engine.name);
+      if (engine.name === "cosyvoice3-kaggle-cuda") throw queueTimeout();
+      if (engine.name === "cosyvoice3-colab-cuda") {
+        throw new Error(
+          "Colab run failed (T4): No valid default credentials found. To authenticate, run: gcloud auth application-default login",
+        );
+      }
+      return [{ sceneId: 1, audioPath: "modal.wav" }];
+    });
+
+    const result = await generateTTSWithQueueFallback(
+      [],
+      "/tmp/out",
+      mockEngine("cosyvoice3-kaggle-cuda"),
+      {},
+      {
+        generate,
+        factories: {
+          "cosyvoice3-colab-cuda": vi.fn(async () => mockEngine("cosyvoice3-colab-cuda")),
+          "cosyvoice3-modal-cuda": vi.fn(async () => modal),
+        },
+        env: { TTS_QUEUE_FALLBACK: "1" },
+      },
+    );
+
+    expect(calls).toEqual([
+      "cosyvoice3-kaggle-cuda",
+      "cosyvoice3-colab-cuda",
+      "cosyvoice3-modal-cuda",
+    ]);
+    expect(result[0].audioPath).toBe("modal.wav");
+  });
+
+  it("does not fall back when TTS_QUEUE_FALLBACK=0", async () => {
+    const generate = vi.fn(async () => {
+      throw queueTimeout();
+    });
+    const factories = {
+      "cosyvoice3-colab-cuda": vi.fn(async () => mockEngine("cosyvoice3-colab-cuda")),
+    };
+
+    await expect(
+      generateTTSWithQueueFallback(
+        [],
+        "/tmp/out",
+        mockEngine("cosyvoice3-kaggle-cuda"),
+        {},
+        {
+          generate,
+          factories,
+          env: { TTS_QUEUE_FALLBACK: "0" },
+        },
+      ),
+    ).rejects.toThrow(/exceeded queue timeout/);
+    expect(factories["cosyvoice3-colab-cuda"]).not.toHaveBeenCalled();
+  });
+
+  it("does not fall back on a non-queue failure", async () => {
+    const generate = vi.fn(async () => {
+      throw new Error("TTS_ACOUSTIC_HARD_BLOCK");
+    });
+    const factories = {
+      "cosyvoice3-colab-cuda": vi.fn(async () => mockEngine("cosyvoice3-colab-cuda")),
+    };
+
+    await expect(
+      generateTTSWithQueueFallback(
+        [],
+        "/tmp/out",
+        mockEngine("cosyvoice3-kaggle-cuda"),
+        {},
+        {
+          generate,
+          factories,
+          env: { TTS_QUEUE_FALLBACK: "1" },
+        },
+      ),
+    ).rejects.toThrow(/TTS_ACOUSTIC_HARD_BLOCK/);
+    expect(factories["cosyvoice3-colab-cuda"]).not.toHaveBeenCalled();
+  });
+
+  it("maps only CUDA providers as queue fallbacks", () => {
+    expect(queueFallbackKeysFor("cosyvoice3-kaggle-cuda")).toEqual([
+      "cosyvoice3-colab-cuda",
+      "cosyvoice3-modal-cuda",
+    ]);
+    expect(queueFallbackKeysFor("cosyvoice3-colab-cuda")).toEqual(["cosyvoice3-modal-cuda"]);
+    expect(queueFallbackKeysFor("f5-mlx")).toEqual([]);
   });
 });
