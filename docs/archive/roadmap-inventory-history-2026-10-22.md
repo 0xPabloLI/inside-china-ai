@@ -1324,3 +1324,12 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
   - PR #1778 `37a35165` — fix(short-video): resolve ffmpeg-full from PATH on Linux（无票主；修 #394 字幕门禁误判）
   - PR #1776 `bd1e2311` — fix(tts): block edge-tts / say unless the template voice is explicitly accepted（无票主）
   - PR #1773 `2b03aeea` — refactor(short-video)!: drop the title field, run the pipeline on Linux（无票主）
+
+## Round CCXCVII 下沉（2026-12-06）
+
+- **Round CCXCVI 盘点全段（原文）**：**Last inventory**: 2026-12-06（**Round CCXCVI：#1771 7 格墙重剪并闭票**——`china-microdrama-governance` 换成 7 格逐格 + 停住 hook，14 cuts / 47.1s / 9 源，看片记录与发布包齐；PR #1789，squash `582e4f62`；**有产出差异（成片）**；同轮分流 #1782 → Track 1B · P2（`ready-for-agent`）、#1783/#1780 → ②（`ready-for-human`）、#1784 留 Inbox（`needs-info`）；frontier：1A 空、1B `#1782`、② `#1783`/`#1780`、③④ 空）
+- **Round CCXCIII 一句话档案（原文）**：**Round CCXCIII**（`#1750` 文本避让 v1.1：底栏单行宽度门禁 + `textSafe` 覆盖实际副本带 / 排除 `cropFocus` 焦点；PR #1760，squash `5d527045`；**无产出差异（enabling fix）**；1A 空、1B = #1746/#1696 Phase 4）
+- **轮转记账 3 个已合并 PR（逐条 PR #N）**：
+  - PR #1798 `bcd46e64` — fix(hook): claim-led hook reads as one headline, not a smeared slide（`#738`、`#1793`）
+  - PR #1797 `03b878d0` — feat(short-video): gate delivery on rendered subtitle pixels（`#1782`）
+  - PR #1794 `f7557a25` — fix(qc): gate contain-band coverage and whole-cut pace spread（`#1793`）
