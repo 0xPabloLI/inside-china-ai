@@ -166,12 +166,21 @@ export function checkMediaFieldSchema(scenes) {
           fix: 'Add `fit: "contain"`, or drop media.fill and let cover crop the frame.',
         });
       }
-      if (!rendersMediaBed(scene)) {
+      // 2026-12-06: the evidence card is a MediaBackground, so a contained
+      // picture inside mode:"card" gets the same blurred bed as media-first.
+      // The predicate above predates the card branch; refusing the field there
+      // left a 2.9:1 capture as a white sliver in a black window (v1 of
+      // ai-pace-pushback) with no legal way to declare the fix.
+      const cardBed =
+        scene.visualType === "narrative" &&
+        scene.layout === "media-bottom-bar" &&
+        media.mode === "card";
+      if (!rendersMediaBed(scene) && !cardBed) {
         results.push({
           level: "fail",
           category: "Media",
           check: `Media field schema: Scene ${scene.id} fill is honored by its layout`,
-          detail: `media.fill renders only in NarrativeScene layout "media-first" or a full-width media-led hook; scene ${scene.id} is ${scene.visualType}/${scene.layout ?? "no layout"} — the declaration would have no effect`,
+          detail: `media.fill renders in NarrativeScene layout "media-first", a full-width media-led hook, or a media-bottom-bar evidence card; scene ${scene.id} is ${scene.visualType}/${scene.layout ?? "no layout"}${media.mode ? ` mode:"${media.mode}"` : ""} — the declaration would have no effect`,
           fix: 'Move the beat to layout "media-first", declare media.fullWidth on the media-led hook, or drop media.fill.',
         });
       }

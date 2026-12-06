@@ -67,7 +67,9 @@ export const InfoCardScene: React.FC<{
               position: "absolute",
               left: 60,
               width: 820,
-              top: 300,
+              // +150: two short cards used to end at y 640, leaving the whole
+              // lower half empty (v1/v2). The group now runs 450-810.
+              top: 450,
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
@@ -124,7 +126,7 @@ export const InfoCardScene: React.FC<{
               position: "absolute",
               left: 60,
               right: 200,
-              top: 430,
+              top: 580,
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
@@ -132,14 +134,19 @@ export const InfoCardScene: React.FC<{
               ...cardLight,
             }}
           >
-            <DotMatrix
-              count={n}
-              columns={dense ? 8 : Math.min(6, Math.max(2, n))}
-              dotSize={dense ? 8 : 10}
-              gap={8}
-              start={0.35}
-              stagger={0.04}
-            />
+            {/* n = 2 renders two 10px amber dots that read as stray pixels in
+                the card gap, not as a count. The matrix exists to imply "many
+                items"; below five it is noise (v1 frame evidence, 2026-12-06). */}
+            {n >= 5 && (
+              <DotMatrix
+                count={n}
+                columns={dense ? 8 : Math.min(6, Math.max(2, n))}
+                dotSize={dense ? 8 : 10}
+                gap={8}
+                start={0.35}
+                stagger={0.04}
+              />
+            )}
 
             <div
               style={{

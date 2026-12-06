@@ -35,7 +35,11 @@ export const QuoteScene: React.FC<{ scene: SceneData; duration: number }> = ({
       <BrandBar />
 
       <Camera visualType="quote" duration={duration}>
-        <Slot variant="hero">
+        {/* Hero band 400-950 centres the quote at y 675, ~285px above the
+            frame's optical centre; v1/v2 read as a block stuck to the top.
+            +120 moves the block to 520-1070, still clear of the subtitle lane
+            (1336) and of the support band. */}
+        <Slot variant="hero" top={520} height={550}>
           <div style={{ textAlign: "center", maxWidth: 820 }}>
             <FadeIn delay={0.2} duration={0.5}>
               <div

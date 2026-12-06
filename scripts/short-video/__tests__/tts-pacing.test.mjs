@@ -84,8 +84,11 @@ describe("resolveSceneSpeed", () => {
     expect(resolveSceneSpeed({ ...enNarrative, ttsSpeed: 1.5 })).toBe(MAX_TTS_SPEED);
   });
 
-  it("floors scene.ttsSpeed at 1.0 — pacing only compensates upward", () => {
-    expect(resolveSceneSpeed({ ...enNarrative, ttsSpeed: 0.9 })).toBe(1.0);
+  it("honours an authored slow-down down to the 0.85 floor (2026-12-06)", () => {
+    // #252 only ever sped a take UP, so the clamp rewrote an authored 0.88 to
+    // 1.0 and the fix looked applied. The mirror of the 1.2 ceiling is 0.85.
+    expect(resolveSceneSpeed({ ...enNarrative, ttsSpeed: 0.9 })).toBe(0.9);
+    expect(resolveSceneSpeed({ ...enNarrative, ttsSpeed: 0.5 })).toBe(0.85);
   });
 
   it("ignores a non-positive ttsSpeed and falls through to baseline", () => {
