@@ -218,14 +218,40 @@ function guardF5OptIn(engine, env = process.env) {
 }
 
 /**
+ * edge-tts / say are template voices: no cloning, no emotion instruct, nothing
+ * that makes the channel's voice. The runbook has called them "manual opt-in
+ * only" since 2026-09-10, but the rule lived in prose — `TTS_ENGINE=edge-tts`
+ * was accepted silently, and on 2026-12-05 `ai-pace-pushback` shipped on
+ * en-US-BrianNeural with 7/7 approved takes while the Kaggle CosyVoice3 voice
+ * was the whole point. A forced engine now needs the same explicit
+ * acknowledgement F5 already has, so the downgrade cannot be accidental.
+ *
+ * @param {TTSEngine} engine
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {TTSEngine}
+ */
+function guardTemplateVoiceOptIn(engine, env = process.env) {
+  const template = engine.name === "edge-tts" || engine.name === "say";
+  if (template && env.TTS_ALLOW_TEMPLATE_VOICE !== "1") {
+    throw new Error(
+      `TTS_TEMPLATE_VOICE_BLOCKED: selected ${engine.name} (template voice, no cloning). ` +
+        "The production voice is CosyVoice3-Kaggle/Colab/Modal CUDA. " +
+        "Set TTS_ALLOW_TEMPLATE_VOICE=1 only when you explicitly accept the template voice for this run.",
+    );
+  }
+  return engine;
+}
+
+/**
  * Select a TTS engine.
  *
  * If TTS_ENGINE env is set to a known engine name, try that engine first.
  * If it's unavailable (or no env override), fall back to priority order.
  *
  * @returns {Promise<TTSEngine>}
- * @throws {Error} If no engine is available, or F5 is selected without
- *   `TTS_ALLOW_LOCAL=1`.
+ * @throws {Error} If no engine is available, F5 is selected without
+ *   `TTS_ALLOW_LOCAL=1`, or a template voice is selected without
+ *   `TTS_ALLOW_TEMPLATE_VOICE=1`.
  */
 export async function selectEngine() {
   const forceEngine = process.env.TTS_ENGINE || null;
@@ -233,7 +259,7 @@ export async function selectEngine() {
   // Try forced engine first
   if (forceEngine && ENGINE_FACTORIES[forceEngine]) {
     const engine = await ENGINE_FACTORIES[forceEngine]();
-    if (engine) return guardF5OptIn(engine);
+    if (engine) return guardTemplateVoiceOptIn(guardF5OptIn(engine));
     console.log(
       `  ⚠️ Forced engine "${forceEngine}" not available, falling back to priority order...`,
     );
@@ -242,7 +268,7 @@ export async function selectEngine() {
   // Try engines in priority order
   for (const key of PRIORITY) {
     const engine = await ENGINE_FACTORIES[key]();
-    if (engine) return guardF5OptIn(engine);
+    if (engine) return guardTemplateVoiceOptIn(guardF5OptIn(engine));
   }
 
   throw new Error(
