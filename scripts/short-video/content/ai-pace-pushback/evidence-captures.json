@@ -1,0 +1,20 @@
+{
+  "2": {
+    "url": "https://openai.com/index/people-must-remain-in-control-of-the-future/",
+    "selector": "div.relative.flex.flex-col.items-center.text-center",
+    "padding": 24,
+    "viewport": { "width": 860, "height": 1200 },
+    "deviceScaleFactor": 2,
+    "waitUntil": "domcontentloaded",
+    "timeoutMs": 60000
+  },
+  "4": {
+    "url": "https://dailyaibrief.com/news/chinese-ai-leaders-reject-pace-frontier-ai-vVsoFChQ",
+    "selector": "div.pt-6.md\\:pt-10",
+    "padding": 0,
+    "viewport": { "width": 860, "height": 1200 },
+    "deviceScaleFactor": 2,
+    "waitUntil": "domcontentloaded",
+    "timeoutMs": 60000
+  }
+}
