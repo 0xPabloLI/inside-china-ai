@@ -759,7 +759,12 @@ const BASELINE_SCENES: Record<string, SceneData> = {
     visualType: "quote",
     voiceover: "quote",
     texts: {
-      quote: "CAPACITY WITHOUT THE COMPUTE BILL",
+      // 2026-12-06: the quote slot is single-line (rough-notation wraps its
+      // text in a `white-space: pre` inline block, so it can never wrap). The
+      // 96/69 contract means the legal copy is a punch line — the preflight
+      // width budget says ~15 chars at 96 and ~25 at the 69 floor. The old
+      // 31-char all-caps line was legal only under the retired 48/35 contract.
+      quote: "THE FILING ADMITS IT",
       source: "FILING ANALYSIS",
       verified: "VERIFIED SOURCE",
     },
