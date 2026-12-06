@@ -1313,3 +1313,5 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 - **轮转记账 2 个已合并 PR（逐条 PR #N）**：
   - PR #1767 `6a8892be` — docs(agents): wait for all related PRs before final report（agent 文档规则：汇报前等齐相关 PR；无票主）
   - PR #1768 `77a7233b` — microdrama clip library and four-genre backfill（`#1765`）
+- **Round CCXCV 盘点全段（原文）**：**Last inventory**: 2026-12-05（**Round CCXCV：#1765 微短剧片段库并闭票**——catalog 由 3 verified + 2 needs_source 补到 9 verified / 0 needs_source，revenge / workplace / sweet romance / family 四类队列全 filled，9 条 3–5s 竖屏摘录落消费包 `assets/`；PR #1768，squash `77a7233b`；**有产出差异（素材层：9 条可引用摘录）**；1A 空、1B 空（#1696 Phase 4 待三条试点发布数据，非 ready-for-agent），②③④ 空）
+- **Round CCXCII 一句话档案（原文）**：**Round CCXCII**（`#1744` hook 动感机检：motion-score 0–100 + preflight editorial + `videoFit 5` WARN + 作者 CLI；PR #1756，squash `9bd8fb77`；**无产出差异（enabling fix）**；1A 空、1B = #1746/#1750/#1696 Phase 4）
