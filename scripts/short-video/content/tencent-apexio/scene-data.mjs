@@ -21,8 +21,7 @@ export const scenes = [
       type: "video",
       path: "assets/apexio-bimanual-left.mp4",
       source: "Tencent Robotics X / Futian Laboratory / Tencent Hy official Apexio film",
-      sourceUrl:
-        "https://tairos.tencent.com/openSourceModels/hy-embodied-apexio-1.0",
+      sourceUrl: "https://tairos.tencent.com/openSourceModels/hy-embodied-apexio-1.0",
       onScreenLanguage: "en",
       textKind: "ui",
       sourceLang: "en",
@@ -34,8 +33,7 @@ export const scenes = [
       upscale: false,
     },
     textPlacement: "outside-media",
-    voiceover:
-      "Tencent just open sourced a robot brain that hit ninety five percent.",
+    voiceover: "Tencent just open sourced a robot brain that hit ninety five percent.",
     texts: {
       badge: "CHINA AI · TENCENT",
       subject: "APEXIO-1.0",
@@ -122,8 +120,7 @@ export const scenes = [
       type: "video",
       path: "assets/apexio-tearoom.mp4",
       source: "Official Apexio 30-minute tea-room run, Tencent Robotics X",
-      sourceUrl:
-        "https://tairos.tencent.com/openSourceModels/hy-embodied-apexio-1.0",
+      sourceUrl: "https://tairos.tencent.com/openSourceModels/hy-embodied-apexio-1.0",
       onScreenLanguage: "en",
       textKind: "ui",
       sourceLang: "en",
@@ -140,8 +137,7 @@ export const scenes = [
       rect: { x: 0, y: 0.7, width: 1, height: 0.3 },
       source: "manual",
     },
-    voiceover:
-      "Seventy four percent fewer slow brain tokens.",
+    voiceover: "Seventy four percent fewer slow brain tokens.",
     texts: {
       company: "30 MIN · 0 RESETS",
       result: "-74% SYS2 TOKENS",

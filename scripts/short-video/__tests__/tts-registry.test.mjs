@@ -38,7 +38,11 @@ vi.mock("../lib/tts/post-process.mjs", () => ({
   getAtempo: vi.fn(() => null),
 }));
 
-import { selectEngine, generateTTSWithQueueFallback, queueFallbackKeysFor } from "../lib/tts/registry.mjs";
+import {
+  selectEngine,
+  generateTTSWithQueueFallback,
+  queueFallbackKeysFor,
+} from "../lib/tts/registry.mjs";
 import { createCosyVoice3KaggleCudaEngine } from "../lib/tts/cosyvoice3-kaggle-cuda.mjs";
 import { createCosyVoice3ModalCudaEngine } from "../lib/tts/cosyvoice3-modal-cuda.mjs";
 import { createCosyVoice3ColabCudaEngine } from "../lib/tts/cosyvoice3-colab-cuda.mjs";
@@ -269,11 +273,17 @@ describe("TTS queue fallback", () => {
       "cosyvoice3-modal-cuda": vi.fn(async () => mockEngine("cosyvoice3-modal-cuda")),
     };
 
-    const result = await generateTTSWithQueueFallback([], "/tmp/out", kaggle, {}, {
-      generate,
-      factories,
-      env: { TTS_QUEUE_FALLBACK: "1" },
-    });
+    const result = await generateTTSWithQueueFallback(
+      [],
+      "/tmp/out",
+      kaggle,
+      {},
+      {
+        generate,
+        factories,
+        env: { TTS_QUEUE_FALLBACK: "1" },
+      },
+    );
 
     expect(calls).toEqual(["cosyvoice3-kaggle-cuda", "cosyvoice3-colab-cuda"]);
     expect(factories["cosyvoice3-modal-cuda"]).not.toHaveBeenCalled();
@@ -349,14 +359,22 @@ describe("TTS queue fallback", () => {
     const generate = vi.fn(async () => {
       throw queueTimeout();
     });
-    const factories = { "cosyvoice3-colab-cuda": vi.fn(async () => mockEngine("cosyvoice3-colab-cuda")) };
+    const factories = {
+      "cosyvoice3-colab-cuda": vi.fn(async () => mockEngine("cosyvoice3-colab-cuda")),
+    };
 
     await expect(
-      generateTTSWithQueueFallback([], "/tmp/out", mockEngine("cosyvoice3-kaggle-cuda"), {}, {
-        generate,
-        factories,
-        env: { TTS_QUEUE_FALLBACK: "0" },
-      }),
+      generateTTSWithQueueFallback(
+        [],
+        "/tmp/out",
+        mockEngine("cosyvoice3-kaggle-cuda"),
+        {},
+        {
+          generate,
+          factories,
+          env: { TTS_QUEUE_FALLBACK: "0" },
+        },
+      ),
     ).rejects.toThrow(/exceeded queue timeout/);
     expect(factories["cosyvoice3-colab-cuda"]).not.toHaveBeenCalled();
   });
@@ -365,14 +383,22 @@ describe("TTS queue fallback", () => {
     const generate = vi.fn(async () => {
       throw new Error("TTS_ACOUSTIC_HARD_BLOCK");
     });
-    const factories = { "cosyvoice3-colab-cuda": vi.fn(async () => mockEngine("cosyvoice3-colab-cuda")) };
+    const factories = {
+      "cosyvoice3-colab-cuda": vi.fn(async () => mockEngine("cosyvoice3-colab-cuda")),
+    };
 
     await expect(
-      generateTTSWithQueueFallback([], "/tmp/out", mockEngine("cosyvoice3-kaggle-cuda"), {}, {
-        generate,
-        factories,
-        env: { TTS_QUEUE_FALLBACK: "1" },
-      }),
+      generateTTSWithQueueFallback(
+        [],
+        "/tmp/out",
+        mockEngine("cosyvoice3-kaggle-cuda"),
+        {},
+        {
+          generate,
+          factories,
+          env: { TTS_QUEUE_FALLBACK: "1" },
+        },
+      ),
     ).rejects.toThrow(/TTS_ACOUSTIC_HARD_BLOCK/);
     expect(factories["cosyvoice3-colab-cuda"]).not.toHaveBeenCalled();
   });

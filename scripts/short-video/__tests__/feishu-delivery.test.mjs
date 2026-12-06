@@ -72,9 +72,9 @@ describe("Feishu caption card", () => {
 
   it("rejects Chinese copy", () => {
     expect(containsCjk("智元完成新融资")).toBe(true);
-    expect(() =>
-      buildCaptionCard({ caption: "智元完成新融资。", hashtags }),
-    ).toThrow(/English-only/);
+    expect(() => buildCaptionCard({ caption: "智元完成新融资。", hashtags })).toThrow(
+      /English-only/,
+    );
   });
 
   it("rejects currency labels", () => {

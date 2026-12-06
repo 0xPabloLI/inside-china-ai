@@ -26,8 +26,7 @@ export const meta = {
     maxScenes: 6,
     maxVoiceoverWords: 100,
     maxDurationSec: 42,
-    reason:
-      "Six beats: hook, architecture, benchmark, 30-minute run, navigation caveat, close.",
+    reason: "Six beats: hook, architecture, benchmark, 30-minute run, navigation caveat, close.",
   },
   storySpine: {
     phenomenon:
@@ -59,12 +58,5 @@ export const meta = {
     "Official GitHub README, 2026-12-03: code and pretrained checkpoints released; the architecture is a stratified embodied AI system.",
     "Official project page: real-robot AgiBot G2 tea-room run, step 1650 to 4919, 219 seconds of continuous record.",
   ],
-  hashtags: [
-    "#chinaai",
-    "#tencent",
-    "#apexio",
-    "#robotics",
-    "#embodiedai",
-    "#ainews",
-  ],
+  hashtags: ["#chinaai", "#tencent", "#apexio", "#robotics", "#embodiedai", "#ainews"],
 };

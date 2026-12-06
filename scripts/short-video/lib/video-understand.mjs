@@ -67,7 +67,8 @@ function whisperCli() {
 // Model name from the ADR-0020 single source — the constant existed but had no
 // consumers, so this path was the de-facto (drift-prone) default instead.
 const WHISPER_MODEL =
-  process.env.WHISPER_MODEL || join(HOME, ".cache/whisper", `ggml-${DEFAULT_WHISPER_CPP_MODEL_NAME}.bin`);
+  process.env.WHISPER_MODEL ||
+  join(HOME, ".cache/whisper", `ggml-${DEFAULT_WHISPER_CPP_MODEL_NAME}.bin`);
 
 function ffmpegFull() {
   return (

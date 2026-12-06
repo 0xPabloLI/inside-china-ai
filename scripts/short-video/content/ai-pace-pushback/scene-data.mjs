@@ -41,8 +41,7 @@ export const scenes = [
       path: "assets/openai-essay-header.png",
       mode: "card",
       source: "OpenAI, People must remain in control of the future, 2026-11-30",
-      sourceUrl:
-        "https://openai.com/index/people-must-remain-in-control-of-the-future/",
+      sourceUrl: "https://openai.com/index/people-must-remain-in-control-of-the-future/",
       onScreenLanguage: "en",
       textKind: "ui",
       sourceLang: "en",
@@ -51,8 +50,7 @@ export const scenes = [
       animation: "none",
       evidence: true,
       provenance: {
-        sourceUrl:
-          "https://openai.com/index/people-must-remain-in-control-of-the-future/",
+        sourceUrl: "https://openai.com/index/people-must-remain-in-control-of-the-future/",
         selector: "div.relative.flex.flex-col.items-center.text-center",
         rect: { x: 99.656, y: 152, w: 660.672, h: 193.219 },
         clip: { x: 75.656, y: 128, w: 708.672, h: 241.219 },
@@ -78,8 +76,7 @@ export const scenes = [
     retentionMechanism: "curiosity-gap",
     mediaStrategy: "asset",
     mediaRole: "evidence",
-    assetNeed:
-      "The official share card for Amodei's essay We Must Pace the Frontier, Part 2",
+    assetNeed: "The official share card for Amodei's essay We Must Pace the Frontier, Part 2",
     media: {
       type: "image",
       path: "assets/amodei-essay-card.png",
@@ -94,8 +91,7 @@ export const scenes = [
       animation: "none",
     },
     textPlacement: "outside-media",
-    voiceover:
-      "Anthropic moved its next model to January and wants a 60 to 90 day wait.",
+    voiceover: "Anthropic moved its next model to January and wants a 60 to 90 day wait.",
     texts: {
       company: "AMODEI · NOV 30",
       action: "ESSAY PART 2",
@@ -118,7 +114,8 @@ export const scenes = [
       type: "image",
       path: "assets/aibrief-headline.png",
       mode: "card",
-      source: "AI Brief, Chinese AI leaders reject OpenAI and Anthropic calls to pace frontier AI, 2026-12-03",
+      source:
+        "AI Brief, Chinese AI leaders reject OpenAI and Anthropic calls to pace frontier AI, 2026-12-03",
       sourceUrl:
         "https://dailyaibrief.com/news/chinese-ai-leaders-reject-pace-frontier-ai-vVsoFChQ",
       onScreenLanguage: "en",
@@ -155,8 +152,7 @@ export const scenes = [
     arcRole: "initial",
     retentionMechanism: "open-loop",
     media: null,
-    voiceover:
-      "Development is paramount, he said. Rules should target trust, not pace.",
+    voiceover: "Development is paramount, he said. Rules should target trust, not pace.",
     texts: {
       quote: "Development is paramount.",
       source: "GAO WEN · PENG CHENG LAB · DEC 2",
@@ -176,10 +172,7 @@ export const scenes = [
     texts: {
       title: "THE RISK",
       subtitle: "XUE LAN · TSINGHUA",
-      points: [
-        "LABS CANNOT SEE THE LINE",
-        "RECURSION IS ALREADY HERE",
-      ],
+      points: ["LABS CANNOT SEE THE LINE", "RECURSION IS ALREADY HERE"],
     },
   },
   {
