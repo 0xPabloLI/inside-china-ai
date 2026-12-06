@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.2.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.1.1...tanstack_start_ts-v2.2.0) (2026-12-06)
+
+
+### Features
+
+* **short-video:** gate delivery on rendered subtitle pixels ([#1782](https://github.com/0xPabloLI/inside-china-ai/issues/1782)) ([#1797](https://github.com/0xPabloLI/inside-china-ai/issues/1797)) ([03b878d](https://github.com/0xPabloLI/inside-china-ai/commit/03b878d078b0db1b278d0905c53240e92117fb6d))
+
+
+### Bug Fixes
+
+* **hook:** claim-led hook reads as one headline, not a smeared slide ([bcd46e6](https://github.com/0xPabloLI/inside-china-ai/commit/bcd46e643508b20f44dc1806f5a4e54b6584985f))
+* **hook:** claim-led hook reads as one headline, not a smeared slide ([2874971](https://github.com/0xPabloLI/inside-china-ai/commit/2874971eea3f1514be07b2759e2595b97b86d1a0))
+* **light:** claim takes a shadow-only light family, not a scene-local copy ([d4078a7](https://github.com/0xPabloLI/inside-china-ai/commit/d4078a794dd4adbaa15067c28cde78894ee90d17))
+
 ## [2.1.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.1.0...tanstack_start_ts-v2.1.1) (2026-12-06)
 
 
