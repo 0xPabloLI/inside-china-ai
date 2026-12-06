@@ -93,6 +93,8 @@ From the official eval table, Fun-CosyVoice3-0.5B achieves SS 78.0 (top-tier),
 comparable to or better than larger models (IndexTTS2 1.5B: 76.5, HiggsAudio
 3B: 74.0). Larger does not mean better for TTS.
 
+> **Superseded (2026-12-06):** the engine-priority order below is replaced by ADR-0022 — the automatic chain is CUDA-only and fails closed; MLX/F5/edge/say are explicit opt-ins.
+
 ## Decision
 
 **CosyVoice3-Kaggle-CUDA is the default TTS engine**, with CosyVoice3-Modal-CUDA

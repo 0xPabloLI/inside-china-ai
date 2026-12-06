@@ -278,7 +278,8 @@ export async function selectEngine() {
   }
 
   throw new Error(
-    "No TTS engine available. Install Kaggle CLI (~/.kaggle/kaggle.json) or Modal CLI (modal token new), CosyVoice3-MLX + F5-TTS-MLX (~/.video-tts-env), edge-tts, or run on macOS.",
+    "No TTS engine available. The automatic chain is CUDA-only: install Kaggle CLI (~/.kaggle/kaggle.json), Colab ADC (colab-cli), or Modal CLI (modal token new). " +
+      "Local and template voices are explicit opt-ins only — TTS_ENGINE=cosyvoice3-mlx / f5-mlx with TTS_ALLOW_LOCAL=1, or TTS_ENGINE=edge-tts / say with TTS_ALLOW_TEMPLATE_VOICE=1.",
   );
 }
 
