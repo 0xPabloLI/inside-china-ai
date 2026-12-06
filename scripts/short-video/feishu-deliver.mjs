@@ -22,6 +22,7 @@ import { resolveRun } from "./lib/run-history.mjs";
 import { resolveOutputVideo } from "./lib/assemble.mjs";
 import { packageFilePaths } from "./lib/platforms/generate-publish-package.mjs";
 import { getPlatformProfile } from "./lib/platforms/index.mjs";
+import { summarizeReport, verifyRenderSubtitles } from "./lib/render-subtitles.mjs";
 import {
   assertCaptionCardLayout,
   buildCaptionCard,
@@ -103,6 +104,15 @@ function ensureCover(videoPath, coverPath) {
     { stdio: "ignore" },
   );
   return coverPath;
+}
+
+/** The burn-in artifact is the gate's expectation; no subtitle file means the gate cannot run. */
+function resolveSubtitlesForGate(runDir) {
+  for (const name of ["subtitles.ass", "subtitles.srt"]) {
+    const candidate = join(runDir, name);
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
 }
 
 function sendMedia({ chatId, identity, videoPath, coverPath, idempotencyKey }) {
@@ -227,6 +237,7 @@ async function main() {
     skipped: null,
     videoMessageId: null,
     cardMessageId: null,
+    renderSubtitleGate: null,
     recalled: [],
   };
 
@@ -257,6 +268,29 @@ async function main() {
   if (shouldSkipDelivery({ file: ledgerFile, slug: pipelineId, runId, force })) {
     summary.skipped = `run ${runId} already delivered`;
     console.log(JSON.stringify(summary, null, 2));
+    return;
+  }
+
+  // #1782: the timeline can pass while the burn-in drops cues. Verify the
+  // encoded pixels before touching the chat; a failure must not send and must
+  // not recall the previous version (recall stays after a successful send).
+  const subtitlesPath = resolveSubtitlesForGate(run.dir);
+  if (!subtitlesPath) {
+    throw new Error(
+      `no subtitles.ass/.srt in ${run.dir}; refusal is deliberate — the render-subtitle gate cannot verify a burn-in it cannot name`,
+    );
+  }
+  const renderSubtitleGate = await verifyRenderSubtitles({
+    videoPath,
+    subtitlesPath,
+    outDir: join(run.dir, "render-subtitles"),
+  });
+  summary.renderSubtitleGate = summarizeReport(renderSubtitleGate);
+  if (!renderSubtitleGate.ok) {
+    summary.ok = false;
+    summary.skipped = `render-subtitle gate failed: ${renderSubtitleGate.reason}`;
+    console.log(JSON.stringify(summary, null, 2));
+    process.exitCode = 1;
     return;
   }
 
