@@ -165,5 +165,5 @@
     "launch-editor": "2.14.2",
     "minimatch": "11.0.10"
   },
-  "version": "1.150.0"
+  "version": "2.0.0"
 }
