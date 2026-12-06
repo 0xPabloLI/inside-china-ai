@@ -200,9 +200,13 @@ export function measureNearBlackCut({
       { timeout: 120_000 },
     );
     const files = readdirSync(dir)
-      .filter((name) => name.endsWith(".png"))
+      .filter((name) => /^frame-\d{3}\.png$/.test(name))
       .sort();
     const ratios = files.map((name) => {
+      // `dir` is the temp directory this function just created with mkdtemp;
+      // `name` matched the frame-NNN.png pattern above. Neither is user text,
+      // and a bare file name cannot express `../`.
+      // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
       const png = PNG.sync.read(readFileSync(join(dir, name)));
       return nearBlackRatio({ data: png.data, width: png.width, height: png.height });
     });
