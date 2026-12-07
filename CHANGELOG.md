@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.3.1...tanstack_start_ts-v2.4.0) (2026-12-07)
+
+
+### Features
+
+* **short-video:** gate line↔shot semantic alignment ([#1812](https://github.com/0xPabloLI/inside-china-ai/issues/1812)) ([#1813](https://github.com/0xPabloLI/inside-china-ai/issues/1813)) ([debfad9](https://github.com/0xPabloLI/inside-china-ai/commit/debfad90b2e759c5b835240205b7ff7666b83cc1))
+
 ## [2.3.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.3.0...tanstack_start_ts-v2.3.1) (2026-12-06)
 
 
