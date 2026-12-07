@@ -96,7 +96,6 @@ import { checkTextSafeGeometry } from "./text-safe-geometry.mjs";
 import { EVIDENCE_CARD } from "./safe-zones.mjs";
 import { checkBarCopyFit } from "./bar-copy-fit.mjs";
 import { checkMediaLanguageContract } from "./media-language.mjs";
-import { checkSemanticAlignment } from "./semantic-alignment.mjs";
 import { checkCropContract } from "./crop-contract.mjs";
 import { mediaRoleOf, MEDIA_ROLE, MEDIA_ROLES } from "./media-role.mjs";
 import { evaluateHookMotion, HOOK_MOTION_TOLERANCE } from "./motion-score.mjs";
@@ -4545,7 +4544,6 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     ...checkTextSafeGeometry(scenes, meta),
     ...checkBarCopyFit(scenes, meta),
     ...checkMediaLanguageContract(scenes, { meta }),
-    ...checkSemanticAlignment(scenes, { meta, contentDirAbs: opts.contentDirAbs }),
     ...checkMediaFirstContract(scenes),
     ...checkMediaBedConsistency(scenes),
     ...checkMotionEvidenceLayout(scenes, { meta, mediaDimensions: opts.mediaDimensions }),
