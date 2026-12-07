@@ -50,6 +50,14 @@ export async function runCli(argv) {
     console.error("❌ --content <pack> is required (directory under scripts/short-video/content)");
     return 1;
   }
+  // The pack id is a directory name, never a path: `--content ../../x` would
+  // otherwise read scene-data outside the pipeline (CLI hardening).
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(content)) {
+    console.error(
+      `❌ --content must be a single pack directory name; got ${JSON.stringify(content)}`,
+    );
+    return 1;
+  }
   const packDir = join(CONTENT_ROOT, content);
   const scenePath = join(packDir, "scene-data.mjs");
   if (!existsSync(scenePath)) {

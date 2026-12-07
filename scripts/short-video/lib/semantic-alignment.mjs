@@ -610,6 +610,9 @@ export function checkLyricShotMap(scenes, { contentDirAbs = null } = {}) {
       },
     ];
   }
+  // `contentDirAbs` is the pack directory verify-video resolved from --content;
+  // the appended name is a fixed literal, and the read is side-effect free.
+  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
   const mapPath = join(contentDirAbs, "lyric-shot-map.json");
   if (!existsSync(mapPath)) {
     return [
