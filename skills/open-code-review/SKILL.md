@@ -29,8 +29,8 @@ OCR **不在 push 路径上**——#406 裁决不恢复 pre-push 门禁（push �
 | 场景 | 模式 | 命令 |
 |---|---|---|
 | 日常小 PR（<50 行） | **B** Delegation | `ocr delegate preview` + 我审查 |
-| 核心/安全 PR，单文件 ≤300 行 | **A** 本地 LLM | `ocr review`（需 Ollama 运行） |
-| 核心/安全 PR，含 >300 行文件 | **A 只跑小文件 + B/人工跑大文件** | `ocr review --exclude <big-file>` + `ocr delegate rule <big-file>` |
+| 核心/安全 PR，单文件 ≤300 行且选中总行数 ≤300 | **A** 本地 LLM | `ocr review`（需 Ollama 运行） |
+| 核心/安全 PR，任一文件 >300 行或选中总行数 >300 | **拆批：A 只跑 ≤300 行的小批；大文件走 B/人工** | `ocr review --exclude <big-file>` 或按文件分批 + `ocr delegate rule <big-file>` |
 | 全量审计 | 缩范围到 `src/` | `ocr scan --path src/`（排除 scripts/） |
 
 **不用 `ocr scan` 全量**——实测 6h45m 未完成，431 超时。
@@ -74,12 +74,13 @@ ocr review --format json --output result.json  # JSON 输出给我解析
 - 大文件从 A 模式排除，A 只跑小文件：
   ```bash
   ocr review --commit <sha> --exclude 'path/to/big.mjs' \
-    --concurrency 1 --effort low --timeout 20 \
+    --concurrency 1 --effort low \
     --format json --output /tmp/ocr-review.json
   ```
-  已实测 `--exclude` 能把 4 文件缩到 3 个（`render-subtitles.mjs` 标成 `user_exclude`）。
+  并发与每请求超时沿用上一段的 `--concurrency 1` + `OCR_LLM_TIMEOUT=600`；不要再叠一个 `--timeout`。已实测 `--exclude` 能把 4 文件缩到 3 个（`render-subtitles.mjs` 标成 `user_exclude`）。
+- 没有大文件但选中总行数 >300 时，按文件分组，每组 ≤300 行分次跑 A；只有被排除的大文件才走 B/人工，不要把所有文件都推给人工。
 - 被排除的大文件改 B 模式 + 人工：`ocr delegate rule --from <base> <big-file>` 拿规则，逐条对照；必要时按函数/区块人工审查，不把“没跑 A”写成“A 通过”。
-- 交付记录里分开写覆盖：A 覆盖了哪些小文件、哪个大文件走 B/人工、哪些完全没覆盖。A 模式没产出 JSON 就是**未完成**，不是 0 finding。
+- 交付记录里分开写覆盖：A 覆盖了哪些小文件、哪个大文件走 B/人工、哪些完全没覆盖；未完成判据沿用上面的 `manifest.coverage` 段。
 
 ## 配置（已完成）
 
