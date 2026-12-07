@@ -853,6 +853,13 @@ node scripts/short-video/verify-video.mjs --tiktok  # 全量合规检查 = MRL-3
 - 字幕文本与 scene-data voiceover 一致（无 Whisper 识别误差导致的 "deep seeks" vs "DeepSeek's"）
 - 品牌元素（logo、配色）符合 brand-system 规范
 
+> **字↔声 ≠ 字↔画（#1812，2026-12-07）**：`text-align.py` / `timeline-qa` 的 forced alignment 只回答「这句字幕和这段声音是不是同一句」，不回答「这一镜和这句话是不是同一件事」。v7 深圳赛混剪把 v5 实拍与 v6 AI 镜头按新时间槽重拼，「午饭从天上来」落到华强北电路板街景，所有时间轴门禁全绿——因为画面从来没有进入测量。现在每个有画面的 scene 声明 `semanticIntent`（这句在说什么）、`visualAction`（这一镜实际发生什么）与 `semanticAnchor`（同时出现在两者里的名词短语），或 `semanticMatch: "neutral"` + `neutralReason`（不承载主张的中性 B-roll，允许但没有画面时必须给出的理由）。`contextual` 关系另需 `matchReason`。锚点缺席任一侧即 FAIL；两个字段写成同一句也 FAIL。从别的成片复用的镜头必须写 `reusedFrom: { origin, reviewer, reviewedAt }`——旧时间轴的匹配不自动继承。
+>
+> **歌曲类成片（`meta.songCut: true`）**另需 `lyric-shot-map.json`：每句唱词一行（`line`、`sceneId`、`startSec`/`endSec`、`anchor`、`reason`），外加 `review: { reviewer, reviewedAt, blind: true }`。先生成：`node scripts/short-video/lyric-shot-map.mjs --content <pack> --write`（时间区间取 `output/<pack>/audio/scene-durations.json`），再由**没有参与这条剪辑的 context** 逐行读一遍并盖章；没有该文件、缺行、行文对不上 scene-data、或 review 不是 blind，preflight 都直接 FAIL。没有合适画面时删句/换句/用中性 B-roll，不允许为了凑 AI 占比硬填。
+>
+> **生效范围**：`meta.songCut: true` 与 `meta.semanticAlignmentGate: true` 的包 fail-closed；`createdAt ≥ 2026-12-07` 的其他新包先记一条 advisory（存量迁移另开票），旧包不追溯。
+
+
 ### ⏸️ HITL: 内容包成品审阅检查点
 
 MRL-3 通过后，Agent **暂停**，执行以下步骤：

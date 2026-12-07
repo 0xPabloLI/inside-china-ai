@@ -499,6 +499,7 @@ const sceneResults = runAllSceneDataChecks(scenes, seriesMeta, {
   industryContext,
   mediaDimensions,
   motionScores,
+  contentDirAbs: CONTENT_DIR_ABS,
 });
 
 // Passing checks collapse to one line per category: the gate is read for what
