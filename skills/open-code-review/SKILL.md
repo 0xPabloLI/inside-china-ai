@@ -6,13 +6,13 @@ description: |
   或实施流程的审查循环里改动落在安全边界（认证/RLS/发布路径/命令构造）时。
   两种模式：B（Delegation，日常小 PR，不调 LLM）和 A（本地 Ollama，核心/安全 PR）。
 metadata:
-  version: "1.13.0"
+  version: "1.14.9"
   source: https://github.com/alibaba/open-code-review
 ---
 
 # open-code-review Skill
 
-> OCR v1.13.0 已全局安装（npm i -g @alibaba-group/open-code-review），Ollama provider 已配。
+> OCR v1.14.9 已全局安装（npm i -g @alibaba-group/open-code-review），Ollama provider 已配。
 
 ## 何时跑（Agent 主动步骤）
 
@@ -62,7 +62,7 @@ ocr review --format json --output result.json  # JSON 输出给我解析
 **耗时参考**（ornith:1.5-9b on M2 Pro）：10 行 3m55s（含模型加载），13.9K tokens。
 典型 PR（~300 行）≈ 18 分钟。跑完不停 Ollama（见「何时跑」）。
 
-**本机负载敏感（2026-10-14 实测）**：默认 `--concurrency 8` 把 8 个请求排到同一个 Ollama 实例上，每个请求的 300s 预算耗在排队 → 逐条 `timeout`、整体报 `Review failed: 0 finding(s); 8 of 8 selected item(s) failed.`。多文件 PR 用 `--concurrency 1` 配 `OCR_LLM_TIMEOUT=600`；机器本身负载高（12 核 load ~14，另有他人在跑重活）时仍会超时（本机实测 8 个 item 全失败：5 个 `timeout` + 3 个 `provider` 错误），那时按「A 模式未完成」记档，不要当成审查通过。判读别只看 `status`——OCR 1.13.0 会把「该文件无发现」的 `code_comment {"comments":[]}` 判成工具错误，`status: failed` 不等于没跑完；看 `manifest.coverage`（`selected`/`completed`/`failed`，failed 项带 `classification`）与 `tool_calls.failure_details` 才能区分「超时没跑完」与「跑完但报错」。产出必须人工核实：本机实测出现过与代码不符的评论（称文件混用 `import fs`/`import * as fs`，实际该文件只有一行命名导入）。
+**本机负载敏感（2026-10-14 实测）**：默认 `--concurrency 8` 把 8 个请求排到同一个 Ollama 实例上，每个请求的 300s 预算耗在排队 → 逐条 `timeout`、整体报 `Review failed: 0 finding(s); 8 of 8 selected item(s) failed.`。多文件 PR 用 `--concurrency 1` 配 `OCR_LLM_TIMEOUT=600`；机器本身负载高（12 核 load ~14，另有他人在跑重活）时仍会超时（本机实测 8 个 item 全失败：5 个 `timeout` + 3 个 `provider` 错误），那时按「A 模式未完成」记档，不要当成审查通过。判读别只看 `status`——旧版 OCR 1.13.0 实测会把「该文件无发现」的 `code_comment {"comments":[]}` 判成工具错误，`status: failed` 不等于没跑完；看 `manifest.coverage`（`selected`/`completed`/`failed`，failed 项带 `classification`）与 `tool_calls.failure_details` 才能区分「超时没跑完」与「跑完但报错」。产出必须人工核实：本机实测出现过与代码不符的评论（称文件混用 `import fs`/`import * as fs`，实际该文件只有一行命名导入）。
 
 ### 文件规模硬门槛（2026-12-07）
 
