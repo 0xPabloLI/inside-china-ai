@@ -1344,7 +1344,7 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 ## Round CCXCIX 下沉（2026-12-07）
 
-- **Round CCXCVIII 盘点全段（原文）**：2026-12-06（**Round CCXCVIII：#1796 整片近黑占比门禁并闭票**——post-render 按 `fps=10/时长` 抽 10 帧，luminance < 12/255 的中位占比 >75% 即 FAIL，豁免 `VIDEO_ALLOW_DARK_CUT=1`；标定 v1 81–98%/均值约 90%、v4 72%、常规片 51–62%；PR #1802，squash `25856211`；**无产出差异（enabling fix：只加交付前门禁，不改已渲像素）**；frontier：1A 空、1B 空（`#1696` Phase 4 待数据）、② `#1783`/`#1780`、③④ 空）
+- **Round CCXCVIII 盘点全段（原文）**：**Last inventory**: 2026-12-06（**Round CCXCVIII：#1796 整片近黑占比门禁并闭票**——post-render 按 `fps=10/时长` 抽 10 帧，luminance < 12/255 的中位占比 >75% 即 FAIL，豁免 `VIDEO_ALLOW_DARK_CUT=1`；标定 v1 81–98%/均值约 90%、v4 72%、常规片 51–62%；PR #1802，squash `25856211`；**无产出差异（enabling fix：只加交付前门禁，不改已渲像素）**；frontier：1A 空、1B 空（`#1696` Phase 4 待数据）、② `#1783`/`#1780`、③④ 空）
 - **Round CCXCV 一句话档案（原文）**：**Round CCXCV**（`#1765` 微短剧片段库：catalog 9 verified / 0 needs_source，四类队列 filled，9 条 3–5s 摘录进消费包 `assets/`；PR #1768，squash `77a7233b`；**有产出差异（素材层）**；1A 空、1B 空）
 - **轮转记账 3 个已合并 PR（逐条 PR #N）**：
   - PR #1811 `80048fca` — docs(open-code-review): correct A-mode diff-size rule and record #1797 gap（`#1797`、`#1810`、`#1809`）
