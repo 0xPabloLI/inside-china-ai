@@ -27,7 +27,7 @@
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 
-export const SEMANTIC_ALIGNMENT_GATE_DATE = "2026-12-07";
+const SEMANTIC_ALIGNMENT_GATE_DATE = "2026-12-07";
 
 const MATCH_MODES = new Set(["literal", "contextual", "neutral"]);
 const MIN_FIELD_CHARS = 4;
@@ -87,7 +87,7 @@ function containsPhrase(haystack, needle) {
  * A scene is "visual" when the renderer will put a picture behind the line:
  * a bound media object, or a chart/candle surface drawn by Remotion.
  */
-export function sceneRendersVisual(scene) {
+function sceneRendersVisual(scene) {
   if (!isPlainObject(scene)) return false;
   if (isPlainObject(scene.media)) return true;
   return scene.visualType === "chart" || Boolean(scene.chart);
