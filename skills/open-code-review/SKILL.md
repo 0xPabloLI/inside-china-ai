@@ -6,13 +6,13 @@ description: |
   或实施流程的审查循环里改动落在安全边界（认证/RLS/发布路径/命令构造）时。
   两种模式：B（Delegation，日常小 PR，不调 LLM）和 A（本地 Ollama，核心/安全 PR）。
 metadata:
-  version: "1.13.0"
+  version: "1.14.9"
   source: https://github.com/alibaba/open-code-review
 ---
 
 # open-code-review Skill
 
-> OCR v1.13.0 已全局安装（npm i -g @alibaba-group/open-code-review），Ollama provider 已配。
+> OCR v1.14.9 已全局安装（npm i -g @alibaba-group/open-code-review），Ollama provider 已配。
 
 ## 何时跑（Agent 主动步骤）
 
@@ -29,7 +29,8 @@ OCR **不在 push 路径上**——#406 裁决不恢复 pre-push 门禁（push �
 | 场景 | 模式 | 命令 |
 |---|---|---|
 | 日常小 PR（<50 行） | **B** Delegation | `ocr delegate preview` + 我审查 |
-| 核心/安全 PR | **A** 本地 LLM | `ocr review`（需 Ollama 运行） |
+| 核心/安全 PR，单文件 ≤300 行且选中总行数 ≤300 | **A** 本地 LLM | `ocr review`（需 Ollama 运行） |
+| 核心/安全 PR，任一文件 >300 行或选中总行数 >300 | **拆批：A 只跑 ≤300 行的小批；大文件走 B/人工** | `ocr review --exclude <big-file>` 或按文件分批 + `ocr delegate rule <big-file>` |
 | 全量审计 | 缩范围到 `src/` | `ocr scan --path src/`（排除 scripts/） |
 
 **不用 `ocr scan` 全量**——实测 6h45m 未完成，431 超时。
@@ -61,7 +62,26 @@ ocr review --format json --output result.json  # JSON 输出给我解析
 **耗时参考**（ornith:1.5-9b on M2 Pro）：10 行 3m55s（含模型加载），13.9K tokens。
 典型 PR（~300 行）≈ 18 分钟。跑完不停 Ollama（见「何时跑」）。
 
-**本机负载敏感（2026-10-14 实测）**：默认 `--concurrency 8` 把 8 个请求排到同一个 Ollama 实例上，每个请求的 300s 预算耗在排队 → 逐条 `timeout`、整体报 `Review failed: 0 finding(s); 8 of 8 selected item(s) failed.`。多文件 PR 用 `--concurrency 1` 配 `OCR_LLM_TIMEOUT=600`；机器本身负载高（12 核 load ~14，另有他人在跑重活）时仍会超时（本机实测 8 个 item 全失败：5 个 `timeout` + 3 个 `provider` 错误），那时按「A 模式未完成」记档，不要当成审查通过。判读别只看 `status`——OCR 1.13.0 会把「该文件无发现」的 `code_comment {"comments":[]}` 判成工具错误，`status: failed` 不等于没跑完；看 `manifest.coverage`（`selected`/`completed`/`failed`，failed 项带 `classification`）与 `tool_calls.failure_details` 才能区分「超时没跑完」与「跑完但报错」。产出必须人工核实：本机实测出现过与代码不符的评论（称文件混用 `import fs`/`import * as fs`，实际该文件只有一行命名导入）。
+**本机负载敏感（2026-10-14 实测）**：默认 `--concurrency 8` 把 8 个请求排到同一个 Ollama 实例上，每个请求的 300s 预算耗在排队 → 逐条 `timeout`、整体报 `Review failed: 0 finding(s); 8 of 8 selected item(s) failed.`。多文件 PR 用 `--concurrency 1` 配 `OCR_LLM_TIMEOUT=600`；机器本身负载高（12 核 load ~14，另有他人在跑重活）时仍会超时（本机实测 8 个 item 全失败：5 个 `timeout` + 3 个 `provider` 错误），那时按「A 模式未完成」记档，不要当成审查通过。判读别只看 `status`——旧版 OCR 1.13.0 实测会把「该文件无发现」的 `code_comment {"comments":[]}` 判成工具错误，`status: failed` 不等于没跑完；看 `manifest.coverage`（`selected`/`completed`/`failed`，failed 项带 `classification`）与 `tool_calls.failure_details` 才能区分「超时没跑完」与「跑完但报错」。产出必须人工核实：本机实测出现过与代码不符的评论（称文件混用 `import fs`/`import * as fs`，实际该文件只有一行命名导入）。
+
+### 文件规模硬门槛（2026-12-07）
+
+**A 模式不是按 diff hunk 扫描，而是把整个改动文件全文送进模型。** 所以“全文件扫描太慢”不是参数没调好：613 行的 `scripts/short-video/lib/render-subtitles.mjs` 单文件，`--concurrency 1` + `OCR_LLM_TIMEOUT=1200` + `--effort low`，跑了 **95 分钟仍未产出 JSON**，只能停机；这是 9B 模型 17 tok/s 下输出/上下文规模决定的，继续加超时只是更晚失败。
+
+硬规则：
+
+- 先 `ocr review --commit <sha> --preview` 看清单；**任何文件 >300 行，或 A 模式选中总行数 >300，就不整包跑**。
+- 大文件从 A 模式排除，A 只跑小文件：
+  ```bash
+  ocr review --commit <sha> --exclude 'path/to/big.mjs' \
+    --concurrency 1 --effort low \
+    --format json --output /tmp/ocr-review.json
+  ```
+  并发与每请求超时沿用上一段的 `--concurrency 1` + `OCR_LLM_TIMEOUT=600`；不要再叠一个 `--timeout`。已实测 `--exclude` 能把 4 文件缩到 3 个（`render-subtitles.mjs` 标成 `user_exclude`）。
+- 没有大文件但选中总行数 >300 时，按文件分组，每组 ≤300 行分次跑 A；只有被排除的大文件才走 B/人工，不要把所有文件都推给人工。
+- 被排除的大文件改 B 模式 + 人工：`ocr delegate rule --from <base> <big-file>` 拿规则，逐条对照；必要时按函数/区块人工审查，不把“没跑 A”写成“A 通过”。
+- 交付记录里分开写覆盖：A 覆盖了哪些小文件、哪个大文件走 B/人工、哪些完全没覆盖；未完成判据沿用上面的 `manifest.coverage` 段。
+- **300 行是上限不是保证**：304 行（3 个小文件）实测 24 分钟仍未产出 JSON。开始后 30 分钟没有 JSON 就停机，按未完成记，不继续加超时。
 
 ## 配置（已完成）
 
