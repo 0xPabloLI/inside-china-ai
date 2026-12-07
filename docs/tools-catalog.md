@@ -69,6 +69,10 @@
 | ajaxhe/xiaolvs-skills                        | 其他（小红书/公众号）     | ✅              | 📋 待评估(安全⚠️)    | ⭐ 双确认点（许可待核）                                     |
 | JimLiu/baoyu-skills (post-to-wechat)         | 其他（公众号发布）        | ✅              | 📖 参考              | ⭐⭐ 官方 `newspic` 字段口径                                |
 | 16Miku/wechat-auto-publishing                | 其他（公众号发布）        | ✅              | 📖 参考              | ⭐ 草稿+通知默认（无 LICENSE）                              |
+| phone-harness                                | 真机自动化（iPhone Mirroring） | ✅ 本地       | 📋 待评估（读屏已通） | ⭐⭐⭐ 最像手搓流程，含 SKILL.md                            |
+| mirroir-mcp                                  | 真机自动化（MCP）         | ✅ 本地         | 📋 待评估（doctor 通过） | ⭐⭐⭐ 45 tools + skill 回放                            |
+| iphone-control                               | 真机自动化（bash CLI）    | ✅ 本地         | 📋 待评估（已跑通读屏） | ⭐⭐ 轻量，read --all 扫列表                            |
+| iphone-mirror-mcp                            | 真机自动化（MCP）         | ✅ 本地         | 📋 待评估（缺 cliclick） | ⭐⭐ 需 cliclick 才能点按                               |
 
 ---
 
@@ -746,6 +750,66 @@ firecrawl parse ./report.pdf -Q "DeepSeek 的估值是多少？"    # 问答模�
 
 > 以下 skills 来自 GitHub 搜索，只写工具画像（是什么 / 有什么 / 许可与付费依赖），与具体项目无关；已安装与未安装的都在本层（`last30days-skill` 属已安装）。
 > 安装前仍须走「评估流程」与安全审计；本层不记录任何项目的吸收结论。
+
+### phone-harness — 真机 iPhone / Android 自动化 CLI + Agent Skill ⭐⭐⭐
+
+- **分类**：真机自动化（iPhone Mirroring / adb / 云手机）
+- **费用**：免费（MIT；本地使用不收费；Phone Harness Cloud 托管机另计）
+- **仓库**：`https://github.com/phone-harness/phone-harness`
+- **做什么**：把 iPhone Mirroring 窗口变成可编程接口：截图 + Vision OCR + HID 级 CGEvents，支持 tap / swipe / scroll / type / open_app / wait / 滚动收集；同一套 helper 也驱动 Android adb 和云手机
+- **本项目用例**：真机 App 发布、读取手机端活动页、扫三屏话题、发布后回读；适合把「手搓 AXRaise + CGEvent」固化成脚本
+- **用法**：`uv tool install --python 3.12 phone-harness` → `phone-harness doctor` → `phone-harness skill` 注册/阅读 SKILL.md
+- **何时用**：需要跨 iPhone/Android 的统一真机操作接口，且希望有现成的等待、滚动、OCR、重连封装
+- **何时不用**：只需要一次性截图/点击；或当前 macOS 版本的 Vision OCR 与其 pyobjc 依赖不兼容
+- **安全审计**：未审计（待 Gen / Socket / Snyk / SkillSpector）；本地 Python 包，运行在用户权限下，会读写屏幕与输入事件
+- **实测（2026-12-07，macOS 27.2.1，0.3.3）**：权限、窗口、截图均 PASS；Vision OCR 初测报 `ValueError: NSInvalidArgumentException - key does not exist`，原因是 `ocr.py` 把空字典 `{}` 传给 `initWithURL_options_`，在 pyobjc 13.1 / macOS 27 上触发；改成 `None` 后 `doctor` 全绿，`screen()` 读出 26 个文字框
+- **状态**：📋 待评估（已安装，读屏已通，待业务实测）
+- **调查日期**：2026-12-07
+
+### mirroir-mcp — 真机 iPhone 的 MCP server + Skill 回放 ⭐⭐⭐
+
+- **分类**：真机自动化（MCP / iPhone Mirroring）
+- **费用**：免费（Apache-2.0；本地 MCP 不收费；不依赖付费云）
+- **仓库**：`https://github.com/jfarcand/mirroir-mcp`
+- **做什么**：45 个 MCP 工具，tap / type / swipe / 读屏 / 监听；`generate_skill` 把一次操作写成 `SKILL.md`，`mirroir test` 无 LLM 回放；自带 OCR、暂停/重连、只读默认与权限限制
+- **本项目用例**：真机发布流程的「一次探索 → skill → 回放」；比手搓脚本更适合需要稳定复跑的多步任务
+- **用法**：`npx -y mirroir-mcp doctor`；MCP 客户端注册 `npx -y mirroir-mcp`；Skills 文档见仓库
+- **何时用**：需要 MCP 接入、可回放 skill、长期维护的自动化
+- **何时不用**：不想引入 MCP 客户端/服务进程；只需要轻量 CLI
+- **安全审计**：未审计（待 Gen / Socket / Snyk / SkillSpector）；本地 MCP server，具备屏幕读取与输入权限
+- **实测（2026-12-07，0.54.0）**：`doctor` 11 passed / 1 warned（Homebrew 无法确认 `embacle-ffi` 版本）；OCR 27 boxes，窗口 365×667 portrait；暂停后可恢复
+- **状态**：📋 待评估（doctor 通过，待业务实测）
+- **调查日期**：2026-12-07
+
+### iphone-control — 轻量 bash CLI（iPhone Mirroring）⭐⭐
+
+- **分类**：真机自动化（bash / iPhone Mirroring）
+- **费用**：免费（见仓库 LICENSE；无第三方二进制依赖）
+- **仓库**：`https://github.com/lucid-fabrics/iphone-control`
+- **做什么**：`find / screenshot / tap / tap-text / swipe / scroll / type / read / read --all / open-app / status`；自动处理多显示器、Retina 和窗口移动；`read --all` 能把滚动列表拼成一份去重文本
+- **本项目用例**：快速扫手机端活动页/三屏话题、截图存档、按文本点击；比 MCP 轻，适合一次性脚本
+- **用法**：clone 后 `./iphone-control.sh find` / `screenshot` / `read --all`；MCP 包装在 `mcp-server/`
+- **何时用**：想要最短路径的 shell 调用；需要 `read --all` 扫长列表
+- **何时不用**：需要跨设备/云手机、复杂等待与重连；或需要可回放的 skill 体系
+- **安全审计**：未审计（待 Gen / Socket / Snyk / SkillSpector）；本地 bash + Swift/CGEvent，运行在用户权限下
+- **实测（2026-12-07）**：`find` 返回窗口/内容 bounds；`screenshot` 生成 PNG；`read-all.sh` 读出 24 行、跨 3 页
+- **状态**：📋 待评估（读屏跑通，待点击/发布实测）
+- **调查日期**：2026-12-07
+
+### iphone-mirror-mcp — iPhone Mirroring 的 MCP server（Swift helper）⭐⭐
+
+- **分类**：真机自动化（MCP / iPhone Mirroring）
+- **费用**：免费（见仓库 LICENSE；本地使用）
+- **仓库**：`https://github.com/NooryA/iphone-mirror-mcp`
+- **做什么**：MCP server + Swift `mirror-ctl`，提供 screenshot / read_screen / tap / swipe / type_text / open_app / doctor；用 normalized 坐标和 OCR，支持多显示器
+- **本项目用例**：需要 MCP 但不想用 mirroir 的完整框架时的轻量替代；读屏/点击原语齐全
+- **用法**：`uv sync` → `./scripts/build-native.sh` → `./dist/mirror-ctl doctor`；MCP 客户端指向 `https://github.com/NooryA/iphone-mirror-mcp/blob/main/scripts/run.sh`
+- **何时用**：想要 Swift 原生截图/输入、MCP 接口、较少依赖
+- **何时不用**：没有 `cliclick`（点击/滚动/输入会被禁用）；或需要 skill 回放体系
+- **安全审计**：未审计（待 Gen / Socket / Snyk / SkillSpector）；本地 MCP + Swift helper，具备屏幕读取与输入权限
+- **实测（2026-12-07，0.3.0）**：`uv sync` + `build-native.sh` 通过；`doctor` 返回 `ok:true`，但 `healthy:false`，原因是缺少 `cliclick`，taps/scroll/typing 禁用；`mirror-ctl screenshot --out` 出图成功，`mirror-ctl ocr --image` 读出文字框
+- **状态**：📋 待评估（读屏已通，需补 cliclick 才能点按）
+- **调查日期**：2026-12-07
 
 ### last30days-skill — 跨平台社交媒体搜索 ⭐⭐⭐
 
