@@ -1340,3 +1340,13 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 - **Round CCXCIV 一句话档案（原文）**：**Round CCXCIV**（`#1746` 视觉密度合同：`checkVisualDensity` 接入 preflight/Step 1.6 + 参考分镜与片段目录；PR #1763，squash `163b9391`；**无产出差异（enabling fix）**；1A 空、1B = #1765/#1696 Phase 4）
 - **轮转记账 1 个已合并 PR（逐条 PR #N）**：
   - PR #1801 `07b46429` — docs: add news-spine mode for policy and enforcement stories（无票主）
+
+
+## Round CCXCIX 下沉（2026-12-07）
+
+- **Round CCXCVIII 盘点全段（原文）**：**Last inventory**: 2026-12-06（**Round CCXCVIII：#1796 整片近黑占比门禁并闭票**——post-render 按 `fps=10/时长` 抽 10 帧，luminance < 12/255 的中位占比 >75% 即 FAIL，豁免 `VIDEO_ALLOW_DARK_CUT=1`；标定 v1 81–98%/均值约 90%、v4 72%、常规片 51–62%；PR #1802，squash `25856211`；**无产出差异（enabling fix：只加交付前门禁，不改已渲像素）**；frontier：1A 空、1B 空（`#1696` Phase 4 待数据）、② `#1783`/`#1780`、③④ 空）
+- **Round CCXCV 一句话档案（原文）**：**Round CCXCV**（`#1765` 微短剧片段库：catalog 9 verified / 0 needs_source，四类队列 filled，9 条 3–5s 摘录进消费包 `assets/`；PR #1768，squash `77a7233b`；**有产出差异（素材层）**；1A 空、1B 空）
+- **轮转记账 3 个已合并 PR（逐条 PR #N）**：
+  - PR #1811 `80048fca` — docs(open-code-review): correct A-mode diff-size rule and record #1797 gap（`#1797`、`#1810`、`#1809`）
+  - PR #1810 `9f707b01` — docs(open-code-review): cap A-mode files at 300 lines（`#1809`）
+  - PR #1806 `675d0f8b` — fix(short-video): return exit 2 when subtitle OCR is unavailable（`#1805`）
