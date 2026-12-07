@@ -36,6 +36,7 @@
 规模按 2026-11-04 实测；缺口不是待办，只是事实。
 
 - `scripts/short-video/` 其余约 530 个 `.mjs`（该目录共 577 个，已覆盖的只有批量批 1–2 与核心 5 个），含 `lib/b-roll/`（9 个 `.mjs`，另有 2 个 `.py` 与 `t2v-eval/`）等多数模块。
+- `scripts/short-video/lib/render-subtitles.mjs`（#1797 新增；2026-12-07 实测 626 行，新增时 +613）A 模式 95 分钟未产出 JSON，按未完成记档（#1809）；B 规则 + 人工复核结论见 PR #1797。同轮另外 3 个改动文件（合计约 304 行）A 模式 24 分钟未完成。
 - `scripts/` 根目录的 27 个工具脚本（`lint-*`、`verify-*`、`check-*` 等）没有任何扫描报告。
 - `src/` 中不在任何报告范围内的目录：`src/hooks/`（3 个文件）、`src/integrations/lovable/`。
 - `src/lib/` 已扫 33 个之外的约 23 个文件；`src/routes/` 当次未纳入的约 6 个文件。
