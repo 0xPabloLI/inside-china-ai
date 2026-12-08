@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.4.1...tanstack_start_ts-v2.5.0) (2026-12-08)
+
+
+### Features
+
+* **short-video:** log every automated TikTok access and split browsing profile ([#1824](https://github.com/0xPabloLI/inside-china-ai/issues/1824)) ([db31616](https://github.com/0xPabloLI/inside-china-ai/commit/db316161e05c48c9895a3ddc1160eaf56183e2ec))
+
 ## [2.4.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.4.0...tanstack_start_ts-v2.4.1) (2026-12-08)
 
 
