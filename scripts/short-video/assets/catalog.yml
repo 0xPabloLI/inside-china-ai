@@ -5217,3 +5217,63 @@
   height: 720
   used_in: []
   keywords: [qwen, alibaba, hangzhou, headquarters, company pack]
+
+- file: content/nvidia-mellanox-deal/assets/cbs-hook-open.mp4
+  type: video
+  description: "Jensen Huang arriving at and being sworn in before the Senate Banking Committee, CBS News 24/7 feed, 2026-12-03"
+  source: "CBS News 24/7 live feed, captured for editorial b-roll"
+  license: "CBS News editorial use"
+  width: 1080
+  height: 608
+  used_in: [nvidia-mellanox-deal/S1]
+  keywords: [nvidia, jensen huang, senate hearing, cbs, b-roll, export controls]
+
+- file: content/nvidia-mellanox-deal/assets/nvidia-mellanox-ib.jpg
+  type: image
+  description: "NVIDIA Mellanox InfiniBand product hero: ConnectX-6 adapter and Quantum-2 switch systems"
+  source: "https://www.nvidia.com/en-us/networking/infiniband/"
+  license: "NVIDIA official product image, editorial use"
+  width: 1200
+  height: 630
+  used_in: [nvidia-mellanox-deal/S3]
+  keywords: [nvidia, mellanox, infiniband, connectx-6, quantum-2, networking]
+
+- file: content/nvidia-mellanox-deal/assets/deepseek-v3-page1.png
+  type: image
+  description: "DeepSeek-V3 Technical Report page 1 with title, abstract and benchmark figure"
+  source: "https://arxiv.org/abs/2412.19437"
+  license: "arXiv paper, editorial use"
+  width: 595
+  height: 842
+  used_in: [nvidia-mellanox-deal/S5]
+  keywords: [deepseek, v3, technical report, arxiv, benchmark, training cost]
+
+- file: content/nvidia-mellanox-deal/assets/nvidia-huang-testimony.jpg
+  type: image
+  description: "Jensen Huang testifying before the Senate Banking Committee, CBS News feed still, 2026-12-03"
+  source: "CBS News 24/7 live feed, captured for editorial b-roll"
+  license: "CBS News editorial use"
+  width: 1024
+  height: 576
+  used_in: [nvidia-mellanox-deal/S6]
+  keywords: [nvidia, jensen huang, senate hearing, testimony, export controls]
+
+- file: content/qwen4-max-kimi-k31/assets/qwenkimi-hook.png
+  type: image
+  description: "Two-panel benchmark chart: Vals Index Qwen 61.66 vs Kimi 60.88; CKII Kimi 49.93 vs Qwen 44.58"
+  source: "China AI News chart from Vals Index v2.2 and CKII data"
+  license: "China AI News original chart"
+  width: 1080
+  height: 608
+  used_in: [qwen4-max-kimi-k31/S1]
+  keywords: [qwen, kimi, vals index, ckii, benchmark, chart]
+
+- file: content/qwen4-max-kimi-k31/assets/alibaba-hq.jpg
+  type: image
+  description: "Alibaba Xixi headquarters, Hangzhou, context still for Qwen's parent company"
+  source: "Youxiake / Alibaba campus photo"
+  license: "Editorial photo"
+  width: 1221
+  height: 720
+  used_in: [qwen4-max-kimi-k31/S5]
+  keywords: [alibaba, qwen, hangzhou, headquarters, context]

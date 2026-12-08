@@ -1,0 +1,218 @@
+// Nvidia-Mellanox. Angle: a $6.9B acquisition, a non-public China condition,
+// and the InfiniBand network DeepSeek used to stretch H800 training.
+// Facts checked against NVIDIA's 2019 release, TechCrunch 2026-12-07, and
+// the DeepSeek-V3 technical report (arXiv 2412.19437).
+
+export const scenes = [
+  {
+    id: 1,
+    name: "hook",
+    visualType: "hook",
+    layout: "media-led",
+    hookFamily: "result-first",
+    narrativeRole: "S",
+    arcRole: "establisher",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    media: {
+      type: "video",
+      path: "assets/cbs-hook-open.mp4",
+      source:
+        "CBS News 24/7 feed of Jensen Huang arriving at and being sworn in before the Senate Banking Committee, 2026-12-03",
+      sourceUrl:
+        "https://www.cbsnews.com/detroit/live-updates/jensen-huang-nvidia-testimony-senate-banking-china-ai-chips/",
+      sourceLang: "en",
+      onScreenLanguage: "none",
+      textKind: "none",
+      fit: "contain",
+      fullWidth: true,
+      fill: "flat",
+      animation: "none",
+      volume: 0,
+      audioMode: "silent-by-design",
+    },
+    textPlacement: "outside-media",
+    voiceover:
+      "Nvidia's 6.9 billion dollar Mellanox deal came with a non-public condition from Beijing.",
+    texts: {
+      badge: "CHINA AI · NVIDIA",
+      subject: "NON-PUBLIC DEAL",
+      bigNumber: "$6.9B",
+      color: "amber",
+    },
+  },
+  {
+    id: 2,
+    name: "condition",
+    visualType: "narrative",
+    layout: "stacked-cards",
+    narrativeRole: "T",
+    arcRole: "initial",
+    mediaStrategy: "asset",
+    media: null,
+    voiceover:
+      "TechCrunch reported that China's antitrust approval required Mellanox's critical networking technology to stay out of the United States.",
+    texts: {
+      badge: "THE CONDITION",
+      company: "CHINA'S APPROVAL",
+      action: "NON-PUBLIC TERM",
+      context: "MELLANOX TECH",
+      result: "KEPT OUT OF US",
+      source: "TECHCRUNCH · DEC 7",
+    },
+  },
+  {
+    id: 3,
+    name: "fabric",
+    visualType: "narrative",
+    layout: "media-bottom-bar",
+    narrativeRole: "A",
+    arcRole: "initial",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    media: {
+      type: "image",
+      path: "assets/nvidia-mellanox-ib.jpg",
+      source:
+        "NVIDIA Mellanox InfiniBand official product page hero, captured 2026-12-08",
+      sourceUrl: "https://www.nvidia.com/en-us/networking/infiniband/",
+      sourceLang: "en",
+      onScreenLanguage: "en",
+      textKind: "product",
+      fit: "contain",
+      mode: "card",
+      fill: "blur",
+      upscale: "resample",
+      animation: "none",
+    },
+    textPlacement: "outside-media",
+    voiceover:
+      "DeepSeek's V3 paper says it trained on H800 chips, with eight 400-gigabit InfiniBand links per node.",
+    texts: {
+      company: "DEEPSEEK V3",
+      action: "400G FABRIC",
+      result: "INFINIBAND",
+      source: "NVIDIA / DEEPSEEK",
+    },
+  },
+  {
+    id: 4,
+    name: "links",
+    visualType: "stat-reveal",
+    layout: "hero-center",
+    narrativeRole: "A",
+    arcRole: "peak",
+    mediaStrategy: "asset",
+    media: null,
+    voiceover:
+      "That network helped offset the H800's slower chip-to-chip bandwidth.",
+    texts: {
+      bigNumber: "8X",
+      label: "400G LINKS PER NODE",
+      subtext: "DEEPSEEK V3 · H800",
+      source: "ARXIV 2412.19437",
+    },
+  },
+  {
+    id: 5,
+    name: "cost",
+    visualType: "narrative",
+    layout: "media-bottom-bar",
+    narrativeRole: "A",
+    arcRole: "initial",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    media: {
+      type: "image",
+      path: "assets/deepseek-v3-page1.png",
+      source:
+        "DeepSeek-V3 Technical Report, page 1, arXiv 2412.19437, captured 2026-12-08",
+      sourceUrl: "https://arxiv.org/abs/2412.19437",
+      sourceLang: "en",
+      onScreenLanguage: "en",
+      textKind: "chart",
+      fit: "contain",
+      mode: "card",
+      fill: "blur",
+      upscale: "resample",
+      animation: "none",
+    },
+    textPlacement: "outside-media",
+    voiceover:
+      "DeepSeek V3 cost just under 6 million dollars, a fraction of frontier budgets.",
+    texts: {
+      company: "TRAINING COST",
+      action: "JUST UNDER $6M",
+      result: "DEEPSEEK V3",
+      source: "ARXIV 2412.19437",
+    },
+  },
+  {
+    id: 6,
+    name: "caveat",
+    visualType: "narrative",
+    layout: "media-bottom-bar",
+    narrativeRole: "R",
+    arcRole: "release",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    media: {
+      type: "image",
+      path: "assets/nvidia-huang-testimony.jpg",
+      source:
+        "Jensen Huang testifying before the Senate Banking Committee, 2026-12-03, CBS News feed still",
+      sourceUrl:
+        "https://www.cbsnews.com/detroit/live-updates/jensen-huang-nvidia-testimony-senate-banking-china-ai-chips/",
+      sourceLang: "en",
+      onScreenLanguage: "en",
+      textKind: "event-photo",
+      fit: "contain",
+      mode: "card",
+      fill: "blur",
+      upscale: "resample",
+      animation: "none",
+    },
+    textPlacement: "outside-media",
+    voiceover:
+      "TechCrunch reported that Nvidia did not comment. The deal is now part of the export-control fight.",
+    texts: {
+      company: "NVIDIA",
+      action: "NO COMMENT",
+      result: "PROBE OPEN",
+      source: "TECHCRUNCH · DEC 7",
+    },
+  },
+  {
+    id: 7,
+    name: "cta",
+    visualType: "cta",
+    layout: "hero-center",
+    narrativeRole: "T-Tell",
+    arcRole: "release",
+    mediaStrategy: "asset",
+    media: null,
+    voiceover: "Follow China AI News for the next chip fight.",
+    texts: {
+      brand: "CHINA AI NEWS",
+      brandHighlight: "AI",
+      tagline: "CHIPS · COMPLIANCE · CONTROL",
+      action: "FOLLOW FOR MORE",
+      topic: "NVIDIA · MELLANOX",
+    },
+  },
+];
+
+export const metadata = {
+  title: "Nvidia's $6.9B Mellanox Deal Had a Non-Public China Condition",
+  description:
+    "Nvidia's $6.9B Mellanox deal had a non-public China condition.\n\nDeepSeek used its InfiniBand network to stretch H800 training.",
+  commentHook:
+    "A non-public antitrust condition, a $6.9B network deal, and a $6M training run. How much of China's AI catch-up ran through this one pipe?",
+  trendingChecked: true,
+  sources: [
+    "https://nvidianews.nvidia.com/news/nvidia-to-acquire-mellanox-for-6-9-billion",
+    "https://techcrunch.com/2026/12/07/nvidias-secret-deal-with-beijing-regulators-helped-chinese-ai-labs-catch-up/",
+    "https://arxiv.org/abs/2412.19437",
+    "https://www.nvidia.com/en-us/networking/infiniband/",
+  ],
+};
