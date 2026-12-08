@@ -128,6 +128,8 @@ Numbered sequence. Current: 0001–0019 (0006 moved to archive).
 | `tiktok-profile-setup.md`    | Brand profile setup (one-time reference)                                                                  |
 | `ab-testing-methodology.md`  | Element iteration method — single-variable A/B testing philosophy                                         |
 | `tiktok-analytics-review.md` | TikTok Analytics 定期复盘模板 — 周期性复制模板、CDP 抓取数据、制定行动计划                                |
+| `tiktok-zero-view-log.md`    | 0 播排查台账 — 草稿态/无曝光/账号断流三分类、Studio 接口检查清单、逐条案例与可疑敏感点假设清单            |
+| `tiktok-access-log.md`       | 自动化访问台账 — 9229 创作中心 / 9232 通用浏览的 profile 分工、`npm run tiktok:log` 记录口径与字段表          |
 
 ### Root-level tracking docs
 
