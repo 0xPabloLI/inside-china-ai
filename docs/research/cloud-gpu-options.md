@@ -1,8 +1,9 @@
 # 计算硬件路由：MLX → MPS → Cloud GPU
 
-> **调研日期**：2026-08-13（2026-09-06 更新：加入 MLX 本地优先级 + TTS 硬件路由）
+> **调研日期**：2026-08-13（2026-09-06 更新：加入 MLX 本地优先级 + TTS 硬件路由；2026-12-08 更新：加入 ZeroGPU 短任务档与实测，见 §0 与「Hugging Face ZeroGPU 详细分析」）
+> **下游票**：#1828
 > **目标**：为 M2 Pro 32GB 上的 AI 推理（TTS、数字人、视频生成）选择成本最低的硬件路径
-> **核心结论**：**MLX 本地优先**（免费 + 最快）→ MPS 本地备选 → Kaggle 免费 GPU → Modal/AutoDL 付费。绝不在未试 MLX/MPS/Kaggle 的情况下直接用付费云 GPU。
+> **核心结论**：**MLX 本地优先**（免费 + 最快）→ MPS 本地备选 → **ZeroGPU 当日短任务**（≤60s，5 min/天，过期作废）→ Kaggle 免费 GPU（批量/长任务）→ Modal/AutoDL 付费。绝不在未试本地/Kaggle 的情况下直接用付费云 GPU；ZeroGPU 只用于短任务，不替代 Kaggle 的 30h/周。
 
 ---
 
@@ -17,13 +18,17 @@
 ├─ 2. MPS 可用？ → 本地 MPS（免费，可能慢）
 │   ├─ TTS: Qwen3-TTS (RTF 2x), IndexTTS (RTF 4x), Spark-TTS (RTF 10x)
 │   └─ 数字人: Hallo2 256px, LatentSync 1.5
-├─ 3. Kaggle 免费 GPU？ → T4/P100 16GB（30h/周免费）
+├─ 3. 单条 ≤60s 的短任务？ → HF ZeroGPU（Free 5 min/天，**24h 后重置**，当日先用掉）
+│   ├─ 4s 图生视频（Wan2.2 Space，832×480）
+│   ├─ 模型烟测 / 单图超分 / 单条 TTS 试听
+│   └─ 注意：默认 60s GPU/次；第三方 Space，接口和可用性不保证
+├─ 4. Kaggle 免费 GPU？ → T4/P100 16GB（30h/周免费，批量/长任务）
 │   ├─ 数字人: EchoMimicV3, LatentSync 1.5
 │   └─ Wan2.1: InfiniteTalk (FSDP 双 T4)
-├─ 4. Modal/AutoDL 付费？ → 按需租用
+├─ 5. Modal/AutoDL 付费？ → 按需租用
 │   ├─ Modal T4 ($30/月包干) → L4 → A100
 │   └─ AutoDL RTX 4090 (¥1.88/h) → A800 (¥4.98/h)
-└─ 5. 不可跑（需 CUDA 12+ / >80GB VRAM）
+└─ 6. 不可跑（需 CUDA 12+ / >80GB VRAM）
     └─ AutoDL A800-80GB 或 Colab Pro+ A100
 ```
 
@@ -831,7 +836,7 @@ GPU count: 2
 | **Kaggle** ✅ 已用       | T4×2 / P100     | 15GB×2 / 16GB | **每周刷新**（周六） | 30h/周                                          | 12h/session, 1 kernel     | 官方文档 [1]                                           |
 | **Colab 免费版** ✅ 已用 | T4（不保证）    | 15GB          | **动态**（不固定）   | 不固定                                          | 冷却期 + 90min 空闲       | 官方 FAQ [2]                                           |
 | **Lightning AI**         | T4/L4/A10G/L40S | 15-48GB       | **月度刷新**         | 15 credits/月 (~22h T4)                         | 4h studio 重启, 不累计    | 官方 + SaaSworthy + aicreditmart [3]                   |
-| **Hugging Face ZeroGPU** | H200（动态）    | 48-96GB       | **每日刷新**         | 5 min/天, 3次/天                                | 极短时间                  | 官方文档 + 论坛 [4]                                    |
+| **Hugging Face ZeroGPU** | RTX Pro 6000 Blackwell（动态） | 48GB（large）/ 96GB（xlarge） | **首次使用后 24h**   | Free 5 min/天；PRO 40 min/天（可续）            | 单次默认 60s；第三方 Space | 官方文档 [4] + 本地 4 任务实测（见下）                  |
 | **Modal**                | T4              | 15GB          | **月度刷新**         | $30/月（纯 GPU ~50h，含 Memory 后实际 ~20-30h） | serverless 函数，冷启动慢 | Token 验证 ✅ + GPU T4 测试通过 ✅ + 官方定价页验证 ✅ |
 
 ### 一次性的免费 GPU（❌ 对我们没有意义）
@@ -861,14 +866,28 @@ GPU count: 2
 
 **关键判断**：这不是一个临时关闭——AWS 正在系统性地退出"免费 GPU notebook"市场，把资源集中到 SageMaker Unified Studio（付费产品）。SageMaker Studio Lab 的关闭是战略性的，不是技术问题。
 
-### Hugging Face ZeroGPU 详细分析
+### Hugging Face ZeroGPU 详细分析（2026-12-08 更正）
 
-- 免费 H200 GPU（48-96GB），但每天只有 5 分钟，3 次请求
-- **每日刷新**（24h 后重置）
-- 太短了，不适合做视频推理（EchoMimicV3 需要 24min+）
-- 适合做 API 推理测试（快速验证模型能否加载），不适合长时间推理
+**官方口径**（[spaces-zerogpu](https://huggingface.co/docs/hub/spaces-zerogpu)，2026-12 读取）：
+
+| 维度 | 现状 |
+| --- | --- |
+| 硬件 | NVIDIA RTX Pro 6000 Blackwell：`large` 48GB（默认，1× 配额）/ `xlarge` 96GB（2× 配额） |
+| 免费配额 | 未登录 2 min/天、Free 5 min/天、PRO 40 min/天（$1/10min 可续）、Team 40、Enterprise 60 |
+| 重置 | **首次 GPU 使用后 24h**，不是自然日零点 |
+| 单次窗口 | `@spaces.GPU` 默认 60s GPU，可 `duration=120` 申请更长；`xlarge` 双倍扣配额 |
+| 请求次数 | 官方文档只写分钟配额；"3 次/天"来自 2026-04 论坛（hysts），**未证实** |
+
+**我们 2026-12-06 的实测**（公开 Space `zerogpu-aoti-wan2-2-fp8da-aoti-faster` 的 `generate_video`，Wan2.2 图生视频）：
+
+- 4 个任务：2 成功、2 失败；失败是 `event: error` + `data: null`，没有错误文案
+- 成功产物：832×480 / 16fps / 4.06s / 0.38–0.86MB，符合"单条短片段"用途
+- 2 个失败无法区分是 3 次请求闸还是 5 分钟额度耗尽——需要按 #1828 连续记录每次调用
+- **结论**：适合单条短片段与模型烟测；不适合批量、长视频、需要稳定 SLA 的产线；第三方 Space 的接口与可用性会变
 
 ### 推荐的 Fallback Pool 策略（2026-08-20 最终版）
+
+> **单条 ≤60s 的短任务，先烧 ZeroGPU 当日额度**（5 min/天，24h 重置，过期作废）再进下表；批量/长任务直接从 1️⃣ 开始。不要把批量任务拆成多次 ZeroGPU 调用——请求次数上限未证实，且第三方 Space 排队不可控。
 
 | 优先级 | 平台                    | GPU                  | 月/周配额                           | 用途                                                     |
 | ------ | ----------------------- | -------------------- | ----------------------------------- | -------------------------------------------------------- |
@@ -1043,10 +1062,11 @@ Issue #179 测试 3 个远程 TTS 引擎时直接上 Modal A100-40GB ($2.10/h)�
 | Fish S2      | 4B       | ~16-20GB     | ⚠️ L4 24GB 可能够 | ~$0.70    |
 | **合计浪费** |          |              |                   | **~$1.5** |
 
-### 正确的 GPU 调用顺序（必须遵守，2026-09-05 用户指定）
+### 正确的 GPU 调用顺序（必须遵守，2026-09-05 用户指定；2026-12-08 增补 ZeroGPU 短任务档）
 
 ```
-1. Kaggle T4 16GB（免费，30h/周刷新）      ← ≤16GB 显存需求首选
+0. HF ZeroGPU（Free 5 min/天，首次使用后 24h 重置） ← 单条 ≤60s 的试听/短句，当日先用掉
+1. Kaggle T4 16GB（免费，30h/周刷新）      ← ≤16GB 显存需求首选（批量/长音频）
 2. AtomGit NPU 910B 64GB（免费，1000核时/月刷新） ← 非 CUDA 模型/16-64GB 显存需求
 3. Modal T4 15GB（$30/月，余额少省用）       ← Kaggle 不够/不方便时
 4. AMD 开发者平台（ROCm，待确认额度）        ← ROCm 生态验证
@@ -1055,7 +1075,7 @@ Issue #179 测试 3 个远程 TTS 引擎时直接上 Modal A100-40GB ($2.10/h)�
 7. AutoDL RTX 4090（¥1.88/h）               ← 长时间或付费备选
 ```
 
-**判断标准**：先估算模型显存（参数量 × 2 bytes for fp16 / × 4 for fp32 + 生成缓冲），≤16GB 必走 Kaggle；16-64GB 且非 CUDA 优先 AtomGit NPU。
+**判断标准**：先估算模型显存（参数量 × 2 bytes for fp16 / × 4 for fp32 + 生成缓冲），≤16GB 走 Kaggle；单条 ≤60s 的试听先走 ZeroGPU（§0 第 3 档）；16-64GB 且非 CUDA 优先 AtomGit NPU。
 
 ### TTS 引擎显存估算参考
 
@@ -1079,9 +1099,10 @@ Issue #179 测试 3 个远程 TTS 引擎时直接上 Modal A100-40GB ($2.10/h)�
 ### 节约原则（2026-09-05 更新）
 
 1. **本地优先**：MPS 能跑的先本地跑（F5/Zonos/IndexTTS/Qwen3），零成本
-2. **Kaggle 其次**：远程 GPU 必先试 Kaggle T4（免费 30h/周刷新）
-3. **AtomGit NPU 第三**：非 CUDA 模型或 16-64GB 显存需求，1000 核时/月刷新
-4. **Modal 省用**：Kaggle/AtomGit 不够才上 Modal，余额少从最便宜档开始
-5. **AMD 开发者平台/ModelScope**：一次性额度，用于大显存验证（192GB）
-6. **批量串行**：同容器内串行跑多个段，摊销冷启动
-7. **权重持久化**：Modal Volume / Kaggle Dataset / AtomGit 持久化存储 存权重，避免重复下载
+2. **ZeroGPU 试短句**：单条 ≤60s 的 TTS 试听先走 ZeroGPU（Free 5 min/天，24h 重置，当日先用掉）
+3. **Kaggle 其次**：批量/长音频的远程 GPU 必先试 Kaggle T4（免费 30h/周刷新）
+4. **AtomGit NPU 第三**：非 CUDA 模型或 16-64GB 显存需求，1000 核时/月刷新
+5. **Modal 省用**：Kaggle/AtomGit 不够才上 Modal，余额少从最便宜档开始
+6. **AMD 开发者平台/ModelScope**：一次性额度，用于大显存验证（192GB）
+7. **批量串行**：同容器内串行跑多个段，摊销冷启动
+8. **权重持久化**：Modal Volume / Kaggle Dataset / AtomGit 持久化存储 存权重，避免重复下载
