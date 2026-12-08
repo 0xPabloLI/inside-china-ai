@@ -12,7 +12,6 @@
 import { homedir } from "os";
 import { resolve } from "path";
 
-export const TIKTOK_PROFILE_DIR = resolve(homedir(), "chrome-tiktok-profile");
 export const TIKTOK_PORT = 9229;
 export const WEB_PROFILE_DIR = resolve(homedir(), "chrome-web-profile");
 export const WEB_PORT = 9232;
@@ -66,12 +65,6 @@ export function checkTikTokProfileUrl(url) {
       "该 URL 属于公开内容浏览，请改用通用 profile ~/chrome-web-profile (9232)；" +
       "TikTok profile 只做创作中心数据与草稿",
   };
-}
-
-export function assertTikTokProfileUrl(url) {
-  const v = checkTikTokProfileUrl(url);
-  if (!v.allowed) throw new Error(`[tiktok-profile-guard] ${v.reason} — blocked: ${url}`);
-  return true;
 }
 
 export function launchWebProfileCommand() {

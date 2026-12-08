@@ -13,9 +13,9 @@ import { dirname, resolve } from "path";
 import { fileURLToPath } from "url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const REPO_ROOT = resolve(HERE, "../../..");
-export const LOG_PATH = resolve(REPO_ROOT, "docs/tiktok/access-log.jsonl");
-export const MD_PATH = resolve(REPO_ROOT, "docs/tiktok/access-log.md");
+const REPO_ROOT = resolve(HERE, "../../..");
+const LOG_PATH = resolve(REPO_ROOT, "docs/tiktok/access-log.jsonl");
+const MD_PATH = resolve(REPO_ROOT, "docs/tiktok/access-log.md");
 
 /** 允许的访问目的。新增目的时同步 docs/tiktok/tiktok-access-log.md 的表头说明。 */
 export const PURPOSES = [
