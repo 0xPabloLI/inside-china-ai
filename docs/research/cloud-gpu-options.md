@@ -42,7 +42,7 @@
 | CosyVoice3 (PyTorch) | Modal A100   | ~1x            | $2.10/h | Apache-2.0 | 已不如 MLX 本地版                        |
 | VoxCPM2              | Modal A100   | 0.33x          | $2.10/h | Apache-2.0 | MLX 版不兼容                             |
 
-> **规则**：TTS 优先 MLX 本地。仅当模型无 MLX 移植且 MPS 不可用/太慢时，才走 Kaggle → Modal。
+> **规则**：TTS 优先 MLX 本地。仅当模型无 MLX 移植且 MPS 不可用/太慢时，才走远程：单条 ≤60s 的试听先 ZeroGPU（5 min/天，24h 重置），批量/长音频走 Kaggle → Modal。
 > **管线实际引擎链**（与上表不同：按 emotion 保真度而非成本排序）见 ADR-0019。
 > **MLX 模型发现**：搜 `mlx-community` HuggingFace（见 `model-sources-reference.md` §1.2）。`mlx-audio` / `mlx-audio-plus` 库支持 cosyvoice3/qwen3/voxcpm/indextts/spark/bark/kokoro/chatterbox 等模型。
 
