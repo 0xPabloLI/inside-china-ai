@@ -1354,7 +1354,6 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
 
 ## Round CCC 下沉（2026-12-08）
 
-- **Round CCXCVI 一句话档案（原文）**：**Round CCXCVI**（`#1771` 7 格墙重剪：14 cuts / 47.1s / 9 源，成片 + 看片记录 + 发布包；PR #1789，squash `582e4f62`；**有产出差异（成片）**；1A 空、1B = #1782、② = #1783/#1780）
 - **轮转记账 3 个已合并 PR（逐条 PR #N）**：
   - PR #1829 `3746944d` — docs(research): put ZeroGPU in the GPU routing with real quota limits（`#1828` 文档部分）
   - PR #1824 `db316161` — feat(short-video): log every automated TikTok access and split browsing profile（无票主）
