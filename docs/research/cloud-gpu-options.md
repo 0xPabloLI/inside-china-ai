@@ -1062,10 +1062,11 @@ Issue #179 测试 3 个远程 TTS 引擎时直接上 Modal A100-40GB ($2.10/h)�
 | Fish S2      | 4B       | ~16-20GB     | ⚠️ L4 24GB 可能够 | ~$0.70    |
 | **合计浪费** |          |              |                   | **~$1.5** |
 
-### 正确的 GPU 调用顺序（必须遵守，2026-09-05 用户指定）
+### 正确的 GPU 调用顺序（必须遵守，2026-09-05 用户指定；2026-12-08 增补 ZeroGPU 短任务档）
 
 ```
-1. Kaggle T4 16GB（免费，30h/周刷新）      ← ≤16GB 显存需求首选
+0. HF ZeroGPU（Free 5 min/天，首次使用后 24h 重置） ← 单条 ≤60s 的试听/短句，当日先用掉
+1. Kaggle T4 16GB（免费，30h/周刷新）      ← ≤16GB 显存需求首选（批量/长音频）
 2. AtomGit NPU 910B 64GB（免费，1000核时/月刷新） ← 非 CUDA 模型/16-64GB 显存需求
 3. Modal T4 15GB（$30/月，余额少省用）       ← Kaggle 不够/不方便时
 4. AMD 开发者平台（ROCm，待确认额度）        ← ROCm 生态验证
@@ -1074,7 +1075,7 @@ Issue #179 测试 3 个远程 TTS 引擎时直接上 Modal A100-40GB ($2.10/h)�
 7. AutoDL RTX 4090（¥1.88/h）               ← 长时间或付费备选
 ```
 
-**判断标准**：先估算模型显存（参数量 × 2 bytes for fp16 / × 4 for fp32 + 生成缓冲），≤16GB 必走 Kaggle；16-64GB 且非 CUDA 优先 AtomGit NPU。
+**判断标准**：先估算模型显存（参数量 × 2 bytes for fp16 / × 4 for fp32 + 生成缓冲），≤16GB 走 Kaggle；单条 ≤60s 的试听先走 ZeroGPU（§0 第 3 档）；16-64GB 且非 CUDA 优先 AtomGit NPU。
 
 ### TTS 引擎显存估算参考
 
@@ -1098,9 +1099,10 @@ Issue #179 测试 3 个远程 TTS 引擎时直接上 Modal A100-40GB ($2.10/h)�
 ### 节约原则（2026-09-05 更新）
 
 1. **本地优先**：MPS 能跑的先本地跑（F5/Zonos/IndexTTS/Qwen3），零成本
-2. **Kaggle 其次**：远程 GPU 必先试 Kaggle T4（免费 30h/周刷新）
-3. **AtomGit NPU 第三**：非 CUDA 模型或 16-64GB 显存需求，1000 核时/月刷新
-4. **Modal 省用**：Kaggle/AtomGit 不够才上 Modal，余额少从最便宜档开始
-5. **AMD 开发者平台/ModelScope**：一次性额度，用于大显存验证（192GB）
-6. **批量串行**：同容器内串行跑多个段，摊销冷启动
-7. **权重持久化**：Modal Volume / Kaggle Dataset / AtomGit 持久化存储 存权重，避免重复下载
+2. **ZeroGPU 试短句**：单条 ≤60s 的 TTS 试听先走 ZeroGPU（Free 5 min/天，24h 重置，当日先用掉）
+3. **Kaggle 其次**：批量/长音频的远程 GPU 必先试 Kaggle T4（免费 30h/周刷新）
+4. **AtomGit NPU 第三**：非 CUDA 模型或 16-64GB 显存需求，1000 核时/月刷新
+5. **Modal 省用**：Kaggle/AtomGit 不够才上 Modal，余额少从最便宜档开始
+6. **AMD 开发者平台/ModelScope**：一次性额度，用于大显存验证（192GB）
+7. **批量串行**：同容器内串行跑多个段，摊销冷启动
+8. **权重持久化**：Modal Volume / Kaggle Dataset / AtomGit 持久化存储 存权重，避免重复下载

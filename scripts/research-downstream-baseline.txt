@@ -14,7 +14,6 @@ docs/research/china-ai-article-pipeline-2026.md
 docs/research/china-ai-hashtag-mapping.md
 docs/research/china-digital-human-api-alternatives.md
 docs/research/claim-gate-research-2026-09.md
-docs/research/cloud-gpu-options.md
 docs/research/colab-cli-guide.md
 docs/research/commit-session-association-id-proposal.md
 docs/research/company-relations.md

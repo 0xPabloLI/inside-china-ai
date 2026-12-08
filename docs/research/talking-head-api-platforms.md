@@ -130,7 +130,7 @@ ZeroGPU 免费 GPU（限时），Web UI 非 API。
 
 | 平台                        | 额度性质     | 具体政策                                 | talking head 覆盖                         |
 | --------------------------- | ------------ | ---------------------------------------- | ----------------------------------------- |
-| **HF ZeroGPU**              | **每日更新** | Free 5min/天，PRO $9/月=40min/天         | LeapTalk/SkyReels/LatentSync/LivePortrait |
+| **HF ZeroGPU**              | **24h 滚动** | Free 5min/天，PRO 40min/天；首次使用后 24h 重置，非自然日零点 | LeapTalk/SkyReels/LatentSync/LivePortrait |
 | fal.ai                      | 一次性       | ~$10，过期 1 周-1 年                     | Wan2.2-S2V/EchoMimic V3/FlashHead         |
 | Replicate                   | 一次性       | 少量试用，prepaid credit 1 年            | Wan2.2-S2V/Sonic/LatentSync/SadTalker     |
 | NVIDIA NIM                  | 一次性       | ~1000 credits，trial terms               | ❌ 无纯生成式                             |
@@ -143,7 +143,7 @@ ZeroGPU 免费 GPU（限时），Web UI 非 API。
 | DeepSeek                    | 无免费       | 需充值                                   | ❌                                        |
 | Together/Fireworks/硅基流动 | —            | —                                        | ❌ 均无 talking head                      |
 
-**结论**：仅 HF ZeroGPU 每日更新（但量太少）。一次性额度不持续，仅存档。
+**结论**：仅 HF ZeroGPU 按 24h 滚动重置（首次使用后 24h，不是自然日零点；但量太少，见 `cloud-gpu-options.md` §0）。一次性额度不持续，仅存档。
 
 ---
 
