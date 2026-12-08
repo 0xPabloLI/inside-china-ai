@@ -1,0 +1,166 @@
+// Qwen4-35B-A3B. Angle: 1M context on one B300, not a parameter contest.
+// Facts checked against the official model card and vLLM's day-0 post, 2026-12-04.
+
+export const scenes = [
+  {
+    id: 1,
+    name: "hook",
+    visualType: "hook",
+    layout: "media-led",
+    hookFamily: "result-first",
+    narrativeRole: "S",
+    arcRole: "establisher",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    media: {
+      type: "image",
+      path: "assets/qwen4-hf-card.png",
+      source: "Qwen4-35B-A3B official Hugging Face model card, captured 2026-12-07",
+      sourceUrl: "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+      sourceLang: "en",
+      onScreenLanguage: "en",
+      textKind: "ui",
+      fit: "contain",
+      upscale: "resample",
+      animation: "none",
+    },
+    textPlacement: "outside-media",
+    voiceover:
+      "Qwen open-sourced Qwen 4: 35 billion total parameters, 3 billion active, one-million-token context.",
+    texts: {
+      badge: "CHINA AI · QWEN",
+      subject: "QWEN4 · 35B-A3B",
+      bigNumber: "1M TOKENS",
+      color: "amber",
+    },
+  },
+  {
+    id: 2,
+    name: "sparsity",
+    visualType: "narrative",
+    layout: "media-bottom-bar",
+    narrativeRole: "T",
+    arcRole: "initial",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    media: {
+      type: "image",
+      path: "assets/qwen4-vllm-hero.png",
+      source: "vLLM Qwen4-35B-A3B architecture diagram, 2026-12-04",
+      sourceUrl: "https://vllm-project.github.io/2026/12/04/qwen4-35b-a3b.html",
+      sourceLang: "en",
+      onScreenLanguage: "en",
+      textKind: "chart",
+      fit: "contain",
+      mode: "card",
+      fill: "blur",
+      upscale: "resample",
+      animation: "none",
+    },
+    textPlacement: "outside-media",
+    voiceover:
+      "The serving project vLLM reported a 20-billion-parameter n-gram table kept in host memory.",
+    texts: {
+      company: "35B TOTAL",
+      action: "3B ACTIVE PER TOKEN",
+      result: "20B N-GRAM TABLE",
+      source: "VLLM / QWEN CARD",
+    },
+  },
+  {
+    id: 3,
+    name: "cache",
+    visualType: "data",
+    layout: "chart",
+    narrativeRole: "A",
+    arcRole: "peak",
+    media: null,
+    voiceover:
+      "At one million tokens, a 16-bit cache needs 80 gigabytes. Qwen's 4-bit cache needs eight.",
+    texts: {
+      label: "KEY-VALUE CACHE AT 1M TOKENS",
+      subtext: "BF16: 80 GiB · 4-BIT: 8 GiB",
+      source: "VLLM, DEC 4, 2026",
+    },
+    info: {
+      relationship: "magnitude",
+      chart: "column",
+      data: [
+        { label: "BF16", value: 80 },
+        { label: "4-BIT", value: 8 },
+      ],
+      unit: "GiB",
+      baseline: 0,
+      sort: "desc",
+      highlight: "4-BIT",
+      decimals: 0,
+    },
+  },
+  {
+    id: 4,
+    name: "speed",
+    visualType: "stat-reveal",
+    layout: "hero-center",
+    narrativeRole: "A",
+    arcRole: "initial",
+    media: null,
+    voiceover:
+      "On one Nvidia Blackwell Ultra chip, vLLM reported 514 output tokens per second.",
+    texts: {
+      bigNumber: "514",
+      label: "OUTPUT TOKENS / SECOND",
+      subtext: "ONE B300 · FP8 · SINGLE REQUEST",
+      source: "VLLM SPEED-BENCH, DEC 4",
+    },
+  },
+  {
+    id: 5,
+    name: "caveat",
+    visualType: "narrative",
+    layout: "stacked-cards",
+    narrativeRole: "R",
+    arcRole: "release",
+    media: null,
+    voiceover:
+      "The 57-billion checkpoint includes embeddings and a prediction module. That 514 is one request, not throughput.",
+    texts: {
+      badge: "THE CAVEAT",
+      company: "57B CHECKPOINT",
+      action: "35B ACTIVE MODEL",
+      context: "INCLUDES EMBEDDINGS",
+      result: "514 IS SINGLE-REQUEST",
+      source: "HF MODEL CARD / VLLM",
+    },
+  },
+  {
+    id: 6,
+    name: "cta",
+    visualType: "cta",
+    layout: "hero-center",
+    narrativeRole: "T-Tell",
+    arcRole: "release",
+    media: null,
+    voiceover: "A one-million-token context now fits one graphics chip. Follow China AI News.",
+    texts: {
+      brand: "CHINA AI NEWS",
+      brandHighlight: "AI",
+      tagline: "CHINA AI, DECODED",
+      action: "FOLLOW FOR MORE",
+      topic: "QWEN4 · 35B-A3B",
+    },
+  },
+];
+
+export const metadata = {
+  title: "Qwen4-35B-A3B Puts a Million-Token Context on One B300",
+  description:
+    "Qwen4-35B-A3B puts a 1M-token context on one B300.\n\nIt has 35B total and 3B active parameters. vLLM fits the full context in 8 GiB of KV cache, not 80 GiB, at 514 output tokens/s.",
+  commentHook:
+    "A 1M-token context in 8 GiB of KV cache on one B300. Is sparse attention the real long-context unlock?",
+  trendingChecked: true,
+  sources: [
+    "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+    "https://vllm-project.github.io/2026/12/04/qwen4-35b-a3b.html",
+    "https://docs.qwencloud.com/changelog/models",
+  ],
+};

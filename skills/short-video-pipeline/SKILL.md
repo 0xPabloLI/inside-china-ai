@@ -88,6 +88,7 @@ Before writing scene-data, review this checklist. Every item here will be verifi
 - [ ] **≥2 scenes** mention a source ("Bloomberg reported", "Liang said", "according to Reuters", etc.)
 - [ ] **No** "sources say" without specific attribution — use named sources
 - [ ] Every number/data point in voiceover has a verifiable source
+- [ ] **Acronyms first use**: government agencies, regulators, international bodies, industry alliances and index/program names must be written `Full Name (ACRONYM)` at first mention — full name first, acronym after, same scene or earlier. Common tech acronyms (AI, GPU, API, CPU, LLM) and product-name acronyms (GPT, GLM) are exempt. Example: `China's National Radio and Television Administration (NRTA, 国家广播电视总局)`, then `NRTA`.
 
 **Evidence Screenshots (2026-12-02 user verdict)**:
 

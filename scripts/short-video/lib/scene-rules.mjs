@@ -980,9 +980,74 @@ export function checkNoAIVocabulary(scenes) {
   ];
 }
 
+/**
+ * Organization acronyms that must be expanded at first mention. Keep this list
+ * small and high-confidence: common tech acronyms (AI, GPU, API) and product
+ * names are deliberately absent, and the check is editorial (non-blocking).
+ */
+const ORG_ACRONYMS = {
+  NRTA: "National Radio and Television Administration",
+  MIIT: "Ministry of Industry and Information Technology",
+  NDRC: "National Development and Reform Commission",
+  CAC: "Cyberspace Administration of China",
+  SAMR: "State Administration for Market Regulation",
+  CSRC: "China Securities Regulatory Commission",
+  SASAC: "State-owned Assets Supervision and Administration Commission",
+  PBOC: "People's Bank of China",
+};
+
+function sceneTextBlob(scene) {
+  const chunks = [scene.voiceover || ""];
+  const walk = (value) => {
+    if (typeof value === "string") chunks.push(value);
+    else if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === "object") Object.values(value).forEach(walk);
+  };
+  walk(scene.texts);
+  return chunks.join("\n");
+}
+
+/** Editorial: organization acronyms must carry their full name at first mention. */
+export function checkAcronymFirstUse(scenes) {
+  const blobs = scenes.map(sceneTextBlob);
+  const hits = [];
+  for (const [acronym, fullName] of Object.entries(ORG_ACRONYMS)) {
+    const acronymRe = new RegExp(`\\b${acronym}\\b`);
+    const firstScene = blobs.findIndex((blob) => acronymRe.test(blob));
+    if (firstScene === -1) continue;
+    const fullNameRe = new RegExp(
+      fullName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      "i",
+    );
+    const expanded = blobs
+      .slice(0, firstScene + 1)
+      .some((blob) => fullNameRe.test(blob));
+    if (!expanded) hits.push({ acronym, scene: scenes[firstScene].id });
+  }
+  if (hits.length === 0) {
+    return [
+      {
+        level: "pass",
+        category: "Source Attribution",
+        check: "Acronyms expanded at first use",
+      },
+    ];
+  }
+  return [
+    {
+      level: "advisory",
+      category: "Source Attribution",
+      check: "Acronyms expanded at first use",
+      detail: hits.map((h) => `${h.acronym} (scene ${h.scene})`).join(", "),
+      fix:
+        "Add the full organization name at or before the first acronym mention. " +
+        "Common tech acronyms and product names are exempt.",
+    },
+  ];
+}
+
 /** Hook must not start with written-style opener */
-export function checkNoWrittenOpener(scenes) {
-  const hookVO = scenes[0]?.voiceover || "";
+export function checkNoWrittenOpener(scenes) {  const hookVO = scenes[0]?.voiceover || "";
   if (!WRITTEN_OPENER_PATTERN.test(hookVO)) {
     return [{ level: "pass", category: "De-AI", check: "Hook is spoken, not written" }];
   }
@@ -4591,6 +4656,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     () => checkLoopClosureNarrative(scenes),
     () => checkTextWidthBudget(scenes),
     () => auditInfoLayoutPreference(scenes),
+    () => checkAcronymFirstUse(scenes),
     () => checkNoAIVocabulary(scenes),
     () => checkNoWrittenOpener(scenes),
     () => checkNoDeadClosers(scenes),

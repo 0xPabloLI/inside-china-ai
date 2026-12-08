@@ -220,6 +220,7 @@ Grounded after Scene 3: [+ Doubao Work capabilities]
 | **One idea per line**  | 每个 VO 行只承载一个想法                                  |
 | **No em-dashes**       | 不用 em/en/double dashes                                  |
 | **No AI vocabulary**   | 不用 leverage, delve, utilize 等                          |
+| **Acronyms first use** | 机构/监管/组织缩写首次出现必须写 `Full Name (ACRONYM)`；先全称、后缩写，通用技术缩写除外 |
 
 > scene-rules.mjs 已强制部分规则。此处补足 scene-rules 未覆盖的写作风格。
 

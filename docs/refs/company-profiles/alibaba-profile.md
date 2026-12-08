@@ -1,6 +1,6 @@
 # Company Profile: Alibaba (Qwen)
 
-> Last updated: 2026-08-08
+> Last updated: 2026-12-07
 
 ## Basic Info
 
@@ -29,6 +29,7 @@
 | 2024 | Qwen2-VL        | Vision-language | Multimodal model                                                                         | [Hugging Face](https://huggingface.co/Qwen)     |
 | 2025 | Qwen2.5-Max     | LLM             | Proprietary, API-only, MoE architecture                                                  | [Alibaba Cloud](https://www.alibabacloud.com/)  |
 | 2026 | Qwen3           | LLM             | Next-generation (anticipated)                                                            | Industry reports                                |
+| 2026-12 | Qwen4-35B-A3B  | Sparse MoE      | First open-weight Qwen4 model: 35B total / 3B active; 1M native context; Apache-2.0; 57B HF checkpoint includes 20.5B n-gram table + 2B MTP | [HF](https://huggingface.co/Qwen/Qwen4-35B-A3B) / [vLLM](https://vllm-project.github.io/2026/12/04/qwen4-35b-a3b.html) |
 
 ## Funding History
 
@@ -79,6 +80,17 @@ Qwen is one of the most popular open-source LLM families globally:
 - Considered a benchmark for Chinese open-source AI
 
 Source: [Wikipedia — Qwen](https://en.wikipedia.org/wiki/Qwen)
+
+## Background Asset Pack
+
+Directories: `scripts/short-video/assets/company/alibaba/` and `scripts/short-video/assets/company/qwen/`
+
+- `alibaba/logo.png` — Alibaba Group orange wordmark, 1440×720.
+- `alibaba/hq.jpg` — Xixi campus, Hangzhou, 1221×720.
+- `qwen/logo.png` — Qwen hexagonal wordmark, 2350×1000.
+- `qwen/alibaba-hq.jpg` — same Xixi campus, for Qwen parent-company beats.
+
+Use the campus photo as parent-company context, not as a Qwen training cluster.
 
 ## Sources
 

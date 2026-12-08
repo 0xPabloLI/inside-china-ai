@@ -42,6 +42,7 @@
 
 1. **收录**：在 `scripts/short-video/lib/data/company-relations.json` 增加实体记录（`hashtag`、`matchKeys`、`aliases`、`overseasAwareness`、`presentation`），并在 `docs/refs/entity-registry.yaml` 增加公司与模型/人物条目。前者供 caption、实体色和检索消费；后者供 RAG 实体链接与后续研究复用。
 2. **背景**：脚本/文章第一次出现该公司时，必须给一句定位——`who + where + why it matters`，而不是假设观众认识它。已有报道历史的公司不重复讲背景。
+3. **机构缩写**：政府机构、监管机关、国际组织、行业联盟、指数/项目名的缩写，第一次出现必须写 `Full Name (ACRONYM)`，全称在前、缩写在后的同一场景，或全称已在更早场景出现。通用技术缩写（AI、GPU、API、CPU、LLM）和产品名缩写（GPT、GLM）不强制展开。NRTA 的例子：`China's National Radio and Television Administration (NRTA, 国家广播电视总局)`，之后才写 `NRTA`。
 
 例：Phancy（`phancy`，原第四范式，2014 年成立、2023 年港交所 6682 上市）首次进入视频时，Scene 2 用一句 `The company is Phancy Group, formerly Fourth Paradigm. It listed in Hong Kong in 2023 and sells enterprise AI.` 完成定位。
 

@@ -4984,3 +4984,236 @@
     - is
     - fun
     - xiaomi
+
+# ── 2026-12-07 batch: DeepSeek Looped CED / Qwen4-35B-A3B / Moore Threads / China Telecom ──
+
+- file: content/deepseek-loop-ced/assets/deepseek-paper-abstract.png
+  type: image
+  description: "arXiv 2611.13378 page 1 abstract, Looped CED paper"
+  source: "https://arxiv.org/pdf/2611.13378 (rendered 2026-12-07)"
+  license: "arXiv paper, editorial evidence"
+  width: 2100
+  height: 1150
+  used_in: [deepseek-loop-ced/S1]
+  keywords: [deepseek, looped ced, paper, kv cache, arxiv]
+
+- file: content/deepseek-loop-ced/assets/deepseek-loop-figure.png
+  type: image
+  description: "Looped encoder figure from arXiv 2611.13378 page 2"
+  source: "https://arxiv.org/pdf/2611.13378 (rendered 2026-12-07)"
+  license: "arXiv paper, editorial evidence"
+  width: 2430
+  height: 760
+  used_in: [deepseek-loop-ced/S2]
+  keywords: [deepseek, looped encoder, figure, recurrence, kv cache]
+
+- file: content/deepseek-loop-ced/assets/deepseek-paper-method.png
+  type: image
+  description: "Method-section crop from arXiv 2611.13378 page 2"
+  source: "https://arxiv.org/pdf/2611.13378 (rendered 2026-12-07)"
+  license: "arXiv paper, editorial evidence"
+  width: 2100
+  height: 1150
+  used_in: []
+  keywords: [deepseek, paper, method, recurrent depth]
+
+- file: content/qwen4-35b-a3b/assets/qwen4-hf-card.png
+  type: image
+  description: "Qwen4-35B-A3B official Hugging Face model card top section"
+  source: "https://huggingface.co/Qwen/Qwen4-35B-A3B (captured 2026-12-07)"
+  license: "Official model card, editorial evidence"
+  width: 1312
+  height: 920
+  used_in: [qwen4-35b-a3b/S1]
+  keywords: [qwen, qwen4, 35b-a3b, hugging face, model card]
+
+- file: content/qwen4-35b-a3b/assets/qwen4-vllm-hero.png
+  type: image
+  description: "vLLM Qwen4-35B-A3B architecture diagram"
+  source: "https://vllm-project.github.io/2026/12/04/qwen4-35b-a3b.html"
+  license: "vLLM blog, editorial use"
+  width: 2400
+  height: 1260
+  used_in: [qwen4-35b-a3b/S2]
+  keywords: [qwen4, vllm, architecture, sparse attention, gated deltanet]
+
+- file: content/qwen4-35b-a3b/assets/qwen-logo.png
+  type: image
+  description: "Qwen wordmark on white"
+  source: "Qwen brand asset via TechNode"
+  license: "Qwen brand mark"
+  width: 2350
+  height: 1000
+  used_in: []
+  keywords: [qwen, logo, brand]
+
+- file: content/moore-threads-20k-cluster/assets/mtt-sgx5000.jpg
+  type: image
+  description: "Moore Threads MTT SGX5000 GPU server"
+  source: "https://www.mthreads.com/product/S5000"
+  license: "Moore Threads official product image"
+  width: 3960
+  height: 2640
+  used_in: [moore-threads-20k-cluster/S1]
+  keywords: [moore threads, mtt, sgx5000, gpu server, ai cluster]
+
+- file: content/moore-threads-20k-cluster/assets/mtt-s5000-card.jpg
+  type: image
+  description: "Moore Threads MTT S5000 OAM compute module"
+  source: "https://www.mthreads.com/product/S5000"
+  license: "Moore Threads official product image"
+  width: 1980
+  height: 1000
+  used_in: [moore-threads-20k-cluster/S2]
+  keywords: [moore threads, mtt s5000, oam, gpu, ai training]
+
+- file: content/moore-threads-20k-cluster/assets/kuae-cluster-ras.jpg
+  type: image
+  description: "Moore Threads KUAE cluster RAS concept render"
+  source: "https://www.mthreads.com/product/S5000"
+  license: "Moore Threads official product image"
+  width: 1180
+  height: 720
+  used_in: []
+  keywords: [moore threads, kuae, cluster, ras, ai factory]
+
+- file: content/moore-threads-20k-cluster/assets/zhang-jianzhong.jpg
+  type: image
+  description: "Moore Threads founder Zhang Jianzhong portrait"
+  source: "China News Weekly via Sina, 2026-09-01"
+  license: "Editorial portrait, supplied by Moore Threads"
+  width: 1080
+  height: 1620
+  used_in: []
+  keywords: [moore threads, zhang jianzhong, founder, nvidia]
+
+- file: content/moore-threads-20k-cluster/assets/moore-hq.jpg
+  type: image
+  description: "Moore Threads Beijing office building with signage"
+  source: "Sohu / IPO coverage, 2025-12"
+  license: "Editorial photo"
+  width: 1080
+  height: 705
+  used_in: []
+  keywords: [moore threads, beijing, headquarters, office]
+
+- file: content/china-telecom-xing41/assets/xing41-hf-card.png
+  type: image
+  description: "Xing4.1-Preview official Hugging Face model card crop"
+  source: "https://huggingface.co/XingChen-AGI/Xing4.1-Preview (captured 2026-12-07)"
+  license: "Official model card, editorial evidence"
+  width: 1000
+  height: 800
+  used_in: [china-telecom-xing41/S1]
+  keywords: [china telecom, xing4.1, hugging face, ascend 910c, mindspore]
+
+- file: content/china-telecom-xing41/assets/xing41-arch.png
+  type: image
+  description: "Xing4.1 architecture diagram, 45 layers / DSA + IndexShare"
+  source: "Technical report figure via AI coverage, 2026-11-28"
+  license: "Editorial use, technical report figure"
+  width: 948
+  height: 754
+  used_in: []
+  keywords: [xing4.1, architecture, mixture of experts, sparse attention]
+
+- file: content/china-telecom-xing41/assets/atlas-900-a3.png
+  type: image
+  description: "Huawei Atlas 900 A3 SuperPoD product image"
+  source: "Huawei enterprise product page"
+  license: "Huawei official product image"
+  width: 750
+  height: 880
+  used_in: [china-telecom-xing41/S3]
+  keywords: [huawei, atlas 900, ascend, superpod, ai cluster]
+
+- file: content/china-telecom-xing41/assets/china-telecom-hq.jpg
+  type: image
+  description: "China Telecom Beijing headquarters exterior"
+  source: "Getty editorial photo via CDN"
+  license: "Editorial photo"
+  width: 612
+  height: 408
+  used_in: [china-telecom-xing41/S2]
+  keywords: [china telecom, beijing, headquarters, state-owned]
+
+- file: content/china-telecom-xing41/assets/china-telecom-logo.png
+  type: image
+  description: "China Telecom logo, transparent background"
+  source: "China Telecom brand mark"
+  license: "Brand mark"
+  width: 1200
+  height: 343
+  used_in: []
+  keywords: [china telecom, logo, brand]
+
+# ── Company background packs: DeepSeek / Alibaba / Qwen (2026-12-07) ──
+- file: assets/company/deepseek/logo.png
+  type: image
+  description: "DeepSeek whale wordmark on white"
+  source: "DeepSeek brand mark"
+  license: "Brand mark, editorial use"
+  width: 1254
+  height: 1254
+  used_in: []
+  keywords: [deepseek, logo, brand, company pack]
+
+- file: assets/company/deepseek/hq.jpg
+  type: image
+  description: "DeepSeek headquarters building, Hangzhou, AFP photo"
+  source: "AFP via Aawsat, 2025-01-28"
+  license: "Editorial photo"
+  width: 1500
+  height: 1001
+  used_in: []
+  keywords: [deepseek, hangzhou, headquarters, company pack]
+
+- file: assets/company/deepseek/liang-wenfeng.jpg
+  type: image
+  description: "DeepSeek founder Liang Wenfeng speaking, VCG via Getty"
+  source: "VCG via Getty, Forbes Australia 2025"
+  license: "Editorial photo"
+  width: 1440
+  height: 1081
+  used_in: []
+  keywords: [deepseek, liang wenfeng, founder, company pack]
+
+- file: assets/company/alibaba/logo.png
+  type: image
+  description: "Alibaba Group orange wordmark"
+  source: "Alibaba Group brand mark"
+  license: "Brand mark, editorial use"
+  width: 1440
+  height: 720
+  used_in: []
+  keywords: [alibaba, logo, brand, company pack]
+
+- file: assets/company/alibaba/hq.jpg
+  type: image
+  description: "Alibaba Xixi campus, Hangzhou"
+  source: "Youxiake / Alibaba campus photo"
+  license: "Editorial photo"
+  width: 1221
+  height: 720
+  used_in: []
+  keywords: [alibaba, hangzhou, xixi, headquarters, company pack]
+
+- file: assets/company/qwen/logo.png
+  type: image
+  description: "Qwen hexagonal wordmark"
+  source: "Qwen brand mark via TechNode"
+  license: "Brand mark, editorial use"
+  width: 2350
+  height: 1000
+  used_in: []
+  keywords: [qwen, logo, brand, company pack]
+
+- file: assets/company/qwen/alibaba-hq.jpg
+  type: image
+  description: "Alibaba Xixi campus, Hangzhou, Qwen parent company"
+  source: "Youxiake / Alibaba campus photo"
+  license: "Editorial photo"
+  width: 1221
+  height: 720
+  used_in: []
+  keywords: [qwen, alibaba, hangzhou, headquarters, company pack]

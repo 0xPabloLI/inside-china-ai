@@ -94,6 +94,16 @@
 - **Team stability as core interest** — "the only non-negotiable"
 - **US-China gap**: "2 years behind, using 1/20th of their compute" — but talent is not the bottleneck; resources are
 
+## Background Asset Pack
+
+Directory: `scripts/short-video/assets/company/deepseek/`
+
+- `logo.png` — whale wordmark, 1254×1254, white ground.
+- `hq.jpg` — Hangzhou headquarters building, AFP editorial photo, 1500×1001.
+- `liang-wenfeng.jpg` — founder speaking, VCG via Getty, 1440×1081.
+
+Use these for company-context beats only. Do not present the headquarters photo as a model-training facility.
+
 ## Sources
 
 - [Wikipedia — DeepSeek](https://en.wikipedia.org/wiki/DeepSeek)

@@ -169,6 +169,8 @@ Agent 从 Stage 0 的 `discovery.json` 和素材中提炼查询词（话题关�
 
 > **首次报道实体（2026-11-20 起强制）**：Stage 0 查 `docs/refs/entity-registry.yaml` 与 `scripts/short-video/lib/data/company-relations.json`。公司/模型第一次进入管线时，先在两处 SSOT 收录，再在 Stage 3 首现场景给一句定位（who + where + why it matters）。已有报道历史的实体不重复讲背景；`howToPresent()` 的低认知度实体必须带母公司或前身。规则与示例见 `docs/research/company-relations.md` →「首次报道实体的收录与背景」。
 
+> **机构缩写首次出现（2026-12-08 起强制）**：政府机构、监管机关、国际组织、行业联盟、指数/项目名的缩写，第一次出现必须给全称，格式为 `Full Name (ACRONYM)`；同一支视频后续可只用缩写。全称要在该缩写第一次出现的同一场景或更早场景里出现，不能先甩 `NRTA` 再补解释。通用技术缩写（AI、GPU、API、CPU、LLM）和已被当作产品名的缩写（如 GPT、GLM）不强制展开。示例：`China's National Radio and Television Administration (NRTA, 国家广播电视总局)`，之后才写 `NRTA`。这条与「首次报道实体」一起在 Stage 0 写入来源笔记，Stage 3 写 scene-data 时逐条核对。
+
 Stage 0 完成后，文章轨与视频轨基于同一素材集合并行推进：视频脚本不是文章翻译，也不等待文章公开。MRL-1 和 MRL-2 自审通过后不暂停；MRL-2 之后若实质改写了 Step 0 已确认的台词，按 MRL-2 的「改动回流守卫」补一次确认（条件触发，正常路径不发生）。人工确认点是 **HITL 内容包审阅**：用户同时审阅文章 draft、scene-data 与视频成品；确认后才公开文章、上传附件并发布 TikTok。
 
 ### 语言规则
