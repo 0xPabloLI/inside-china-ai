@@ -526,15 +526,16 @@ React 前端性能审查              → vercel-labs/agent-skills（待安装�
 
 | 目录 | 用途 | 运行方式 | 备注 |
 | --- | --- | --- | --- |
-| `qoder-checkin/` | Qoder CN 每日活动签到与 Credits 领取 | `python3 qoder_checkin.py claim --json` | 由 `~/.workbuddy/daily-checkin/daily_checkin.sh` 每日 10:10 调用 |
+| `qoder-checkin/` | Qoder CN 每日活动签到与 Credits 领取 | `python3 qoder_checkin.py claim --json` | 已停用：凭据 11-06 后失效，12-07 起连续 error；`daily_checkin.sh` 设 `QODER_ENABLED=0` |
 | `handwriting/` | 手写字迹 → 字体 | 见目录内说明 | 2026-11 工具，无 git |
 | `linear-mcp-stdio/` | Linear MCP stdio 服务 | Node | 供 MCP 客户端接入 |
 | `Douyin_TikTok_Download_API/` | 抖音 / TikTok 素材下载 API | Python | 无 venv，用时自建 |
 | `iphone-control/` | iPhone Mirroring bash CLI | bash | 读屏已跑通 |
 | `iphone-mirror-mcp/` | iPhone Mirroring MCP server | Swift helper | 需 cliclick |
 | `XHS-Downloader/` | 小红书笔记下载 | Python | 无 git |
+| `social-auto-upload/` | 多平台自动发布 CLI（视频号 / B站 / 抖音等） | `.venv/bin/sau` | 2026-12-08 从 `code/` 迁入；venv 已重建；`publish_*.sh` 的 `SAU_BIN` 已改新路径 |
 
-例外：`social-auto-upload` 仍留在 `code/`，因为发布脚本 `publish_channels.sh` 与 `publish_bili.sh` 硬编码其 `.venv/bin/sau`；迁走需先重建 venv 并同步改两处脚本。
+说明：发布脚本 `publish_channels.sh` 与 `publish_bili.sh` 已指向 `~/tools/social-auto-upload/.venv/bin/sau`，迁移后 `sau --help` 可执行。
 
 ## 已集成工具（通用）
 
