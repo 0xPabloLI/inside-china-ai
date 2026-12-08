@@ -1351,3 +1351,11 @@ Round CCXXII（2026-11-20）— `#1463` 死文案键清理：10 包删 49 处模
   - PR #1811 `80048fca` — docs(open-code-review): correct A-mode diff-size rule and record #1797 gap（`#1797`、`#1810`、`#1809`）
   - PR #1810 `9f707b01` — docs(open-code-review): cap A-mode files at 300 lines（`#1809`）
   - PR #1806 `675d0f8b` — fix(short-video): return exit 2 when subtitle OCR is unavailable（`#1805`）
+
+## Round CCC 下沉（2026-12-08）
+
+- **Round CCXCVI 一句话档案（原文）**：**Round CCXCVI**（`#1771` 7 格墙重剪：14 cuts / 47.1s / 9 源，成片 + 看片记录 + 发布包；PR #1789，squash `582e4f62`；**有产出差异（成片）**；1A 空、1B = #1782、② = #1783/#1780）
+- **轮转记账 3 个已合并 PR（逐条 PR #N）**：
+  - PR #1829 `3746944d` — docs(research): put ZeroGPU in the GPU routing with real quota limits（`#1828` 文档部分）
+  - PR #1824 `db316161` — feat(short-video): log every automated TikTok access and split browsing profile（无票主）
+  - PR #1823 `bc29c9b6` — docs(tools): 登记统一的本机工具目录 ~/tools（无票主）
