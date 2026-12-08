@@ -69,6 +69,10 @@
 | ajaxhe/xiaolvs-skills                        | 其他（小红书/公众号）     | ✅              | 📋 待评估(安全⚠️)    | ⭐ 双确认点（许可待核）                                     |
 | JimLiu/baoyu-skills (post-to-wechat)         | 其他（公众号发布）        | ✅              | 📖 参考              | ⭐⭐ 官方 `newspic` 字段口径                                |
 | 16Miku/wechat-auto-publishing                | 其他（公众号发布）        | ✅              | 📖 参考              | ⭐ 草稿+通知默认（无 LICENSE）                              |
+| `qoder-checkin`                              | 账号维护（签到）          | ✅ 本地         | ✅ 本机              | ⭐ 每日 Credits 领取，与项目无关                            |
+| `handwriting`                                | 字体生成                  | ✅ 本地         | ✅ 本机              | ⭐ 备用                                                   |
+| `Douyin_TikTok_Download_API`                 | 素材下载                  | ✅ 本地         | ✅ 本机              | ⭐ 备用                                                   |
+| `linear-mcp-stdio`                           | 任务管理 MCP              | ✅ 本地         | ✅ 本机              | ⭐ 备用                                                   |
 
 ---
 
@@ -515,6 +519,22 @@ React 前端性能审查              → vercel-labs/agent-skills（待安装�
 ---
 
 # 第二部分 · 通用层（跨项目复用）
+
+## 本机工具统一目录（`~/tools`，2026-12-08 起）
+
+> 2026-12-08 整理：独立小工具从 `~/Documents` 与 `~/Documents/code` 收敛到 `~/tools`，与代码项目分离。虚拟环境 / `node_modules` 等可重下依赖不入库、不备份。
+
+| 目录 | 用途 | 运行方式 | 备注 |
+| --- | --- | --- | --- |
+| `qoder-checkin/` | Qoder CN 每日活动签到与 Credits 领取 | `python3 qoder_checkin.py claim --json` | 由 `~/.workbuddy/daily-checkin/daily_checkin.sh` 每日 10:10 调用 |
+| `handwriting/` | 手写字迹 → 字体 | 见目录内说明 | 2026-11 工具，无 git |
+| `linear-mcp-stdio/` | Linear MCP stdio 服务 | Node | 供 MCP 客户端接入 |
+| `Douyin_TikTok_Download_API/` | 抖音 / TikTok 素材下载 API | Python | 无 venv，用时自建 |
+| `iphone-control/` | iPhone Mirroring bash CLI | bash | 读屏已跑通 |
+| `iphone-mirror-mcp/` | iPhone Mirroring MCP server | Swift helper | 需 cliclick |
+| `XHS-Downloader/` | 小红书笔记下载 | Python | 无 git |
+
+例外：`social-auto-upload` 仍留在 `code/`，因为发布脚本 `publish_channels.sh` 与 `publish_bili.sh` 硬编码其 `.venv/bin/sau`；迁走需先重建 venv 并同步改两处脚本。
 
 ## 已集成工具（通用）
 
