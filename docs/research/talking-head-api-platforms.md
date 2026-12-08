@@ -1,6 +1,7 @@
 # Talking Head 模型 API 平台调研
 
-> **调研日期**：2026-09-03
+> **调研日期**：2026-09-03（2026-12-08 更新：ZeroGPU 重置口径改为首次使用后 24h）
+> **下游票**：#1828
 > **目的**：找免费/低价 API 平台直接调用 talking head 模型，省掉本地 GPU 折腾
 > **信源**：NVIDIA NIM、Replicate、fal.ai、HuggingFace Spaces、Together AI、Fireworks AI、硅基流动、火山引擎、阿里云百炼、腾讯混元、百度千帆、智谱、MiniMax、月之暗面、DeepSeek、讯飞、魔搭 ModelScope、OpenXLab（全部 web-access CDP 实测）
 > **结论**：一次性免费额度不持续，仅存档。Talking head 测试走 Kaggle T4（每周 30h 免费）或 AutoDL（cheapest paid）。

@@ -62,7 +62,6 @@ docs/research/source-layer-comparison.md
 docs/research/speech-density-pacing-2026-10.md
 docs/research/t2v-model-prompt-templates.md
 docs/research/tailscale-remote-gpu-setup.md
-docs/research/talking-head-api-platforms.md
 docs/research/text-auto-fit-landscape-research.md
 docs/research/tiktok-color-scheme-research.md
 docs/research/tiktok-competitor-intelligence.md
