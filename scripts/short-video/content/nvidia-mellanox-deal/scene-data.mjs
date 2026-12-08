@@ -87,7 +87,7 @@ export const scenes = [
     },
     textPlacement: "outside-media",
     voiceover:
-      "DeepSeek's V3 paper says it trained on H800 chips, with eight 400-gigabit InfiniBand links per node.",
+      "DeepSeek's version three paper says it trained on Nvidia's H-series chips, with high-speed InfiniBand links on every node.",
     texts: {
       company: "DEEPSEEK V3",
       action: "400G FABRIC",
@@ -105,7 +105,7 @@ export const scenes = [
     mediaStrategy: "asset",
     media: null,
     voiceover:
-      "That network helped offset the H800's slower chip-to-chip bandwidth.",
+      "That network helped offset the older chip's slower chip-to-chip bandwidth.",
     texts: {
       bigNumber: "8X",
       label: "400G LINKS PER NODE",
@@ -139,7 +139,7 @@ export const scenes = [
     },
     textPlacement: "outside-media",
     voiceover:
-      "DeepSeek V3 cost just under 6 million dollars, a fraction of frontier budgets.",
+      "DeepSeek's version three cost just under 6 million dollars, a fraction of frontier budgets.",
     texts: {
       company: "TRAINING COST",
       action: "JUST UNDER $6M",
