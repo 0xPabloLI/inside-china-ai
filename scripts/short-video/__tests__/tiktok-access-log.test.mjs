@@ -7,12 +7,8 @@ import { describe, it, expect } from "vitest";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readFileSync, rmSync } from "node:fs";
-import {
-  checkTikTokProfileUrl,
-  isTikTokUrl,
-  WEB_PORT,
-  TIKTOK_PORT,
-} from "../lib/tiktok-profile-guard.mjs";
+import { checkTikTokProfileUrl, WEB_PORT, TIKTOK_PORT } from "../lib/tiktok-profile-guard.mjs";
+import { isTikTokUrl } from "../lib/tiktok-url.mjs";
 import { PURPOSES, renderMarkdown, recordAutoAccess } from "../lib/tiktok-access-log.mjs";
 
 describe("checkTikTokProfileUrl", () => {
@@ -123,6 +119,22 @@ describe("renderMarkdown", () => {
     expect(md).toContain("studio-data");
     expect(md).toContain("a\\|b");
     expect(md.split("\n").filter((l) => l.startsWith("| 2026-")).length).toBe(1);
+  });
+
+  it("escapes HTML metacharacters in every cell", () => {
+    const md = renderMarkdown([
+      {
+        ts: "2026-12-08T10:00:00+08:00",
+        actor: "agent",
+        purpose: "other",
+        account: "@x",
+        pages: ["https://www.tiktok.com/?q=<script>"],
+        note: '<img src=x onerror="alert(1)">',
+      },
+    ]);
+    expect(md).toContain("&lt;script&gt;");
+    expect(md).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+    expect(md).not.toContain("<img src=x");
   });
 
   it("exposes the purpose enum used by the CLI", () => {

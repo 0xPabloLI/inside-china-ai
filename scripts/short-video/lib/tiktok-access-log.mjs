@@ -107,7 +107,7 @@ export function recordAutoAccess(url, opts = {}) {
         pages: [url],
         actions: ["read"],
         writes: false,
-        result: "ok",
+        result: opts.result || "ok",
         note: opts.note || "auto: cdpNewTab",
         actor: process.env.TIKTOK_ACCESS_ACTOR || "cdp-client",
       },
@@ -135,6 +135,10 @@ export function readAccess({ last = 0 } = {}) {
 
 function cell(v) {
   return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
     .replace(/\|/g, "\\|")
     .replace(/\n/g, " ");
 }
@@ -152,7 +156,7 @@ export function renderMarkdown(rows = readAccess()) {
   ];
   const body = rows.map(
     (r) =>
-      `| ${cell(r.ts)} | ${cell(r.actor)} | ${cell(r.purpose)} | ${cell(r.account)} | ${cell(r.port)} | ${r.writes ? "是" : "否"} | ${cell(r.result)} | ${cell((r.pages || []).join("<br>"))} | ${cell(r.note)} |`,
+      `| ${cell(r.ts)} | ${cell(r.actor)} | ${cell(r.purpose)} | ${cell(r.account)} | ${cell(r.port)} | ${r.writes ? "是" : "否"} | ${cell(r.result)} | ${(r.pages || []).map(cell).join("<br>")} | ${cell(r.note)} |`,
   );
   return [...head, ...body, ""].join("\n");
 }

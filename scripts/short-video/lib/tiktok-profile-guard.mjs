@@ -7,12 +7,17 @@
  *
  * 为什么存在：用错 profile 不会报错，只会让账号的登录态出现在不必要的浏览行为里，
  * 风险不可见、事后不可追溯。和访问台账配合：台账记事实，本文件做边界。
+ *
+ * 端口不在这里另写一份：9229 的权威来源是 cdp-profile-guard 的 automationPort()，
+ * 它会跟随 CDP_AUTOMATION_PROFILE / CDP_AUTOMATION_PORT / WEB_ACCESS_CDP_PORT 覆盖。
+ * 启动命令同样复用 cdp-profile-guard 的 launchCommand()，避免两处漂移。
  */
 
 import { homedir } from "os";
 import { resolve } from "path";
+import { automationPort } from "./cdp-profile-guard.mjs";
 
-export const TIKTOK_PORT = 9229;
+export const TIKTOK_PORT = automationPort();
 export const WEB_PROFILE_DIR = resolve(homedir(), "chrome-web-profile");
 export const WEB_PORT = 9232;
 
@@ -26,20 +31,6 @@ const ALLOWED_ON_TIKTOK_PROFILE = [
   /^https:\/\/www\.tiktok\.com\/login(\/|$|\?)/, // 登录（人工接管）
   /^https:\/\/www\.tiktok\.com\/logout(\/|$|\?)/, // 退出
 ];
-
-/**
- * 任何 tiktok.com 子域都算"访问了 TikTok"，用于访问台账的自动兜底。
- * @param {string} url
- * @returns {boolean}
- */
-export function isTikTokUrl(url) {
-  try {
-    const host = new URL(url).hostname.replace(/^www\./, "");
-    return host === "tiktok.com" || host.endsWith(".tiktok.com");
-  } catch {
-    return false;
-  }
-}
 
 /**
  * @param {string} url
@@ -65,15 +56,4 @@ export function checkTikTokProfileUrl(url) {
       "该 URL 属于公开内容浏览，请改用通用 profile ~/chrome-web-profile (9232)；" +
       "TikTok profile 只做创作中心数据与草稿",
   };
-}
-
-export function launchWebProfileCommand() {
-  return [
-    `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`,
-    `--user-data-dir="${WEB_PROFILE_DIR}"`,
-    `--remote-debugging-port=${WEB_PORT}`,
-    `--no-first-run`,
-    `--no-default-browser-check`,
-    `about:blank`,
-  ].join(" ");
 }

@@ -15,7 +15,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { createRateLimiter } from "./rate-limiter.mjs";
-import { isTikTokUrl } from "./tiktok-profile-guard.mjs";
+import { isTikTokUrl } from "./tiktok-url.mjs";
 import { recordAutoAccess } from "./tiktok-access-log.mjs";
 
 export const CDP_BASE = process.env.CDP_BASE_URL || "http://localhost:3456";
@@ -118,12 +118,15 @@ export class RateLimitedSkipError extends Error {
  *   skipped by the rate limiter
  */
 export async function cdpNewTab(url) {
-  // 访问台账兜底（2026-12-08）：任何 tiktok.com 页面在打开前先落一行，
-  // 不依赖调用方记得跑 `npm run tiktok:log`。只记事实，不拦截。
-  if (isTikTokUrl(url)) recordAutoAccess(url);
+  // 访问台账兜底（2026-12-08）：tiktok.com 页面在**有结果之后**落一行——
+  // 成功记 ok，被限流/代理饱和/建标签失败记 error。只记事实，不拦截。
+  const logAccess = (result, note) => {
+    if (isTikTokUrl(url)) recordAutoAccess(url, { result, note });
+  };
 
   const limit = await rateLimiter.wait(url);
   if (limit.action === "skip") {
+    logAccess("error", "auto: cdpNewTab skipped by rate limiter");
     throw new RateLimitedSkipError(
       limit.domain,
       `Rate limited: ${limit.domain} hourly cap exceeded — navigation skipped`,
@@ -140,14 +143,17 @@ export async function cdpNewTab(url) {
   // pipelines). That is "temporarily exhausted", not "source broken" — map it
   // onto the skip path so the caller's fallback chain carries on.
   if (data.code === "CDP_PROXY_QUEUE_FULL" || data.code === "CDP_PROXY_QUEUE_TIMEOUT") {
+    logAccess("error", `auto: cdpNewTab skipped (${data.code})`);
     throw new RateLimitedSkipError(
       "cdp-proxy",
       `CDP proxy saturated (${data.code}) — navigation skipped, retry later`,
     );
   }
   if (!data.targetId) {
+    logAccess("error", "auto: cdpNewTab failed — no targetId");
     throw new Error(`Failed to create tab for ${url}`);
   }
+  logAccess("ok");
   return data.targetId;
 }
 
