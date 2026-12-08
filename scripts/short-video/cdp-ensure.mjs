@@ -45,6 +45,14 @@ if (wantJson) {
   if (result.status === "ok") {
     console.log(`   profile: ${result.expectedDir}`);
     console.log(`   port:    ${result.port}${result.pid ? `  (pid ${result.pid})` : ""}`);
+    console.log("");
+    console.log("TikTok 访问规则（2026-12-08 起，见 docs/tiktok/tiktok-access-log.md）：");
+    console.log(
+      "  · 只用创作中心/草稿/登录 → 本 profile；公开内容浏览改用 ~/chrome-web-profile (9232，npm run web:profile)",
+    );
+    console.log(
+      '  · 每次访问先记一行：npm run tiktok:log -- add --purpose <purpose> --pages <url> --note "..."',
+    );
   }
 }
 
