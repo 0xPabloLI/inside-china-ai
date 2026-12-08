@@ -7,6 +7,7 @@ import {
   mkdirSync,
   writeFileSync,
   copyFileSync,
+  readFileSync,
   realpathSync,
 } from "fs";
 import { join } from "path";
@@ -1316,6 +1317,38 @@ describe("session-launcher gc: post-delivery closeout", () => {
     expect(r.status).toBe(0);
     expect(branchExists(`session/${id}`)).toBe(false);
     expect(r.stdout).toContain("PR-merged session branch deleted");
+  });
+
+  // #1822: closeout also reclaims stale worktrees through the audit script.
+  // The audit's own policy is covered by worktree-audit.test.mjs; here we pin
+  // the wiring only (right script, right mode, opt-out honoured).
+  function installAuditStub() {
+    mkdirSync(join(repo, "scripts"), { recursive: true });
+    const marker = join(repo, "audit-args.txt");
+    writeFileSync(
+      join(repo, "scripts", "worktree-audit.mjs"),
+      `import { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(marker)}, process.argv.slice(2).join(" "));\n`,
+    );
+    return marker;
+  }
+
+  it("runs the worktree audit in prune mode, and forwards --dry-run", () => {
+    const marker = installAuditStub();
+
+    gc();
+    expect(readFileSync(marker, "utf8")).toContain("--prune");
+    expect(readFileSync(marker, "utf8")).toContain("--summary");
+
+    rmSync(marker);
+    gc("--dry-run");
+    expect(readFileSync(marker, "utf8")).toContain("--dry-run");
+    expect(readFileSync(marker, "utf8")).not.toContain("--prune");
+  });
+
+  it("skips the worktree audit when SESSION_GC_WORKTREES=off", () => {
+    const marker = installAuditStub();
+    gcWith({ SESSION_GC_WORKTREES: "off" });
+    expect(existsSync(marker)).toBe(false);
   });
 });
 

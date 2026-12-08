@@ -121,6 +121,8 @@
 
 纪律边界（不得越过）：跨会话的 dirty worktree、未验证的 `-D`、在主 checkout 执行 `pull --rebase`/提交 `push`/`switch` 仍是禁止项；`gc` 的自动化只覆盖「已交付（ancestry 在 origin/main 上、内容一致，或 tip 绑定的 merged PR）」这一集合（其 `push` 有两个，都是 `push` 禁令的例外且各自带前置判据：`--delete` 只删已合并 ref、不发布任何提交，须与开放 PR 检查同时满足；删除后复检发现窗口内出现开放 PR、或发现本次删除关闭了 PR 时的**恢复推送**按已验证 tip 原样重放，非强制——远端已被他人重建时拒绝覆盖并告警；**窗口已封**：开放 PR 检查与删除之间的 TOCTOU 窗口由「删除前的已关闭未合并 PR 快照 + 删除后比对 + 按已验证 tip 原样恢复」处置（删除自身会关闭 PR，只看删除后的开放数会漏掉它；取不到删除前快照就不删）——窗口内新开的 PR 不再丢，最坏多一次恢复推送；远端 tip 的竞态由 `--force-with-lease` 原子封死）。`gc` 不探测进行中的并发操作（reflog 推进、rebase 目录）：并行 session 正在写 ref 时不得运行（§9.1）。
 
+**Worktree 回收（#1822）**：worktree 是会话临时目录，不是长期项目目录。`session:stop` 只回收自己那个、且干净的 worktree；漏掉的由 `npm run worktree:audit` 巡检——读 `git worktree list --porcelain`，逐条输出最后提交时间、脏状态、是否已交付（ancestry 在 `origin/main`，或 merged PR 的 head 正是该分支 tip）、是否有 open PR 与体积，默认 dry-run。`npm run worktree:prune`（以及 `session:gc` 的收尾步骤）只删同时满足「不在最近 5 个」「无 tracked/untracked 改动」「未 locked」「无 open PR」且「已交付或闲置 >14 天」的目录，走 `git worktree remove` + `git worktree prune`，**分支引用保留**；detached HEAD、主 worktree 与当前 worktree 永不自动删。保留数与宽限期用 `--keep` / `--max-age-days` 调整；`SESSION_GC_WORKTREES=off` 关闭 gc 内的自动回收；gh 不可用时只按 ancestry 判交付、拿不到的年轻未交付目录一律保留（fail-closed）。
+
 ## 11. 代理端口（动态解析）
 
 `.git/config` 的 `http.proxy` 是写死的字符串，而本机同时装着 FlClash 与 Clash Verge、端口随客户端切换与重启漂移（2026-10-31 实测：`clash-verge.yaml` 声明 `mixed-port: 7897`，运行中的内核却绑 7890）。写死的端口会在没人动过仓库的某天失效，表现是 `Failed to connect to 127.0.0.1 port 7890`。
