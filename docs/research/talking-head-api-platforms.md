@@ -1,6 +1,7 @@
 # Talking Head 模型 API 平台调研
 
-> **调研日期**：2026-09-03
+> **调研日期**：2026-09-03（2026-12-08 更新：ZeroGPU 重置口径改为首次使用后 24h）
+> **下游票**：#1828
 > **目的**：找免费/低价 API 平台直接调用 talking head 模型，省掉本地 GPU 折腾
 > **信源**：NVIDIA NIM、Replicate、fal.ai、HuggingFace Spaces、Together AI、Fireworks AI、硅基流动、火山引擎、阿里云百炼、腾讯混元、百度千帆、智谱、MiniMax、月之暗面、DeepSeek、讯飞、魔搭 ModelScope、OpenXLab（全部 web-access CDP 实测）
 > **结论**：一次性免费额度不持续，仅存档。Talking head 测试走 Kaggle T4（每周 30h 免费）或 AutoDL（cheapest paid）。
@@ -130,7 +131,7 @@ ZeroGPU 免费 GPU（限时），Web UI 非 API。
 
 | 平台                        | 额度性质     | 具体政策                                 | talking head 覆盖                         |
 | --------------------------- | ------------ | ---------------------------------------- | ----------------------------------------- |
-| **HF ZeroGPU**              | **每日更新** | Free 5min/天，PRO $9/月=40min/天         | LeapTalk/SkyReels/LatentSync/LivePortrait |
+| **HF ZeroGPU**              | **24h 滚动** | Free 5min/天，PRO 40min/天；首次使用后 24h 重置，非自然日零点 | LeapTalk/SkyReels/LatentSync/LivePortrait |
 | fal.ai                      | 一次性       | ~$10，过期 1 周-1 年                     | Wan2.2-S2V/EchoMimic V3/FlashHead         |
 | Replicate                   | 一次性       | 少量试用，prepaid credit 1 年            | Wan2.2-S2V/Sonic/LatentSync/SadTalker     |
 | NVIDIA NIM                  | 一次性       | ~1000 credits，trial terms               | ❌ 无纯生成式                             |
@@ -143,7 +144,7 @@ ZeroGPU 免费 GPU（限时），Web UI 非 API。
 | DeepSeek                    | 无免费       | 需充值                                   | ❌                                        |
 | Together/Fireworks/硅基流动 | —            | —                                        | ❌ 均无 talking head                      |
 
-**结论**：仅 HF ZeroGPU 每日更新（但量太少）。一次性额度不持续，仅存档。
+**结论**：仅 HF ZeroGPU 按 24h 滚动重置（首次使用后 24h，不是自然日零点；但量太少，见 `cloud-gpu-options.md` §0）。一次性额度不持续，仅存档。
 
 ---
 
