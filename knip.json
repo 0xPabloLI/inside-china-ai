@@ -25,7 +25,8 @@
     "colima",
     "yt-dlp",
     "pbpaste",
-    "pbcopy"
+    "pbcopy",
+    "du"
   ],
   "workspaces": {
     ".": {

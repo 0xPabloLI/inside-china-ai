@@ -49,6 +49,10 @@
 #      a newly closed PR, a newly open one, or an unreadable re-check gets the
 #      ref pushed back exactly as verified, or a loud warning when someone
 #      re-created the ref in the meantime (never clobbered)
+#   5. reclaims stale session worktrees (#1822) through worktree-audit.mjs:
+#      the newest five stay, clean delivered checkouts (or >14-day-idle
+#      undelivered ones) with no open PR are removed via `git worktree remove`,
+#      branch refs preserved; SESSION_GC_WORKTREES=off opts out
 # =============================================================================
 set -euo pipefail
 
@@ -880,6 +884,21 @@ if [ "$cmd" = "gc" ]; then
     fi
     remote_twin_closeout "$b" "${dry_run:-0}"
   done < <(git for-each-ref --format='%(refname)' refs/remotes/origin)
+
+  # 4. Reclaim stale session worktrees (#1822). stop only removes its own, and
+  #    only when it is clean; sessions that end without a stop leave a full
+  #    checkout behind. The audit keeps the newest five and only removes clean,
+  #    delivered checkouts (or >14-day-idle undelivered ones) with no open PR;
+  #    branch refs survive, so nothing is lost. SESSION_GC_WORKTREES=off opts out.
+  if [ "${SESSION_GC_WORKTREES:-on}" != "off" ] && [ -f "$MAIN_WT/scripts/worktree-audit.mjs" ]; then
+    audit_args=(--repo "$MAIN_WT" --summary)
+    if [ -n "$dry_run" ]; then
+      audit_args+=(--dry-run)
+    else
+      audit_args+=(--prune)
+    fi
+    node "$MAIN_WT/scripts/worktree-audit.mjs" "${audit_args[@]}" 2>&1 | sed 's/^/[gc] /' || true
+  fi
 
   echo "[gc] done — deleted $deleted (remote $remote_deleted), would delete $would_delete (remote $remote_would), kept $kept (remote $remote_kept)"
 fi
