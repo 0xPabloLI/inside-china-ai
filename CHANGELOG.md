@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.6.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.5.0...tanstack_start_ts-v2.6.0) (2026-12-08)
+
+
+### Features
+
+* **scripts:** audit and reclaim stale session worktrees ([#1822](https://github.com/0xPabloLI/inside-china-ai/issues/1822)) ([#1831](https://github.com/0xPabloLI/inside-china-ai/issues/1831)) ([fad4bbc](https://github.com/0xPabloLI/inside-china-ai/commit/fad4bbcb59c42ba988e2b4c8999518d68a7fba61))
+
 ## [2.5.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.4.1...tanstack_start_ts-v2.5.0) (2026-12-08)
 
 
