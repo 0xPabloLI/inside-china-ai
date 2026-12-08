@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.4.0...tanstack_start_ts-v2.4.1) (2026-12-08)
+
+
+### Reverts
+
+* **short-video:** remove semantic alignment gate ([#1813](https://github.com/0xPabloLI/inside-china-ai/issues/1813)) ([4e3122e](https://github.com/0xPabloLI/inside-china-ai/commit/4e3122ef080ed602544faf77e1ebfc76138f0847))
+
 ## [2.4.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.3.1...tanstack_start_ts-v2.4.0) (2026-12-07)
 
 
