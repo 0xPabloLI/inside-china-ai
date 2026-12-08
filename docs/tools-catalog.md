@@ -69,10 +69,12 @@
 | ajaxhe/xiaolvs-skills                        | 其他（小红书/公众号）     | ✅              | 📋 待评估(安全⚠️)    | ⭐ 双确认点（许可待核）                                     |
 | JimLiu/baoyu-skills (post-to-wechat)         | 其他（公众号发布）        | ✅              | 📖 参考              | ⭐⭐ 官方 `newspic` 字段口径                                |
 | 16Miku/wechat-auto-publishing                | 其他（公众号发布）        | ✅              | 📖 参考              | ⭐ 草稿+通知默认（无 LICENSE）                              |
-| `qoder-checkin`                              | 账号维护（签到）          | ✅ 本地         | ✅ 本机              | ⭐ 每日 Credits 领取，与项目无关                            |
+| `qoder-checkin`                              | 账号维护（签到）          | ✅ 本地         | ⏸ 已停用            | ⭐ 凭据失效，已移出每日任务                                  |
 | `handwriting`                                | 字体生成                  | ✅ 本地         | ✅ 本机              | ⭐ 备用                                                   |
 | `Douyin_TikTok_Download_API`                 | 素材下载                  | ✅ 本地         | ✅ 本机              | ⭐ 备用                                                   |
 | `linear-mcp-stdio`                           | 任务管理 MCP              | ✅ 本地         | ✅ 本机              | ⭐ 备用                                                   |
+| XHS-Downloader                               | 素材下载（小红书）        | ✅ 本地         | ✅ 已集成            | ⭐⭐ xhs 视频下载主后端（#75 Batch 5）                       |
+| social-auto-upload                           | 多平台自动发布 CLI        | ✅ 本地         | ⚠️ 项目不采用；本机手工兜底 | ⭐ 仅手工发布，不进自动化管线                              |
 
 ---
 
@@ -196,6 +198,17 @@
 - **何时用**：`wechat_dongchabeating_rss` 源自动读取；人工验证用 `curl http://127.0.0.1:8001/feed/MP_WXS_3921736177.xml`。
 - **安全审计**：开源自托管，MIT（镜像 label）；无第三方 API key；本地端口只绑 `127.0.0.1`。
 - **状态**：✅ 已部署（2026-11-09；`#320`）
+
+### XHS-Downloader — 小红书素材下载（项目耦合）
+
+- **分类**：素材下载（小红书）
+- **费用**：免费开源
+- **仓库**：`https://github.com/JoeanAmier/XHS-Downloader`（本机 `~/tools/XHS-Downloader`，无 git 元数据）
+- **做什么**：按笔记链接下载小红书视频 / 图文，本项目短视频管线的 xhs 主下载后端。
+- **接线**：`scripts/short-video/lib/video-downloaders.mjs`（`#75 Batch 5`）优先调用 `~/tools/XHS-Downloader/.venv/bin/python`；失败回退 `xhs-cdp`。
+- **边界**：需要有效 cookie；图文笔记没有视频时按失败处理并回退；登录失效或反爬只报错、不重试。
+- **安全审计**：只读下载，不做发布或账号写操作。
+- **状态**：✅ 已集成（#75 Batch 5）
 
 ---
 
@@ -335,11 +348,11 @@
 - **仓库**：`https://github.com/dreammis/social-auto-upload`（14,793 stars，push 2026-09-02，Python）
 - **做什么**：Playwright 复放各平台创作者中心上传页，覆盖抖音/B站/小红书/快手/视频号/TikTok/YouTube 等，支持定时发布；已 CLI 化（`sau`）并带 Claude Code/Codex skills
 - **红旗**：作者自认方案可被平台检测（在"降低检测风险"路线上迭代）；需持各平台真实账号 cookie；2026 年初疏于维护后正密集重构、接口不稳；TikTok/YouTube 有官方 Content Posting API 却仍走浏览器模拟
-- **为什么对本项目有用**：❌ 不采用——与 content-pipeline 的发布 HITL 硬门直接冲突
-- **何时用**：不采用。若未来扩分发平台，优先研究官方 API 路线（如 TikTok Content Posting API）
-- **安全审计**：未审计（不安装）
+- **为什么对本项目有用**：❌ 项目管线不采用——与 content-pipeline 的发布 HITL 硬门直接冲突
+- **何时用**：不进自动化；本机仅在人工盯屏时作视频号 / B站手工发布兜底（2026-12-08 从 `code/` 迁到 `~/tools`）
+- **安全审计**：本机已有安装但未审计；不纳入项目自动化链路
 - **调查日期**：2026-09-06
-- **状态**：⚠️ 不采用（HITL 冲突 + 封号风险）
+- **状态**：⚠️ 项目不采用；本机手工兜底（HITL 冲突 + 封号风险）
 
 ### nuwa-skill — 账号文风/心智模型提炼 ⭐⭐⭐
 
@@ -535,7 +548,7 @@ React 前端性能审查              → vercel-labs/agent-skills（待安装�
 | `XHS-Downloader/` | 小红书笔记下载 | Python | 无 git |
 | `social-auto-upload/` | 多平台自动发布 CLI（视频号 / B站 / 抖音等） | `.venv/bin/sau` | 2026-12-08 从 `code/` 迁入；venv 已重建；`publish_*.sh` 的 `SAU_BIN` 已改新路径 |
 
-说明：发布脚本 `publish_channels.sh` 与 `publish_bili.sh` 已指向 `~/tools/social-auto-upload/.venv/bin/sau`，迁移后 `sau --help` 可执行。
+说明：发布脚本 `publish_channels.sh` 与 `publish_bili.sh` 已指向 `~/tools/social-auto-upload/.venv/bin/sau`，迁移后 `sau --help` 可执行。本机安装只作人工盯屏时的手工兜底，项目层《social-auto-upload — 多平台自动发布》仍记为不采用，两处不矛盾。
 
 ## 已集成工具（通用）
 
