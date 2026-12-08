@@ -61,7 +61,7 @@ function nowIso() {
  * @param {string} [entry.actor]
  * @param {string} [entry.ts] 覆盖时间戳（补录用）
  */
-export function appendAccess(entry) {
+export function appendAccess(entry, { path = LOG_PATH } = {}) {
   if (!entry || !entry.purpose) throw new Error("purpose is required");
   if (!PURPOSES.includes(entry.purpose)) {
     throw new Error(`unknown purpose: ${entry.purpose} (allowed: ${PURPOSES.join(", ")})`);
@@ -83,9 +83,39 @@ export function appendAccess(entry) {
     result: entry.result || "ok",
     note: entry.note || "",
   };
-  ensureDir(LOG_PATH);
-  appendFileSync(LOG_PATH, JSON.stringify(record) + "\n", "utf8");
+  ensureDir(path);
+  appendFileSync(path, JSON.stringify(record) + "\n", "utf8");
   return record;
+}
+
+/**
+ * 自动兜底：CDP proxy 打开任何 tiktok.com 页面时无条件记一行，避免"脚本忘了调 CLI"导致漏记。
+ *
+ * 只记事实、不阻断（阻断在 tiktok-profile-guard）。因为拿不到调用方的意图，
+ * purpose 固定为 other，note 标明 auto；需要上下文时人工再补一条带 purpose 的记录。
+ * 写盘失败不能让业务脚本挂掉：这里吞掉异常并返回 null。
+ *
+ * @param {string} url
+ * @param {{note?: string, purpose?: string, path?: string}} [opts]
+ * @returns {object|null}
+ */
+export function recordAutoAccess(url, opts = {}) {
+  try {
+    return appendAccess(
+      {
+        purpose: PURPOSES.includes(opts.purpose) ? opts.purpose : "other",
+        pages: [url],
+        actions: ["read"],
+        writes: false,
+        result: "ok",
+        note: opts.note || "auto: cdpNewTab",
+        actor: process.env.TIKTOK_ACCESS_ACTOR || "cdp-client",
+      },
+      opts.path ? { path: opts.path } : undefined,
+    );
+  } catch {
+    return null;
+  }
 }
 
 export function readAccess({ last = 0 } = {}) {

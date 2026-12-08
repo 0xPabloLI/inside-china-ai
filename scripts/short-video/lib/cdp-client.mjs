@@ -15,6 +15,8 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { createRateLimiter } from "./rate-limiter.mjs";
+import { isTikTokUrl } from "./tiktok-profile-guard.mjs";
+import { recordAutoAccess } from "./tiktok-access-log.mjs";
 
 export const CDP_BASE = process.env.CDP_BASE_URL || "http://localhost:3456";
 
@@ -116,6 +118,10 @@ export class RateLimitedSkipError extends Error {
  *   skipped by the rate limiter
  */
 export async function cdpNewTab(url) {
+  // 访问台账兜底（2026-12-08）：任何 tiktok.com 页面在打开前先落一行，
+  // 不依赖调用方记得跑 `npm run tiktok:log`。只记事实，不拦截。
+  if (isTikTokUrl(url)) recordAutoAccess(url);
+
   const limit = await rateLimiter.wait(url);
   if (limit.action === "skip") {
     throw new RateLimitedSkipError(

@@ -29,6 +29,20 @@ const ALLOWED_ON_TIKTOK_PROFILE = [
 ];
 
 /**
+ * 任何 tiktok.com 子域都算"访问了 TikTok"，用于访问台账的自动兜底。
+ * @param {string} url
+ * @returns {boolean}
+ */
+export function isTikTokUrl(url) {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    return host === "tiktok.com" || host.endsWith(".tiktok.com");
+  } catch {
+    return false;
+  }
+}
+
+/**
  * @param {string} url
  * @returns {{allowed: boolean, reason: string}}
  */

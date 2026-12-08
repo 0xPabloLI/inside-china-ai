@@ -4,8 +4,16 @@
  * 纯函数测试，不写真实台账文件：只覆盖 URL 判定与 Markdown 渲染。
  */
 import { describe, it, expect } from "vitest";
-import { checkTikTokProfileUrl, WEB_PORT, TIKTOK_PORT } from "../lib/tiktok-profile-guard.mjs";
-import { PURPOSES, renderMarkdown } from "../lib/tiktok-access-log.mjs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { readFileSync, rmSync } from "node:fs";
+import {
+  checkTikTokProfileUrl,
+  isTikTokUrl,
+  WEB_PORT,
+  TIKTOK_PORT,
+} from "../lib/tiktok-profile-guard.mjs";
+import { PURPOSES, renderMarkdown, recordAutoAccess } from "../lib/tiktok-access-log.mjs";
 
 describe("checkTikTokProfileUrl", () => {
   it("allows the creator center and its APIs", () => {
@@ -45,6 +53,53 @@ describe("checkTikTokProfileUrl", () => {
   it("keeps the two profiles on distinct ports", () => {
     expect(TIKTOK_PORT).toBe(9229);
     expect(WEB_PORT).toBe(9232);
+  });
+});
+
+describe("isTikTokUrl", () => {
+  it("matches tiktok.com and its subdomains", () => {
+    for (const url of [
+      "https://www.tiktok.com/tiktokstudio/content",
+      "https://tiktok.com/@chinaainews/video/1",
+      "https://m.tiktok.com/",
+      "https://www.tiktok.com/tiktok/creator/manage/item_list/v1/",
+    ]) {
+      expect(isTikTokUrl(url), url).toBe(true);
+    }
+  });
+
+  it("does not match lookalikes or junk", () => {
+    for (const url of [
+      "https://example.com/tiktok.com",
+      "https://nottiktok.com/",
+      "https://tiktok.com.evil.dev/",
+      "not a url",
+      "",
+    ]) {
+      expect(isTikTokUrl(url), url).toBe(false);
+    }
+  });
+});
+
+describe("recordAutoAccess", () => {
+  it("appends one auto row to the given path without throwing", () => {
+    const path = join(tmpdir(), `tiktok-auto-log-${process.pid}-${Date.now()}.jsonl`);
+    try {
+      const rec = recordAutoAccess("https://www.tiktok.com/tiktokstudio/content", { path });
+      expect(rec.purpose).toBe("other");
+      expect(rec.note).toContain("auto");
+      expect(rec.writes).toBe(false);
+      const rows = readFileSync(path, "utf8").trim().split("\n");
+      expect(rows.length).toBe(1);
+      expect(JSON.parse(rows[0]).pages[0]).toContain("tiktokstudio");
+    } finally {
+      rmSync(path, { force: true });
+    }
+  });
+
+  it("swallows write failures", () => {
+    const rec = recordAutoAccess("https://www.tiktok.com/", { path: "/dev/null/nope/x.jsonl" });
+    expect(rec).toBeNull();
   });
 });
 

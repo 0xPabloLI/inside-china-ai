@@ -56,6 +56,12 @@ npm run tiktok:log -- render             # 刷新 docs/tiktok/access-log.md（�
 
 约定：开始前先 `add` 一条（`--result partial`）也可以，结束后补一条最终结论；两次都记比漏记好。
 
+### 自动兜底（不依赖人记得）
+
+`lib/cdp-client.mjs` 的 `cdpNewTab()` 在打开任何 `tiktok.com` 页面之前，会无条件追加一行 `purpose=other`、`note=auto: cdpNewTab` 的记录。写盘失败只吞异常，不影响业务脚本。所以脚本走 CDP proxy（`localhost:3456`）访问 TikTok 时不会漏记。
+
+需要人工补记的情况：脚本做了什么（写草稿、上传、登录）仍要 `add` 一条带真实 `purpose` 的记录；开头/结尾各一条更好。**覆盖不到的地方**：用 Playwright `connectOverCDP` 直连 9229 的交互式会话不经过 `cdpNewTab`，必须手动 `add`——这是当前唯一的漏记入口，别忘。
+
 ## 三、数据在哪
 
 - 原始台账：`docs/tiktok/access-log.jsonl`（append-only，一行一条，SSOT）
