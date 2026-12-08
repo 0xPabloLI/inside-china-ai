@@ -8,3 +8,6 @@ routeTree.gen.ts
 
 # Markdown content with .mjs extension — prettier JS parser cannot handle (#177)
 docs/archive/spec-text-overflow-verify.mjs
+
+# 生成件：由 scripts/short-video/tiktok-access-log.mjs render 产出，格式由生成器决定
+docs/tiktok/access-log.md

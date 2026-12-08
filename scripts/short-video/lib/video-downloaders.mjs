@@ -15,6 +15,7 @@
  */
 
 import { canonicalizeUrl } from "./url-normalizer.mjs";
+import { isTikTokUrl } from "./tiktok-url.mjs";
 import { FFMPEG_BIN } from "./ffmpeg-bins.mjs";
 import { BROLL_CLIP_SECONDS, brollSectionSpec } from "./media-window.mjs";
 import { cdpNewTab, cdpCloseTab, cdpEval, waitForPageLoad } from "./cdp-client.mjs";
@@ -163,9 +164,6 @@ const XHS_HOSTS = ["xiaohongshu.com", "xhslink.com"];
 /** 抖音/iesdouyin hostname patterns (#314: download uses the desktop /video/
  *  page's signed CDN tracks — the iesdouyin share page now 302s there anyway). */
 const DOUYIN_HOSTS = ["douyin.com", "www.douyin.com", "iesdouyin.com", "www.iesdouyin.com"];
-
-/** TikTok hostname patterns (#300 stage 2) — video pages, share shortlinks. */
-const TIKTOK_HOSTS = ["tiktok.com", "m.tiktok.com", "vt.tiktok.com"];
 
 /**
  * TikTok full-length ceiling. Competitor/analysis videos are consumed whole
@@ -445,13 +443,11 @@ export function isWeiboUrl(canonicalUrl) {
 
 /**
  * Check if a canonical URL is a TikTok video page.
+ * 实现已抽到 tiktok-url.mjs（与访问台账共用），此处保留原名以免调用方大改。
  * @param {string} canonicalUrl
  * @returns {boolean}
  */
-export function isTiktokUrl(canonicalUrl) {
-  const host = urlHost(canonicalUrl).toLowerCase();
-  return TIKTOK_HOSTS.some((h) => host === h || host.endsWith("." + h));
-}
+export const isTiktokUrl = isTikTokUrl;
 
 function isBilibiliUrl(canonicalUrl) {
   const host = urlHost(canonicalUrl).toLowerCase();
