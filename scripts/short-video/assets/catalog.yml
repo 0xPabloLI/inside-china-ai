@@ -5277,3 +5277,94 @@
   height: 720
   used_in: [qwen4-max-kimi-k31/S5]
   keywords: [alibaba, qwen, hangzhou, headquarters, context]
+
+# ── HappyWan / Alibaba (2026-12-09) ──
+# Official site demo reels and launch assets, used in content/happywan.
+
+- file: content/happywan/assets/happywan-truck-candy.mp4
+  type: video
+  description: "HappyWan official demo reel: a truck spills a wave of candy into a city street, then a woman answers a phone"
+  source: "HappyWan official site; https://www.happywan.cn/"
+  license: "Alibaba / HappyWan official demo — editorial/news use with attribution"
+  width: 1080
+  height: 1080
+  duration: 10.01
+  company: alibaba
+  broll_role: [product, demo, hook]
+  used_in: [happywan/S1]
+  keywords: [happywan, alibaba, video model, demo, candy, truck, 45 seconds]
+
+- file: content/happywan/assets/happywan-winter.mp4
+  type: video
+  description: "HappyWan official demo reel: winter carousel and ice rink at night"
+  source: "HappyWan official site; https://www.happywan.cn/"
+  license: "Alibaba / HappyWan official demo — editorial/news use with attribution"
+  width: 1080
+  height: 1080
+  duration: 10.01
+  company: alibaba
+  broll_role: [product, demo]
+  used_in: [happywan/S2]
+  keywords: [happywan, alibaba, video model, demo, winter, carousel, ice rink]
+
+- file: content/happywan/assets/happywan-intimate.mp4
+  type: video
+  description: "HappyWan official demo reel: a cat and a man by a window, slower emotional beat"
+  source: "HappyWan official site; https://www.happywan.cn/"
+  license: "Alibaba / HappyWan official demo — editorial/news use with attribution"
+  width: 1080
+  height: 1080
+  duration: 10.01
+  company: alibaba
+  broll_role: [product, demo]
+  used_in: []
+  keywords: [happywan, alibaba, video model, demo, cat, window]
+
+- file: content/happywan/assets/happywan-launch-film.mp4
+  type: video
+  description: "HappyWan official launch film, 169.76s, 1920x1080"
+  source: "HappyWan official site; https://www.happywan.cn/"
+  license: "Alibaba / HappyWan official launch film — editorial/news use with attribution"
+  width: 1920
+  height: 1080
+  duration: 169.76
+  company: alibaba
+  broll_role: [product, launch]
+  used_in: []
+  keywords: [happywan, alibaba, launch film, video model, 45 seconds]
+
+- file: content/happywan/assets/happywan-launch-poster.jpg
+  type: image
+  description: "HappyWan official launch key art with logo and ensemble cast"
+  source: "HappyWan official site; https://www.happywan.cn/"
+  license: "Alibaba / HappyWan official key art — editorial/news use with attribution"
+  width: 700
+  height: 271
+  company: alibaba
+  broll_role: [product, launch]
+  used_in: []
+  keywords: [happywan, alibaba, launch poster, key art]
+
+- file: content/happywan/assets/happywan-site.png
+  type: image
+  description: "HappyWan official web app home screen, Chinese UI, captured 2026-12-09"
+  source: "Screenshot of https://www.happywan.cn/ (Playwright capture 2026-12-09)"
+  license: "Alibaba / HappyWan official product page — editorial/evidence use"
+  width: 1280
+  height: 900
+  company: alibaba
+  broll_role: [product, ui]
+  used_in: []
+  keywords: [happywan, alibaba, product page, ui, text to video]
+
+- file: content/happywan/assets/happywan-jimeng.jpg
+  type: image
+  description: "IT Home Weibo screenshot: Jimeng lists HappyWan, PixVerse and Vidu as third-party models"
+  source: "IT Home Weibo, 2026-12-08; screenshot via Sina"
+  license: "IT Home / Weibo screenshot — editorial/evidence use"
+  width: 1440
+  height: 1148
+  company: bytedance
+  broll_role: [evidence]
+  used_in: []
+  keywords: [happywan, jimeng, bytedance, capcut, dreamina, integration]
