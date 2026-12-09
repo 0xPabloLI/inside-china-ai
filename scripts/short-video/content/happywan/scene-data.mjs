@@ -33,7 +33,7 @@ export const scenes = [
     },
     textPlacement: "lower-third",
     textSafe: {
-      rect: { x: 0.0556, y: 0.5135, width: 0.7593, height: 0.1146 },
+      rect: { x: 0.0556, y: 0.5625, width: 0.8889, height: 0.0656 },
       source: "manual",
     },
     voiceover:
