@@ -56,6 +56,7 @@ import { hookSubjectTextWidth, isMediaLedFullWidth } from "../../../lib/text-slo
 import {
   HEADER_SLOTS,
   HOOK_MEDIA_LED_FULL,
+  HOOK_MEDIA_LED_SQUARE,
   MEDIA_LED,
   SAFE_ZONES,
 } from "../../../lib/safe-zones.mjs";
@@ -88,6 +89,13 @@ export const HookMediaLed: React.FC<{
   const media = scene.media ?? null;
   const contain = scene.media?.fit === "contain";
   const fullWidth = isMediaLedFullWidth(scene);
+  const square = fullWidth && media?.square === true;
+  const pictureTop = square ? HOOK_MEDIA_LED_SQUARE.pictureTop : HOOK_MEDIA_LED_FULL.pictureTop;
+  const pictureHeight = square
+    ? HOOK_MEDIA_LED_SQUARE.pictureHeight
+    : HOOK_MEDIA_LED_FULL.pictureHeight;
+  const stripTop = square ? HOOK_MEDIA_LED_SQUARE.stripTop : HOOK_MEDIA_LED_FULL.stripTop;
+  const stripBottom = square ? HOOK_MEDIA_LED_SQUARE.stripBottom : HOOK_MEDIA_LED_FULL.stripBottom;
 
   // Contain legacy: the picture owns [mediaTop .. strip.top - 8]; the 8px gap
   // keeps the picture's bottom edge clear of the strip's first text row.
@@ -212,10 +220,10 @@ export const HookMediaLed: React.FC<{
       <div
         style={{
           position: "absolute",
-          top: HOOK_MEDIA_LED_FULL.pictureTop,
+          top: pictureTop,
           left: 0,
           width: CANVAS.width,
-          height: HOOK_MEDIA_LED_FULL.pictureHeight,
+          height: pictureHeight,
           overflow: "hidden",
         }}
       >
@@ -326,11 +334,11 @@ export const HookMediaLed: React.FC<{
             <div
               style={{
                 position: "absolute",
-                top: HOOK_MEDIA_LED_FULL.stripTop,
+                top: stripTop,
                 left: 0,
                 right: 0,
-                height: HOOK_MEDIA_LED_FULL.stripBottom - HOOK_MEDIA_LED_FULL.stripTop,
-                background: `rgba(10,10,20,${HOOK_MEDIA_LED_FULL.textBedAlpha})`,
+                height: stripBottom - stripTop,
+                background: `rgba(10,10,20,${square ? HOOK_MEDIA_LED_SQUARE.textBedAlpha : HOOK_MEDIA_LED_FULL.textBedAlpha})`,
               }}
             />
             <div
@@ -339,8 +347,8 @@ export const HookMediaLed: React.FC<{
                 position: "absolute",
                 left: SAFE_ZONES.left,
                 right: SAFE_ZONES.right,
-                top: HOOK_MEDIA_LED_FULL.stripTop,
-                height: HOOK_MEDIA_LED_FULL.stripBottom - HOOK_MEDIA_LED_FULL.stripTop,
+                top: stripTop,
+                height: stripBottom - stripTop,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",

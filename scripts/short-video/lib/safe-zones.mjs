@@ -474,6 +474,27 @@ export const MEDIA_LED = Object.freeze({
  */
 const FULL_PICTURE_TOP = 300;
 const FULL_PICTURE_HEIGHT = 608; // 1080 × 9 / 16 = 607.5
+/**
+ * Square full-width media-led hook (#? — HappyWan 1:1 demo).
+ *
+ * The full-width band above is calibrated for a 16:9 source. A 1:1 source
+ * contained into that 1080x608 box renders at 608x608. This variant keeps the
+ * picture complete and fills the canvas width: 1080x1080, then lays the
+ * subject/number on an opaque plate over the bottom 260px. The plate is copy
+ * territory, not bare footage; textSafe declares that band.
+ */
+export const HOOK_MEDIA_LED_SQUARE = Object.freeze({
+  pictureTop: SAFE_ZONES.top, // 220, clears the badge row
+  // 1080 + a 220px copy plate would push the gate past the content safe
+  // bottom (1206). The largest square that keeps the plate inside the safe
+  // box is the 986px content band; the picture stays complete, no crop.
+  pictureHeight: CANVAS.height - SAFE_ZONES.top - SAFE_ZONES.bottom, // 986
+  stripHeight: 220,
+  stripTop: CANVAS.height - SAFE_ZONES.top - SAFE_ZONES.bottom, // 986
+  stripBottom: CANVAS.height - SAFE_ZONES.bottom, // 1206
+  textBedAlpha: 0.72,
+});
+
 export const HOOK_MEDIA_LED_FULL = Object.freeze({
   /** Top edge of the full-width picture band (clears header by 16px). */
   pictureTop: FULL_PICTURE_TOP,

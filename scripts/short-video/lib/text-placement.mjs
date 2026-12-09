@@ -144,6 +144,10 @@ export function inferTextPlacement(scene) {
 
   if (scene.visualType === "hook") {
     if (isMediaLedHook(scene)) {
+      // The square full-width variant lays the subject/number on a plate over
+      // the bottom of the 1080x1080 picture; every other contained media-led
+      // hook keeps its copy outside the picture.
+      if (scene.media.square === true) return "lower-third";
       return (scene.media.fit ?? "cover") === "contain" ? "outside-media" : "lower-third";
     }
     // A hook drops non-evidence media (renderableMedia returns null), so the
