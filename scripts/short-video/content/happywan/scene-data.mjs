@@ -24,12 +24,18 @@ export const scenes = [
       textKind: "product",
       fit: "contain",
       fill: "blur",
+      fullWidth: true,
+      square: true,
       upscale: "resample",
       animation: "none",
       videoStartOffsetMs: 3000,
       audioMode: "silent-by-design",
     },
-    textPlacement: "outside-media",
+    textPlacement: "lower-third",
+    textSafe: {
+      rect: { x: 0.0556, y: 0.5135, width: 0.7593, height: 0.1146 },
+      source: "manual",
+    },
     voiceover:
       "Alibaba put a 45-second film in one prompt. One take, one scene.",
     texts: {
@@ -157,13 +163,13 @@ export const scenes = [
     },
     textPlacement: "outside-media",
     voiceover:
-      "Thirty-six K R reported Alibaba admits blocking and camera moves still drift. Quality falls past 30 assets.",
+      "Thirty-six K R reported Alibaba admits blocking and camera moves still drift. Past thirty references, quality drops.",
     voiceoverTts:
-      "Thirty-six K R reported Alibaba admits blocking and camera moves still drift. Quality falls past 30 assets.",
+      "Thirty-six K R reported Alibaba admits blocking and camera moves still drift. Past thirty references, quality drops.",
     texts: {
       company: "ONE CAVEAT",
       action: "BLOCKING DRIFTS",
-      result: "30+ REFS FALTER",
+      result: "30+ REFS = DROP",
       source: "36KR / OFFICIAL LAUNCH",
     },
   },
