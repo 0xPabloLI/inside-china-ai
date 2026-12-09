@@ -484,13 +484,14 @@ const FULL_PICTURE_HEIGHT = 608; // 1080 × 9 / 16 = 607.5
  * territory, not bare footage; textSafe declares that band.
  */
 export const HOOK_MEDIA_LED_SQUARE = Object.freeze({
-  pictureTop: SAFE_ZONES.top, // 220, clears the badge row
-  // 1080 + a 220px copy plate would push the gate past the content safe
-  // bottom (1206). The largest square that keeps the plate inside the safe
-  // box is the 986px content band; the picture stays complete, no crop.
-  pictureHeight: CANVAS.height - SAFE_ZONES.top - SAFE_ZONES.bottom, // 986
-  stripHeight: 220,
-  stripTop: CANVAS.height - SAFE_ZONES.top - SAFE_ZONES.bottom, // 986
+  // Full-bleed square: the picture owns the canvas width (1080x1080) and
+  // starts at y=0. No badge, brand lockup or copy plate sits over the shot.
+  pictureTop: 0,
+  pictureHeight: CANVAS.width, // 1080
+  // The copy strip starts where the picture ends and stops at the content
+  // safe bottom, so the labels never cover the footage.
+  stripHeight: CANVAS.height - SAFE_ZONES.bottom - CANVAS.width, // 126
+  stripTop: CANVAS.width, // 1080
   stripBottom: CANVAS.height - SAFE_ZONES.bottom, // 1206
   textBedAlpha: 0.72,
 });

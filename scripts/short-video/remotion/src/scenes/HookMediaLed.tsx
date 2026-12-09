@@ -199,6 +199,81 @@ export const HookMediaLed: React.FC<{
     </TextGate>
   ) : null;
 
+  // Square full-bleed hook: the picture is 1080×1080 at y=0, so the only
+  // copy surface left inside the content safe box is the 126px strip directly
+  // below it. Subject and number share one row there; nothing is drawn over
+  // the footage and the brand/badge lockups are suppressed for this variant.
+  const squareCopyLayer = (
+    <div
+      data-text-container
+      style={{
+        position: "absolute",
+        left: SAFE_ZONES.left,
+        right: SAFE_ZONES.right,
+        top: stripTop,
+        height: stripBottom - stripTop,
+        display: "flex",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 24,
+        overflow: "hidden",
+      }}
+    >
+      {txt.subject && (
+        <div style={{ minWidth: 0, maxWidth: 520, flexShrink: 1 }}>
+          <TextGate
+            sceneId={sceneId}
+            slotId="hook.media-led.subject"
+            slotWidth={520}
+            lockFontSize={72}
+          >
+            {(fontSize) => (
+              <span
+                style={{
+                  fontSize,
+                  fontWeight: 900,
+                  color: COLOR.text,
+                  letterSpacing: "4px",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {txt.subject as string}
+              </span>
+            )}
+          </TextGate>
+        </div>
+      )}
+      {txt.bigNumber && (
+        <div style={{ width: 240, flexShrink: 0 }}>
+          <TextGate
+            sceneId={sceneId}
+            slotId="hook.media-led.bigNumber"
+            slotWidth={240}
+            lockFontSize={60}
+            expectAnnotation={false}
+          >
+            {(fontSize) => (
+              <div
+                style={{
+                  fontSize,
+                  fontWeight: 900,
+                  color: numberColor,
+                  letterSpacing: "-3px",
+                  lineHeight: 1.1,
+                  whiteSpace: "nowrap",
+                  textAlign: "center",
+                }}
+              >
+                {txt.bigNumber as string}
+              </div>
+            )}
+          </TextGate>
+        </div>
+      )}
+    </div>
+  );
+
   // ─── Full-width media layer (#1559) ───
   // Same-source blur across the entire canvas; the sharp picture renders in a
   // 1080×608 container that a 16:9 source fills edge to edge. The plate below
@@ -296,10 +371,14 @@ export const HookMediaLed: React.FC<{
         ) : (
           legacyMediaLayer
         )}
-        <BrandBar showBrand={!txt.badge} bleed={!!media && (fullWidth || !contain)} />
+        {!square && (
+          <BrandBar showBrand={!txt.badge} bleed={!!media && (fullWidth || !contain)} />
+        )}
 
-        {/* Kicker — badge pill in its own row ABOVE the picture. */}
-        {txt.badge && (
+        {/* Kicker — badge pill in its own row ABOVE the picture. The square
+          variant suppresses it: a 1080×1080 picture starts at y=0 and the
+          badge would sit on the shot. */}
+        {txt.badge && !square && (
           <Slot
             variant="kicker"
             alignX="start"
@@ -329,40 +408,56 @@ export const HookMediaLed: React.FC<{
         )}
 
         {fullWidth ? (
-          <>
-            {/* Copy plate below the picture: flat alpha over the blur fill. */}
-            <div
-              style={{
-                position: "absolute",
-                top: stripTop,
-                left: 0,
-                right: 0,
-                height: stripBottom - stripTop,
-                background: `rgba(10,10,20,${square ? HOOK_MEDIA_LED_SQUARE.textBedAlpha : HOOK_MEDIA_LED_FULL.textBedAlpha})`,
-              }}
-            />
-            <div
-              data-text-container
-              style={{
-                position: "absolute",
-                left: SAFE_ZONES.left,
-                right: SAFE_ZONES.right,
-                top: stripTop,
-                height: stripBottom - stripTop,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: SPACING.sm,
-                overflow: "hidden",
-              }}
-            >
-              {subjectNode}
-              {numberNode}
-              {labelNode}
-              {sourceNode}
-            </div>
-          </>
+          square ? (
+            <>
+              <div
+                style={{
+                  position: "absolute",
+                  top: stripTop,
+                  left: 0,
+                  right: 0,
+                  height: stripBottom - stripTop,
+                  background: `rgba(10,10,20,${HOOK_MEDIA_LED_SQUARE.textBedAlpha})`,
+                }}
+              />
+              {squareCopyLayer}
+            </>
+          ) : (
+            <>
+              {/* Copy plate below the picture: flat alpha over the blur fill. */}
+              <div
+                style={{
+                  position: "absolute",
+                  top: stripTop,
+                  left: 0,
+                  right: 0,
+                  height: stripBottom - stripTop,
+                  background: `rgba(10,10,20,${HOOK_MEDIA_LED_FULL.textBedAlpha})`,
+                }}
+              />
+              <div
+                data-text-container
+                style={{
+                  position: "absolute",
+                  left: SAFE_ZONES.left,
+                  right: SAFE_ZONES.right,
+                  top: stripTop,
+                  height: stripBottom - stripTop,
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: SPACING.sm,
+                  overflow: "hidden",
+                }}
+              >
+                {subjectNode}
+                {numberNode}
+                {labelNode}
+                {sourceNode}
+              </div>
+            </>
+          )
         ) : (
           <>
             {/* Subject row — the same 820 band hero-center measures; no logo
