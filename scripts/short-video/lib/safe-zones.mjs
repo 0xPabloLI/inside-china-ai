@@ -479,9 +479,9 @@ const FULL_PICTURE_HEIGHT = 608; // 1080 × 9 / 16 = 607.5
  *
  * The full-width band above is calibrated for a 16:9 source. A 1:1 source
  * contained into that 1080x608 box renders at 608x608. This variant keeps the
- * picture complete and fills the canvas width: 1080x1080, then lays the
- * subject/number on an opaque plate over the bottom 260px. The plate is copy
- * territory, not bare footage; textSafe declares that band.
+ * picture complete and fills the canvas width: 1080x1080, then puts the
+ * subject/number in the 126px strip below the picture. Nothing is drawn over
+ * the shot; `textPlacement` is `outside-media`.
  */
 export const HOOK_MEDIA_LED_SQUARE = Object.freeze({
   // Full-bleed square: the picture owns the canvas width (1080x1080) and

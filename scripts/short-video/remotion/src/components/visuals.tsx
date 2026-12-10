@@ -61,8 +61,16 @@ export const Glow: React.FC<{ color: "red" | "blue" }> = ({ color }) => {
  * glyphs above the media band's picture in both the card and the full-bleed
  * layout, so it never lands on footage.
  */
-export const BrandBar: React.FC<{ showBrand?: boolean; bleed?: boolean }> = ({
+export const BrandBar: React.FC<{
+  showBrand?: boolean;
+  showBriefing?: boolean;
+  bleed?: boolean;
+}> = ({
   showBrand = true,
+  // `BRIEFING` is a header element, not a scene badge. A layout whose picture
+  // starts at y=0 has no header band and must pass false; otherwise the chip
+  // would sit on the footage.
+  showBriefing = true,
   // Full-bleed picture: no 880px edge exists for the chip to sit on, so it
   // takes the frame's own 60px margin (see HEADER_SLOTS.briefing.bleed*).
   bleed = false,
@@ -125,27 +133,29 @@ export const BrandBar: React.FC<{ showBrand?: boolean; bleed?: boolean }> = ({
           </span>
         </div>
       )}
-      <span
-        data-collision-box="header.briefing"
-        style={{
-          // Pinned, not flex-centred: with no lockup the row was only as tall
-          // as this chip, so its declared y was never honoured (measured 236
-          // instead of 248.5 on the ERNIE hook).
-          position: "absolute",
-          right: CANVAS.width - briefingRight,
-          top: briefingTop - HEADER_SLOTS.brand.top,
-          fontSize: 20,
-          fontWeight: 700,
-          color: COLOR.textMuted,
-          letterSpacing: "2px",
-          padding: "5px 12px",
-          background: "rgba(8,8,18,0.78)",
-          border: "1px solid rgba(255,255,255,0.25)",
-          borderRadius: 6,
-        }}
-      >
-        BRIEFING
-      </span>
+      {showBriefing && (
+        <span
+          data-collision-box="header.briefing"
+          style={{
+            // Pinned, not flex-centred: with no lockup the row was only as tall
+            // as this chip, so its declared y was never honoured (measured 236
+            // instead of 248.5 on the ERNIE hook).
+            position: "absolute",
+            right: CANVAS.width - briefingRight,
+            top: briefingTop - HEADER_SLOTS.brand.top,
+            fontSize: 20,
+            fontWeight: 700,
+            color: COLOR.textMuted,
+            letterSpacing: "2px",
+            padding: "5px 12px",
+            background: "rgba(8,8,18,0.78)",
+            border: "1px solid rgba(255,255,255,0.25)",
+            borderRadius: 6,
+          }}
+        >
+          BRIEFING
+        </span>
+      )}
     </div>
   );
 };

@@ -120,6 +120,37 @@ export function checkHookMediaQuality(media, context = {}) {
     }
   }
 
+  // The square variant is not an overlay layout: its 1080×1080 picture starts
+  // at y=0 and the copy strip sits below it. Two declarations used to survive
+  // here while doing nothing: `square` without the full-width geometry, and a
+  // badge whose header row has no room. Fail both so a future pack cannot
+  // silently drift back to "text over the shot".
+  if (m.square === true) {
+    if (!fullWidth) {
+      failures.push({
+        check: "Hook media square",
+        detail:
+          'media.square is the 1:1 full-bleed variant and requires fullWidth:true with fit:"contain"',
+        fix: 'Set fullWidth:true and fit:"contain", or drop media.square and use the 820 band.',
+      });
+    }
+    if (isMediaLed && scene?.texts?.badge) {
+      failures.push({
+        check: "Hook media square rows",
+        detail:
+          "square hook declares texts.badge — the picture starts at y=0, so the header band (badge y 220-298, brand/BRIEFING y 236-296) does not exist",
+        fix: "Drop texts.badge on a square hook (the 126px strip holds subject + bigNumber only).",
+      });
+    }
+    if (scene?.textPlacement && scene.textPlacement !== "outside-media") {
+      failures.push({
+        check: "Hook media square placement",
+        detail: `square hook declares textPlacement:"${scene.textPlacement}" — the copy is in the strip below the picture, not over it`,
+        fix: 'Set textPlacement:"outside-media" and remove textSafe (the copy is not on the shot).',
+      });
+    }
+  }
+
   // The full-width plate lives between y 916-1206, below the 1080×608 picture.
   // It holds the subject row and the locked number — the two rows every
   // shipped media-led hook uses. A third/fourth row overflows the container,
@@ -128,9 +159,13 @@ export function checkHookMediaQuality(media, context = {}) {
   if (fullWidth && scene) {
     const extraRows = ["numberLabel", "source"].filter((key) => scene.texts?.[key]);
     if (extraRows.length > 0) {
+      const under =
+        m.square === true
+          ? "the 126px strip under the 1080×1080 picture"
+          : "the plate under the 1080×608 picture";
       failures.push({
         check: "Hook media fullWidth rows",
-        detail: `full-width media-led hook declares texts.${extraRows.join(" / texts.")} — the plate under the 1080×608 picture holds subject + bigNumber only`,
+        detail: `full-width media-led hook declares texts.${extraRows.join(" / texts.")} — ${under} holds subject + bigNumber only`,
         fix: "Drop the extra rows, or declare media.fullWidth:false and keep the legacy 820 band that has room for them.",
       });
     }

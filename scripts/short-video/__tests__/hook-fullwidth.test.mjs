@@ -15,7 +15,7 @@
  *   - plate capacity: subject + number only — numberLabel/source fail.
  */
 import { describe, it, expect } from "vitest";
-import { CANVAS, MEDIA_LED, HOOK_MEDIA_LED_FULL, SAFE_ZONES } from "../lib/safe-zones.mjs";
+import { CANVAS, MEDIA_LED, HOOK_MEDIA_LED_FULL, HOOK_MEDIA_LED_SQUARE, SAFE_ZONES } from "../lib/safe-zones.mjs";
 import {
   HOOK_MEDIA_LED_LAYOUT,
   isMediaLedFullWidth,
@@ -62,6 +62,18 @@ describe("full-width media-led geometry", () => {
     expect(MEDIA_LED.full).toBeUndefined();
     expect(MEDIA_LED.mediaTop).toBe(410);
   });
+
+  it("keeps a square picture full-bleed and its copy strip below it", () => {
+    expect(HOOK_MEDIA_LED_SQUARE.pictureTop).toBe(0);
+    expect(HOOK_MEDIA_LED_SQUARE.pictureHeight).toBe(1080);
+    expect(HOOK_MEDIA_LED_SQUARE.stripTop).toBe(1080);
+    expect(HOOK_MEDIA_LED_SQUARE.stripBottom).toBe(1206);
+    expect(HOOK_MEDIA_LED_SQUARE.stripHeight).toBe(126);
+    // Nothing is drawn over the 1080×1080 shot: the strip starts at its bottom.
+    expect(HOOK_MEDIA_LED_SQUARE.stripTop).toBe(
+      HOOK_MEDIA_LED_SQUARE.pictureTop + HOOK_MEDIA_LED_SQUARE.pictureHeight,
+    );
+  });
 });
 
 describe("fullWidth predicate", () => {
@@ -83,6 +95,20 @@ describe("fullWidth predicate", () => {
   it("honours the explicit legacy opt-out and contain-only rule", () => {
     expect(isMediaLedFullWidth(hook({ media: video({ fullWidth: false }) }))).toBe(false);
     expect(isMediaLedFullWidth(hook({ media: video({ fit: "cover" }) }))).toBe(false);
+  });
+
+  it("treats a 1:1 picture as full-width only when the geometry is declared", () => {
+    expect(isMediaLedFullWidth(hook({ media: video({ square: true }) }))).toBe(true);
+    expect(
+      isMediaLedFullWidth(
+        hook({ media: video({ type: "image", path: "a.jpg", square: true }) }),
+      ),
+    ).toBe(false);
+    expect(
+      isMediaLedFullWidth(
+        hook({ media: video({ type: "image", path: "a.jpg", square: true, fullWidth: true }) }),
+      ),
+    ).toBe(true);
   });
 
   it("does not claim non-media-led, card, or chart scenes", () => {
@@ -149,6 +175,52 @@ describe("fullWidth preflight", () => {
       hook({ media: video({ type: "image", path: "a.jpg", fullWidth: true }) }),
     ]);
     expect(fails(results)).toHaveLength(0);
+  });
+
+  it("passes a square hook whose copy is outside the picture and has no badge", () => {
+    const results = checkHookMediaContract([
+      hook({
+        media: video({ square: true, fullWidth: true }),
+        textPlacement: "outside-media",
+        texts: { subject: "HAPPYWAN", bigNumber: "45 SEC" },
+      }),
+    ]);
+    expect(fails(results)).toHaveLength(0);
+  });
+
+  it("rejects a badge on a square hook — the header band does not exist", () => {
+    const results = checkHookMediaContract([
+      hook({
+        media: video({ square: true, fullWidth: true }),
+        textPlacement: "outside-media",
+        texts: { badge: "ALIBABA · CHINA AI", subject: "HAPPYWAN", bigNumber: "45 SEC" },
+      }),
+    ]);
+    const fail = fails(results).find((r) => r.check.includes("square rows"));
+    expect(fail).toBeDefined();
+    expect(fail.detail).toContain("header band");
+  });
+
+  it("rejects square without full-width geometry", () => {
+    const results = checkHookMediaContract([
+      hook({
+        media: video({ type: "image", path: "a.jpg", square: true }),
+        textPlacement: "outside-media",
+        texts: { subject: "HAPPYWAN", bigNumber: "45 SEC" },
+      }),
+    ]);
+    expect(fails(results).some((r) => r.check.includes("Hook media square"))).toBe(true);
+  });
+
+  it("rejects square declared as a lower-third overlay", () => {
+    const results = checkHookMediaContract([
+      hook({
+        media: video({ square: true, fullWidth: true }),
+        textPlacement: "lower-third",
+        texts: { subject: "HAPPYWAN", bigNumber: "45 SEC" },
+      }),
+    ]);
+    expect(fails(results).some((r) => r.check.includes("square placement"))).toBe(true);
   });
 
   it("fails numberLabel/source rows — the plate holds subject + number only", () => {

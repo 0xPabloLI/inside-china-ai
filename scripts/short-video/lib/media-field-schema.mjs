@@ -24,7 +24,7 @@ export const MEDIA_FIELD_KEYS = new Set([
   "matteColor", // solid letterbox fill for contain images; match the source edge
   "fill", // #1524: "blur" backdrop behind a contained picture (media-first or media-led fullWidth)
   "fullWidth", // #1559: full-canvas-width band on the media-led hook (video default)
-  "square", // 1:1 source in the full-width media-led hook: 1080x1080 band + bottom copy plate
+  "square", // 1:1 source in the full-width media-led hook: 1080x1080 band + 126px copy strip below it
   "focus",
   "cropFocus", // #1040: [0,1] CSS object-position ratio, not a source-space point
   "source",
@@ -214,8 +214,8 @@ export function checkMediaFieldSchema(scenes) {
     }
 
     // `square` is the 1:1 variant of the full-width media-led hook: the
-    // picture owns 1080x1080 and the subject/number sit on a plate over its
-    // bottom 260px. It only means something with fullWidth + contain.
+    // picture owns 1080x1080 and the subject/number sit in the 126px strip
+    // below it. It only means something with fullWidth + contain.
     if (media.square !== undefined) {
       if (typeof media.square !== "boolean") {
         results.push({
@@ -231,7 +231,7 @@ export function checkMediaFieldSchema(scenes) {
             level: "fail",
             category: "Media",
             check: `Media field schema: Scene ${scene.id} square is honored by its layout`,
-            detail: `media.square renders only on an effective media-led hook with fit:"contain" and fullWidth; scene ${scene.id} is ${scene.visualType}/${scene.layout ?? "no layout"}`, 
+            detail: `media.square renders only on an effective media-led hook with fit:"contain" and fullWidth; scene ${scene.id} is ${scene.visualType}/${scene.layout ?? "no layout"}`,
             fix: 'Set layout:"media-led", mediaRole:"evidence", fit:"contain" and fullWidth:true, or drop media.square.',
           });
         }

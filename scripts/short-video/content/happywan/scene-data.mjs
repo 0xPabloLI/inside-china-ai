@@ -31,15 +31,10 @@ export const scenes = [
       videoStartOffsetMs: 3000,
       audioMode: "silent-by-design",
     },
-    textPlacement: "lower-third",
-    textSafe: {
-      rect: { x: 0.0556, y: 0.5625, width: 0.8889, height: 0.0656 },
-      source: "manual",
-    },
+    textPlacement: "outside-media",
     voiceover:
       "Alibaba put a 45-second film in one prompt. One take, one scene.",
     texts: {
-      badge: "ALIBABA · CHINA AI",
       subject: "HAPPYWAN",
       bigNumber: "45 SEC",
     },
@@ -74,9 +69,9 @@ export const scenes = [
       source: "manual",
     },
     voiceover:
-      "QbitAI reported 70 refs: 50 images, 10 clips, and 10 audio tracks.",
+      "China's QbitAI reported 70 refs: 50 images, 10 clips, and 10 audio tracks.",
     voiceoverTts:
-      "QbitAI reported seventy refs: fifty images, ten clips, and ten audio tracks.",
+      "China's QbitAI reported seventy refs: fifty images, ten clips, and ten audio tracks.",
     texts: {
       result: "70 REFERENCES",
     },

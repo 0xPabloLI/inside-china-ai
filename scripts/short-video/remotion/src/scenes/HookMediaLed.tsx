@@ -24,8 +24,14 @@
  *    picture, and opt-in for images (`media.fullWidth: true`). The 16:9
  *    picture fills the canvas width — 1080×608 at y 300-908 — with a blurred
  *    copy of the same source behind the whole canvas. The badge stays in the
- *    header; subject and number move into the plate at y 916-1206, below the
+ *    header; subject and number move into the strip at y 916-1206, below the
  *    picture. Nothing overlays the shot, and no 820px bed reappears.
+ *
+ * 3. Square full-bleed (`media.square: true` + `fullWidth: true`): the 1:1
+ *    picture fills 1080×1080 from y=0 and the subject/number sit in the 126px
+ *    strip at y 1080-1206. The picture covers the header band (y 220-298), so
+ *    badge, brand and BRIEFING are all omitted. A future variant that leaves
+ *    the header band clear may keep BRIEFING; it is never drawn on the shot.
  *
  * 2026-11-25 root rule: `MediaBackground` has no `overlay` / `scrimScope`
  * capability at all. The former MEDIA_LED_DIM table is gone.
@@ -64,6 +70,128 @@ import {
 /** Content-box width of the contain media band (SAFE_ZONES left/right). */
 const MEDIA_LED_BAND_WIDTH = CANVAS.width - SAFE_ZONES.left - SAFE_ZONES.right; // 820
 
+/** Header row: brand/BRIEFING + optional badge, rendered only when clear of the picture. */
+const HookHeader: React.FC<{
+  badge?: string;
+  sceneId: string;
+  clear: boolean;
+  bleed: boolean;
+}> = ({ badge, sceneId, clear, bleed }) => {
+  if (!clear) return null;
+  return (
+    <>
+      <BrandBar showBrand={!badge} showBriefing={clear} bleed={bleed} />
+      {badge && (
+        <Slot
+          variant="kicker"
+          alignX="start"
+          top={HEADER_SLOTS.badge.top}
+          height={HEADER_SLOTS.badge.height}
+          left={HEADER_SLOTS.badge.left}
+          right={CANVAS.width - (HEADER_SLOTS.badge.left + HEADER_SLOTS.badge.width)}
+        >
+          {/* No entrance on the badge: the hook's first frame is the TikTok
+              cover, and StampIn's 2x overshoot clips the pill's left edge
+              against the 60px safe margin on frame 0. */}
+          <TextGate
+            sceneId={sceneId}
+            slotId="hook.media-led.badge"
+            slotWidth={HEADER_SLOTS.badge.width}
+            fitWidth={HEADER_SLOTS.badge.textWidth}
+          >
+            {(fontSize) => (
+              <BadgePill text={badge} fontSize={fontSize} collisionId="header.badge" />
+            )}
+          </TextGate>
+        </Slot>
+      )}
+    </>
+  );
+};
+
+/** Full-width picture layer: same-source blur behind, sharp 1080-wide band in front. */
+const FullWidthMediaLayer: React.FC<{
+  media: NonNullable<SceneData["media"]>;
+  duration: number;
+  contentDir?: string;
+  pictureTop: number;
+  pictureHeight: number;
+}> = ({ media, duration, contentDir, pictureTop, pictureHeight }) => (
+  <>
+    {media.fill !== "flat" && (
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+        <MediaBackground
+          media={{ ...media, fill: "blur" as const }}
+          duration={duration}
+          contentDir={contentDir}
+          fillOnly
+        />
+      </div>
+    )}
+    <div
+      style={{
+        position: "absolute",
+        top: pictureTop,
+        left: 0,
+        width: CANVAS.width,
+        height: pictureHeight,
+        overflow: "hidden",
+      }}
+    >
+      <MediaBackground media={media} duration={duration} contentDir={contentDir} />
+    </div>
+  </>
+);
+
+/** Legacy 820 band: contained picture in its own box, or cover with an opaque copy panel. */
+const LegacyMediaLayer: React.FC<{
+  media: NonNullable<SceneData["media"]>;
+  contain: boolean;
+  duration: number;
+  contentDir?: string;
+  band: { top: number; height: number };
+}> = ({ media, contain, duration, contentDir, band }) =>
+  contain ? (
+    <div
+      style={{
+        position: "absolute",
+        top: band.top,
+        left: SAFE_ZONES.left,
+        width: MEDIA_LED_BAND_WIDTH,
+        height: band.height,
+        overflow: "hidden",
+      }}
+    >
+      {/* The picture owns this band and is never dimmed; every text
+        row sits outside it. */}
+      <MediaBackground media={media} duration={duration} contentDir={contentDir} />
+    </div>
+  ) : (
+    <>
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+        <MediaBackground media={media} duration={duration} contentDir={contentDir} />
+      </div>
+      {/* Cover puts the strip ON the footage; give the copy its own
+          opaque surface instead of darkening the picture. */}
+      <MediaTextPanel
+        top={MEDIA_LED.strip.top}
+        bottom={MEDIA_LED.strip.top + MEDIA_LED.strip.height}
+      />
+    </>
+  );
+
+/** True when the picture's top edge leaves the header band (y 220-298) clear. */
+function headerClearsPicture(
+  hasMedia: boolean,
+  fullWidth: boolean,
+  contain: boolean,
+  pictureTop: number,
+  bandTop: number,
+): boolean {
+  const start = !hasMedia ? bandTop : fullWidth ? pictureTop : contain ? bandTop : 0;
+  return start >= HEADER_SLOTS.badge.top + HEADER_SLOTS.badge.height;
+}
+
 export const HookMediaLed: React.FC<{
   scene: SceneData;
   duration: number;
@@ -90,12 +218,17 @@ export const HookMediaLed: React.FC<{
   const contain = scene.media?.fit === "contain";
   const fullWidth = isMediaLedFullWidth(scene);
   const square = fullWidth && media?.square === true;
-  const pictureTop = square ? HOOK_MEDIA_LED_SQUARE.pictureTop : HOOK_MEDIA_LED_FULL.pictureTop;
-  const pictureHeight = square
-    ? HOOK_MEDIA_LED_SQUARE.pictureHeight
-    : HOOK_MEDIA_LED_FULL.pictureHeight;
-  const stripTop = square ? HOOK_MEDIA_LED_SQUARE.stripTop : HOOK_MEDIA_LED_FULL.stripTop;
-  const stripBottom = square ? HOOK_MEDIA_LED_SQUARE.stripBottom : HOOK_MEDIA_LED_FULL.stripBottom;
+  const geometry = square ? HOOK_MEDIA_LED_SQUARE : HOOK_MEDIA_LED_FULL;
+  const pictureTop = geometry.pictureTop;
+  const pictureHeight = geometry.pictureHeight;
+  const stripTop = geometry.stripTop;
+  const stripBottom = geometry.stripBottom;
+  // The header is a reserved band (badge y 220-298, brand/BRIEFING y 236-296).
+  // It may render only when the picture starts below it. A 1:1 full-bleed
+  // picture starts at y=0, so HappyWan-style square hooks drop the whole header
+  // rather than drawing a chip on the footage. The user's rule is "keep
+  // BRIEFING when there is room; omit it when there is not", not "always
+  // suppress it".
 
   // Contain legacy: the picture owns [mediaTop .. strip.top - 8]; the 8px gap
   // keeps the picture's bottom edge clear of the strip's first text row.
@@ -103,6 +236,13 @@ export const HookMediaLed: React.FC<{
     top: MEDIA_LED.mediaTop,
     height: MEDIA_LED.strip.top - 8 - MEDIA_LED.mediaTop,
   };
+  const headerClear = headerClearsPicture(
+    Boolean(media),
+    fullWidth,
+    contain,
+    pictureTop,
+    mediaBand.top,
+  );
 
   // ─── Copy rows, shared by both geometries ───
   // TextGate needs a [data-text-container] ancestor for its container-overflow
@@ -281,63 +421,23 @@ export const HookMediaLed: React.FC<{
   // `fill:"flat"` keeps the bare canvas instead: the picture reads as a screen
   // and no blurred duplicate of the subject fills the copy/subtitle lanes.
   const fullWidthMediaLayer = media ? (
-    <>
-      {media.fill !== "flat" && (
-        <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-          <MediaBackground
-            media={{ ...media, fill: "blur" as const }}
-            duration={duration}
-            contentDir={contentDir}
-            fillOnly
-          />
-        </div>
-      )}
-      <div
-        style={{
-          position: "absolute",
-          top: pictureTop,
-          left: 0,
-          width: CANVAS.width,
-          height: pictureHeight,
-          overflow: "hidden",
-        }}
-      >
-        <MediaBackground media={media} duration={duration} contentDir={contentDir} />
-      </div>
-    </>
+    <FullWidthMediaLayer
+      media={media}
+      duration={duration}
+      contentDir={contentDir}
+      pictureTop={pictureTop}
+      pictureHeight={pictureHeight}
+    />
   ) : null;
 
   const legacyMediaLayer = media ? (
-    <>
-      {contain ? (
-        <div
-          style={{
-            position: "absolute",
-            top: mediaBand.top,
-            left: SAFE_ZONES.left,
-            width: MEDIA_LED_BAND_WIDTH,
-            height: mediaBand.height,
-            overflow: "hidden",
-          }}
-        >
-          {/* The picture owns this band and is never dimmed; every text
-            row sits outside it. */}
-          <MediaBackground media={media} duration={duration} contentDir={contentDir} />
-        </div>
-      ) : (
-        <>
-          <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-            <MediaBackground media={media} duration={duration} contentDir={contentDir} />
-          </div>
-          {/* Cover puts the strip ON the footage; give the copy its own
-              opaque surface instead of darkening the picture. */}
-          <MediaTextPanel
-            top={MEDIA_LED.strip.top}
-            bottom={MEDIA_LED.strip.top + MEDIA_LED.strip.height}
-          />
-        </>
-      )}
-    </>
+    <LegacyMediaLayer
+      media={media}
+      contain={contain}
+      duration={duration}
+      contentDir={contentDir}
+      band={mediaBand}
+    />
   ) : null;
 
   return (
@@ -371,41 +471,16 @@ export const HookMediaLed: React.FC<{
         ) : (
           legacyMediaLayer
         )}
-        {!square && (
-          <BrandBar showBrand={!txt.badge} bleed={!!media && (fullWidth || !contain)} />
-        )}
-
-        {/* Kicker — badge pill in its own row ABOVE the picture. The square
-          variant suppresses it: a 1080×1080 picture starts at y=0 and the
-          badge would sit on the shot. */}
-        {txt.badge && !square && (
-          <Slot
-            variant="kicker"
-            alignX="start"
-            top={HEADER_SLOTS.badge.top}
-            height={HEADER_SLOTS.badge.height}
-            left={HEADER_SLOTS.badge.left}
-            right={CANVAS.width - (HEADER_SLOTS.badge.left + HEADER_SLOTS.badge.width)}
-          >
-            {/* No entrance on the badge: the hook's first frame is the TikTok
-                cover, and StampIn's 2x overshoot clips the pill's left edge
-                against the 60px safe margin on frame 0. */}
-            <TextGate
-              sceneId={sceneId}
-              slotId="hook.media-led.badge"
-              slotWidth={HEADER_SLOTS.badge.width}
-              fitWidth={HEADER_SLOTS.badge.textWidth}
-            >
-              {(fontSize) => (
-                <BadgePill
-                  text={txt.badge as string}
-                  fontSize={fontSize}
-                  collisionId="header.badge"
-                />
-              )}
-            </TextGate>
-          </Slot>
-        )}
+        {/* Header: kept only when the picture starts below the header band.
+            Full-width 16:9 starts at y=300, so brand + BRIEFING render;
+            square starts at y=0, so the whole header is omitted. This is a
+            geometry decision, not a `square` special case. */}
+        <HookHeader
+          badge={txt.badge}
+          sceneId={sceneId}
+          clear={headerClear}
+          bleed={!!media && (fullWidth || !contain)}
+        />
 
         {fullWidth ? (
           square ? (

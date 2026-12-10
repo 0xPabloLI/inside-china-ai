@@ -66,7 +66,7 @@ export interface MediaField {
    * Requires `fit: "contain"`.
    */
   fullWidth?: boolean;
-  /** 1:1 source in the full-width media-led hook: 1080x1080 picture band with the subject/number on a bottom plate. */
+  /** 1:1 source in the full-width media-led hook: 1080x1080 picture band with the subject/number in the 126px copy strip below it. */
   square?: boolean;
   /** @deprecated Replaced by protectedRegions from detectFocus() in Phase 2. Existing scene-data values still render, but new auto-analysis no longer writes this field. */
   focus?: "top" | "center" | "bottom"; // default "center" — crop focus when fit is "cover"
