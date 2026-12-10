@@ -23,7 +23,7 @@ export const MEDIA_FIELD_KEYS = new Set([
   "fit",
   "matteColor", // solid letterbox fill for contain images; match the source edge
   "fill", // #1524: "blur" backdrop behind a contained picture (media-first or media-led fullWidth)
-  "fullWidth", // #1559: full-canvas-width band on the media-led hook (video default)
+  "fullWidth", // #1559: full-canvas-width band on the media-led hook (default for contained pictures; false = legacy 820)
   "square", // 1:1 source in the full-width media-led hook: 1080x1080 band + 126px copy strip below it
   "focus",
   "cropFocus", // #1040: [0,1] CSS object-position ratio, not a source-space point

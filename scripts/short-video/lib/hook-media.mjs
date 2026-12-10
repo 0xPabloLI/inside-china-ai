@@ -171,19 +171,13 @@ export function checkHookMediaQuality(media, context = {}) {
     }
   }
 
-  // A contained video that opts out of the full-width default is not
+  // A contained picture that opts out of the full-width default is not
   // forbidden — a non-16:9 source may genuinely need the old band — but it
   // must not be silent. The ticket's report was exactly this narrow band.
-  if (
-    isMediaLed &&
-    m.type === "video" &&
-    (m.fit ?? "cover") === "contain" &&
-    m.fullWidth === false
-  ) {
+  if (isMediaLed && (m.fit ?? "cover") === "contain" && m.fullWidth === false) {
     warnings.push({
       check: "Hook media fullWidth",
-      detail:
-        "video evidence uses the legacy 820 band (fullWidth:false) — a 16:9 demo would show 820×461 inside the frame",
+      detail: `${m.type ?? "media"} evidence uses the legacy 820 band (fullWidth:false) — a 16:9 source would show 820×461 inside the frame`,
       fix: "Remove fullWidth:false to fill the canvas width, or record why the source cannot take the full-width band.",
     });
   }

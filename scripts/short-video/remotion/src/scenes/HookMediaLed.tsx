@@ -20,12 +20,13 @@
  *                  opaque surface.
  *      y 1037-1298 text strip — number (locked 110px), numberLabel, source.
  *
- * 2. Full-width band (#1559): the default for a contained VIDEO evidence
- *    picture, and opt-in for images (`media.fullWidth: true`). The 16:9
- *    picture fills the canvas width — 1080×608 at y 300-908 — with a blurred
- *    copy of the same source behind the whole canvas. The badge stays in the
- *    header; subject and number move into the strip at y 916-1206, below the
- *    picture. Nothing overlays the shot, and no 820px bed reappears.
+ * 2. Full-width band (#1559): the default for every contained evidence
+ *    picture, video or image. The 16:9 picture fills the canvas width —
+ *    1080×608 at y 300-908 — with a blurred copy of the same source behind
+ *    the whole canvas. The badge stays in the header; subject and number move
+ *    into the strip at y 916-1206, below the picture. Nothing overlays the
+ *    shot, and no 820px bed reappears. `fullWidth:false` is the explicit
+ *    legacy opt-out.
  *
  * 3. Square full-bleed (`media.square: true` + `fullWidth: true`): the 1:1
  *    picture fills 1080×1080 from y=0 and the subject/number sit in the 126px

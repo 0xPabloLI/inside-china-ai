@@ -9,8 +9,8 @@
  *
  * These tests pin the four declarations the template cannot infer:
  *   - geometry: 1080×608 picture at y 300, plate at y 916-1206;
- *   - default: contained VIDEO evidence fills the width, images keep the
- *     legacy band (the CapCut / RunningHub regression baseline);
+ *   - default: every contained evidence picture (video or image) fills the
+ *     width; `fullWidth:false` is the explicit 820-band opt-out;
  *   - schema: `fullWidth` only on an effective media-led hook, contain-only;
  *   - plate capacity: subject + number only — numberLabel/source fail.
  */
@@ -77,19 +77,19 @@ describe("full-width media-led geometry", () => {
 });
 
 describe("fullWidth predicate", () => {
-  it("defaults contained video evidence to full width", () => {
+  it("defaults every contained evidence picture to full width", () => {
     expect(isMediaLedFullWidth(hook({ media: video() }))).toBe(true);
+    expect(
+      isMediaLedFullWidth(hook({ media: video({ type: "image", path: "a.jpg" }) })),
+    ).toBe(true);
   });
 
-  it("keeps contained image evidence on the legacy 820 band unless it opts in", () => {
-    expect(isMediaLedFullWidth(hook({ media: video({ type: "image", path: "a.jpg" }) }))).toBe(
-      false,
-    );
+  it("allows an explicit image opt-out to the legacy band", () => {
     expect(
       isMediaLedFullWidth(
-        hook({ media: video({ type: "image", path: "a.jpg", fullWidth: true }) }),
+        hook({ media: video({ type: "image", path: "a.jpg", fullWidth: false }) }),
       ),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("honours the explicit legacy opt-out and contain-only rule", () => {
@@ -97,18 +97,18 @@ describe("fullWidth predicate", () => {
     expect(isMediaLedFullWidth(hook({ media: video({ fit: "cover" }) }))).toBe(false);
   });
 
-  it("treats a 1:1 picture as full-width only when the geometry is declared", () => {
+  it("defaults a 1:1 picture to full width and honours the legacy opt-out", () => {
     expect(isMediaLedFullWidth(hook({ media: video({ square: true }) }))).toBe(true);
     expect(
       isMediaLedFullWidth(
         hook({ media: video({ type: "image", path: "a.jpg", square: true }) }),
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       isMediaLedFullWidth(
-        hook({ media: video({ type: "image", path: "a.jpg", square: true, fullWidth: true }) }),
+        hook({ media: video({ type: "image", path: "a.jpg", square: true, fullWidth: false }) }),
       ),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("does not claim non-media-led, card, or chart scenes", () => {
@@ -170,7 +170,7 @@ describe("fullWidth preflight", () => {
     expect(levels(results)).not.toContain("warn");
   });
 
-  it("passes an image that opts into the full-width band", () => {
+  it("passes an image on the default full-width band", () => {
     const results = checkHookMediaContract([
       hook({ media: video({ type: "image", path: "a.jpg", fullWidth: true }) }),
     ]);
@@ -204,7 +204,7 @@ describe("fullWidth preflight", () => {
   it("rejects square without full-width geometry", () => {
     const results = checkHookMediaContract([
       hook({
-        media: video({ type: "image", path: "a.jpg", square: true }),
+        media: video({ type: "image", path: "a.jpg", square: true, fullWidth: false }),
         textPlacement: "outside-media",
         texts: { subject: "HAPPYWAN", bigNumber: "45 SEC" },
       }),
@@ -242,12 +242,19 @@ describe("fullWidth preflight", () => {
     expect(warn.detail).toContain("legacy 820 band");
   });
 
-  it("keeps the legacy band for images without the flag", () => {
+  it("passes an image on the default full-width band", () => {
     const results = checkHookMediaContract([
       hook({ media: video({ type: "image", path: "a.jpg" }) }),
     ]);
     expect(fails(results)).toHaveLength(0);
     expect(results.some((r) => r.level === "warn" && r.check.includes("fullWidth"))).toBe(false);
+  });
+
+  it("keeps an explicit image opt-out on the legacy band", () => {
+    const results = checkHookMediaContract([
+      hook({ media: video({ type: "image", path: "a.jpg", fullWidth: false }) }),
+    ]);
+    expect(fails(results)).toHaveLength(0);
   });
 });
 
