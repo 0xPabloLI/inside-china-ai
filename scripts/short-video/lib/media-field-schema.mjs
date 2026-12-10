@@ -23,7 +23,8 @@ export const MEDIA_FIELD_KEYS = new Set([
   "fit",
   "matteColor", // solid letterbox fill for contain images; match the source edge
   "fill", // #1524: "blur" backdrop behind a contained picture (media-first or media-led fullWidth)
-  "fullWidth", // #1559: full-canvas-width band on the media-led hook (video default)
+  "fullWidth", // #1559: full-canvas-width band on the media-led hook (default for contained pictures; false = legacy 820)
+  "square", // 1:1 source in the full-width media-led hook: 1080x1080 band + 126px copy strip below it
   "focus",
   "cropFocus", // #1040: [0,1] CSS object-position ratio, not a source-space point
   "source",
@@ -207,6 +208,31 @@ export function checkMediaFieldSchema(scenes) {
             check: `Media field schema: Scene ${scene.id} fullWidth is honored by its layout`,
             detail: `media.fullWidth renders only on an effective media-led hook with an evidence picture and fit:"contain"; scene ${scene.id} is ${scene.visualType}/${scene.layout ?? "no layout"}, mediaRole ${scene.mediaRole ?? "unset"}, fit "${media.fit ?? "cover"}"${scene.info?.chart ? `, chart "${scene.info.chart}"` : ""} — the declaration would have no effect`,
             fix: 'Move the picture to layout "media-led" with mediaRole:"evidence" and fit:"contain", or drop media.fullWidth.',
+          });
+        }
+      }
+    }
+
+    // `square` is the 1:1 variant of the full-width media-led hook: the
+    // picture owns 1080x1080 and the subject/number sit in the 126px strip
+    // below it. It only means something with fullWidth + contain.
+    if (media.square !== undefined) {
+      if (typeof media.square !== "boolean") {
+        results.push({
+          level: "fail",
+          category: "Media",
+          check: `Media field schema: Scene ${scene.id} square is a boolean`,
+          detail: `media.square must be true or false, got ${shown(media.square)} (${typeof media.square})`,
+          fix: "Use `square: true` for a 1:1 full-width hook, or drop the field.",
+        });
+      } else if (media.square === true) {
+        if (!isMediaLedFullWidth(scene)) {
+          results.push({
+            level: "fail",
+            category: "Media",
+            check: `Media field schema: Scene ${scene.id} square is honored by its layout`,
+            detail: `media.square renders only on an effective media-led hook with fit:"contain" and fullWidth; scene ${scene.id} is ${scene.visualType}/${scene.layout ?? "no layout"}`,
+            fix: 'Set layout:"media-led", mediaRole:"evidence", fit:"contain" and fullWidth:true, or drop media.square.',
           });
         }
       }

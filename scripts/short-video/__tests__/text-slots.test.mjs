@@ -661,7 +661,7 @@ describe("hook media-led layout contract (2026-11-15)", () => {
     expect(isMediaLedHook(undefined)).toBe(false);
   });
 
-  it("isMediaLedFullWidth defaults video evidence to full width and keeps images legacy (#1559)", () => {
+  it("isMediaLedFullWidth defaults every contained evidence picture to full width (#1559)", () => {
     const base = {
       visualType: "hook",
       layout: "media-led",
@@ -671,9 +671,9 @@ describe("hook media-led layout contract (2026-11-15)", () => {
     // The official-demo case: a contained video fills the canvas width with no
     // opt-in.
     expect(isMediaLedFullWidth(base)).toBe(true);
-    // An image keeps the 820 band unless it asks for the variant — the
-    // CapCut / RunningHub regression baseline.
-    expect(isMediaLedFullWidth({ ...base, media: { ...base.media, type: "image" } })).toBe(false);
+    // Images now share the same default; `fullWidth:false` is the explicit
+    // legacy 820 band.
+    expect(isMediaLedFullWidth({ ...base, media: { ...base.media, type: "image" } })).toBe(true);
     expect(
       isMediaLedFullWidth({
         ...base,

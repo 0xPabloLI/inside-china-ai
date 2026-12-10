@@ -275,6 +275,8 @@ export function formatMediaObject(media, propertyIndent = "  ", options = {}) {
     lines.push(`${fieldIndent}fill: ${stringField("fill", media.fill)},`);
   if (media.fullWidth !== undefined)
     lines.push(`${fieldIndent}fullWidth: ${booleanField("fullWidth", media.fullWidth)},`);
+  if (media.square !== undefined)
+    lines.push(`${fieldIndent}square: ${booleanField("square", media.square)},`);
   if (media.animation !== undefined)
     lines.push(`${fieldIndent}animation: ${stringField("animation", media.animation)},`);
   if (media.volume !== undefined)

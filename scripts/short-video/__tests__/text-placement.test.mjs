@@ -91,6 +91,13 @@ describe("inferTextPlacement", () => {
     expect(inferTextPlacement(hook())).toBe("outside-media");
   });
 
+  it("reads a square full-width hook as copy outside the picture", () => {
+    const scene = hook({
+      media: { ...hook().media, square: true, fullWidth: true },
+    });
+    expect(inferTextPlacement(scene)).toBe("outside-media");
+  });
+
   it("reads a cover media-led hook as a lower-third", () => {
     expect(inferTextPlacement(hook({ media: { ...hook().media, fit: "cover" } }))).toBe(
       "lower-third",
@@ -243,6 +250,14 @@ describe("checkTextPlacement", () => {
 
   it("checks a contained media-led hook as outside-media", () => {
     const scene = hook({ textPlacement: "outside-media" });
+    expect(fails(checkTextPlacement([scene], { createdAt: TEXT_PLACEMENT_SINCE }))).toEqual([]);
+  });
+
+  it("checks a square full-width hook as outside-media", () => {
+    const scene = hook({
+      media: { ...hook().media, square: true, fullWidth: true },
+      textPlacement: "outside-media",
+    });
     expect(fails(checkTextPlacement([scene], { createdAt: TEXT_PLACEMENT_SINCE }))).toEqual([]);
   });
 
