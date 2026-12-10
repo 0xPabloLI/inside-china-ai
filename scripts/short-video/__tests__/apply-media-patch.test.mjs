@@ -1511,6 +1511,7 @@ describe("#846 manual apply: structure-aware rewrite, evidence guard, single for
       matteColor: "#ffffff",
       fill: "blur",
       fullWidth: true,
+      square: true,
       focus: "left",
       animation: "fade",
       volume: 0.08,

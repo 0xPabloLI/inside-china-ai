@@ -144,6 +144,11 @@ export function inferTextPlacement(scene) {
 
   if (scene.visualType === "hook") {
     if (isMediaLedHook(scene)) {
+      // Every contained media-led hook keeps its copy outside the picture.
+      // The square variant is not an exception: its 1080x1080 picture ends at
+      // y=1080 and the subject/number sit in the 126px strip below it. Calling
+      // that "lower-third" made the declaration contract describe an overlay
+      // the renderer never drew.
       return (scene.media.fit ?? "cover") === "contain" ? "outside-media" : "lower-third";
     }
     // A hook drops non-evidence media (renderableMedia returns null), so the

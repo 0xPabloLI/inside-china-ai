@@ -185,6 +185,10 @@ const MEDIA_LED_CONTAIN_SCENE: SceneData = {
     fit: "contain",
     animation: "none",
     source: "FIXTURE",
+    // This fixture is the legacy 820-band pixel probe. Images now default to
+    // full width too, so the probe opts out explicitly; the full variant below
+    // turns it back on.
+    fullWidth: false,
   },
   texts: {
     badge: "BREAKING ANALYSIS",
@@ -302,9 +306,9 @@ const BASELINE_SCENES: Record<string, SceneData> = {
   "baseline-hook-media-led-full": {
     ...MEDIA_LED_CONTAIN_SCENE,
     id: 33,
-    // #1559: an image opts into the full-width band explicitly; a video would
-    // take it by default. The pixel probe below proves the 820 side margins
-    // are gone without changing the legacy image baseline.
+    // #1559: images now default to the full-width band; the legacy contain
+    // probe above opts out with fullWidth:false, and this variant turns it on.
+    // The pixel probe below proves the 820 side margins are gone.
     media: {
       type: "image",
       path: SCENE_GATE_PHOTO,

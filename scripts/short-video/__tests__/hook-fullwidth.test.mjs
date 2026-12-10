@@ -9,13 +9,19 @@
  *
  * These tests pin the four declarations the template cannot infer:
  *   - geometry: 1080×608 picture at y 300, plate at y 916-1206;
- *   - default: contained VIDEO evidence fills the width, images keep the
- *     legacy band (the CapCut / RunningHub regression baseline);
+ *   - default: every contained evidence picture (video or image) fills the
+ *     width; `fullWidth:false` is the explicit 820-band opt-out;
  *   - schema: `fullWidth` only on an effective media-led hook, contain-only;
  *   - plate capacity: subject + number only — numberLabel/source fail.
  */
 import { describe, it, expect } from "vitest";
-import { CANVAS, MEDIA_LED, HOOK_MEDIA_LED_FULL, SAFE_ZONES } from "../lib/safe-zones.mjs";
+import {
+  CANVAS,
+  MEDIA_LED,
+  HOOK_MEDIA_LED_FULL,
+  HOOK_MEDIA_LED_SQUARE,
+  SAFE_ZONES,
+} from "../lib/safe-zones.mjs";
 import {
   HOOK_MEDIA_LED_LAYOUT,
   isMediaLedFullWidth,
@@ -62,27 +68,51 @@ describe("full-width media-led geometry", () => {
     expect(MEDIA_LED.full).toBeUndefined();
     expect(MEDIA_LED.mediaTop).toBe(410);
   });
+
+  it("keeps a square picture full-bleed and its copy strip below it", () => {
+    expect(HOOK_MEDIA_LED_SQUARE.pictureTop).toBe(0);
+    expect(HOOK_MEDIA_LED_SQUARE.pictureHeight).toBe(1080);
+    expect(HOOK_MEDIA_LED_SQUARE.stripTop).toBe(1080);
+    expect(HOOK_MEDIA_LED_SQUARE.stripBottom).toBe(1206);
+    expect(HOOK_MEDIA_LED_SQUARE.stripHeight).toBe(126);
+    // Nothing is drawn over the 1080×1080 shot: the strip starts at its bottom.
+    expect(HOOK_MEDIA_LED_SQUARE.stripTop).toBe(
+      HOOK_MEDIA_LED_SQUARE.pictureTop + HOOK_MEDIA_LED_SQUARE.pictureHeight,
+    );
+  });
 });
 
 describe("fullWidth predicate", () => {
-  it("defaults contained video evidence to full width", () => {
+  it("defaults every contained evidence picture to full width", () => {
     expect(isMediaLedFullWidth(hook({ media: video() }))).toBe(true);
+    expect(isMediaLedFullWidth(hook({ media: video({ type: "image", path: "a.jpg" }) }))).toBe(
+      true,
+    );
   });
 
-  it("keeps contained image evidence on the legacy 820 band unless it opts in", () => {
-    expect(isMediaLedFullWidth(hook({ media: video({ type: "image", path: "a.jpg" }) }))).toBe(
-      false,
-    );
+  it("allows an explicit image opt-out to the legacy band", () => {
     expect(
       isMediaLedFullWidth(
-        hook({ media: video({ type: "image", path: "a.jpg", fullWidth: true }) }),
+        hook({ media: video({ type: "image", path: "a.jpg", fullWidth: false }) }),
       ),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("honours the explicit legacy opt-out and contain-only rule", () => {
     expect(isMediaLedFullWidth(hook({ media: video({ fullWidth: false }) }))).toBe(false);
     expect(isMediaLedFullWidth(hook({ media: video({ fit: "cover" }) }))).toBe(false);
+  });
+
+  it("defaults a 1:1 picture to full width and honours the legacy opt-out", () => {
+    expect(isMediaLedFullWidth(hook({ media: video({ square: true }) }))).toBe(true);
+    expect(
+      isMediaLedFullWidth(hook({ media: video({ type: "image", path: "a.jpg", square: true }) })),
+    ).toBe(true);
+    expect(
+      isMediaLedFullWidth(
+        hook({ media: video({ type: "image", path: "a.jpg", square: true, fullWidth: false }) }),
+      ),
+    ).toBe(false);
   });
 
   it("does not claim non-media-led, card, or chart scenes", () => {
@@ -144,11 +174,57 @@ describe("fullWidth preflight", () => {
     expect(levels(results)).not.toContain("warn");
   });
 
-  it("passes an image that opts into the full-width band", () => {
+  it("passes an image on the default full-width band", () => {
     const results = checkHookMediaContract([
       hook({ media: video({ type: "image", path: "a.jpg", fullWidth: true }) }),
     ]);
     expect(fails(results)).toHaveLength(0);
+  });
+
+  it("passes a square hook whose copy is outside the picture and has no badge", () => {
+    const results = checkHookMediaContract([
+      hook({
+        media: video({ square: true, fullWidth: true }),
+        textPlacement: "outside-media",
+        texts: { subject: "HAPPYWAN", bigNumber: "45 SEC" },
+      }),
+    ]);
+    expect(fails(results)).toHaveLength(0);
+  });
+
+  it("rejects a badge on a square hook — the header band does not exist", () => {
+    const results = checkHookMediaContract([
+      hook({
+        media: video({ square: true, fullWidth: true }),
+        textPlacement: "outside-media",
+        texts: { badge: "ALIBABA · CHINA AI", subject: "HAPPYWAN", bigNumber: "45 SEC" },
+      }),
+    ]);
+    const fail = fails(results).find((r) => r.check.includes("square rows"));
+    expect(fail).toBeDefined();
+    expect(fail.detail).toContain("header band");
+  });
+
+  it("rejects square without full-width geometry", () => {
+    const results = checkHookMediaContract([
+      hook({
+        media: video({ type: "image", path: "a.jpg", square: true, fullWidth: false }),
+        textPlacement: "outside-media",
+        texts: { subject: "HAPPYWAN", bigNumber: "45 SEC" },
+      }),
+    ]);
+    expect(fails(results).some((r) => r.check.includes("Hook media square"))).toBe(true);
+  });
+
+  it("rejects square declared as a lower-third overlay", () => {
+    const results = checkHookMediaContract([
+      hook({
+        media: video({ square: true, fullWidth: true }),
+        textPlacement: "lower-third",
+        texts: { subject: "HAPPYWAN", bigNumber: "45 SEC" },
+      }),
+    ]);
+    expect(fails(results).some((r) => r.check.includes("square placement"))).toBe(true);
   });
 
   it("fails numberLabel/source rows — the plate holds subject + number only", () => {
@@ -170,12 +246,19 @@ describe("fullWidth preflight", () => {
     expect(warn.detail).toContain("legacy 820 band");
   });
 
-  it("keeps the legacy band for images without the flag", () => {
+  it("passes an image on the default full-width band", () => {
     const results = checkHookMediaContract([
       hook({ media: video({ type: "image", path: "a.jpg" }) }),
     ]);
     expect(fails(results)).toHaveLength(0);
     expect(results.some((r) => r.level === "warn" && r.check.includes("fullWidth"))).toBe(false);
+  });
+
+  it("keeps an explicit image opt-out on the legacy band", () => {
+    const results = checkHookMediaContract([
+      hook({ media: video({ type: "image", path: "a.jpg", fullWidth: false }) }),
+    ]);
+    expect(fails(results)).toHaveLength(0);
   });
 });
 
