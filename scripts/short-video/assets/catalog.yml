@@ -395,18 +395,7 @@
   width: 750
   height: 431
   used_in: [qwen4-max-release/S7]
-  keywords:
-    [
-      qwen,
-      qwen4-max,
-      alibaba,
-      industrial,
-      manufacturing,
-      car parts,
-      475 minutes,
-      24 minutes,
-      official,
-    ]
+  keywords: [qwen, qwen4-max, alibaba, industrial, manufacturing, car parts, 475 minutes, 24 minutes, official]
 
 - file: content/qwen4-max-release/assets/qwen4max-architecture.jpg
   type: image
@@ -416,19 +405,7 @@
   width: 1080
   height: 1112
   used_in: [qwen4-max-release/S3]
-  keywords:
-    [
-      qwen,
-      qwen4-max,
-      alibaba,
-      architecture,
-      gdn,
-      qsa,
-      gated delta net,
-      sparse attention,
-      gated residual,
-      n-gram embedding,
-    ]
+  keywords: [qwen, qwen4-max, alibaba, architecture, gdn, qsa, gated delta net, sparse attention, gated residual, n-gram embedding]
 
 # ---------------------------------------------------------------------------
 # Company b-roll library — AgiBot / 智元
@@ -446,19 +423,7 @@
   company: agibot
   broll_role: [workfloor, product]
   used_in: [agibot-funding-600b/S1]
-  keywords:
-    [
-      agibot,
-      智元,
-      a3 ultra,
-      humanoid,
-      robot,
-      laundry,
-      folding,
-      workfloor,
-      product demo,
-      embodied ai,
-    ]
+  keywords: [agibot, 智元, a3 ultra, humanoid, robot, laundry, folding, workfloor, product demo, embodied ai]
 
 - file: assets/company/agibot/agibot-a3-ultra-lineup.mp4
   type: video
@@ -470,8 +435,7 @@
   company: agibot
   broll_role: [event, product]
   used_in: [agibot-funding-600b/S2]
-  keywords:
-    [agibot, 智元, 20000, mass production, humanoid, robot lineup, milestone, scale, factory]
+  keywords: [agibot, 智元, 20000, mass production, humanoid, robot lineup, milestone, scale, factory]
 
 - file: assets/company/agibot/agibot-a3-ultra-mobility.mp4
   type: video
@@ -703,8 +667,7 @@
   height: 1080
   broll_role: [evidence, science]
   used_in: [quantum-stackbot/S1]
-  keywords:
-    [quantum, twisted bilayer graphene, magic angle, stacking, heterostructure, shanxi university]
+  keywords: [quantum, twisted bilayer graphene, magic angle, stacking, heterostructure, shanxi university]
 
 - file: content/quantum-stackbot/assets/afm-moire.jpg
   type: image
@@ -816,6 +779,8 @@
   used_in: [quantum-stackbot/S6]
   keywords: [quantum, superconductivity, phase map, dV/dI, magic angle, 50 mk]
 
+
+
 # --- vertical pool: agibot/GLGBvQFsDn0 (2026-12-04) ---
 - file: assets/vertical/agibot/GLGBvQFsDn0/clip.mp4
   type: video
@@ -829,7 +794,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/GLGBvQFsDn0
   rights: editorial_credit
-  captured_at: "2026-12-04T00:47:26.433Z"
+  captured_at: '2026-12-04T00:47:26.433Z'
   width: 1080
   height: 1920
   used_in: []
@@ -840,7 +805,7 @@
     - out
     - agibot
     - g2
-    - "24"
+    - '24'
     - hour
     - convenience
     - store
@@ -857,7 +822,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/GLGBvQFsDn0
   rights: editorial_credit
-  captured_at: "2026-12-04T00:47:26.433Z"
+  captured_at: '2026-12-04T00:47:26.433Z'
   width: 720
   height: 1280
   used_in: []
@@ -868,7 +833,7 @@
     - out
     - agibot
     - g2
-    - "24"
+    - '24'
     - hour
     - convenience
     - store
@@ -885,7 +850,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/GLGBvQFsDn0
   rights: editorial_credit
-  captured_at: "2026-12-04T00:47:26.433Z"
+  captured_at: '2026-12-04T00:47:26.433Z'
   width: 720
   height: 1280
   used_in: []
@@ -896,7 +861,7 @@
     - out
     - agibot
     - g2
-    - "24"
+    - '24'
     - hour
     - convenience
     - store
@@ -913,7 +878,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/GLGBvQFsDn0
   rights: editorial_credit
-  captured_at: "2026-12-04T00:47:26.433Z"
+  captured_at: '2026-12-04T00:47:26.433Z'
   width: 720
   height: 1280
   used_in: []
@@ -924,7 +889,7 @@
     - out
     - agibot
     - g2
-    - "24"
+    - '24'
     - hour
     - convenience
     - store
@@ -943,7 +908,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/VcknGrmxR-s
   rights: editorial_credit
-  captured_at: "2026-12-04T00:49:11.655Z"
+  captured_at: '2026-12-04T00:49:11.655Z'
   width: 1080
   height: 1920
   used_in: []
@@ -953,7 +918,7 @@
     - agibot
     - partner
     - conference
-    - "2026"
+    - '2026'
     - our
     - visual
     - guide
@@ -969,7 +934,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/VcknGrmxR-s
   rights: editorial_credit
-  captured_at: "2026-12-04T00:49:11.655Z"
+  captured_at: '2026-12-04T00:49:11.655Z'
   width: 720
   height: 1280
   used_in: []
@@ -979,7 +944,7 @@
     - agibot
     - partner
     - conference
-    - "2026"
+    - '2026'
     - our
     - visual
     - guide
@@ -995,7 +960,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/VcknGrmxR-s
   rights: editorial_credit
-  captured_at: "2026-12-04T00:49:11.655Z"
+  captured_at: '2026-12-04T00:49:11.655Z'
   width: 720
   height: 1280
   used_in: []
@@ -1005,7 +970,7 @@
     - agibot
     - partner
     - conference
-    - "2026"
+    - '2026'
     - our
     - visual
     - guide
@@ -1021,7 +986,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/VcknGrmxR-s
   rights: editorial_credit
-  captured_at: "2026-12-04T00:49:11.655Z"
+  captured_at: '2026-12-04T00:49:11.655Z'
   width: 720
   height: 1280
   used_in: []
@@ -1031,7 +996,7 @@
     - agibot
     - partner
     - conference
-    - "2026"
+    - '2026'
     - our
     - visual
     - guide
@@ -1049,7 +1014,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/n44T8P8M0uk
   rights: editorial_credit
-  captured_at: "2026-12-04T00:49:35.571Z"
+  captured_at: '2026-12-04T00:49:35.571Z'
   width: 1080
   height: 1920
   used_in: []
@@ -1057,9 +1022,9 @@
     - agibot
     - partner
     - conference
-    - "2026"
+    - '2026'
     - april
-    - "17"
+    - '17'
     - shanghai
 - file: assets/vertical/agibot/n44T8P8M0uk/frame-01.jpg
   type: image
@@ -1073,7 +1038,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/n44T8P8M0uk
   rights: editorial_credit
-  captured_at: "2026-12-04T00:49:35.571Z"
+  captured_at: '2026-12-04T00:49:35.571Z'
   width: 720
   height: 1280
   used_in: []
@@ -1081,9 +1046,9 @@
     - agibot
     - partner
     - conference
-    - "2026"
+    - '2026'
     - april
-    - "17"
+    - '17'
     - shanghai
 - file: assets/vertical/agibot/n44T8P8M0uk/frame-02.jpg
   type: image
@@ -1097,7 +1062,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/n44T8P8M0uk
   rights: editorial_credit
-  captured_at: "2026-12-04T00:49:35.571Z"
+  captured_at: '2026-12-04T00:49:35.571Z'
   width: 720
   height: 1280
   used_in: []
@@ -1105,9 +1070,9 @@
     - agibot
     - partner
     - conference
-    - "2026"
+    - '2026'
     - april
-    - "17"
+    - '17'
     - shanghai
 - file: assets/vertical/agibot/n44T8P8M0uk/frame-03.jpg
   type: image
@@ -1121,7 +1086,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/n44T8P8M0uk
   rights: editorial_credit
-  captured_at: "2026-12-04T00:49:35.571Z"
+  captured_at: '2026-12-04T00:49:35.571Z'
   width: 720
   height: 1280
   used_in: []
@@ -1129,9 +1094,9 @@
     - agibot
     - partner
     - conference
-    - "2026"
+    - '2026'
     - april
-    - "17"
+    - '17'
     - shanghai
 
 # --- vertical pool: agibot/7dap6wuqmVg (2026-12-04) ---
@@ -1147,7 +1112,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/7dap6wuqmVg
   rights: editorial_credit
-  captured_at: "2026-12-04T00:50:07.304Z"
+  captured_at: '2026-12-04T00:50:07.304Z'
   width: 1080
   height: 1920
   used_in: []
@@ -1169,7 +1134,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/7dap6wuqmVg
   rights: editorial_credit
-  captured_at: "2026-12-04T00:50:07.304Z"
+  captured_at: '2026-12-04T00:50:07.304Z'
   width: 720
   height: 1280
   used_in: []
@@ -1191,7 +1156,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/7dap6wuqmVg
   rights: editorial_credit
-  captured_at: "2026-12-04T00:50:07.304Z"
+  captured_at: '2026-12-04T00:50:07.304Z'
   width: 720
   height: 1280
   used_in: []
@@ -1213,7 +1178,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/7dap6wuqmVg
   rights: editorial_credit
-  captured_at: "2026-12-04T00:50:07.304Z"
+  captured_at: '2026-12-04T00:50:07.304Z'
   width: 720
   height: 1280
   used_in: []
@@ -1237,21 +1202,21 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/IyQNQfipgsE
   rights: editorial_credit
-  captured_at: "2026-12-04T00:50:29.973Z"
+  captured_at: '2026-12-04T00:50:29.973Z'
   width: 880
   height: 1920
   used_in: []
   keywords:
     - agibot
     - hits
-    - "10"
-    - "000"
+    - '10'
+    - '000'
     - general
     - purpose
     - embodied
     - robots
     - rolled
-    - "off"
+    - 'off'
     - line
 - file: assets/vertical/agibot/IyQNQfipgsE/frame-01.jpg
   type: image
@@ -1265,21 +1230,21 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/IyQNQfipgsE
   rights: editorial_credit
-  captured_at: "2026-12-04T00:50:29.973Z"
+  captured_at: '2026-12-04T00:50:29.973Z'
   width: 720
   height: 1570
   used_in: []
   keywords:
     - agibot
     - hits
-    - "10"
-    - "000"
+    - '10'
+    - '000'
     - general
     - purpose
     - embodied
     - robots
     - rolled
-    - "off"
+    - 'off'
     - line
 - file: assets/vertical/agibot/IyQNQfipgsE/frame-02.jpg
   type: image
@@ -1293,21 +1258,21 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/IyQNQfipgsE
   rights: editorial_credit
-  captured_at: "2026-12-04T00:50:29.973Z"
+  captured_at: '2026-12-04T00:50:29.973Z'
   width: 720
   height: 1570
   used_in: []
   keywords:
     - agibot
     - hits
-    - "10"
-    - "000"
+    - '10'
+    - '000'
     - general
     - purpose
     - embodied
     - robots
     - rolled
-    - "off"
+    - 'off'
     - line
 - file: assets/vertical/agibot/IyQNQfipgsE/frame-03.jpg
   type: image
@@ -1321,21 +1286,21 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/IyQNQfipgsE
   rights: editorial_credit
-  captured_at: "2026-12-04T00:50:29.973Z"
+  captured_at: '2026-12-04T00:50:29.973Z'
   width: 720
   height: 1570
   used_in: []
   keywords:
     - agibot
     - hits
-    - "10"
-    - "000"
+    - '10'
+    - '000'
     - general
     - purpose
     - embodied
     - robots
     - rolled
-    - "off"
+    - 'off'
     - line
 
 # --- vertical pool: agibot/yHcpwb13fhM (2026-12-04) ---
@@ -1351,7 +1316,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/yHcpwb13fhM
   rights: editorial_credit
-  captured_at: "2026-12-04T00:50:55.434Z"
+  captured_at: '2026-12-04T00:50:55.434Z'
   width: 1080
   height: 1920
   used_in: []
@@ -1379,7 +1344,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/yHcpwb13fhM
   rights: editorial_credit
-  captured_at: "2026-12-04T00:50:55.434Z"
+  captured_at: '2026-12-04T00:50:55.434Z'
   width: 720
   height: 1280
   used_in: []
@@ -1407,7 +1372,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/yHcpwb13fhM
   rights: editorial_credit
-  captured_at: "2026-12-04T00:50:55.434Z"
+  captured_at: '2026-12-04T00:50:55.434Z'
   width: 720
   height: 1280
   used_in: []
@@ -1435,7 +1400,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/yHcpwb13fhM
   rights: editorial_credit
-  captured_at: "2026-12-04T00:50:55.434Z"
+  captured_at: '2026-12-04T00:50:55.434Z'
   width: 720
   height: 1280
   used_in: []
@@ -1465,7 +1430,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/RPc7WVYDQ8w
   rights: editorial_credit
-  captured_at: "2026-12-04T00:53:26.887Z"
+  captured_at: '2026-12-04T00:53:26.887Z'
   width: 1080
   height: 1920
   used_in: []
@@ -1487,7 +1452,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/RPc7WVYDQ8w
   rights: editorial_credit
-  captured_at: "2026-12-04T00:53:26.887Z"
+  captured_at: '2026-12-04T00:53:26.887Z'
   width: 720
   height: 1280
   used_in: []
@@ -1509,7 +1474,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/RPc7WVYDQ8w
   rights: editorial_credit
-  captured_at: "2026-12-04T00:53:26.887Z"
+  captured_at: '2026-12-04T00:53:26.887Z'
   width: 720
   height: 1280
   used_in: []
@@ -1531,7 +1496,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/RPc7WVYDQ8w
   rights: editorial_credit
-  captured_at: "2026-12-04T00:53:26.887Z"
+  captured_at: '2026-12-04T00:53:26.887Z'
   width: 720
   height: 1280
   used_in: []
@@ -1555,7 +1520,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/0ulTaXW24pw
   rights: editorial_credit
-  captured_at: "2026-12-04T00:54:27.839Z"
+  captured_at: '2026-12-04T00:54:27.839Z'
   width: 1080
   height: 1920
   used_in: []
@@ -1577,7 +1542,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/0ulTaXW24pw
   rights: editorial_credit
-  captured_at: "2026-12-04T00:54:27.839Z"
+  captured_at: '2026-12-04T00:54:27.839Z'
   width: 720
   height: 1280
   used_in: []
@@ -1599,7 +1564,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/0ulTaXW24pw
   rights: editorial_credit
-  captured_at: "2026-12-04T00:54:27.839Z"
+  captured_at: '2026-12-04T00:54:27.839Z'
   width: 720
   height: 1280
   used_in: []
@@ -1621,7 +1586,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/0ulTaXW24pw
   rights: editorial_credit
-  captured_at: "2026-12-04T00:54:27.839Z"
+  captured_at: '2026-12-04T00:54:27.839Z'
   width: 720
   height: 1280
   used_in: []
@@ -1645,7 +1610,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/Hes-QtkBu14
   rights: editorial_credit
-  captured_at: "2026-12-04T00:56:15.117Z"
+  captured_at: '2026-12-04T00:56:15.117Z'
   width: 1080
   height: 1920
   used_in: []
@@ -1667,7 +1632,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/Hes-QtkBu14
   rights: editorial_credit
-  captured_at: "2026-12-04T00:56:15.117Z"
+  captured_at: '2026-12-04T00:56:15.117Z'
   width: 720
   height: 1280
   used_in: []
@@ -1689,7 +1654,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/Hes-QtkBu14
   rights: editorial_credit
-  captured_at: "2026-12-04T00:56:15.117Z"
+  captured_at: '2026-12-04T00:56:15.117Z'
   width: 720
   height: 1280
   used_in: []
@@ -1711,7 +1676,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/Hes-QtkBu14
   rights: editorial_credit
-  captured_at: "2026-12-04T00:56:15.117Z"
+  captured_at: '2026-12-04T00:56:15.117Z'
   width: 720
   height: 1280
   used_in: []
@@ -1735,7 +1700,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/2qpMtZd7b1c
   rights: editorial_credit
-  captured_at: "2026-12-04T00:58:34.420Z"
+  captured_at: '2026-12-04T00:58:34.420Z'
   width: 1080
   height: 1920
   used_in: []
@@ -1757,7 +1722,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/2qpMtZd7b1c
   rights: editorial_credit
-  captured_at: "2026-12-04T00:58:34.420Z"
+  captured_at: '2026-12-04T00:58:34.420Z'
   width: 720
   height: 1280
   used_in: []
@@ -1779,7 +1744,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/2qpMtZd7b1c
   rights: editorial_credit
-  captured_at: "2026-12-04T00:58:34.420Z"
+  captured_at: '2026-12-04T00:58:34.420Z'
   width: 720
   height: 1280
   used_in: []
@@ -1801,7 +1766,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/2qpMtZd7b1c
   rights: editorial_credit
-  captured_at: "2026-12-04T00:58:34.420Z"
+  captured_at: '2026-12-04T00:58:34.420Z'
   width: 720
   height: 1280
   used_in: []
@@ -1825,7 +1790,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/KsSV50zL4f0
   rights: editorial_credit
-  captured_at: "2026-12-04T01:00:22.479Z"
+  captured_at: '2026-12-04T01:00:22.479Z'
   width: 1080
   height: 1920
   used_in: []
@@ -1855,7 +1820,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/KsSV50zL4f0
   rights: editorial_credit
-  captured_at: "2026-12-04T01:00:22.479Z"
+  captured_at: '2026-12-04T01:00:22.479Z'
   width: 720
   height: 1280
   used_in: []
@@ -1885,7 +1850,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/KsSV50zL4f0
   rights: editorial_credit
-  captured_at: "2026-12-04T01:00:22.479Z"
+  captured_at: '2026-12-04T01:00:22.479Z'
   width: 720
   height: 1280
   used_in: []
@@ -1915,7 +1880,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/KsSV50zL4f0
   rights: editorial_credit
-  captured_at: "2026-12-04T01:00:22.479Z"
+  captured_at: '2026-12-04T01:00:22.479Z'
   width: 720
   height: 1280
   used_in: []
@@ -1947,14 +1912,14 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/b63BjFpWiBM
   rights: editorial_credit
-  captured_at: "2026-12-04T01:01:13.762Z"
+  captured_at: '2026-12-04T01:01:13.762Z'
   width: 1080
   height: 1920
   used_in: []
   keywords:
     - de
     - abril
-    - "2026"
+    - '2026'
     - byd
 - file: assets/vertical/byd/b63BjFpWiBM/frame-01.jpg
   type: image
@@ -1968,14 +1933,14 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/b63BjFpWiBM
   rights: editorial_credit
-  captured_at: "2026-12-04T01:01:13.762Z"
+  captured_at: '2026-12-04T01:01:13.762Z'
   width: 720
   height: 1280
   used_in: []
   keywords:
     - de
     - abril
-    - "2026"
+    - '2026'
     - byd
 - file: assets/vertical/byd/b63BjFpWiBM/frame-02.jpg
   type: image
@@ -1989,14 +1954,14 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/b63BjFpWiBM
   rights: editorial_credit
-  captured_at: "2026-12-04T01:01:13.762Z"
+  captured_at: '2026-12-04T01:01:13.762Z'
   width: 720
   height: 1280
   used_in: []
   keywords:
     - de
     - abril
-    - "2026"
+    - '2026'
     - byd
 - file: assets/vertical/byd/b63BjFpWiBM/frame-03.jpg
   type: image
@@ -2010,20 +1975,20 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/b63BjFpWiBM
   rights: editorial_credit
-  captured_at: "2026-12-04T01:01:13.762Z"
+  captured_at: '2026-12-04T01:01:13.762Z'
   width: 720
   height: 1280
   used_in: []
   keywords:
     - de
     - abril
-    - "2026"
+    - '2026'
     - byd
 
 # --- vertical pool: byd/D2stY5uZlHw (2026-12-04) ---
 - file: assets/vertical/byd/D2stY5uZlHw/clip.mp4
   type: video
-  description: "Sci-Fi, action or adventure: What movie genre are you feeling like driving today? — native vertical clip (8s)"
+  description: 'Sci-Fi, action or adventure: What movie genre are you feeling like driving today? — native vertical clip (8s)'
   source: BYD official YouTube (https://www.youtube.com/shorts/D2stY5uZlHw)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -2033,7 +1998,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/D2stY5uZlHw
   rights: editorial_credit
-  captured_at: "2026-12-04T01:02:02.495Z"
+  captured_at: '2026-12-04T01:02:02.495Z'
   width: 1080
   height: 1920
   used_in: []
@@ -2053,7 +2018,7 @@
     - byd
 - file: assets/vertical/byd/D2stY5uZlHw/frame-01.jpg
   type: image
-  description: "Sci-Fi, action or adventure: What movie genre are you feeling like driving today? — native vertical frame 1"
+  description: 'Sci-Fi, action or adventure: What movie genre are you feeling like driving today? — native vertical frame 1'
   source: BYD official YouTube (https://www.youtube.com/shorts/D2stY5uZlHw)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -2063,7 +2028,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/D2stY5uZlHw
   rights: editorial_credit
-  captured_at: "2026-12-04T01:02:02.495Z"
+  captured_at: '2026-12-04T01:02:02.495Z'
   width: 720
   height: 1280
   used_in: []
@@ -2083,7 +2048,7 @@
     - byd
 - file: assets/vertical/byd/D2stY5uZlHw/frame-02.jpg
   type: image
-  description: "Sci-Fi, action or adventure: What movie genre are you feeling like driving today? — native vertical frame 2"
+  description: 'Sci-Fi, action or adventure: What movie genre are you feeling like driving today? — native vertical frame 2'
   source: BYD official YouTube (https://www.youtube.com/shorts/D2stY5uZlHw)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -2093,7 +2058,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/D2stY5uZlHw
   rights: editorial_credit
-  captured_at: "2026-12-04T01:02:02.495Z"
+  captured_at: '2026-12-04T01:02:02.495Z'
   width: 720
   height: 1280
   used_in: []
@@ -2113,7 +2078,7 @@
     - byd
 - file: assets/vertical/byd/D2stY5uZlHw/frame-03.jpg
   type: image
-  description: "Sci-Fi, action or adventure: What movie genre are you feeling like driving today? — native vertical frame 3"
+  description: 'Sci-Fi, action or adventure: What movie genre are you feeling like driving today? — native vertical frame 3'
   source: BYD official YouTube (https://www.youtube.com/shorts/D2stY5uZlHw)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -2123,7 +2088,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/D2stY5uZlHw
   rights: editorial_credit
-  captured_at: "2026-12-04T01:02:02.495Z"
+  captured_at: '2026-12-04T01:02:02.495Z'
   width: 720
   height: 1280
   used_in: []
@@ -2155,7 +2120,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/1WIGGeYDbxI
   rights: editorial_credit
-  captured_at: "2026-12-04T01:02:51.018Z"
+  captured_at: '2026-12-04T01:02:51.018Z'
   width: 1080
   height: 1920
   used_in: []
@@ -2182,7 +2147,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/1WIGGeYDbxI
   rights: editorial_credit
-  captured_at: "2026-12-04T01:02:51.018Z"
+  captured_at: '2026-12-04T01:02:51.018Z'
   width: 720
   height: 1280
   used_in: []
@@ -2209,7 +2174,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/1WIGGeYDbxI
   rights: editorial_credit
-  captured_at: "2026-12-04T01:02:51.018Z"
+  captured_at: '2026-12-04T01:02:51.018Z'
   width: 720
   height: 1280
   used_in: []
@@ -2236,7 +2201,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/1WIGGeYDbxI
   rights: editorial_credit
-  captured_at: "2026-12-04T01:02:51.018Z"
+  captured_at: '2026-12-04T01:02:51.018Z'
   width: 720
   height: 1280
   used_in: []
@@ -2265,7 +2230,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/O0uNzTkhk7E
   rights: editorial_credit
-  captured_at: "2026-12-04T01:03:15.201Z"
+  captured_at: '2026-12-04T01:03:15.201Z'
   width: 1080
   height: 1920
   used_in: []
@@ -2292,7 +2257,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/O0uNzTkhk7E
   rights: editorial_credit
-  captured_at: "2026-12-04T01:03:15.201Z"
+  captured_at: '2026-12-04T01:03:15.201Z'
   width: 720
   height: 1280
   used_in: []
@@ -2319,7 +2284,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/O0uNzTkhk7E
   rights: editorial_credit
-  captured_at: "2026-12-04T01:03:15.201Z"
+  captured_at: '2026-12-04T01:03:15.201Z'
   width: 720
   height: 1280
   used_in: []
@@ -2346,7 +2311,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/O0uNzTkhk7E
   rights: editorial_credit
-  captured_at: "2026-12-04T01:03:15.201Z"
+  captured_at: '2026-12-04T01:03:15.201Z'
   width: 720
   height: 1280
   used_in: []
@@ -2375,7 +2340,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/WTwr4FWctrc
   rights: editorial_credit
-  captured_at: "2026-12-04T01:04:09.537Z"
+  captured_at: '2026-12-04T01:04:09.537Z'
   width: 1080
   height: 1920
   used_in: []
@@ -2399,7 +2364,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/WTwr4FWctrc
   rights: editorial_credit
-  captured_at: "2026-12-04T01:04:09.537Z"
+  captured_at: '2026-12-04T01:04:09.537Z'
   width: 720
   height: 1280
   used_in: []
@@ -2423,7 +2388,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/WTwr4FWctrc
   rights: editorial_credit
-  captured_at: "2026-12-04T01:04:09.537Z"
+  captured_at: '2026-12-04T01:04:09.537Z'
   width: 720
   height: 1280
   used_in: []
@@ -2447,7 +2412,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/WTwr4FWctrc
   rights: editorial_credit
-  captured_at: "2026-12-04T01:04:09.537Z"
+  captured_at: '2026-12-04T01:04:09.537Z'
   width: 720
   height: 1280
   used_in: []
@@ -2473,7 +2438,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/D72yW1vvFo8
   rights: editorial_credit
-  captured_at: "2026-12-04T01:04:41.048Z"
+  captured_at: '2026-12-04T01:04:41.048Z'
   width: 1080
   height: 1920
   used_in: []
@@ -2499,7 +2464,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/D72yW1vvFo8
   rights: editorial_credit
-  captured_at: "2026-12-04T01:04:41.048Z"
+  captured_at: '2026-12-04T01:04:41.048Z'
   width: 720
   height: 1280
   used_in: []
@@ -2525,7 +2490,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/D72yW1vvFo8
   rights: editorial_credit
-  captured_at: "2026-12-04T01:04:41.048Z"
+  captured_at: '2026-12-04T01:04:41.048Z'
   width: 720
   height: 1280
   used_in: []
@@ -2551,7 +2516,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/D72yW1vvFo8
   rights: editorial_credit
-  captured_at: "2026-12-04T01:04:41.048Z"
+  captured_at: '2026-12-04T01:04:41.048Z'
   width: 720
   height: 1280
   used_in: []
@@ -2579,7 +2544,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/TkGDJffrRQc
   rights: editorial_credit
-  captured_at: "2026-12-04T01:05:04.203Z"
+  captured_at: '2026-12-04T01:05:04.203Z'
   width: 1080
   height: 1920
   used_in: []
@@ -2599,7 +2564,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/TkGDJffrRQc
   rights: editorial_credit
-  captured_at: "2026-12-04T01:05:04.203Z"
+  captured_at: '2026-12-04T01:05:04.203Z'
   width: 720
   height: 1280
   used_in: []
@@ -2619,7 +2584,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/TkGDJffrRQc
   rights: editorial_credit
-  captured_at: "2026-12-04T01:05:04.203Z"
+  captured_at: '2026-12-04T01:05:04.203Z'
   width: 720
   height: 1280
   used_in: []
@@ -2639,7 +2604,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/TkGDJffrRQc
   rights: editorial_credit
-  captured_at: "2026-12-04T01:05:04.203Z"
+  captured_at: '2026-12-04T01:05:04.203Z'
   width: 720
   height: 1280
   used_in: []
@@ -2661,7 +2626,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/-LSMd-OJErs
   rights: editorial_credit
-  captured_at: "2026-12-04T01:05:54.643Z"
+  captured_at: '2026-12-04T01:05:54.643Z'
   width: 1080
   height: 1920
   used_in: []
@@ -2685,7 +2650,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/-LSMd-OJErs
   rights: editorial_credit
-  captured_at: "2026-12-04T01:05:54.643Z"
+  captured_at: '2026-12-04T01:05:54.643Z'
   width: 720
   height: 1280
   used_in: []
@@ -2709,7 +2674,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/-LSMd-OJErs
   rights: editorial_credit
-  captured_at: "2026-12-04T01:05:54.643Z"
+  captured_at: '2026-12-04T01:05:54.643Z'
   width: 720
   height: 1280
   used_in: []
@@ -2733,7 +2698,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/-LSMd-OJErs
   rights: editorial_credit
-  captured_at: "2026-12-04T01:05:54.643Z"
+  captured_at: '2026-12-04T01:05:54.643Z'
   width: 720
   height: 1280
   used_in: []
@@ -2759,7 +2724,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/ADIBO1l-ES0
   rights: editorial_credit
-  captured_at: "2026-12-04T01:06:18.312Z"
+  captured_at: '2026-12-04T01:06:18.312Z'
   width: 1080
   height: 1920
   used_in: []
@@ -2781,7 +2746,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/ADIBO1l-ES0
   rights: editorial_credit
-  captured_at: "2026-12-04T01:06:18.312Z"
+  captured_at: '2026-12-04T01:06:18.312Z'
   width: 720
   height: 1280
   used_in: []
@@ -2803,7 +2768,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/ADIBO1l-ES0
   rights: editorial_credit
-  captured_at: "2026-12-04T01:06:18.312Z"
+  captured_at: '2026-12-04T01:06:18.312Z'
   width: 720
   height: 1280
   used_in: []
@@ -2825,7 +2790,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/ADIBO1l-ES0
   rights: editorial_credit
-  captured_at: "2026-12-04T01:06:18.312Z"
+  captured_at: '2026-12-04T01:06:18.312Z'
   width: 720
   height: 1280
   used_in: []
@@ -2849,7 +2814,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/nCSpYqIp9GA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:06:47.633Z"
+  captured_at: '2026-12-04T01:06:47.633Z'
   width: 1080
   height: 1920
   used_in: []
@@ -2870,7 +2835,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/nCSpYqIp9GA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:06:47.633Z"
+  captured_at: '2026-12-04T01:06:47.633Z'
   width: 720
   height: 1280
   used_in: []
@@ -2891,7 +2856,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/nCSpYqIp9GA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:06:47.633Z"
+  captured_at: '2026-12-04T01:06:47.633Z'
   width: 720
   height: 1280
   used_in: []
@@ -2912,7 +2877,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/nCSpYqIp9GA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:06:47.633Z"
+  captured_at: '2026-12-04T01:06:47.633Z'
   width: 720
   height: 1280
   used_in: []
@@ -2935,7 +2900,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/VovwFtCkd_o
   rights: editorial_credit
-  captured_at: "2026-12-04T01:07:13.797Z"
+  captured_at: '2026-12-04T01:07:13.797Z'
   width: 1080
   height: 1920
   used_in: []
@@ -2957,7 +2922,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/VovwFtCkd_o
   rights: editorial_credit
-  captured_at: "2026-12-04T01:07:13.797Z"
+  captured_at: '2026-12-04T01:07:13.797Z'
   width: 720
   height: 1280
   used_in: []
@@ -2979,7 +2944,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/VovwFtCkd_o
   rights: editorial_credit
-  captured_at: "2026-12-04T01:07:13.797Z"
+  captured_at: '2026-12-04T01:07:13.797Z'
   width: 720
   height: 1280
   used_in: []
@@ -3001,7 +2966,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/VovwFtCkd_o
   rights: editorial_credit
-  captured_at: "2026-12-04T01:07:13.797Z"
+  captured_at: '2026-12-04T01:07:13.797Z'
   width: 720
   height: 1280
   used_in: []
@@ -3025,7 +2990,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/0MGt4jip16E
   rights: editorial_credit
-  captured_at: "2026-12-04T01:08:53.126Z"
+  captured_at: '2026-12-04T01:08:53.126Z'
   width: 1080
   height: 1920
   used_in: []
@@ -3048,7 +3013,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/0MGt4jip16E
   rights: editorial_credit
-  captured_at: "2026-12-04T01:08:53.126Z"
+  captured_at: '2026-12-04T01:08:53.126Z'
   width: 720
   height: 1280
   used_in: []
@@ -3071,7 +3036,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/0MGt4jip16E
   rights: editorial_credit
-  captured_at: "2026-12-04T01:08:53.126Z"
+  captured_at: '2026-12-04T01:08:53.126Z'
   width: 720
   height: 1280
   used_in: []
@@ -3094,7 +3059,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/0MGt4jip16E
   rights: editorial_credit
-  captured_at: "2026-12-04T01:08:53.126Z"
+  captured_at: '2026-12-04T01:08:53.126Z'
   width: 720
   height: 1280
   used_in: []
@@ -3119,7 +3084,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/vGxvufIitu0
   rights: editorial_credit
-  captured_at: "2026-12-04T01:09:22.964Z"
+  captured_at: '2026-12-04T01:09:22.964Z'
   width: 1080
   height: 1920
   used_in: []
@@ -3141,7 +3106,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/vGxvufIitu0
   rights: editorial_credit
-  captured_at: "2026-12-04T01:09:22.964Z"
+  captured_at: '2026-12-04T01:09:22.964Z'
   width: 720
   height: 1280
   used_in: []
@@ -3163,7 +3128,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/vGxvufIitu0
   rights: editorial_credit
-  captured_at: "2026-12-04T01:09:22.964Z"
+  captured_at: '2026-12-04T01:09:22.964Z'
   width: 720
   height: 1280
   used_in: []
@@ -3185,7 +3150,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/vGxvufIitu0
   rights: editorial_credit
-  captured_at: "2026-12-04T01:09:22.964Z"
+  captured_at: '2026-12-04T01:09:22.964Z'
   width: 720
   height: 1280
   used_in: []
@@ -3209,7 +3174,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/ttpwh8yLQ40
   rights: editorial_credit
-  captured_at: "2026-12-04T01:09:51.969Z"
+  captured_at: '2026-12-04T01:09:51.969Z'
   width: 1080
   height: 1920
   used_in: []
@@ -3232,7 +3197,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/ttpwh8yLQ40
   rights: editorial_credit
-  captured_at: "2026-12-04T01:09:51.969Z"
+  captured_at: '2026-12-04T01:09:51.969Z'
   width: 720
   height: 1280
   used_in: []
@@ -3255,7 +3220,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/ttpwh8yLQ40
   rights: editorial_credit
-  captured_at: "2026-12-04T01:09:51.969Z"
+  captured_at: '2026-12-04T01:09:51.969Z'
   width: 720
   height: 1280
   used_in: []
@@ -3278,7 +3243,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/ttpwh8yLQ40
   rights: editorial_credit
-  captured_at: "2026-12-04T01:09:51.969Z"
+  captured_at: '2026-12-04T01:09:51.969Z'
   width: 720
   height: 1280
   used_in: []
@@ -3303,7 +3268,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/5EGVmC6NLhg
   rights: editorial_credit
-  captured_at: "2026-12-04T01:10:21.564Z"
+  captured_at: '2026-12-04T01:10:21.564Z'
   width: 1080
   height: 1920
   used_in: []
@@ -3324,7 +3289,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/5EGVmC6NLhg
   rights: editorial_credit
-  captured_at: "2026-12-04T01:10:21.564Z"
+  captured_at: '2026-12-04T01:10:21.564Z'
   width: 720
   height: 1280
   used_in: []
@@ -3345,7 +3310,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/5EGVmC6NLhg
   rights: editorial_credit
-  captured_at: "2026-12-04T01:10:21.564Z"
+  captured_at: '2026-12-04T01:10:21.564Z'
   width: 720
   height: 1280
   used_in: []
@@ -3366,7 +3331,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/5EGVmC6NLhg
   rights: editorial_credit
-  captured_at: "2026-12-04T01:10:21.564Z"
+  captured_at: '2026-12-04T01:10:21.564Z'
   width: 720
   height: 1280
   used_in: []
@@ -3389,14 +3354,14 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/ui3amq8mJMw
   rights: editorial_credit
-  captured_at: "2026-12-04T01:11:34.534Z"
+  captured_at: '2026-12-04T01:11:34.534Z'
   width: 1080
   height: 1920
   used_in: []
   keywords:
     - behind
     - cart
-    - "11"
+    - '11'
     - shopping
     - festival
     - alibaba
@@ -3412,14 +3377,14 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/ui3amq8mJMw
   rights: editorial_credit
-  captured_at: "2026-12-04T01:11:34.534Z"
+  captured_at: '2026-12-04T01:11:34.534Z'
   width: 720
   height: 1280
   used_in: []
   keywords:
     - behind
     - cart
-    - "11"
+    - '11'
     - shopping
     - festival
     - alibaba
@@ -3435,14 +3400,14 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/ui3amq8mJMw
   rights: editorial_credit
-  captured_at: "2026-12-04T01:11:34.534Z"
+  captured_at: '2026-12-04T01:11:34.534Z'
   width: 720
   height: 1280
   used_in: []
   keywords:
     - behind
     - cart
-    - "11"
+    - '11'
     - shopping
     - festival
     - alibaba
@@ -3458,14 +3423,14 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/ui3amq8mJMw
   rights: editorial_credit
-  captured_at: "2026-12-04T01:11:34.534Z"
+  captured_at: '2026-12-04T01:11:34.534Z'
   width: 720
   height: 1280
   used_in: []
   keywords:
     - behind
     - cart
-    - "11"
+    - '11'
     - shopping
     - festival
     - alibaba
@@ -3483,7 +3448,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/MkS6QuYHZdA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:11:58.620Z"
+  captured_at: '2026-12-04T01:11:58.620Z'
   width: 1080
   height: 1920
   used_in: []
@@ -3509,7 +3474,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/MkS6QuYHZdA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:11:58.620Z"
+  captured_at: '2026-12-04T01:11:58.620Z'
   width: 720
   height: 1280
   used_in: []
@@ -3535,7 +3500,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/MkS6QuYHZdA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:11:58.620Z"
+  captured_at: '2026-12-04T01:11:58.620Z'
   width: 720
   height: 1280
   used_in: []
@@ -3561,7 +3526,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/MkS6QuYHZdA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:11:58.620Z"
+  captured_at: '2026-12-04T01:11:58.620Z'
   width: 720
   height: 1280
   used_in: []
@@ -3589,7 +3554,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/3tiBoabNldM
   rights: editorial_credit
-  captured_at: "2026-12-04T01:12:24.549Z"
+  captured_at: '2026-12-04T01:12:24.549Z'
   width: 1080
   height: 1920
   used_in: []
@@ -3600,7 +3565,7 @@
     - kirsty
     - coventry
     - dakar
-    - "2026"
+    - '2026'
     - festival
     - site
     - alibaba
@@ -3616,7 +3581,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/3tiBoabNldM
   rights: editorial_credit
-  captured_at: "2026-12-04T01:12:24.549Z"
+  captured_at: '2026-12-04T01:12:24.549Z'
   width: 720
   height: 1280
   used_in: []
@@ -3627,7 +3592,7 @@
     - kirsty
     - coventry
     - dakar
-    - "2026"
+    - '2026'
     - festival
     - site
     - alibaba
@@ -3643,7 +3608,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/3tiBoabNldM
   rights: editorial_credit
-  captured_at: "2026-12-04T01:12:24.549Z"
+  captured_at: '2026-12-04T01:12:24.549Z'
   width: 720
   height: 1280
   used_in: []
@@ -3654,7 +3619,7 @@
     - kirsty
     - coventry
     - dakar
-    - "2026"
+    - '2026'
     - festival
     - site
     - alibaba
@@ -3670,7 +3635,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/3tiBoabNldM
   rights: editorial_credit
-  captured_at: "2026-12-04T01:12:24.549Z"
+  captured_at: '2026-12-04T01:12:24.549Z'
   width: 720
   height: 1280
   used_in: []
@@ -3681,7 +3646,7 @@
     - kirsty
     - coventry
     - dakar
-    - "2026"
+    - '2026'
     - festival
     - site
     - alibaba
@@ -3699,7 +3664,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/BLHYPE3cMLU
   rights: editorial_credit
-  captured_at: "2026-12-04T01:14:05.332Z"
+  captured_at: '2026-12-04T01:14:05.332Z'
   width: 1080
   height: 1920
   used_in: []
@@ -3714,7 +3679,7 @@
     - based
     - ai
     - dakar
-    - "2026"
+    - '2026'
     - alibaba
 - file: assets/vertical/alibaba/BLHYPE3cMLU/frame-01.jpg
   type: image
@@ -3728,7 +3693,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/BLHYPE3cMLU
   rights: editorial_credit
-  captured_at: "2026-12-04T01:14:05.332Z"
+  captured_at: '2026-12-04T01:14:05.332Z'
   width: 720
   height: 1280
   used_in: []
@@ -3743,7 +3708,7 @@
     - based
     - ai
     - dakar
-    - "2026"
+    - '2026'
     - alibaba
 - file: assets/vertical/alibaba/BLHYPE3cMLU/frame-02.jpg
   type: image
@@ -3757,7 +3722,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/BLHYPE3cMLU
   rights: editorial_credit
-  captured_at: "2026-12-04T01:14:05.332Z"
+  captured_at: '2026-12-04T01:14:05.332Z'
   width: 720
   height: 1280
   used_in: []
@@ -3772,7 +3737,7 @@
     - based
     - ai
     - dakar
-    - "2026"
+    - '2026'
     - alibaba
 - file: assets/vertical/alibaba/BLHYPE3cMLU/frame-03.jpg
   type: image
@@ -3786,7 +3751,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/BLHYPE3cMLU
   rights: editorial_credit
-  captured_at: "2026-12-04T01:14:05.332Z"
+  captured_at: '2026-12-04T01:14:05.332Z'
   width: 720
   height: 1280
   used_in: []
@@ -3801,7 +3766,7 @@
     - based
     - ai
     - dakar
-    - "2026"
+    - '2026'
     - alibaba
 
 # --- vertical pool: alibaba/BRc357mnJOA (2026-12-04) ---
@@ -3817,7 +3782,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/BRc357mnJOA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:16:09.582Z"
+  captured_at: '2026-12-04T01:16:09.582Z'
   width: 1080
   height: 1920
   used_in: []
@@ -3840,7 +3805,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/BRc357mnJOA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:16:09.582Z"
+  captured_at: '2026-12-04T01:16:09.582Z'
   width: 720
   height: 1280
   used_in: []
@@ -3863,7 +3828,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/BRc357mnJOA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:16:09.582Z"
+  captured_at: '2026-12-04T01:16:09.582Z'
   width: 720
   height: 1280
   used_in: []
@@ -3886,7 +3851,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/BRc357mnJOA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:16:09.582Z"
+  captured_at: '2026-12-04T01:16:09.582Z'
   width: 720
   height: 1280
   used_in: []
@@ -3911,7 +3876,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/TyOGqybYTQ8
   rights: editorial_credit
-  captured_at: "2026-12-04T01:16:34.620Z"
+  captured_at: '2026-12-04T01:16:34.620Z'
   width: 1080
   height: 1920
   used_in: []
@@ -3935,7 +3900,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/TyOGqybYTQ8
   rights: editorial_credit
-  captured_at: "2026-12-04T01:16:34.620Z"
+  captured_at: '2026-12-04T01:16:34.620Z'
   width: 720
   height: 1280
   used_in: []
@@ -3959,7 +3924,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/TyOGqybYTQ8
   rights: editorial_credit
-  captured_at: "2026-12-04T01:16:34.620Z"
+  captured_at: '2026-12-04T01:16:34.620Z'
   width: 720
   height: 1280
   used_in: []
@@ -3983,7 +3948,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/TyOGqybYTQ8
   rights: editorial_credit
-  captured_at: "2026-12-04T01:16:34.620Z"
+  captured_at: '2026-12-04T01:16:34.620Z'
   width: 720
   height: 1280
   used_in: []
@@ -4009,7 +3974,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/XL3em_C2KxA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:17:50.852Z"
+  captured_at: '2026-12-04T01:17:50.852Z'
   width: 1080
   height: 1920
   used_in: []
@@ -4021,7 +3986,7 @@
     - portrait
     - dji
     - avata
-    - "360"
+    - '360'
 - file: assets/vertical/dji/XL3em_C2KxA/frame-01.jpg
   type: image
   description: Not your average family portrait. | DJI Avata 360 — native vertical frame 1
@@ -4034,7 +3999,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/XL3em_C2KxA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:17:50.852Z"
+  captured_at: '2026-12-04T01:17:50.852Z'
   width: 720
   height: 1280
   used_in: []
@@ -4046,7 +4011,7 @@
     - portrait
     - dji
     - avata
-    - "360"
+    - '360'
 - file: assets/vertical/dji/XL3em_C2KxA/frame-02.jpg
   type: image
   description: Not your average family portrait. | DJI Avata 360 — native vertical frame 2
@@ -4059,7 +4024,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/XL3em_C2KxA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:17:50.852Z"
+  captured_at: '2026-12-04T01:17:50.852Z'
   width: 720
   height: 1280
   used_in: []
@@ -4071,7 +4036,7 @@
     - portrait
     - dji
     - avata
-    - "360"
+    - '360'
 - file: assets/vertical/dji/XL3em_C2KxA/frame-03.jpg
   type: image
   description: Not your average family portrait. | DJI Avata 360 — native vertical frame 3
@@ -4084,7 +4049,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/XL3em_C2KxA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:17:50.852Z"
+  captured_at: '2026-12-04T01:17:50.852Z'
   width: 720
   height: 1280
   used_in: []
@@ -4096,7 +4061,7 @@
     - portrait
     - dji
     - avata
-    - "360"
+    - '360'
 
 # --- vertical pool: dji/nOcwxoNpZ0c (2026-12-04) ---
 - file: assets/vertical/dji/nOcwxoNpZ0c/clip.mp4
@@ -4111,7 +4076,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/nOcwxoNpZ0c
   rights: editorial_credit
-  captured_at: "2026-12-04T01:18:40.080Z"
+  captured_at: '2026-12-04T01:18:40.080Z'
   width: 1080
   height: 1920
   used_in: []
@@ -4136,7 +4101,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/nOcwxoNpZ0c
   rights: editorial_credit
-  captured_at: "2026-12-04T01:18:40.080Z"
+  captured_at: '2026-12-04T01:18:40.080Z'
   width: 720
   height: 1280
   used_in: []
@@ -4161,7 +4126,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/nOcwxoNpZ0c
   rights: editorial_credit
-  captured_at: "2026-12-04T01:18:40.080Z"
+  captured_at: '2026-12-04T01:18:40.080Z'
   width: 720
   height: 1280
   used_in: []
@@ -4186,7 +4151,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/nOcwxoNpZ0c
   rights: editorial_credit
-  captured_at: "2026-12-04T01:18:40.080Z"
+  captured_at: '2026-12-04T01:18:40.080Z'
   width: 720
   height: 1280
   used_in: []
@@ -4213,7 +4178,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/TFdhFwgvEwo
   rights: editorial_credit
-  captured_at: "2026-12-04T01:19:05.152Z"
+  captured_at: '2026-12-04T01:19:05.152Z'
   width: 1080
   height: 1920
   used_in: []
@@ -4239,7 +4204,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/TFdhFwgvEwo
   rights: editorial_credit
-  captured_at: "2026-12-04T01:19:05.152Z"
+  captured_at: '2026-12-04T01:19:05.152Z'
   width: 720
   height: 1280
   used_in: []
@@ -4265,7 +4230,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/TFdhFwgvEwo
   rights: editorial_credit
-  captured_at: "2026-12-04T01:19:05.152Z"
+  captured_at: '2026-12-04T01:19:05.152Z'
   width: 720
   height: 1280
   used_in: []
@@ -4291,7 +4256,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/TFdhFwgvEwo
   rights: editorial_credit
-  captured_at: "2026-12-04T01:19:05.152Z"
+  captured_at: '2026-12-04T01:19:05.152Z'
   width: 720
   height: 1280
   used_in: []
@@ -4319,7 +4284,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/5oMiQNM7joA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:20:00.727Z"
+  captured_at: '2026-12-04T01:20:00.727Z'
   width: 1080
   height: 1920
   used_in: []
@@ -4329,7 +4294,7 @@
     - flight
     - dji
     - osmo
-    - "360"
+    - '360'
     - ii
 - file: assets/vertical/dji/5oMiQNM7joA/frame-01.jpg
   type: image
@@ -4343,7 +4308,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/5oMiQNM7joA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:20:00.727Z"
+  captured_at: '2026-12-04T01:20:00.727Z'
   width: 720
   height: 1280
   used_in: []
@@ -4353,7 +4318,7 @@
     - flight
     - dji
     - osmo
-    - "360"
+    - '360'
     - ii
 - file: assets/vertical/dji/5oMiQNM7joA/frame-02.jpg
   type: image
@@ -4367,7 +4332,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/5oMiQNM7joA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:20:00.727Z"
+  captured_at: '2026-12-04T01:20:00.727Z'
   width: 720
   height: 1280
   used_in: []
@@ -4377,7 +4342,7 @@
     - flight
     - dji
     - osmo
-    - "360"
+    - '360'
     - ii
 - file: assets/vertical/dji/5oMiQNM7joA/frame-03.jpg
   type: image
@@ -4391,7 +4356,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/5oMiQNM7joA
   rights: editorial_credit
-  captured_at: "2026-12-04T01:20:00.727Z"
+  captured_at: '2026-12-04T01:20:00.727Z'
   width: 720
   height: 1280
   used_in: []
@@ -4401,7 +4366,7 @@
     - flight
     - dji
     - osmo
-    - "360"
+    - '360'
     - ii
 
 # --- vertical pool: dji/nFouQmuLDXU (2026-12-04) ---
@@ -4417,7 +4382,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/nFouQmuLDXU
   rights: editorial_credit
-  captured_at: "2026-12-04T01:20:48.970Z"
+  captured_at: '2026-12-04T01:20:48.970Z'
   width: 1080
   height: 1920
   used_in: []
@@ -4442,7 +4407,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/nFouQmuLDXU
   rights: editorial_credit
-  captured_at: "2026-12-04T01:20:48.970Z"
+  captured_at: '2026-12-04T01:20:48.970Z'
   width: 720
   height: 1280
   used_in: []
@@ -4467,7 +4432,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/nFouQmuLDXU
   rights: editorial_credit
-  captured_at: "2026-12-04T01:20:48.970Z"
+  captured_at: '2026-12-04T01:20:48.970Z'
   width: 720
   height: 1280
   used_in: []
@@ -4492,7 +4457,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/nFouQmuLDXU
   rights: editorial_credit
-  captured_at: "2026-12-04T01:20:48.970Z"
+  captured_at: '2026-12-04T01:20:48.970Z'
   width: 720
   height: 1280
   used_in: []
@@ -4519,7 +4484,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/Us4_qJVpn1s
   rights: editorial_credit
-  captured_at: "2026-12-04T01:21:43.031Z"
+  captured_at: '2026-12-04T01:21:43.031Z'
   width: 1080
   height: 1920
   used_in: []
@@ -4541,7 +4506,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/Us4_qJVpn1s
   rights: editorial_credit
-  captured_at: "2026-12-04T01:21:43.031Z"
+  captured_at: '2026-12-04T01:21:43.031Z'
   width: 720
   height: 1280
   used_in: []
@@ -4563,7 +4528,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/Us4_qJVpn1s
   rights: editorial_credit
-  captured_at: "2026-12-04T01:21:43.031Z"
+  captured_at: '2026-12-04T01:21:43.031Z'
   width: 720
   height: 1280
   used_in: []
@@ -4585,7 +4550,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/Us4_qJVpn1s
   rights: editorial_credit
-  captured_at: "2026-12-04T01:21:43.031Z"
+  captured_at: '2026-12-04T01:21:43.031Z'
   width: 720
   height: 1280
   used_in: []
@@ -4599,7 +4564,7 @@
 # --- vertical pool: huawei/wa4qjjVlJQQ (2026-12-04) ---
 - file: assets/vertical/huawei/wa4qjjVlJQQ/clip.mp4
   type: video
-  description: "Here comes the magic! Meet the new HUAWEI MateBook Fold S. #Huawei — native vertical clip (8s)"
+  description: 'Here comes the magic! Meet the new HUAWEI MateBook Fold S. #Huawei — native vertical clip (8s)'
   source: Huawei official YouTube (https://www.youtube.com/shorts/wa4qjjVlJQQ)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4609,7 +4574,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/wa4qjjVlJQQ
   rights: editorial_credit
-  captured_at: "2026-12-04T01:24:23.327Z"
+  captured_at: '2026-12-04T01:24:23.327Z'
   width: 1080
   height: 1920
   used_in: []
@@ -4624,7 +4589,7 @@
     - fold
 - file: assets/vertical/huawei/wa4qjjVlJQQ/frame-01.jpg
   type: image
-  description: "Here comes the magic! Meet the new HUAWEI MateBook Fold S. #Huawei — native vertical frame 1"
+  description: 'Here comes the magic! Meet the new HUAWEI MateBook Fold S. #Huawei — native vertical frame 1'
   source: Huawei official YouTube (https://www.youtube.com/shorts/wa4qjjVlJQQ)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4634,7 +4599,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/wa4qjjVlJQQ
   rights: editorial_credit
-  captured_at: "2026-12-04T01:24:23.327Z"
+  captured_at: '2026-12-04T01:24:23.327Z'
   width: 720
   height: 1280
   used_in: []
@@ -4649,7 +4614,7 @@
     - fold
 - file: assets/vertical/huawei/wa4qjjVlJQQ/frame-02.jpg
   type: image
-  description: "Here comes the magic! Meet the new HUAWEI MateBook Fold S. #Huawei — native vertical frame 2"
+  description: 'Here comes the magic! Meet the new HUAWEI MateBook Fold S. #Huawei — native vertical frame 2'
   source: Huawei official YouTube (https://www.youtube.com/shorts/wa4qjjVlJQQ)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4659,7 +4624,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/wa4qjjVlJQQ
   rights: editorial_credit
-  captured_at: "2026-12-04T01:24:23.327Z"
+  captured_at: '2026-12-04T01:24:23.327Z'
   width: 720
   height: 1280
   used_in: []
@@ -4674,7 +4639,7 @@
     - fold
 - file: assets/vertical/huawei/wa4qjjVlJQQ/frame-03.jpg
   type: image
-  description: "Here comes the magic! Meet the new HUAWEI MateBook Fold S. #Huawei — native vertical frame 3"
+  description: 'Here comes the magic! Meet the new HUAWEI MateBook Fold S. #Huawei — native vertical frame 3'
   source: Huawei official YouTube (https://www.youtube.com/shorts/wa4qjjVlJQQ)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4684,7 +4649,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/wa4qjjVlJQQ
   rights: editorial_credit
-  captured_at: "2026-12-04T01:24:23.327Z"
+  captured_at: '2026-12-04T01:24:23.327Z'
   width: 720
   height: 1280
   used_in: []
@@ -4701,7 +4666,7 @@
 # --- vertical pool: huawei/I1ml3l6x6YY (2026-12-04) ---
 - file: assets/vertical/huawei/I1ml3l6x6YY/clip.mp4
   type: video
-  description: "Huawei VitaAAU: Smart Networks, Stable Connections. — native vertical clip (8s)"
+  description: 'Huawei VitaAAU: Smart Networks, Stable Connections. — native vertical clip (8s)'
   source: Huawei official YouTube (https://www.youtube.com/shorts/I1ml3l6x6YY)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4711,7 +4676,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/I1ml3l6x6YY
   rights: editorial_credit
-  captured_at: "2026-12-04T01:24:49.888Z"
+  captured_at: '2026-12-04T01:24:49.888Z'
   width: 1080
   height: 1920
   used_in: []
@@ -4724,7 +4689,7 @@
     - connections
 - file: assets/vertical/huawei/I1ml3l6x6YY/frame-01.jpg
   type: image
-  description: "Huawei VitaAAU: Smart Networks, Stable Connections. — native vertical frame 1"
+  description: 'Huawei VitaAAU: Smart Networks, Stable Connections. — native vertical frame 1'
   source: Huawei official YouTube (https://www.youtube.com/shorts/I1ml3l6x6YY)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4734,7 +4699,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/I1ml3l6x6YY
   rights: editorial_credit
-  captured_at: "2026-12-04T01:24:49.888Z"
+  captured_at: '2026-12-04T01:24:49.888Z'
   width: 720
   height: 1280
   used_in: []
@@ -4747,7 +4712,7 @@
     - connections
 - file: assets/vertical/huawei/I1ml3l6x6YY/frame-02.jpg
   type: image
-  description: "Huawei VitaAAU: Smart Networks, Stable Connections. — native vertical frame 2"
+  description: 'Huawei VitaAAU: Smart Networks, Stable Connections. — native vertical frame 2'
   source: Huawei official YouTube (https://www.youtube.com/shorts/I1ml3l6x6YY)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4757,7 +4722,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/I1ml3l6x6YY
   rights: editorial_credit
-  captured_at: "2026-12-04T01:24:49.888Z"
+  captured_at: '2026-12-04T01:24:49.888Z'
   width: 720
   height: 1280
   used_in: []
@@ -4770,7 +4735,7 @@
     - connections
 - file: assets/vertical/huawei/I1ml3l6x6YY/frame-03.jpg
   type: image
-  description: "Huawei VitaAAU: Smart Networks, Stable Connections. — native vertical frame 3"
+  description: 'Huawei VitaAAU: Smart Networks, Stable Connections. — native vertical frame 3'
   source: Huawei official YouTube (https://www.youtube.com/shorts/I1ml3l6x6YY)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4780,7 +4745,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/I1ml3l6x6YY
   rights: editorial_credit
-  captured_at: "2026-12-04T01:24:49.888Z"
+  captured_at: '2026-12-04T01:24:49.888Z'
   width: 720
   height: 1280
   used_in: []
@@ -4795,7 +4760,7 @@
 # --- vertical pool: xiaomi/Mzl2Q2QiidQ (2026-12-04) ---
 - file: assets/vertical/xiaomi/Mzl2Q2QiidQ/clip.mp4
   type: video
-  description: "You can never have too many screens.#Xiaomi18ProSeries #Xiaomi18ProMax #XiaomiBackDisplay — native vertical clip (8s)"
+  description: 'You can never have too many screens.#Xiaomi18ProSeries #Xiaomi18ProMax #XiaomiBackDisplay — native vertical clip (8s)'
   source: Xiaomi official YouTube (https://www.youtube.com/shorts/Mzl2Q2QiidQ)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4805,7 +4770,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/Mzl2Q2QiidQ
   rights: editorial_credit
-  captured_at: "2026-12-04T01:29:42.781Z"
+  captured_at: '2026-12-04T01:29:42.781Z'
   width: 1080
   height: 1920
   used_in: []
@@ -4823,7 +4788,7 @@
     - xiaomi
 - file: assets/vertical/xiaomi/Mzl2Q2QiidQ/frame-01.jpg
   type: image
-  description: "You can never have too many screens.#Xiaomi18ProSeries #Xiaomi18ProMax #XiaomiBackDisplay — native vertical frame 1"
+  description: 'You can never have too many screens.#Xiaomi18ProSeries #Xiaomi18ProMax #XiaomiBackDisplay — native vertical frame 1'
   source: Xiaomi official YouTube (https://www.youtube.com/shorts/Mzl2Q2QiidQ)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4833,7 +4798,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/Mzl2Q2QiidQ
   rights: editorial_credit
-  captured_at: "2026-12-04T01:29:42.781Z"
+  captured_at: '2026-12-04T01:29:42.781Z'
   width: 720
   height: 1280
   used_in: []
@@ -4851,7 +4816,7 @@
     - xiaomi
 - file: assets/vertical/xiaomi/Mzl2Q2QiidQ/frame-02.jpg
   type: image
-  description: "You can never have too many screens.#Xiaomi18ProSeries #Xiaomi18ProMax #XiaomiBackDisplay — native vertical frame 2"
+  description: 'You can never have too many screens.#Xiaomi18ProSeries #Xiaomi18ProMax #XiaomiBackDisplay — native vertical frame 2'
   source: Xiaomi official YouTube (https://www.youtube.com/shorts/Mzl2Q2QiidQ)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4861,7 +4826,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/Mzl2Q2QiidQ
   rights: editorial_credit
-  captured_at: "2026-12-04T01:29:42.781Z"
+  captured_at: '2026-12-04T01:29:42.781Z'
   width: 720
   height: 1280
   used_in: []
@@ -4879,7 +4844,7 @@
     - xiaomi
 - file: assets/vertical/xiaomi/Mzl2Q2QiidQ/frame-03.jpg
   type: image
-  description: "You can never have too many screens.#Xiaomi18ProSeries #Xiaomi18ProMax #XiaomiBackDisplay — native vertical frame 3"
+  description: 'You can never have too many screens.#Xiaomi18ProSeries #Xiaomi18ProMax #XiaomiBackDisplay — native vertical frame 3'
   source: Xiaomi official YouTube (https://www.youtube.com/shorts/Mzl2Q2QiidQ)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4889,7 +4854,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/Mzl2Q2QiidQ
   rights: editorial_credit
-  captured_at: "2026-12-04T01:29:42.781Z"
+  captured_at: '2026-12-04T01:29:42.781Z'
   width: 720
   height: 1280
   used_in: []
@@ -4909,7 +4874,7 @@
 # --- vertical pool: xiaomi/qQHJt2mAbsw (2026-12-04) ---
 - file: assets/vertical/xiaomi/qQHJt2mAbsw/clip.mp4
   type: video
-  description: "Meet the innovative Back Display on #Xiaomi18ProSeries. As practical as it is fun. — native vertical clip (8s)"
+  description: 'Meet the innovative Back Display on #Xiaomi18ProSeries. As practical as it is fun. — native vertical clip (8s)'
   source: Xiaomi official YouTube (https://www.youtube.com/shorts/qQHJt2mAbsw)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4919,7 +4884,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/qQHJt2mAbsw
   rights: editorial_credit
-  captured_at: "2026-12-04T01:32:51.278Z"
+  captured_at: '2026-12-04T01:32:51.278Z'
   width: 1080
   height: 1920
   used_in: []
@@ -4937,7 +4902,7 @@
     - xiaomi
 - file: assets/vertical/xiaomi/qQHJt2mAbsw/frame-01.jpg
   type: image
-  description: "Meet the innovative Back Display on #Xiaomi18ProSeries. As practical as it is fun. — native vertical frame 1"
+  description: 'Meet the innovative Back Display on #Xiaomi18ProSeries. As practical as it is fun. — native vertical frame 1'
   source: Xiaomi official YouTube (https://www.youtube.com/shorts/qQHJt2mAbsw)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4947,7 +4912,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/qQHJt2mAbsw
   rights: editorial_credit
-  captured_at: "2026-12-04T01:32:51.278Z"
+  captured_at: '2026-12-04T01:32:51.278Z'
   width: 720
   height: 1280
   used_in: []
@@ -4965,7 +4930,7 @@
     - xiaomi
 - file: assets/vertical/xiaomi/qQHJt2mAbsw/frame-02.jpg
   type: image
-  description: "Meet the innovative Back Display on #Xiaomi18ProSeries. As practical as it is fun. — native vertical frame 2"
+  description: 'Meet the innovative Back Display on #Xiaomi18ProSeries. As practical as it is fun. — native vertical frame 2'
   source: Xiaomi official YouTube (https://www.youtube.com/shorts/qQHJt2mAbsw)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -4975,7 +4940,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/qQHJt2mAbsw
   rights: editorial_credit
-  captured_at: "2026-12-04T01:32:51.278Z"
+  captured_at: '2026-12-04T01:32:51.278Z'
   width: 720
   height: 1280
   used_in: []
@@ -4993,7 +4958,7 @@
     - xiaomi
 - file: assets/vertical/xiaomi/qQHJt2mAbsw/frame-03.jpg
   type: image
-  description: "Meet the innovative Back Display on #Xiaomi18ProSeries. As practical as it is fun. — native vertical frame 3"
+  description: 'Meet the innovative Back Display on #Xiaomi18ProSeries. As practical as it is fun. — native vertical frame 3'
   source: Xiaomi official YouTube (https://www.youtube.com/shorts/qQHJt2mAbsw)
   license: Official channel — editorial use with credit; commercial reuse requires permission
   orientation: vertical
@@ -5003,7 +4968,7 @@
   source_type: official
   source_url: https://www.youtube.com/shorts/qQHJt2mAbsw
   rights: editorial_credit
-  captured_at: "2026-12-04T01:32:51.278Z"
+  captured_at: '2026-12-04T01:32:51.278Z'
   width: 720
   height: 1280
   used_in: []

@@ -6,17 +6,17 @@ Event date: 2026-12-08
 
 ## Core claims
 
-| Claim                                                                                                                                                                                  | Source                                                 |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| HappyWan launched on 2026-12-08                                                                                                                                                        | https://www.happywan.cn/ ; QbitAI, 2026-12-08          |
-| Single generation up to 45 seconds                                                                                                                                                     | https://www.happywan.cn/ ; QbitAI, 2026-12-08          |
-| Up to 70 references: 50 images, 10 video, 10 audio                                                                                                                                     | https://www.happywan.cn/ ; QbitAI, 2026-12-08          |
-| Built by Alibaba Token Hub (ATH) multimodal lab, led by Zheng Bo; combines Wan and HappyHorse teams                                                                                    | QbitAI, 2026-12-08                                     |
-| API list price 0.3 / 0.6 / 1.2 yuan per second at 480p / 720p / 1080p; 45s 480p about 13.5 yuan                                                                                        | 36Kr, 2026-12-08                                       |
-| Seedance 2.5 0.67 / 1.51 / 3.74 yuan per second; Kling 3.0 0.9 / 1.2 / 3.0; Veo 3.1 about 2.8 yuan per second, 8s per call                                                             | 36Kr price table, 2026-12-08                           |
-| ByteDance's Jianying, CapCut, Dreamina and Jimeng list HappyWan; about one third of Seedance 2.5's price                                                                               | 36Kr, 2026-12-08; IT Home Weibo screenshot, 2026-12-08 |
-| Alibaba acknowledges room on spatial consistency and character blocking; third-party tests report drift on complex fights and beyond 30 reference assets; API concurrency 5, queue 500 | 36Kr, 2026-12-08                                       |
-| Veo 3.1 can extend to 148s; Kling can extend to 2 minutes, so 45s is not the longest total duration                                                                                    | 36Kr, 2026-12-08                                       |
+| Claim | Source |
+| --- | --- |
+| HappyWan launched on 2026-12-08 | https://www.happywan.cn/ ; QbitAI, 2026-12-08 |
+| Single generation up to 45 seconds | https://www.happywan.cn/ ; QbitAI, 2026-12-08 |
+| Up to 70 references: 50 images, 10 video, 10 audio | https://www.happywan.cn/ ; QbitAI, 2026-12-08 |
+| Built by Alibaba Token Hub (ATH) multimodal lab, led by Zheng Bo; combines Wan and HappyHorse teams | QbitAI, 2026-12-08 |
+| API list price 0.3 / 0.6 / 1.2 yuan per second at 480p / 720p / 1080p; 45s 480p about 13.5 yuan | 36Kr, 2026-12-08 |
+| Seedance 2.5 0.67 / 1.51 / 3.74 yuan per second; Kling 3.0 0.9 / 1.2 / 3.0; Veo 3.1 about 2.8 yuan per second, 8s per call | 36Kr price table, 2026-12-08 |
+| ByteDance's Jianying, CapCut, Dreamina and Jimeng list HappyWan; about one third of Seedance 2.5's price | 36Kr, 2026-12-08; IT Home Weibo screenshot, 2026-12-08 |
+| Alibaba acknowledges room on spatial consistency and character blocking; third-party tests report drift on complex fights and beyond 30 reference assets; API concurrency 5, queue 500 | 36Kr, 2026-12-08 |
+| Veo 3.1 can extend to 148s; Kling can extend to 2 minutes, so 45s is not the longest total duration | 36Kr, 2026-12-08 |
 
 Source URLs:
 
