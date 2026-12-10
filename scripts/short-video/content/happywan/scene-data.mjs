@@ -32,8 +32,7 @@ export const scenes = [
       audioMode: "silent-by-design",
     },
     textPlacement: "outside-media",
-    voiceover:
-      "Alibaba put a 45-second film in one prompt. One take, one scene.",
+    voiceover: "Alibaba put a 45-second film in one prompt. One take, one scene.",
     texts: {
       subject: "HAPPYWAN",
       bigNumber: "45 SEC",
@@ -68,8 +67,7 @@ export const scenes = [
       rect: { x: 0.05, y: 0.54, width: 0.72, height: 0.1 },
       source: "manual",
     },
-    voiceover:
-      "China's QbitAI reported 70 refs: 50 images, 10 clips, and 10 audio tracks.",
+    voiceover: "China's QbitAI reported 70 refs: 50 images, 10 clips, and 10 audio tracks.",
     voiceoverTts:
       "China's QbitAI reported seventy refs: fifty images, ten clips, and ten audio tracks.",
     texts: {
@@ -177,8 +175,7 @@ export const scenes = [
     arcRole: "release",
     mediaStrategy: "asset",
     media: null,
-    voiceover:
-      "One prompt, one scene. That is the shift. Follow China AI News.",
+    voiceover: "One prompt, one scene. That is the shift. Follow China AI News.",
     texts: {
       brand: "CHINA AI NEWS",
       brandHighlight: "AI",
@@ -193,8 +190,7 @@ export const metadata = {
   title: "Alibaba's HappyWan Sells a 45-Second Scene, Not a Shot",
   description:
     "HappyWan turns 70 references into a 45-second scene.\nAt about four cents a second, ByteDance apps already list it.",
-  commentHook:
-    "Would a 45-second scene change your workflow, or is one shot still enough?",
+  commentHook: "Would a 45-second scene change your workflow, or is one shot still enough?",
   trendingChecked: true,
   sources: [
     "https://www.happywan.cn/",

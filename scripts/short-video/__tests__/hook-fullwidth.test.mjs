@@ -15,7 +15,13 @@
  *   - plate capacity: subject + number only — numberLabel/source fail.
  */
 import { describe, it, expect } from "vitest";
-import { CANVAS, MEDIA_LED, HOOK_MEDIA_LED_FULL, HOOK_MEDIA_LED_SQUARE, SAFE_ZONES } from "../lib/safe-zones.mjs";
+import {
+  CANVAS,
+  MEDIA_LED,
+  HOOK_MEDIA_LED_FULL,
+  HOOK_MEDIA_LED_SQUARE,
+  SAFE_ZONES,
+} from "../lib/safe-zones.mjs";
 import {
   HOOK_MEDIA_LED_LAYOUT,
   isMediaLedFullWidth,
@@ -79,9 +85,9 @@ describe("full-width media-led geometry", () => {
 describe("fullWidth predicate", () => {
   it("defaults every contained evidence picture to full width", () => {
     expect(isMediaLedFullWidth(hook({ media: video() }))).toBe(true);
-    expect(
-      isMediaLedFullWidth(hook({ media: video({ type: "image", path: "a.jpg" }) })),
-    ).toBe(true);
+    expect(isMediaLedFullWidth(hook({ media: video({ type: "image", path: "a.jpg" }) }))).toBe(
+      true,
+    );
   });
 
   it("allows an explicit image opt-out to the legacy band", () => {
@@ -100,9 +106,7 @@ describe("fullWidth predicate", () => {
   it("defaults a 1:1 picture to full width and honours the legacy opt-out", () => {
     expect(isMediaLedFullWidth(hook({ media: video({ square: true }) }))).toBe(true);
     expect(
-      isMediaLedFullWidth(
-        hook({ media: video({ type: "image", path: "a.jpg", square: true }) }),
-      ),
+      isMediaLedFullWidth(hook({ media: video({ type: "image", path: "a.jpg", square: true }) })),
     ).toBe(true);
     expect(
       isMediaLedFullWidth(
