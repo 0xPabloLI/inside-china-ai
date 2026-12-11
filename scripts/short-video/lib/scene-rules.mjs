@@ -97,6 +97,7 @@ import { EVIDENCE_CARD } from "./safe-zones.mjs";
 import { checkBarCopyFit } from "./bar-copy-fit.mjs";
 import { checkMediaLanguageContract } from "./media-language.mjs";
 import { checkCropContract } from "./crop-contract.mjs";
+import { checkCrossContentAssetReuse } from "./asset-reuse-gate.mjs";
 import { mediaRoleOf, MEDIA_ROLE, MEDIA_ROLES } from "./media-role.mjs";
 import { evaluateHookMotion, HOOK_MOTION_TOLERANCE } from "./motion-score.mjs";
 import { isCtaScene } from "./scene-kind.mjs";
@@ -4538,6 +4539,12 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     ...checkInstructCoverage(scenes, opts),
     ...checkAssetNeedAnnotation(scenes),
     ...checkMediaFieldSchema(scenes),
+    ...checkCrossContentAssetReuse(scenes, {
+      contentRoot: opts.contentRoot,
+      contentDirAbs: opts.contentDirAbs,
+      slug: opts.contentSlug,
+      meta,
+    }),
     ...checkEventCoverage(scenes, meta),
     ...checkVisualDensity(scenes, meta, opts),
     ...checkTextPlacement(scenes, meta),
