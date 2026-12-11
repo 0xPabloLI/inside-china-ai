@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { execFileSync } from "child_process";
+import { execFileSync, spawnSync } from "child_process";
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync, existsSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
@@ -40,6 +40,13 @@ function runAudit(repo, args = [], extraEnv = {}) {
     env: { ...process.env, ...extraEnv },
   });
   return result;
+}
+
+function runAuditRaw(repo, args = [], extraEnv = {}) {
+  return spawnSync("node", [SCRIPT, "--repo", repo, ...args], {
+    encoding: "utf8",
+    env: { ...process.env, ...extraEnv },
+  });
 }
 
 describe("worktree-audit (#1822)", () => {
@@ -99,6 +106,52 @@ describe("worktree-audit (#1822)", () => {
     expect(existsSync(old)).toBe(false);
     expect(git(repo, "rev-parse", "--verify", "refs/heads/old")).toBe(tip);
     expect(git(repo, "worktree", "list")).not.toContain(old);
+  });
+
+  it("counts only linked worktrees against --keep, not the main checkout", () => {
+    const older = addWorktree("older", 30);
+    const newest = addWorktree("newest", 1);
+    const tip = git(newest, "rev-parse", "HEAD");
+    const fakeGh = installFakeGh(root, {
+      merged: [{ headRefName: "newest", headRefOid: tip, number: 11 }],
+      open: [],
+    });
+
+    const out = runAudit(repo, ["--keep", "1", "--max-age-days", "14", "--prune"], {
+      PATH: `${fakeGh}:${process.env.PATH}`,
+    });
+
+    // With one slot, the newest linked worktree is protected even though its
+    // PR is already merged; the older one is reclaimed.
+    expect(out).toContain("keep newest");
+    expect(out).toContain("pruned 1");
+    expect(existsSync(newest)).toBe(true);
+    expect(existsSync(older)).toBe(false);
+  });
+
+  it("cleans stale worktree records even when no checkout is removed", () => {
+    const stale = addWorktree("stale", 5);
+    rmSync(stale, { recursive: true, force: true });
+
+    const out = runAudit(repo, ["--keep", "9", "--max-age-days", "14", "--prune"]);
+
+    expect(out).toContain("stale record");
+    expect(out).toContain("pruned 0");
+    expect(out).toContain("stale records cleaned 1");
+    expect(git(repo, "worktree", "list")).not.toContain(stale);
+  });
+
+  it("reports a failed git worktree prune and exits 2", () => {
+    const stale = addWorktree("stale-fail", 5);
+    rmSync(stale, { recursive: true, force: true });
+    const bin = installFailingPruneGit(root);
+
+    const result = runAuditRaw(repo, ["--keep", "9", "--prune"], {
+      PATH: `${bin}:${process.env.PATH}`,
+    });
+
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("git worktree prune failed");
   });
 
   it("keeps a dirty worktree even when it is old and beyond the window", () => {
@@ -170,6 +223,21 @@ describe("worktree-audit (#1822)", () => {
     expect(existsSync(repo)).toBe(true);
   });
 });
+
+// installFailingPruneGit — a PATH-first `git` that fails only on
+// `worktree prune`, so the audit's other git calls still hit the real binary.
+function installFailingPruneGit(root) {
+  const bin = join(root, "bin-git");
+  mkdirSync(bin, { recursive: true });
+  const realGit = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
+  const wrapper = join(bin, "git");
+  writeFileSync(
+    wrapper,
+    `#!/bin/bash\nif [ "$3" = "worktree" ] && [ "$4" = "prune" ]; then\n  echo "fatal: cannot prune worktree records" >&2\n  exit 1\nfi\nexec "${realGit}" "$@"\n`,
+  );
+  execFileSync("chmod", ["+x", wrapper]);
+  return bin;
+}
 
 // installFakeGh — a PATH-first `gh` returning the two list payloads the audit
 // reads. Writes a shell wrapper plus JSON files; any other call returns [].

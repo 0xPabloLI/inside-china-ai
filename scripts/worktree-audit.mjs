@@ -9,7 +9,8 @@
  * — 20 worktrees ≈ 3.1 GB on 2026-12-08 (#1822).
  *
  * Policy (defaults):
- *   - the newest --keep (5) linked worktrees are always kept;
+ *   - the newest --keep (5) linked worktrees are always kept; the main checkout
+ *     and stale records do not consume a slot;
  *   - among the rest, a worktree is a prune candidate only when it is
  *     clean (no tracked or untracked changes), unlocked, not detached, not the
  *     main worktree, not the one running this command, has no open PR, and is
@@ -18,8 +19,9 @@
  *     (14) — delivered work is reclaimed at once, undelivered work gets the
  *     grace period;
  *   - --prune removes candidates with `git worktree remove` (never `rm -rf`),
- *     then runs `git worktree prune`; the branch ref is preserved, so an
- *     unmerged branch stays discoverable after its checkout is gone.
+ *     then always runs `git worktree prune`, so records whose directory already
+ *     vanished are cleaned too; the branch ref is preserved, so an unmerged
+ *     branch stays discoverable after its checkout is gone.
  *
  * Usage:
  *   node scripts/worktree-audit.mjs [--repo <dir>] [--keep 5] [--max-age-days 14]
@@ -232,8 +234,8 @@ function loadPullRequests(repo) {
 export function planAction(entry, rank, options, mainPath, currentPath) {
   if (entry.path === mainPath) return "main";
   if (entry.path === currentPath) return "keep-current";
-  if (rank < options.keep) return "keep-newest";
   if (entry.prunable) return "prunable";
+  if (rank < options.keep) return "keep-newest";
   if (entry.detached) return "keep-detached";
   if (entry.locked) return "keep-locked";
   if (entry.dirty > 0) return "keep-dirty";
@@ -289,10 +291,17 @@ function main() {
 
   let pruned = 0;
   let failed = 0;
+  let stalePruned = 0;
+  let pruneFailed = false;
   const counts = {};
   const candidates = [];
-  entries.forEach((entry, rank) => {
-    let action = planAction(entry, rank, options, mainPath, currentPath);
+  // Rank only live linked worktrees: the main checkout and stale records must
+  // not eat one of the --keep slots (#1842).
+  let linkedRank = -1;
+  entries.forEach((entry) => {
+    const rankable = entry.path !== mainPath && !entry.prunable;
+    if (rankable) linkedRank += 1;
+    let action = planAction(entry, rankable ? linkedRank : -1, options, mainPath, currentPath);
     if (action === "candidate") {
       candidates.push(entry);
       if (options.prune) {
@@ -313,8 +322,22 @@ function main() {
     counts[action] = (counts[action] ?? 0) + 1;
   });
 
-  if (options.prune && pruned > 0) {
-    spawnSync("git", ["-C", repoRoot, "worktree", "prune"], { encoding: "utf8" });
+  if (options.prune) {
+    // Always run: even with zero candidates, records whose checkout directory
+    // vanished are only cleared by `git worktree prune` (#1842).
+    const pruneResult = spawnSync("git", ["-C", repoRoot, "worktree", "prune", "-v"], {
+      encoding: "utf8",
+    });
+    if (pruneResult.status !== 0) {
+      pruneFailed = true;
+      const detail = (pruneResult.stderr || pruneResult.error?.message || "").trim();
+      console.error(
+        `[worktree] git worktree prune failed${detail ? `: ${detail.split("\n")[0]}` : ""}`,
+      );
+    }
+    stalePruned = (pruneResult.stderr ?? "")
+      .split("\n")
+      .filter((line) => line.startsWith("Removing worktrees/")).length;
   }
 
   const totalKb = entries.reduce((sum, entry) => sum + (entry.sizeKb ?? 0), 0);
@@ -323,7 +346,7 @@ function main() {
     `[worktree] ${entries.length} worktrees (${linked} linked, ${describeSize(totalKb)}) — ${repoRoot}`,
   );
   console.log(
-    `[worktree] policy: keep newest ${options.keep} · prune clean delivered work, or idle > ${options.maxAgeDays}d, with no open PR`,
+    `[worktree] policy: keep newest ${options.keep} linked · prune clean delivered work, or idle > ${options.maxAgeDays}d, with no open PR`,
   );
   if (!pullRequests.ghAvailable) {
     console.log("[worktree] gh unavailable — merged-PR and open-PR checks skipped (ancestry only)");
@@ -368,7 +391,7 @@ function main() {
   console.log(`[worktree] ${summary}`);
   if (options.prune) {
     console.log(
-      `[worktree] pruned ${pruned}, failed ${failed}; branch refs kept (only the checkouts were removed)`,
+      `[worktree] pruned ${pruned}, failed ${failed}, stale records cleaned ${stalePruned}; branch refs kept (only the checkouts were removed)`,
     );
   } else {
     console.log(
@@ -377,7 +400,7 @@ function main() {
         : "[worktree] dry-run: nothing to prune",
     );
   }
-  process.exit(failed > 0 ? 2 : 0);
+  process.exit(failed > 0 || pruneFailed ? 2 : 0);
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
