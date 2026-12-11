@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.7.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.6.1...tanstack_start_ts-v2.7.0) (2026-12-11)
+
+
+### Features
+
+* **short-video:** gate asset reuse and drop hearing footage from Nvidia pack ([4ca7414](https://github.com/0xPabloLI/inside-china-ai/commit/4ca7414c22d703776eb653fd06e9a1837169be20))
+* **short-video:** gate manual cross-content asset reuse ([f1a546c](https://github.com/0xPabloLI/inside-china-ai/commit/f1a546c07cfd96c20af76e36ccd84c21c23c7235))
+
+
+### Bug Fixes
+
+* **short-video:** keep asset-reuse constants internal ([c8c1107](https://github.com/0xPabloLI/inside-china-ai/commit/c8c110758ef86bf06d9b7a1c263e7ec7d1994f75))
+
 ## [2.6.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.6.0...tanstack_start_ts-v2.6.1) (2026-12-11)
 
 
