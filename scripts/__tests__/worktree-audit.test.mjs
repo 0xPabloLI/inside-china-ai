@@ -101,6 +101,39 @@ describe("worktree-audit (#1822)", () => {
     expect(git(repo, "worktree", "list")).not.toContain(old);
   });
 
+  it("counts only linked worktrees against --keep, not the main checkout", () => {
+    const older = addWorktree("older", 30);
+    const newest = addWorktree("newest", 1);
+    const tip = git(newest, "rev-parse", "HEAD");
+    const fakeGh = installFakeGh(root, {
+      merged: [{ headRefName: "newest", headRefOid: tip, number: 11 }],
+      open: [],
+    });
+
+    const out = runAudit(repo, ["--keep", "1", "--max-age-days", "14", "--prune"], {
+      PATH: `${fakeGh}:${process.env.PATH}`,
+    });
+
+    // With one slot, the newest linked worktree is protected even though its
+    // PR is already merged; the older one is reclaimed.
+    expect(out).toContain("keep newest");
+    expect(out).toContain("pruned 1");
+    expect(existsSync(newest)).toBe(true);
+    expect(existsSync(older)).toBe(false);
+  });
+
+  it("cleans stale worktree records even when no checkout is removed", () => {
+    const stale = addWorktree("stale", 5);
+    rmSync(stale, { recursive: true, force: true });
+
+    const out = runAudit(repo, ["--keep", "9", "--max-age-days", "14", "--prune"]);
+
+    expect(out).toContain("stale record");
+    expect(out).toContain("pruned 0");
+    expect(out).toContain("stale records cleaned 1");
+    expect(git(repo, "worktree", "list")).not.toContain(stale);
+  });
+
   it("keeps a dirty worktree even when it is old and beyond the window", () => {
     const dirty = addWorktree("dirty", 30);
     addWorktree("fresh", 1);
