@@ -22,10 +22,10 @@ import { resolve, sep } from "path";
 import { buildUsedAssetIndex, hashFile } from "./used-asset-index.mjs";
 
 /** First pack creation date that must pass the hard gate. */
-export const ASSET_REUSE_GATE_START = "2026-12-11";
+const ASSET_REUSE_GATE_START = "2026-12-11";
 
 /** A reuse inside this window is "recent" and is called out in the finding. */
-export const RECENT_REUSE_DAYS = 30;
+const RECENT_REUSE_DAYS = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
