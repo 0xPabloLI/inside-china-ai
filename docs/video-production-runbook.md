@@ -1128,6 +1128,8 @@ node scripts/short-video/verify-video.mjs --pre --content <dir>
 
 **横屏 evidence 裁切门禁（#1696 Phase 3）**：preflight 现在会 probe 图片/视频的真实宽高。evidence 横屏源（宽高比 ≥1.1）以 `cover` 进入 9:16 画幅、损失超过 40% 源宽度时：`createdAt >= 2026-12-05` 的包 FAIL，旧包 WARN。16:9 进 1080×1206 媒体带损失 49.6%，进全幅损失 68.4%；4:3 进媒体带 32.8% 放行、进全幅 57.8% 不通过。默认修法是 `fit: "contain"`；确实要裁，就在 `meta.cropExemptions` 里按 scene id 写非空的人工确认（safe region + 批准人），空字符串仍 FAIL。`media-first`、`media.mode: "card"` 与 media-led hook 不在口径内，横屏 motion evidence 的布局由 #1625 的 `checkMotionEvidenceLayout` 单独裁决。
 
+**手工素材复用门禁（2026-12-11）**：`Asset reuse` 检查 scene 真正引用的文件是否与另一内容包 `assets/` 字节相同。通用素材必须先搜新素材；确实回退时在 `meta.assetReuse[scene]` 写 `reason`、`searched`、`fallback: true`，同一事件写 `sameEvent: true` 并在画面里标日期/来源。`createdAt >= 2026-12-11` 的包未声明即 FAIL，旧包 WARN；最近 30 天用过的素材会在 finding 里点名。完整字段见 `docs/media-asset-management.md` → Manual asset-reuse gate。
+
 **K 线包先烘焙行情（#1405）**：scene 写了 `info.chart: "candle"` 的包，必须在 preflight 之前跑 `npm run bake:quotes -- <dir>`（东方财富主源 + 腾讯逐根校验，窗口必须已收盘）。数据文件缺失时 `data` 为空，`checkInfoSpec` 以 `info.data` 点数不足直接 FAIL，提示就是这条命令；**不要**为了让 preflight 过而手填行情数字，也不要退回 chart-img 截图。同一窗口重跑是 no-op（文件字节不变），所以渲染前再跑一次没有成本。
 
 ```bash
