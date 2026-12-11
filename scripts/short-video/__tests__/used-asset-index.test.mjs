@@ -51,6 +51,8 @@ describe("buildUsedAssetIndex", () => {
     expect(index.fileCount).toBeGreaterThanOrEqual(2); // alpha + delta files
     expect(index.urls.has("https://example.com/img/a.jpg")).toBe(true);
     expect(index.urls.has("https://example.com/vid/b.mp4")).toBe(true);
+    expect(index.owners.size).toBeGreaterThanOrEqual(2);
+    expect([...index.owners.values()].flat().every((owner) => owner.slug && owner.file)).toBe(true);
   });
 
   it("excludes the current slug's own assets", () => {
