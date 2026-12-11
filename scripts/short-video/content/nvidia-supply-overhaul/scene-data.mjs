@@ -66,8 +66,7 @@ export const scenes = [
       animation: "ken-burns",
       upscale: false,
     },
-    voiceover:
-      "France24 reported Huang said in prepared remarks: compliance alone is not enough.",
+    voiceover: "France24 reported Huang said in prepared remarks: compliance alone is not enough.",
     ttsSpeed: 0.9,
     texts: {
       company: "STATEMENT",
@@ -142,8 +141,7 @@ export const scenes = [
       path: "assets/us-capitol-west.jpg",
       source:
         "United States Capitol west front, Architect of the Capitol, public domain, via Wikimedia Commons; building exterior, not the briefing room",
-      sourceUrl:
-        "https://commons.wikimedia.org/wiki/File:United_States_Capitol_-_west_front.jpg",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:United_States_Capitol_-_west_front.jpg",
       sourceLang: "en",
       onScreenLanguage: "en",
       textKind: "event-photo",
@@ -152,8 +150,7 @@ export const scenes = [
       animation: "ken-burns",
       upscale: false,
     },
-    voiceover:
-      "The fourth: cloud customers must name the final user and get a U.S. license.",
+    voiceover: "The fourth: cloud customers must name the final user and get a U.S. license.",
     texts: {
       company: "FOURTH CHECK",
       action: "",
@@ -170,8 +167,7 @@ export const scenes = [
     retentionMechanism: "loop-closure",
     media: null,
     ttsSpeed: 0.9,
-    voiceover:
-      "It is company checking, not a border. Washington still makes the final call.",
+    voiceover: "It is company checking, not a border. Washington still makes the final call.",
     texts: {
       title: "NOT A BORDER",
       subtitle: "WASHINGTON STILL DECIDES",
