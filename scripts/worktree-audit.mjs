@@ -292,6 +292,7 @@ function main() {
   let pruned = 0;
   let failed = 0;
   let stalePruned = 0;
+  let pruneFailed = false;
   const counts = {};
   const candidates = [];
   // Rank only live linked worktrees: the main checkout and stale records must
@@ -327,6 +328,13 @@ function main() {
     const pruneResult = spawnSync("git", ["-C", repoRoot, "worktree", "prune", "-v"], {
       encoding: "utf8",
     });
+    if (pruneResult.status !== 0) {
+      pruneFailed = true;
+      const detail = (pruneResult.stderr || pruneResult.error?.message || "").trim();
+      console.error(
+        `[worktree] git worktree prune failed${detail ? `: ${detail.split("\n")[0]}` : ""}`,
+      );
+    }
     stalePruned = (pruneResult.stderr ?? "")
       .split("\n")
       .filter((line) => line.startsWith("Removing worktrees/")).length;
@@ -392,7 +400,7 @@ function main() {
         : "[worktree] dry-run: nothing to prune",
     );
   }
-  process.exit(failed > 0 ? 2 : 0);
+  process.exit(failed > 0 || pruneFailed ? 2 : 0);
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
