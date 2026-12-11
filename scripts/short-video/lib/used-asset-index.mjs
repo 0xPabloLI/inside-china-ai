@@ -30,9 +30,25 @@ const HASH_CHARS = 16;
  * @returns {string} Hex digest prefix
  * @throws {Error} If the file cannot be read
  */
-function fileHash(filePath) {
+export function hashFile(filePath) {
   const bytes = readFileSync(filePath);
   return createHash("sha256").update(bytes).digest("hex").slice(0, HASH_CHARS);
+}
+
+/** Read a pack's declared creation date, falling back to its directory mtime. */
+function packCreatedAt(dir) {
+  try {
+    const text = readFileSync(join(dir, "meta.mjs"), "utf8");
+    const match = text.match(/createdAt\s*:\s*["']([^"']+)["']/);
+    if (match) return match[1];
+  } catch {
+    // no meta.mjs — fall through to the directory timestamp
+  }
+  try {
+    return statSync(dir).mtime.toISOString().slice(0, 10);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -42,10 +58,10 @@ function fileHash(filePath) {
  * @param {string} opts.contentRoot - Path to the content/ directory
  * @param {string|null} opts.currentSlug - Slug to exclude (its own assets are
  *   not "reuse" from its own perspective)
- * @returns {{hashes: Set<string>, urls: Set<string>, fileCount: number}}
+ * @returns {{hashes: Set<string>, urls: Set<string>, fileCount: number, owners: Map<string, Array<{slug: string, file: string, createdAt: string|null}>>}}
  */
 export function buildUsedAssetIndex({ contentRoot, currentSlug } = {}) {
-  const index = { hashes: new Set(), urls: new Set(), fileCount: 0 };
+  const index = { hashes: new Set(), urls: new Set(), fileCount: 0, owners: new Map() };
   if (!contentRoot || !existsSync(contentRoot)) return index;
 
   let slugs;
@@ -69,6 +85,7 @@ export function buildUsedAssetIndex({ contentRoot, currentSlug } = {}) {
 
     // ── assets/ file hashes ──
     const assetsDir = join(dir, "assets");
+    const createdAt = packCreatedAt(dir);
     if (existsSync(assetsDir)) {
       let files = [];
       try {
@@ -80,7 +97,11 @@ export function buildUsedAssetIndex({ contentRoot, currentSlug } = {}) {
         const filePath = join(assetsDir, name);
         try {
           if (!statSync(filePath).isFile()) continue;
-          index.hashes.add(fileHash(filePath));
+          const hash = hashFile(filePath);
+          index.hashes.add(hash);
+          const owners = index.owners.get(hash) || [];
+          owners.push({ slug, file: name, createdAt });
+          index.owners.set(hash, owners);
           index.fileCount++;
         } catch {
           continue; // unreadable entry — skip, keep scanning
@@ -137,7 +158,7 @@ export function isReusedAsset(candidate, index) {
   let hash = candidate.hash || null;
   if (!hash && candidate.filePath && existsSync(candidate.filePath)) {
     try {
-      hash = fileHash(candidate.filePath);
+      hash = hashFile(candidate.filePath);
     } catch {
       hash = null;
     }

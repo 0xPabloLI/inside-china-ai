@@ -148,6 +148,28 @@ Text assets (articles, scene-data) have auto-triggers in the content pipeline (S
 
 asset-sourcer 构建跨内容已用素材索引（扫描各内容包 `assets/` 的文件 sha256 + `research/media-cache.json` 的 URL，排除当前 slug），单次 sourcing 的采用素材中与历史重复的比例超过 40% 即拒绝后续重复候选——治「素材同质化」。索引纯按文件系统扫描，**不依赖 catalog.yml**（catalog 是给 RAG 语义检索用的，两者独立）。降级安全：目录缺失、JSON 损坏、单文件 hash 失败都只产生空集合，不会误判或中断。
 
+### Manual asset-reuse gate (preflight, 2026-12-11)
+
+40% cap 只管自动 sourcing；手写 pack 直接 `cp` 旧包素材再写 `scene-data` 会绕过它。`checkCrossContentAssetReuse` 在 preflight 只检查**真正被 scene 引用**的文件：其字节与另一内容包 `assets/` 的文件相同即算跨内容复用；复制了但没用的文件不报。新包（`meta.createdAt >= 2026-12-11`）直接 FAIL，旧包只 WARN，避免回溯阻断重渲染。
+
+通用素材的优先级是：**同一事件的新素材 → 新搜的通用素材 → 未用过的库素材 → 久未用的自有素材 → 最近 30 天用过的自有素材（最后兜底）**。同一事件的现场素材可以复用；通用素材必须先在 `meta.assetReuse` 里留下搜索证据：
+
+```js
+assetReuse: {
+  2: {
+    reason: "No fresh Capitol exterior cleared the relevance gate.",
+    searched: ["US Capitol exterior", "Capitol Hill exterior"],
+    fallback: true,
+  },
+  5: {
+    sameEvent: true,
+    reason: "Same Senate hearing, continued coverage; labelled as file footage.",
+  },
+}
+```
+
+`reason` 必填；通用素材还要至少一条非空 `searched` 和 `fallback: true`。同一事件的素材用 `sameEvent: true`，免搜索清单，但画面必须标清日期/来源。`assetReuse` 只对复用 scene 生效，不能拿来给未复用素材做批量豁免。
+
 ### 第三方横屏素材的默认构图（#963）
 
 自动取材对第三方横屏素材（源宽高比 ≥ 1.2）写 `fit: "contain"`：画面整幅保留，底边挂在文字条上方；三行及以下文案条完全在画面外，四行文案条与画面底边有 40px 既有重叠（`CONTAIN_MEDIA_BOTTOM`，2026-10-29 契约）。依据是 2026-11-01 用户裁决「第三方横屏素材完整展示」——cover 塞进 1080×1298 媒体带只保留 16:9 源宽度的约 46%，且没有逐帧保护。竖屏/方形素材仍默认 cover（填满画幅不损失内容）；手写 pack 显式声明的 `fit` 不受影响；AI 生成的 B-roll 不经 `assignAssetsToScenes`，保持既有构图。
