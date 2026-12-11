@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.6.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.6.0...tanstack_start_ts-v2.6.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **scripts:** worktree-audit keep 名额不含 main，--prune 无条件清 stale 记录 ([#1842](https://github.com/0xPabloLI/inside-china-ai/issues/1842)) ([#1843](https://github.com/0xPabloLI/inside-china-ai/issues/1843)) ([3bbb75a](https://github.com/0xPabloLI/inside-china-ai/commit/3bbb75a584bda580244a3be690a52bfb9a191ce1))
+* **short-video:** hook full-bleed + copy outside the shot ([#1840](https://github.com/0xPabloLI/inside-china-ai/issues/1840)) ([123ce1a](https://github.com/0xPabloLI/inside-china-ai/commit/123ce1a60bd12a0ac251947bc95abef7f1316f7c))
+
 ## [2.6.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.5.0...tanstack_start_ts-v2.6.0) (2026-12-08)
 
 
