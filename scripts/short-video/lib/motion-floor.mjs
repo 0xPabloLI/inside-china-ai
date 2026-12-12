@@ -9,9 +9,15 @@
  * This gate closes that hole for new packs only:
  *
  *   - `createdAt >= 2026-12-12` (legacy packs are not retroactively failed);
- *   - the story is news/policy/hearing/export-control, or names people and
- *     carries a videoFit >= 3;
+ *   - the story is news/policy/hearing/export-control/event/release/research/
+ *     funding, or names people and carries a videoFit >= 3;
  *   - no scene has `media.type: "video"` with a path.
+ *
+ * Preflight sees the authored scene-data, where sourcing has not bound media
+ * yet (`media: null` plus `assetNeed`). A hard row there would block the only
+ * pass that can bind a video, so `checkMotionFloorPreflight` downgrades these
+ * rows to warnings; `main.mjs` / `render-only.mjs` enforce `checkMotionFloor`
+ * at Step 1.6 / Step 2, after sourcing and generation have run.
  *
  * In that case the pack must either bind motion, or record a real search and
  * an explicit gap:
@@ -36,7 +42,7 @@ export const MOTION_FLOOR_START = "2026-12-12";
 
 /** Story types where a motion-free cut is an editorial failure by default. */
 const MOTION_REQUIRED_STORY_TYPE =
-  /(policy|hearing|export-control|news|press-conference|keynote|investigation)/i;
+  /(policy|hearing|export-control|news|press-conference|keynote|investigation|event|release|phenomenon|research-breakthrough|funding)/i;
 
 function storyTypeOf(meta) {
   const direct = typeof meta?.storyType === "string" ? meta.storyType.trim() : "";
@@ -141,4 +147,28 @@ export function checkMotionFloor(scenes, meta = {}) {
   }
 
   return results;
+}
+
+/**
+ * Preflight view: the same predicate, downgraded to a warning.
+ *
+ * `verify-video --pre` runs before sourcing, so every authored scene still has
+ * `media: null`; a hard FAIL here would stop the only pass that can bind a
+ * video. The hard gate runs at Step 1.6 / Step 2 after sourcing and generation.
+ *
+ * @param {Array<object>} scenes
+ * @param {object} meta
+ * @returns {Array<object>}
+ */
+export function checkMotionFloorPreflight(scenes, meta = {}) {
+  return checkMotionFloor(scenes, meta).map((row) =>
+    row.level === "fail"
+      ? {
+          ...row,
+          level: "warn",
+          check: "Motion floor (pre-generation)",
+          detail: `${row.detail} Step 1.5 sourcing may still bind a video; the hard gate runs at Step 1.6.`,
+        }
+      : row,
+  );
 }

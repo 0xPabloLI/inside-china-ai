@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { checkMotionFloor, MOTION_FLOOR_START } from "../lib/motion-floor.mjs";
+import {
+  checkMotionFloor,
+  checkMotionFloorPreflight,
+  MOTION_FLOOR_START,
+} from "../lib/motion-floor.mjs";
 
 const stills = [
   { id: 1, media: { type: "image", path: "a.jpg" } },
@@ -76,6 +80,28 @@ describe("checkMotionFloor", () => {
       }),
     );
     expect(checks).toEqual(["Motion-required story accepts the gap with a reason"]);
+  });
+
+  it("preflight downgrades the hard gate to warnings", () => {
+    const results = checkMotionFloorPreflight(stills, newPolicy);
+    expect(results).toHaveLength(2);
+    expect(results.every((row) => row.level === "warn")).toBe(true);
+    expect(results[0].check).toBe("Motion floor (pre-generation)");
+    expect(results[0].detail).toContain("hard gate runs at Step 1.6");
+  });
+
+  it("matches the news vocabulary used by real packs", () => {
+    for (const storyType of ["phenomenon", "release", "event", "research-breakthrough"]) {
+      expect(
+        failures(
+          checkMotionFloor(stills, {
+            ...newPolicy,
+            storySpine: { storyType },
+            keyEntities: { people: [] },
+          }),
+        ),
+      ).toContain("Motion-required story records a video search");
+    }
   });
 
   it("reads storySpine.storyType as well as meta.storyType", () => {

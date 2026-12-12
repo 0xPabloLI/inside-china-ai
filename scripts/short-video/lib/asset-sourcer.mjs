@@ -122,6 +122,7 @@ import {
   resolveYtdlpOutputPath,
   resolveYtdlpProxy,
   resolveYtdlpBin,
+  warnMissingYtdlp,
   ytdlpPacingArgs,
   ytdlpProxyEnv,
 } from "./ytdlp-guard.mjs";
@@ -129,22 +130,6 @@ import {
 // consumers can branch. asset-analysis.json carries its own `version: 1`.
 export const ASSET_REPORT_SCHEMA_VERSION = 1;
 export const MEDIA_PATCH_SCHEMA_VERSION = 1;
-
-// `yt-dlp` used to disappear into the same empty-array return as "no results".
-// A missing binary is an environment failure, not a source verdict; say so
-// once per process so a zero-result run is diagnosable.
-let warnedMissingYtdlp = false;
-function warnMissingYtdlp(error) {
-  if (warnedMissingYtdlp) return;
-  const missing =
-    error?.code === "ENOENT" || /ENOENT|not found/i.test(String(error?.message ?? ""));
-  if (!missing) return;
-  warnedMissingYtdlp = true;
-  console.warn(
-    `⚠️  yt-dlp not found (resolved "${resolveYtdlpBin()}"). ` +
-      "Set YTDLP_BIN or install yt-dlp; video searches will return 0 until fixed.",
-  );
-}
 
 // #1627 T2: bounded concurrency for independent sourcing jobs. `1` restores
 // the previous serial order; `2` is the measured default (spec `Phase 2`).

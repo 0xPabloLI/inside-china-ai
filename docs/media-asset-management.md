@@ -150,11 +150,13 @@ asset-sourcer 构建跨内容已用素材索引（扫描各内容包 `assets/` �
 
 ### yt-dlp binary resolution (2026-12-12)
 
-`asset-sourcer` 和 `video-downloaders` 的所有 yt-dlp 调用都走 `resolveYtdlpBin()`（`lib/ytdlp-guard.mjs`）：优先 `YTDLP_BIN`，再找 `/opt/homebrew/bin/yt-dlp`、`/usr/local/bin/yt-dlp`、`~/.local/bin/yt-dlp`，最后查 PATH。GUI/Agent shell 的 PATH 可能不含 Homebrew，裸调 `yt-dlp` 会 ENOENT；旧代码把这个异常吞成 `[]`，看起来像「全网没有素材」。现在找不到二进制会在 stderr 打一次明确警告；非标准安装用 `YTDLP_BIN=/path/to/yt-dlp` 固定。`buildYtdlpCommand()` 仍生成用于日志/测试的 `yt-dlp ...` 字符串，实际执行使用解析后的绝对路径。
+`asset-sourcer` 和 `video-downloaders` 的所有 yt-dlp 调用都走 `resolveYtdlpBin()`（`lib/ytdlp-guard.mjs`）。它复用 `lib/ffmpeg-bins.mjs` 的 `resolveMediaBinary()`，优先级是：`YTDLP_PATH` 覆盖 → `/opt/homebrew/bin/yt-dlp` → `/usr/local/bin/yt-dlp` → `~/.local/bin/yt-dlp` → PATH 解析的裸名。`YTDLP_PATH` 与 `vertical-harvest` / `vertical-native-regression` 共用同一个 key。GUI/Agent shell 的 PATH 可能不含 Homebrew，裸调 `yt-dlp` 会 ENOENT；旧代码把这个异常吞成 `[]`，看起来像「全网没有素材」。现在只把 spawn ENOENT 识别为二进制缺失，并在两个调用方各打一次明确警告；上游 404 的 `Not Found` 不会误报。`buildYtdlpCommand()` 仍生成用于日志/测试的 `yt-dlp ...` 字符串，实际执行使用解析后的绝对路径。
 
-### Motion floor for news/policy packs (2026-12-12)
+### Motion floor for news/policy/event packs (2026-12-12)
 
-新闻、政策、听证、出口管制类新包（`meta.createdAt >= 2026-12-12`），或点名人物且 `videoFit >= 3` 的新包，不能因为 scene 已绑静图就跳过视频搜索。整包没有 `media.type: "video"` 时，`meta.motionSearch.searched` 必须至少有一条非空搜索记录，且 `meta.motionSearch.acceptedGap` 写明原因；否则 preflight 的 `checkMotionFloor` 直接 FAIL。`searched` 是「确实搜过」的证据，`acceptedGap` 是编辑判决，二者不能用「已有静图」替代。旧包不追溯。没有当日现场画面时可用同一人物/公司的 GTC、采访、旧听证等动态素材，但必须标 `FILE FOOTAGE` 和日期；通用动态优先新搜，不要直接退回静图。
+新包（`meta.createdAt >= 2026-12-12`）满足任一条件即受动效底线约束：`storyType`（读 `meta.storyType` 或 `meta.storySpine.storyType`）命中 `policy*` / `hearing` / `export-control` / `news` / `press-conference` / `keynote` / `investigation` / `event` / `release` / `phenomenon` / `research-breakthrough` / `funding`，或 `keyEntities.people` 非空且 `videoFit >= 3`。整包没有 `media.type: "video"` 的 scene 时，必须同时满足：`meta.motionSearch.searched` 至少一条非空搜索记录（建议 `{ query, platform, candidates }`），且 `meta.motionSearch.acceptedGap` 写明「搜过什么、为什么没有可用/可授权动态」。`searched` 是「确实搜过」的证据，`acceptedGap` 是编辑判决，二者不能用「已有静图」替代。
+
+preflight 只把缺失降级为 WARN：preflight 读的是 authored scene-data，sourcing 尚未绑定媒体，硬 FAIL 会挡住唯一能补视频的 Step 1.5。硬门在 `main.mjs` 的 Step 1.6 与 `render-only.mjs` 的 Step 2，在 sourcing / 生成之后执行；两处都调用同一个 `checkMotionFloor()`。旧包不追溯。没有当日现场画面时可用同一人物/公司的 GTC、采访、旧听证等动态素材，但必须标 `FILE FOOTAGE` 和日期；通用动态优先新搜，不要直接退回静图。
 
 ### Manual asset-reuse gate (preflight, 2026-12-11)
 

@@ -55,10 +55,11 @@ const HOMEBREW_FFMPEG = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg";
 const HOMEBREW_FFPROBE = "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe";
 
 /**
- * Pick a media binary: override → preferred build if installed → PATH.
+ * Pick a media binary: override → preferred build / candidates if installed → PATH.
  *
  * @param {object} p
  * @param {string} p.preferred - absolute path to the preferred build
+ * @param {string[]} [p.candidates=[]] - additional absolute paths, in order
  * @param {string} p.fallback - PATH-resolved command name
  * @param {string} p.envKey - override variable name
  * @param {NodeJS.ProcessEnv} [p.env=process.env]
@@ -67,6 +68,7 @@ const HOMEBREW_FFPROBE = "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe";
  */
 export function resolveMediaBinary({
   preferred,
+  candidates = [],
   fallback,
   envKey,
   env = process.env,
@@ -74,7 +76,10 @@ export function resolveMediaBinary({
 }) {
   const override = env[envKey]?.trim();
   if (override) return override;
-  return exists(preferred) ? preferred : fallback;
+  for (const candidate of [preferred, ...candidates]) {
+    if (candidate && exists(candidate)) return candidate;
+  }
+  return fallback;
 }
 
 /** ffmpeg used by decode/encode paths (not the ASS burn). */

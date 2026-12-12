@@ -47,6 +47,7 @@ import {
   removeYtdlpStaleOutput,
   resolveYtdlpOutputPath,
   resolveYtdlpBin,
+  warnMissingYtdlp,
   shellQuote,
   ytdlpPacingArgs,
   ytdlpPacingShell,
@@ -946,6 +947,7 @@ export function downloadYtdlpAdapter(url) {
     } catch {}
 
     const stderr = e.stderr?.toString()?.substring(0, 200) ?? "";
+    warnMissingYtdlp(e);
     // 412 penalty box — record before the generic classifications below.
     if (matchYtdlp412(e)) {
       ytdlpRecord412(domain);
