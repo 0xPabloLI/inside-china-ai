@@ -46,6 +46,7 @@ import {
   paceYtdlpItem,
   removeYtdlpStaleOutput,
   resolveYtdlpOutputPath,
+  resolveYtdlpBin,
   shellQuote,
   ytdlpPacingArgs,
   ytdlpPacingShell,
@@ -870,7 +871,7 @@ export function downloadYtdlpAdapter(url) {
 
   try {
     // #1598: argv — the URL can be scraped page content; no shell parses it.
-    execFileSync("yt-dlp", args, {
+    execFileSync(resolveYtdlpBin(), args, {
       encoding: "utf8",
       timeout: timeoutMs,
       stdio: ["pipe", "pipe", "pipe"],

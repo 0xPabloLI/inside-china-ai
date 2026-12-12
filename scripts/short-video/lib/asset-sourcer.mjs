@@ -121,6 +121,7 @@ import {
   removeYtdlpStaleOutput,
   resolveYtdlpOutputPath,
   resolveYtdlpProxy,
+  resolveYtdlpBin,
   ytdlpPacingArgs,
   ytdlpProxyEnv,
 } from "./ytdlp-guard.mjs";
@@ -128,6 +129,22 @@ import {
 // consumers can branch. asset-analysis.json carries its own `version: 1`.
 export const ASSET_REPORT_SCHEMA_VERSION = 1;
 export const MEDIA_PATCH_SCHEMA_VERSION = 1;
+
+// `yt-dlp` used to disappear into the same empty-array return as "no results".
+// A missing binary is an environment failure, not a source verdict; say so
+// once per process so a zero-result run is diagnosable.
+let warnedMissingYtdlp = false;
+function warnMissingYtdlp(error) {
+  if (warnedMissingYtdlp) return;
+  const missing =
+    error?.code === "ENOENT" || /ENOENT|not found/i.test(String(error?.message ?? ""));
+  if (!missing) return;
+  warnedMissingYtdlp = true;
+  console.warn(
+    `⚠️  yt-dlp not found (resolved "${resolveYtdlpBin()}"). ` +
+      "Set YTDLP_BIN or install yt-dlp; video searches will return 0 until fixed.",
+  );
+}
 
 // #1627 T2: bounded concurrency for independent sourcing jobs. `1` restores
 // the previous serial order; `2` is the measured default (spec `Phase 2`).
@@ -2543,7 +2560,7 @@ export function searchYtdlp(keyword, platform) {
     // comes from scene-data claims, which are distilled from scraped news), so
     // a headline carrying shell metacharacters must not reach a shell. Same
     // treatment #319's sweep gave the other measurement paths.
-    const output = execFileSync("yt-dlp", buildYtdlpSearchArgs(keyword, platform), {
+    const output = execFileSync(resolveYtdlpBin(), buildYtdlpSearchArgs(keyword, platform), {
       encoding: "utf8",
       timeout: 120000,
     });
@@ -2557,6 +2574,7 @@ export function searchYtdlp(keyword, platform) {
     if (matchYtdlp412(e)) {
       ytdlpRecord412(domain);
     }
+    warnMissingYtdlp(e);
     return [];
   }
 }
@@ -2585,11 +2603,15 @@ export async function searchYtdlpAsync(keyword, platform) {
   }
 
   try {
-    const { stdout } = await execFileAsync("yt-dlp", buildYtdlpSearchArgs(keyword, platform), {
-      encoding: "utf8",
-      timeout: 120000,
-      maxBuffer: 16 * 1024 * 1024,
-    });
+    const { stdout } = await execFileAsync(
+      resolveYtdlpBin(),
+      buildYtdlpSearchArgs(keyword, platform),
+      {
+        encoding: "utf8",
+        timeout: 120000,
+        maxBuffer: 16 * 1024 * 1024,
+      },
+    );
     const candidates = parseYtdlpSearchOutput(stdout, platform);
     ytdlpRecordSuccess(domain);
     return candidates;
@@ -2597,6 +2619,7 @@ export async function searchYtdlpAsync(keyword, platform) {
     if (matchYtdlp412(e)) {
       ytdlpRecord412(domain);
     }
+    warnMissingYtdlp(e);
     return [];
   }
 }
@@ -2669,7 +2692,7 @@ export function downloadYtdlp(url, destPath) {
   paceYtdlpItem();
 
   try {
-    execFileSync("yt-dlp", args, {
+    execFileSync(resolveYtdlpBin(), args, {
       encoding: "utf8",
       timeout: 120000,
       stdio: ["pipe", "pipe", "pipe"],
@@ -2693,6 +2716,7 @@ export function downloadYtdlp(url, destPath) {
     return { success: true, path: produced };
   } catch (e) {
     const stderr = e.stderr?.toString()?.substring(0, 200) ?? "";
+    warnMissingYtdlp(e);
     // 412 penalty box — record before the generic classifications below.
     if (matchYtdlp412(e)) {
       ytdlpRecord412(domain);

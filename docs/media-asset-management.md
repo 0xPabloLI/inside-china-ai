@@ -148,6 +148,14 @@ Text assets (articles, scene-data) have auto-triggers in the content pipeline (S
 
 asset-sourcer 构建跨内容已用素材索引（扫描各内容包 `assets/` 的文件 sha256 + `research/media-cache.json` 的 URL，排除当前 slug），单次 sourcing 的采用素材中与历史重复的比例超过 40% 即拒绝后续重复候选——治「素材同质化」。索引纯按文件系统扫描，**不依赖 catalog.yml**（catalog 是给 RAG 语义检索用的，两者独立）。降级安全：目录缺失、JSON 损坏、单文件 hash 失败都只产生空集合，不会误判或中断。
 
+### yt-dlp binary resolution (2026-12-12)
+
+`asset-sourcer` 和 `video-downloaders` 的所有 yt-dlp 调用都走 `resolveYtdlpBin()`（`lib/ytdlp-guard.mjs`）：优先 `YTDLP_BIN`，再找 `/opt/homebrew/bin/yt-dlp`、`/usr/local/bin/yt-dlp`、`~/.local/bin/yt-dlp`，最后查 PATH。GUI/Agent shell 的 PATH 可能不含 Homebrew，裸调 `yt-dlp` 会 ENOENT；旧代码把这个异常吞成 `[]`，看起来像「全网没有素材」。现在找不到二进制会在 stderr 打一次明确警告；非标准安装用 `YTDLP_BIN=/path/to/yt-dlp` 固定。`buildYtdlpCommand()` 仍生成用于日志/测试的 `yt-dlp ...` 字符串，实际执行使用解析后的绝对路径。
+
+### Motion floor for news/policy packs (2026-12-12)
+
+新闻、政策、听证、出口管制类新包（`meta.createdAt >= 2026-12-12`），或点名人物且 `videoFit >= 3` 的新包，不能因为 scene 已绑静图就跳过视频搜索。整包没有 `media.type: "video"` 时，`meta.motionSearch.searched` 必须至少有一条非空搜索记录，且 `meta.motionSearch.acceptedGap` 写明原因；否则 preflight 的 `checkMotionFloor` 直接 FAIL。`searched` 是「确实搜过」的证据，`acceptedGap` 是编辑判决，二者不能用「已有静图」替代。旧包不追溯。没有当日现场画面时可用同一人物/公司的 GTC、采访、旧听证等动态素材，但必须标 `FILE FOOTAGE` 和日期；通用动态优先新搜，不要直接退回静图。
+
 ### Manual asset-reuse gate (preflight, 2026-12-11)
 
 40% cap 只管自动 sourcing；手写 pack 直接 `cp` 旧包素材再写 `scene-data` 会绕过它。`checkCrossContentAssetReuse` 在 preflight 只检查**真正被 scene 引用**的文件：其字节与另一内容包 `assets/` 的文件相同即算跨内容复用；复制了但没用的文件不报。新包（`meta.createdAt >= 2026-12-11`）直接 FAIL，旧包只 WARN，避免回溯阻断重渲染。

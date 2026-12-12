@@ -35,7 +35,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, isAbsolute, join } from "path";
+import { basename, delimiter, dirname, isAbsolute, join } from "path";
 import { fileURLToPath } from "url";
 import { homedir } from "node:os";
 import { shellQuote } from "./shell-quote.mjs";
@@ -52,6 +52,52 @@ import {
 /** Browser-like UA for yt-dlp invocations (#16571: UA is part of the fingerprint). */
 export const YTDLP_BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+
+/**
+ * Common install locations for the yt-dlp binary.
+ *
+ * The pipeline can run under a GUI/agent shell whose PATH is intentionally
+ * narrower than a login shell (for example, the macOS app sandbox here does
+ * not include `/opt/homebrew/bin`). Calling the bare name then makes every
+ * yt-dlp search return an empty array while the source still looks healthy.
+ * Resolve the binary once, by an explicit override or a known absolute path,
+ * before falling back to PATH.
+ */
+const YTDLP_BIN_CANDIDATES = [
+  "/opt/homebrew/bin/yt-dlp",
+  "/usr/local/bin/yt-dlp",
+  join(homedir(), ".local/bin/yt-dlp"),
+];
+
+/**
+ * Resolve the yt-dlp executable used by every search/download call site.
+ *
+ * Precedence:
+ *   1. `YTDLP_BIN` — explicit override for non-standard installs and tests;
+ *   2. known Homebrew / user-local absolute paths;
+ *   3. `yt-dlp` found on the supplied PATH;
+ *   4. the bare name, so the caller still gets a normal ENOENT if nothing exists.
+ *
+ * @param {{env?: NodeJS.ProcessEnv, pathValue?: string, exists?: (path: string) => boolean}} [opts]
+ * @returns {string} absolute path when resolvable, otherwise `"yt-dlp"`
+ */
+export function resolveYtdlpBin({ env = process.env, pathValue, exists = existsSync } = {}) {
+  const override = String(env?.YTDLP_BIN ?? "").trim();
+  if (override) return override;
+
+  for (const candidate of YTDLP_BIN_CANDIDATES) {
+    if (exists(candidate)) return candidate;
+  }
+
+  const searchPath = pathValue ?? env?.PATH ?? "";
+  for (const dir of String(searchPath).split(delimiter)) {
+    if (!dir) continue;
+    const candidate = join(dir, "yt-dlp");
+    if (exists(candidate)) return candidate;
+  }
+
+  return "yt-dlp";
+}
 
 /** Firefox application root — profile discovery starts here. */
 const FIREFOX_ROOT = join(homedir(), "Library", "Application Support", "Firefox");
