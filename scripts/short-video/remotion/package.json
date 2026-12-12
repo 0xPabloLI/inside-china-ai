@@ -10,16 +10,16 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@remotion/cli": "4.0.547",
-    "@remotion/effects": "4.0.547",
-    "@remotion/layout-utils": "4.0.547",
-    "@remotion/media": "4.0.547",
-    "@remotion/renderer": "4.0.547",
-    "@remotion/rough-notation": "4.0.547",
-    "@remotion/transitions": "4.0.547",
+    "@remotion/cli": "4.0.548",
+    "@remotion/effects": "4.0.548",
+    "@remotion/layout-utils": "4.0.548",
+    "@remotion/media": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "@remotion/rough-notation": "4.0.548",
+    "@remotion/transitions": "4.0.548",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "remotion": "4.0.547"
+    "remotion": "4.0.548"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
