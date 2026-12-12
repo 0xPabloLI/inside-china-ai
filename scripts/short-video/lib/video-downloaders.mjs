@@ -46,6 +46,8 @@ import {
   paceYtdlpItem,
   removeYtdlpStaleOutput,
   resolveYtdlpOutputPath,
+  resolveYtdlpBin,
+  warnMissingYtdlp,
   shellQuote,
   ytdlpPacingArgs,
   ytdlpPacingShell,
@@ -870,7 +872,7 @@ export function downloadYtdlpAdapter(url) {
 
   try {
     // #1598: argv — the URL can be scraped page content; no shell parses it.
-    execFileSync("yt-dlp", args, {
+    execFileSync(resolveYtdlpBin(), args, {
       encoding: "utf8",
       timeout: timeoutMs,
       stdio: ["pipe", "pipe", "pipe"],
@@ -945,6 +947,7 @@ export function downloadYtdlpAdapter(url) {
     } catch {}
 
     const stderr = e.stderr?.toString()?.substring(0, 200) ?? "";
+    warnMissingYtdlp(e);
     // 412 penalty box — record before the generic classifications below.
     if (matchYtdlp412(e)) {
       ytdlpRecord412(domain);
