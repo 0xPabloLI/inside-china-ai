@@ -12,7 +12,7 @@ import {
   mkdirSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { isAbsolute, join } from "path";
+import { basename, isAbsolute, join } from "path";
 
 // ─── yt-dlp 412 persistent backoff guard ───
 // Bilibili returns HTTP 412 both as a deterministic precondition (missing
@@ -64,6 +64,7 @@ import {
   parseFirefoxProfilesIni,
   removeYtdlpStaleOutput,
   resolveFirefoxCookieSource,
+  resolveYtdlpBin,
   resolveYtdlpOutputPath,
   resolveYtdlpProxy,
   YTDLP_PACING,
@@ -96,8 +97,8 @@ const flagValue = (argv, flag) => {
  * spawn run `yt-dlp yt-dlp ...` — caught on the real host, not by the mock.
  */
 const expectSingleBinary = (argv) => {
-  expect(argv[0]).toBe("yt-dlp");
-  expect(argv.filter((t) => t === "yt-dlp")).toHaveLength(1);
+  expect(basename(argv[0])).toBe("yt-dlp");
+  expect(argv.filter((t) => basename(t) === "yt-dlp")).toHaveLength(1);
 };
 
 // ─── Pure guard tests (injected clock/state, instant) ───
@@ -113,6 +114,39 @@ function makeGuard(overrides = {}) {
   });
   return { guard, mem, advance: (ms) => (t += ms), now: () => t };
 }
+
+describe("resolveYtdlpBin", () => {
+  it("honours an explicit YTDLP_PATH override first", () => {
+    expect(
+      resolveYtdlpBin({
+        env: { YTDLP_PATH: "/custom/bin/yt-dlp", PATH: "/usr/bin" },
+        exists: () => true,
+      }),
+    ).toBe("/custom/bin/yt-dlp");
+  });
+
+  it("finds the Homebrew install when PATH is the narrow app-shell PATH", () => {
+    expect(
+      resolveYtdlpBin({
+        env: { PATH: "/usr/bin:/bin" },
+        exists: (path) => path === "/opt/homebrew/bin/yt-dlp",
+      }),
+    ).toBe("/opt/homebrew/bin/yt-dlp");
+  });
+
+  it("falls through to the /usr/local candidate when Homebrew is absent", () => {
+    expect(
+      resolveYtdlpBin({
+        env: { PATH: "/usr/bin:/bin" },
+        exists: (path) => path === "/usr/local/bin/yt-dlp",
+      }),
+    ).toBe("/usr/local/bin/yt-dlp");
+  });
+
+  it("returns the bare name when nothing exists, so the caller gets a real ENOENT", () => {
+    expect(resolveYtdlpBin({ env: { PATH: "/missing" }, exists: () => false })).toBe("yt-dlp");
+  });
+});
 
 describe("createYtdlp412Guard", () => {
   it("starts unblocked on fresh state", () => {
@@ -474,6 +508,57 @@ describe("yt-dlp wiring", () => {
     const out = searchYtdlp("DeepSeek", "bilibili");
     expect(out).toEqual([]);
     expect(execFileSyncMock).not.toHaveBeenCalled();
+  });
+
+  it("does not call an upstream 404 a missing yt-dlp binary", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const err = new Error(
+      "Command failed: yt-dlp ytsearch10:test\nERROR: HTTP Error 404: Not Found",
+    );
+    execFileSyncMock.mockImplementation(() => {
+      throw err;
+    });
+    try {
+      searchYtdlp("test", "youtube");
+      const missing = warn.mock.calls.filter((call) =>
+        String(call[0]).includes("yt-dlp not found"),
+      );
+      expect(missing).toHaveLength(0);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("warns once when the spawn itself is ENOENT", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const err = new Error("spawn yt-dlp ENOENT");
+    err.code = "ENOENT";
+    execFileSyncMock.mockImplementation(() => {
+      throw err;
+    });
+    try {
+      searchYtdlp("test", "youtube");
+      const missing = warn.mock.calls.filter((call) =>
+        String(call[0]).includes("yt-dlp not found"),
+      );
+      expect(missing).toHaveLength(1);
+      expect(String(missing[0][0])).toContain("YTDLP_PATH");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("searchYtdlp uses the resolved binary, not the bare PATH lookup", () => {
+    const previous = process.env.YTDLP_PATH;
+    process.env.YTDLP_PATH = "/custom/bin/yt-dlp";
+    try {
+      execFileSyncMock.mockReturnValue("");
+      searchYtdlp("DeepSeek", "youtube");
+      expect(execFileSyncMock.mock.calls[0][0]).toBe("/custom/bin/yt-dlp");
+    } finally {
+      if (previous === undefined) delete process.env.YTDLP_PATH;
+      else process.env.YTDLP_PATH = previous;
+    }
   });
 
   it("searchYtdlp passes a browser user-agent and records success", () => {
@@ -1409,9 +1494,22 @@ describe("#324 yt-dlp proxy hand-off", () => {
     const [bin, args, opts] = execFileSyncMock.mock.calls[0];
     // #1598: the proxy rides the child environment, not a shell assignment
     // prefix; yt-dlp and its ffmpeg child still inherit it.
-    expect(bin).toBe("yt-dlp");
+    expect(basename(bin)).toBe("yt-dlp");
     expect(args.join(" ")).not.toContain("http_proxy=");
     expect(opts.env.http_proxy).toBe("http://127.0.0.1:7897");
+  });
+
+  it("downloadYtdlpAdapter uses the resolved binary, not the bare PATH lookup", () => {
+    const previous = process.env.YTDLP_PATH;
+    process.env.YTDLP_PATH = "/custom/bin/yt-dlp";
+    try {
+      execFileSyncMock.mockReturnValue("");
+      downloadYtdlpAdapter("https://www.youtube.com/watch?v=abc");
+      expect(execFileSyncMock.mock.calls[0][0]).toBe("/custom/bin/yt-dlp");
+    } finally {
+      if (previous === undefined) delete process.env.YTDLP_PATH;
+      else process.env.YTDLP_PATH = previous;
+    }
   });
 
   it("downloadYtdlpAdapter emits no prefix for an already-exported lower-case proxy", () => {
@@ -1419,7 +1517,7 @@ describe("#324 yt-dlp proxy hand-off", () => {
     process.env.https_proxy = "http://127.0.0.1:8888";
     downloadYtdlpAdapter("https://www.youtube.com/watch?v=abc");
     const [bin, args, opts] = execFileSyncMock.mock.calls[0];
-    expect(bin).toBe("yt-dlp");
+    expect(basename(bin)).toBe("yt-dlp");
     expect(args.join(" ")).not.toContain("http_proxy=");
     expect(opts.env.http_proxy).toBe("http://127.0.0.1:8888");
   });

@@ -526,6 +526,19 @@ async function main() {
       }
     }
 
+    // News/policy packs may not ship still-only just because a still was
+    // already bound. Preflight only warns (sourcing has not run yet); here,
+    // after sourcing and generation, the pack must have motion or a recorded
+    // search + accepted gap.
+    const { checkMotionFloor } = await import("./lib/motion-floor.mjs");
+    for (const row of checkMotionFloor(scenes, meta)) {
+      if (row.level === "fail") {
+        console.error(`❌ Step 1.6: ${row.check} FAILED — ${row.detail}\n`);
+        console.error(`   ${row.fix}\n`);
+        process.exit(1);
+      }
+    }
+
     // #1305: persist the resolved scenes. `verify-video` imports
     // `scene-data.mjs`, the AUTHORED state, where every `media` is null —
     // sourcing (1.5), patching (1.5c) and generation (1.5d) all bind media in

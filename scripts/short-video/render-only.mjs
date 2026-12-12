@@ -179,6 +179,18 @@ async function main() {
       console.error(`   ${density.fix}\n`);
       process.exit(1);
     }
+
+    // Re-rendering a new news/policy pack is also the last point to catch a
+    // still-only cut. render-only never sources, so the authored/patched pack
+    // must already carry motion or a recorded search + accepted gap.
+    const { checkMotionFloor } = await import("./lib/motion-floor.mjs");
+    for (const row of checkMotionFloor(scenes, meta)) {
+      if (row.level === "fail") {
+        console.error(`❌ Step 2: ${row.check} FAILED — ${row.detail}\n`);
+        console.error(`   ${row.fix}\n`);
+        process.exit(1);
+      }
+    }
   }
 
   // The same inventory gate as verify-video: re-rendering an old package must

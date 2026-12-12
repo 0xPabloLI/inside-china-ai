@@ -90,6 +90,7 @@ import { MEDIA_DEPENDENT_LAYOUTS, NO_MEDIA_TYPES } from "./final-media-gate.mjs"
 import { runIndustryFactChecks } from "./industry-facts.mjs";
 import { checkMediaFieldSchema } from "./media-field-schema.mjs";
 import { checkEventCoverage } from "./event-coverage.mjs";
+import { checkMotionFloorPreflight } from "./motion-floor.mjs";
 import { checkVisualDensity } from "./visual-density.mjs";
 import { checkTextPlacement } from "./text-placement.mjs";
 import { checkTextSafeGeometry } from "./text-safe-geometry.mjs";
@@ -4546,6 +4547,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
       meta,
     }),
     ...checkEventCoverage(scenes, meta),
+    ...checkMotionFloorPreflight(scenes, meta),
     ...checkVisualDensity(scenes, meta, opts),
     ...checkTextPlacement(scenes, meta),
     ...checkTextSafeGeometry(scenes, meta),

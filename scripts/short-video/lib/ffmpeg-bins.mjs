@@ -47,6 +47,7 @@
 
 import { execFileSync } from "child_process";
 import { existsSync } from "fs";
+import { resolveMediaBinary } from "./media-binary.mjs";
 
 /** ffmpeg-full build installed by Homebrew on this machine. */
 const HOMEBREW_FFMPEG = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg";
@@ -54,28 +55,7 @@ const HOMEBREW_FFMPEG = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg";
 /** ffprobe from the same ffmpeg-full build. */
 const HOMEBREW_FFPROBE = "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe";
 
-/**
- * Pick a media binary: override → preferred build if installed → PATH.
- *
- * @param {object} p
- * @param {string} p.preferred - absolute path to the preferred build
- * @param {string} p.fallback - PATH-resolved command name
- * @param {string} p.envKey - override variable name
- * @param {NodeJS.ProcessEnv} [p.env=process.env]
- * @param {(path: string) => boolean} [p.exists=existsSync] - test seam
- * @returns {string}
- */
-export function resolveMediaBinary({
-  preferred,
-  fallback,
-  envKey,
-  env = process.env,
-  exists = existsSync,
-}) {
-  const override = env[envKey]?.trim();
-  if (override) return override;
-  return exists(preferred) ? preferred : fallback;
-}
+export { resolveMediaBinary };
 
 /** ffmpeg used by decode/encode paths (not the ASS burn). */
 export const FFMPEG_BIN = resolveMediaBinary({

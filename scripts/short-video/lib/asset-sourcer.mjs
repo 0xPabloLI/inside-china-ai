@@ -121,6 +121,8 @@ import {
   removeYtdlpStaleOutput,
   resolveYtdlpOutputPath,
   resolveYtdlpProxy,
+  resolveYtdlpBin,
+  warnMissingYtdlp,
   ytdlpPacingArgs,
   ytdlpProxyEnv,
 } from "./ytdlp-guard.mjs";
@@ -2543,7 +2545,7 @@ export function searchYtdlp(keyword, platform) {
     // comes from scene-data claims, which are distilled from scraped news), so
     // a headline carrying shell metacharacters must not reach a shell. Same
     // treatment #319's sweep gave the other measurement paths.
-    const output = execFileSync("yt-dlp", buildYtdlpSearchArgs(keyword, platform), {
+    const output = execFileSync(resolveYtdlpBin(), buildYtdlpSearchArgs(keyword, platform), {
       encoding: "utf8",
       timeout: 120000,
     });
@@ -2557,6 +2559,7 @@ export function searchYtdlp(keyword, platform) {
     if (matchYtdlp412(e)) {
       ytdlpRecord412(domain);
     }
+    warnMissingYtdlp(e);
     return [];
   }
 }
@@ -2585,11 +2588,15 @@ export async function searchYtdlpAsync(keyword, platform) {
   }
 
   try {
-    const { stdout } = await execFileAsync("yt-dlp", buildYtdlpSearchArgs(keyword, platform), {
-      encoding: "utf8",
-      timeout: 120000,
-      maxBuffer: 16 * 1024 * 1024,
-    });
+    const { stdout } = await execFileAsync(
+      resolveYtdlpBin(),
+      buildYtdlpSearchArgs(keyword, platform),
+      {
+        encoding: "utf8",
+        timeout: 120000,
+        maxBuffer: 16 * 1024 * 1024,
+      },
+    );
     const candidates = parseYtdlpSearchOutput(stdout, platform);
     ytdlpRecordSuccess(domain);
     return candidates;
@@ -2597,6 +2604,7 @@ export async function searchYtdlpAsync(keyword, platform) {
     if (matchYtdlp412(e)) {
       ytdlpRecord412(domain);
     }
+    warnMissingYtdlp(e);
     return [];
   }
 }
@@ -2669,7 +2677,7 @@ export function downloadYtdlp(url, destPath) {
   paceYtdlpItem();
 
   try {
-    execFileSync("yt-dlp", args, {
+    execFileSync(resolveYtdlpBin(), args, {
       encoding: "utf8",
       timeout: 120000,
       stdio: ["pipe", "pipe", "pipe"],
@@ -2693,6 +2701,7 @@ export function downloadYtdlp(url, destPath) {
     return { success: true, path: produced };
   } catch (e) {
     const stderr = e.stderr?.toString()?.substring(0, 200) ?? "";
+    warnMissingYtdlp(e);
     // 412 penalty box — record before the generic classifications below.
     if (matchYtdlp412(e)) {
       ytdlpRecord412(domain);

@@ -38,6 +38,7 @@ import {
 import { basename, dirname, isAbsolute, join } from "path";
 import { fileURLToPath } from "url";
 import { homedir } from "node:os";
+import { resolveMediaBinary } from "./media-binary.mjs";
 import { shellQuote } from "./shell-quote.mjs";
 import { matchDomain } from "./rate-limiter.mjs";
 import {
@@ -52,6 +53,63 @@ import {
 /** Browser-like UA for yt-dlp invocations (#16571: UA is part of the fingerprint). */
 export const YTDLP_BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+
+/**
+ * Common install locations for the yt-dlp binary, in preference order.
+ *
+ * The pipeline can run under a GUI/agent shell whose PATH is intentionally
+ * narrower than a login shell (for example, the macOS app sandbox here does
+ * not include `/opt/homebrew/bin`). Calling the bare name then makes every
+ * yt-dlp search return an empty array while the source still looks healthy.
+ * `resolveMediaBinary` already owns the override → absolute path → PATH
+ * precedence; these are just the paths it probes for yt-dlp.
+ */
+const YTDLP_BIN_CANDIDATES = ["/usr/local/bin/yt-dlp", `${homedir()}/.local/bin/yt-dlp`];
+
+/**
+ * Resolve the yt-dlp executable used by every search/download call site.
+ *
+ * Uses the existing `YTDLP_PATH` override (shared with `vertical-harvest` and
+ * `vertical-native-regression`) and the common `resolveMediaBinary` seam.
+ * Falls back to the bare name so the caller still gets a normal ENOENT when
+ * no install exists.
+ *
+ * @param {{env?: NodeJS.ProcessEnv, exists?: (path: string) => boolean}} [opts]
+ * @returns {string} absolute path when resolvable, otherwise `"yt-dlp"`
+ */
+export function resolveYtdlpBin({ env = process.env, exists = existsSync } = {}) {
+  return resolveMediaBinary({
+    preferred: "/opt/homebrew/bin/yt-dlp",
+    candidates: YTDLP_BIN_CANDIDATES,
+    fallback: "yt-dlp",
+    envKey: "YTDLP_PATH",
+    env,
+    exists,
+  });
+}
+
+let warnedMissingYtdlp = false;
+
+/**
+ * Report a genuinely missing yt-dlp binary once per process.
+ *
+ * `execFileSync` embeds the child's stderr in `error.message`, and yt-dlp
+ * prints "Not Found" for ordinary upstream 404s. Only the spawn ENOENT shape
+ * means the binary itself is absent; matching free text would turn a healthy
+ * install's upstream error into a contradictory "binary not found" warning.
+ *
+ * @param {Error & {code?: string}} error
+ */
+export function warnMissingYtdlp(error) {
+  if (warnedMissingYtdlp) return;
+  const missing = error?.code === "ENOENT" || /spawn .*ENOENT/i.test(String(error?.message ?? ""));
+  if (!missing) return;
+  warnedMissingYtdlp = true;
+  console.warn(
+    `⚠️  yt-dlp not found (resolved "${resolveYtdlpBin()}"). ` +
+      "Set YTDLP_PATH or install yt-dlp; video searches will return 0 until fixed.",
+  );
+}
 
 /** Firefox application root — profile discovery starts here. */
 const FIREFOX_ROOT = join(homedir(), "Library", "Application Support", "Firefox");
