@@ -38,7 +38,7 @@ import {
 import { basename, dirname, isAbsolute, join } from "path";
 import { fileURLToPath } from "url";
 import { homedir } from "node:os";
-import { resolveMediaBinary } from "./ffmpeg-bins.mjs";
+import { resolveMediaBinary } from "./media-binary.mjs";
 import { shellQuote } from "./shell-quote.mjs";
 import { matchDomain } from "./rate-limiter.mjs";
 import {
