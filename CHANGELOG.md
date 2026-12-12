@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.7.0...tanstack_start_ts-v2.7.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **short-video:** resolve yt-dlp path and require motion search for news packs ([#1848](https://github.com/0xPabloLI/inside-china-ai/issues/1848)) ([bac3f48](https://github.com/0xPabloLI/inside-china-ai/commit/bac3f48082dae7556c124495f8ac69757426ce87))
+
 ## [2.7.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.6.1...tanstack_start_ts-v2.7.0) (2026-12-11)
 
 
