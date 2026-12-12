@@ -64,7 +64,7 @@ export const YTDLP_BROWSER_UA =
  * `resolveMediaBinary` already owns the override → absolute path → PATH
  * precedence; these are just the paths it probes for yt-dlp.
  */
-const YTDLP_BIN_CANDIDATES = ["/usr/local/bin/yt-dlp", join(homedir(), ".local/bin/yt-dlp")];
+const YTDLP_BIN_CANDIDATES = ["/usr/local/bin/yt-dlp", `${homedir()}/.local/bin/yt-dlp`];
 
 /**
  * Resolve the yt-dlp executable used by every search/download call site.
