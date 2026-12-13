@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.8.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.7.2...tanstack_start_ts-v2.8.0) (2026-12-13)
+
+
+### Features
+
+* **short-video:** add SenseNova Realita content package ([d52a6e1](https://github.com/0xPabloLI/inside-china-ai/commit/d52a6e14cddd3c038096ef3df1a938ce34541a8e))
+* **short-video:** add SenseNova Realita content package ([6e4966c](https://github.com/0xPabloLI/inside-china-ai/commit/6e4966cb0e433b6233b77950f8d8904fe831c832))
+
 ## [2.7.2](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.7.1...tanstack_start_ts-v2.7.2) (2026-12-13)
 
 
