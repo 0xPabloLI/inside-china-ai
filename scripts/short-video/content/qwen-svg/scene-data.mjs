@@ -1,7 +1,11 @@
 // Qwen-SVG. The spine is the official demo first, then the four code
 // modalities, then the one number that makes the "sound is code" claim
 // concrete. All motion and stills are official Qwen blog / GitHub assets
-// downloaded 2026-12-13; the GIFs were converted to MP4 without cropping.
+// downloaded 2026-12-13. The GIFs were converted to MP4; scenes 4 and 5
+// use two 1080x650 evidence cards cropped from 720p upscaled official clips
+// so the code and waveform stay legible at 9:16.
+
+import { meta } from "./meta.mjs";
 
 export const scenes = [
   {
@@ -22,8 +26,8 @@ export const scenes = [
       source: "Qwen-SVG official blog tea-scene render, 2026-12-10, downloaded 2026-12-13",
       sourceUrl: "https://qwen.ai/blog?id=qwen-svg",
       sourceLang: "en",
-      onScreenLanguage: "none",
-      textKind: "none",
+      onScreenLanguage: "zh",
+      textKind: "product",
       fit: "contain",
       fullWidth: true,
       fill: "flat",
@@ -58,6 +62,7 @@ export const scenes = [
       sourceLang: "en",
       onScreenLanguage: "en",
       textKind: "ui",
+      upscale: false,
       fit: "contain",
       cropFocus: { x: 0.5, y: 0.35 },
       fill: "flat",
@@ -123,6 +128,7 @@ export const scenes = [
       sourceLang: "en",
       onScreenLanguage: "mixed",
       textKind: "product",
+      upscale: false,
       fit: "contain",
       cropFocus: { x: 0.5, y: 0.35 },
       fill: "flat",
@@ -155,6 +161,7 @@ export const scenes = [
       sourceLang: "en",
       onScreenLanguage: "en",
       textKind: "ui",
+      upscale: false,
       fit: "contain",
       cropFocus: { x: 0.5, y: 0.35 },
       fill: "flat",
@@ -190,8 +197,8 @@ export const scenes = [
 
 export const metadata = {
   title: "Qwen-SVG: One SVG File Draws, Moves, Writes, and Speaks",
-  videoFit: 5,
-  format: "demo-led",
+  videoFit: meta.videoFit,
+  format: meta.videoFitFormat,
   description:
     "Qwen-SVG turns one SVG file into motion, text, and sound.\n\nIts 4.4-second tea scene packs four modalities into one file. 107 lines of code rebuild 73,168 audio samples.\nFollow for more China AI news.",
   commentHook: "Would you edit a video by editing one SVG file?",

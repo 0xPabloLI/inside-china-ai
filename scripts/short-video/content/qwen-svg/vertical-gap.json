@@ -1,6 +1,6 @@
 {
   "status": "accepted-gap",
-  "reason": "The official Qwen-SVG blog and GitHub README publish 16:9 or wider code, side-by-side, and waveform demos. No native vertical clip or vertical still was released. Cropping the wide code and comparison panels would cut off the content the video is explaining, so the cut uses the official assets full-width with contain.",
+  "reason": "The official Qwen-SVG blog and GitHub README publish 16:9 or wider code, side-by-side, and waveform demos. No native vertical clip or vertical still was released. Scenes 1-3 and the CTA keep the official assets full-width with contain; scenes 4-5 use two 1080x650 evidence cards selectively cropped from 720p upscaled official clips so the code and waveform stay legible. The vertical frame itself never crops the full-width demos.",
   "approvedBy": "Pablo",
   "approvedAt": "2026-12-13",
   "searched": [
