@@ -163,8 +163,7 @@ export const scenes = [
       audioMode: "silent-by-design",
       videoStartOffsetMs: 0,
     },
-    voiceover:
-      "It also works on cartoons. Eight RTX 5090s hit about 25 fps at 768p.",
+    voiceover: "It also works on cartoons. Eight RTX 5090s hit about 25 fps at 768p.",
     texts: {
       company: "CARTOON OR HUMAN",
       result: "25 FPS · 8 GPUs",
