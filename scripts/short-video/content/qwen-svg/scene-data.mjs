@@ -19,8 +19,7 @@ export const scenes = [
     media: {
       type: "video",
       path: "assets/01doreamen.mp4",
-      source:
-        "Qwen-SVG official blog tea-scene render, 2026-12-10, downloaded 2026-12-13",
+      source: "Qwen-SVG official blog tea-scene render, 2026-12-10, downloaded 2026-12-13",
       sourceUrl: "https://qwen.ai/blog?id=qwen-svg",
       sourceLang: "en",
       onScreenLanguage: "none",
@@ -54,8 +53,7 @@ export const scenes = [
     media: {
       type: "image",
       path: "assets/keyframe-corridor.png",
-      source:
-        "Qwen-SVG official keyframe corridor diagram, 2026-12-10, downloaded 2026-12-13",
+      source: "Qwen-SVG official keyframe corridor diagram, 2026-12-10, downloaded 2026-12-13",
       sourceUrl: "https://qwen.ai/blog?id=qwen-svg",
       sourceLang: "en",
       onScreenLanguage: "en",
@@ -86,8 +84,7 @@ export const scenes = [
     media: {
       type: "video",
       path: "assets/03butterfly.mp4",
-      source:
-        "Qwen-SVG official CodeVideo butterfly demo, 2026-12-10, downloaded 2026-12-13",
+      source: "Qwen-SVG official CodeVideo butterfly demo, 2026-12-10, downloaded 2026-12-13",
       sourceUrl: "https://qwen.ai/blog?id=qwen-svg",
       sourceLang: "en",
       onScreenLanguage: "none",
@@ -133,8 +130,7 @@ export const scenes = [
       audioMode: "silent-by-design",
       videoStartOffsetMs: 0,
     },
-    voiceover:
-      "Text is code too: editable type, and calligraphy drawn stroke by stroke.",
+    voiceover: "Text is code too: editable type, and calligraphy drawn stroke by stroke.",
     texts: {
       company: "CODE LANGUAGE",
       result: "TYPE + STROKES",
@@ -154,8 +150,7 @@ export const scenes = [
     media: {
       type: "video",
       path: "assets/codeaudio-pan8.mp4",
-      source:
-        "Qwen-SVG official CodeAudio reconstruction demo, 2026-12-10, downloaded 2026-12-13",
+      source: "Qwen-SVG official CodeAudio reconstruction demo, 2026-12-10, downloaded 2026-12-13",
       sourceUrl: "https://qwen.ai/blog?id=qwen-svg",
       sourceLang: "en",
       onScreenLanguage: "en",
@@ -167,8 +162,7 @@ export const scenes = [
       audioMode: "silent-by-design",
       videoStartOffsetMs: 0,
     },
-    voiceover:
-      "According to Qwen's report, 107 lines of code rebuild 73,168 audio samples.",
+    voiceover: "According to Qwen's report, 107 lines of code rebuild 73,168 audio samples.",
     texts: {
       company: "107 LINES",
       result: "73,168 SAMPLES",
@@ -183,8 +177,7 @@ export const scenes = [
     narrativeRole: "T-Tell",
     retentionMechanism: "loop-closure",
     media: null,
-    voiceover:
-      "One file, four modalities. Code you can read, edit, run. Follow China AI News.",
+    voiceover: "One file, four modalities. Code you can read, edit, run. Follow China AI News.",
     texts: {
       brand: "CHINA AI NEWS",
       brandHighlight: "AI",

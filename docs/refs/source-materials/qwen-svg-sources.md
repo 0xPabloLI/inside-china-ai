@@ -14,18 +14,18 @@
 
 `assets/` 已被 `.gitignore` 忽略。以下文件均来自 Qwen 官方博客或 GitHub README，下载于 2026-12-13。
 
-| 文件 | 规格 | 用途 |
-| --- | --- | --- |
-| `01doreamen.mp4` | 1920×1080, 4.4s, 30fps, AAC | hook：官方“哆啦A梦喝茶”场景，画面、动作、字幕、声音在同一 SVG 内 |
-| `03butterfly.mp4` | 1316×720, 5.0s, 30fps | CodeVideo：蝴蝶翅膀、身体和位移的 keyframe 动画 |
+| 文件                           | 规格                          | 用途                                                                |
+| ------------------------------ | ----------------------------- | ------------------------------------------------------------------- |
+| `01doreamen.mp4`               | 1920×1080, 4.4s, 30fps, AAC   | hook：官方“哆啦A梦喝茶”场景，画面、动作、字幕、声音在同一 SVG 内    |
+| `03butterfly.mp4`              | 1316×720, 5.0s, 30fps         | CodeVideo：蝴蝶翅膀、身体和位移的 keyframe 动画                     |
 | `codeaudio-reconstruction.mp4` | 1080×380, 7.0s, 30fps, 无音轨 | CodeAudio：官方 GIF 转 MP4，画面直接标注 “107 rows → 73168 samples” |
-| `hope-and-spring-dawn.mp4` | 1440×406, 6.0s, 30fps, 无音轨 | CodeLanguage：英文排版与中文书法共用 SVG 代码 |
-| `keyframe-corridor.png` | 1600×900 | 场景 2：可读的 keyframe 走廊示意图，含代码、时间轴和蝴蝶帧 |
-| `hope-card.mp4` | 1080×650, 6.0s, 30fps, 无音轨 | 场景 4：从官方 CodeLanguage 片段固定裁切代码 + 书法双栏，放大文字 |
-| `codeaudio-pan8.mp4` | 1080×650, 8.0s, 30fps, 无音轨 | 场景 5：从官方 CodeAudio 片段做代码→波形横移，放大 107 行与采样点 |
-| `tea-scene.png` | 1600×613 | 备用：官方代码 + 三栏总览；代码面板缩到 1080 宽后字太小，未进成片 |
-| `02lilac.png` | 1024×683 | 备选：CodeImage 渲染图 |
-| `04spring.png` | 1744×1816 | 备选：书法 stroke paths |
+| `hope-and-spring-dawn.mp4`     | 1440×406, 6.0s, 30fps, 无音轨 | CodeLanguage：英文排版与中文书法共用 SVG 代码                       |
+| `keyframe-corridor.png`        | 1600×900                      | 场景 2：可读的 keyframe 走廊示意图，含代码、时间轴和蝴蝶帧          |
+| `hope-card.mp4`                | 1080×650, 6.0s, 30fps, 无音轨 | 场景 4：从官方 CodeLanguage 片段固定裁切代码 + 书法双栏，放大文字   |
+| `codeaudio-pan8.mp4`           | 1080×650, 8.0s, 30fps, 无音轨 | 场景 5：从官方 CodeAudio 片段做代码→波形横移，放大 107 行与采样点   |
+| `tea-scene.png`                | 1600×613                      | 备用：官方代码 + 三栏总览；代码面板缩到 1080 宽后字太小，未进成片   |
+| `02lilac.png`                  | 1024×683                      | 备选：CodeImage 渲染图                                              |
+| `04spring.png`                 | 1744×1816                     | 备选：书法 stroke paths                                             |
 
 GIF 原文件保留在 `assets/`，转 MP4 仅用于 Remotion 播放。基础转换为 `ffmpeg -i <gif> -t <sec> -vf "fps=30,scale=1080:-2:flags=lanczos" -c:v libx264 -crf 18 -pix_fmt yuv420p -an`。
 
