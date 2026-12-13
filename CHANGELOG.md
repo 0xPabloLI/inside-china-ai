@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.7.2](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.7.1...tanstack_start_ts-v2.7.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **short-video:** auto-run Step 6 so Feishu delivery cannot be skipped ([dc64059](https://github.com/0xPabloLI/inside-china-ai/commit/dc6405910d37c2af847dea7f1d227a7d057f5ee7))
+* **short-video:** run post-render Step 6 from main ([8dc3820](https://github.com/0xPabloLI/inside-china-ai/commit/8dc3820034fffd297d433c570ac6d480dd58df1f))
+
 ## [2.7.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.7.0...tanstack_start_ts-v2.7.1) (2026-12-12)
 
 
