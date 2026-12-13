@@ -1,0 +1,11 @@
+{
+  "status": "accepted-gap",
+  "reason": "The official Qwen-SVG blog and GitHub README publish 16:9 or wider code, side-by-side, and waveform demos. No native vertical clip or vertical still was released. Cropping the wide code and comparison panels would cut off the content the video is explaining, so the cut uses the official assets full-width with contain.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-13",
+  "searched": [
+    "https://qwen.ai/blog?id=qwen-svg",
+    "https://github.com/QwenLM/Qwen-SVG",
+    "Official blog media links, GitHub previews, and the Qwen-SVG asset directory"
+  ]
+}
