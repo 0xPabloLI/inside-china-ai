@@ -836,6 +836,8 @@ node scripts/short-video/main.mjs                    # TTS → Remotion 渲染 �
 node scripts/short-video/verify-video.mjs --tiktok  # 全量合规检查 = MRL-3；--tiktok 追加时长检查（默认 30–40s，平台上限 ≤70s）
 ```
 
+> `main.mjs` 渲染完成后会默认自动调用上面的 Step 6（`--tiktok --content <id> --run <runId>`），所以正常跑完整管线不需要再手动补跑；只有调试时才用 `--skip-post-verify`（或已有的 `--skip-verify`）跳过，跳过时不会生成平台包，也不会触发飞书交付。
+
 > Post-render 全部检查 PASS 后，verify-video.mjs 自动生成各平台发布包到 `output/{pipelineId}/publish/{platform}/`（内核产物原地不动），并按各平台 Profile 的 caption 上限逐平台校验（#219 T02）。
 >
 > **Caption 可读性门（2026-11-25 起）**：新包按首屏/正文硬门校验，旧包按 `createdAt` 豁免、不追溯改已验收 caption。规则、阈值和判定器见 `scripts/short-video/lib/caption-readability.mjs` 与 `docs/tiktok/tiktok-best-practices.md` → Caption 和 Hashtag。

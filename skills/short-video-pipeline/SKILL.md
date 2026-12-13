@@ -289,13 +289,15 @@ node scripts/short-video/main.mjs           # No BGM (default)
 node scripts/short-video/main.mjs --bgm     # With procedural BGM
 ```
 
-Pipeline stages: media gate → TTS → validate TTS results → (BGM if --bgm) → ASS subtitles → Remotion render → subtitle verification. Remotion is the only renderer — the HTML/Playwright path was retired (decision 59; the archive itself was deleted on 2026-09-20, see git history).
+Pipeline stages: media gate → TTS → validate TTS results → (BGM if --bgm) → ASS subtitles → Remotion render → subtitle verification → **Step 6 post-render verify + platform package + Feishu delivery**. Remotion is the only renderer — the HTML/Playwright path was retired (decision 59; the archive itself was deleted on 2026-09-20, see git history).
+
+`main.mjs` now runs Step 6 automatically at the end (unless `--skip-post-verify` or `--skip-verify`), so a green `main.mjs` exit already includes the platform package and the Feishu delivery attempt. Do not run the standalone `verify-video.mjs` a second time just to deliver; use it only to re-verify or explicitly re-deliver a finished run.
 
 Output: `scripts/short-video/output/{pipelineId}/{subject}-{pipelineId}-v{version}-short.mp4` (versioned, timestamp-based, canonical — no symlink). The `subject` field in `meta.mjs` (e.g. "deepseek", "china-llm") ensures the filename identifies WHO the video is about.
 
 **Record the asset gap ledger (mandatory, #293)** — the content-pipeline's Stage 3 step 8d, run once sourcing is done: `node scripts/short-video/asset-gaps.mjs --record --content <dir>`. It writes the scenes the library could not satisfy into `knowledge/asset-gaps.json`; the next Stage 0 prefetch reads them.
 
-**Completion criterion**: versioned output file exists and is non-empty, and the gap-ledger command ran (outputs `Recorded N gap(s)` or `No asset gaps recorded`).
+**Completion criterion**: versioned output file exists and is non-empty, the gap-ledger command ran (outputs `Recorded N gap(s)` or `No asset gaps recorded`), and `main.mjs` exits 0 after its automatic Step 6 gate.
 
 ### 4. Generate thumbnail (optional — YouTube Shorts only)
 
@@ -358,6 +360,8 @@ Run automated verification against 2025-2026 TikTok best practices:
 node scripts/short-video/verify-video.mjs           # YouTube Shorts mode
 node scripts/short-video/verify-video.mjs --tiktok    # TikTok mode (≤70s ceiling check)
 ```
+
+`main.mjs` now runs `--tiktok` automatically after render. Use the standalone command above only to re-check or re-deliver an existing run; a green `main.mjs` run already passed this gate and attempted Feishu delivery.
 
 **This step is MANDATORY. Do NOT skip. Do NOT publish until all automated checks pass.**
 

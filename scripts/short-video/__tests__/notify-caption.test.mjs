@@ -460,4 +460,22 @@ describe("verify seam wiring (#1630)", () => {
     expect(source.slice(seamIdx)).toContain('"--require-notify"');
     expect(source.slice(seamIdx)).toContain("caption card");
   });
+
+  it("runs Step 6 from main.mjs so a render cannot finish without the delivery seam", () => {
+    // Regression: main.mjs only ran `verify-video --pre`; a successful render
+    // could therefore never call feishu-deliver.mjs and still print
+    // "Pipeline complete". Pin the default Step 6 call and the explicit debug
+    // escape hatch.
+    const source = readFileSync(new URL("../main.mjs", import.meta.url), "utf8");
+    const step6Idx = source.indexOf("Step 6: Post-render verification + Feishu delivery");
+    expect(step6Idx).toBeGreaterThan(-1);
+    const callIdx = source.indexOf('"verify-video.mjs"', step6Idx);
+    expect(callIdx).toBeGreaterThan(step6Idx);
+    const call = source.slice(callIdx, callIdx + 500);
+    expect(call).toContain('"--tiktok"');
+    expect(call).toContain('"--content"');
+    expect(call).toContain('"--run"');
+    expect(call).toContain("run.runId");
+    expect(source).toContain('"--skip-post-verify"');
+  });
 });

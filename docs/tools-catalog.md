@@ -64,6 +64,8 @@
 | zenstory-ai/video-recap-skills               | 视频→中文解说 recap       | ✅              | 📋 待评估(安全✅)    | ⭐⭐⭐ 管线同构对标                                         |
 | sharon-laicc/viral-video-decomposer          | 爆款拉片/竞品基准         | ✅              | 📋 待评估(安全✅)    | ⭐⭐⭐ → #300                                               |
 | remotion-dev/skills                          | Remotion 官方 skill       | ✅              | 📋 待评估(安全✅)    | ⭐⭐⭐ 已用 Remotion                                        |
+| social-media-skills/hook-writer              | 内容方法论（Hook）        | ✅              | 📋 待评估(安全未审)  | ⭐⭐ 开头一句/前三秒 rubric，非逐页审稿                      |
+| robpalmer99/copychief                        | 内容审稿（文案）          | ✅              | 📋 待评估(安全未审)  | ⭐⭐ direct-response 策略审格式，非 hook 专用               |
 | DeliciousBuding/xiaohongshu-skill            | 其他（小红书发布）        | ✅              | 📋 待评估(安全⚠️)    | ⭐⭐ 草稿优先 + 显式自动开关                                |
 | leeguooooo/xhs-skill                         | 其他（小红书发布）        | ✅              | 📋 待评估(安全⚠️)    | ⭐ 发布前门禁 + 真实话题池                                  |
 | ajaxhe/xiaolvs-skills                        | 其他（小红书/公众号）     | ✅              | 📋 待评估(安全⚠️)    | ⭐ 双确认点（许可待核）                                     |
@@ -1012,6 +1014,34 @@ firecrawl parse ./report.pdf -Q "DeepSeek 的估值是多少？"    # 问答模�
 - **安全审计**：未审计（不安装）
 - **调查日期**：2026-09-06
 - **状态**：❌ 不推荐（信任面 + 成熟度）
+
+### social-media-skills/hook-writer — 社媒开头句/前三秒 Hook 生成 ⭐⭐
+
+- **分类**：内容方法论 / Hook
+- **费用**：免费开源
+- **仓库**：`https://github.com/social-media-skills/skills`（545 stars，push 2026-10-15，MIT；`skills/hook-writer/SKILL.md`）
+- **做什么**：写社媒内容的“开头”：caption 第一行、视频前 1–3 秒、carousel 封面、thread opener、YouTube 标题+缩略图、email subject。先从内容里挖最强元素，再生成 5–10 个不同机制的候选；rubric 为 real gap / specific / true / format cutoff / voice
+- **本项目用例**：适合短视频开头与图文封面的“生成时”检查；不负责 P1–P4 下一页兑现、同页画面自答、主语范围，不能替代逐页冷读。可借它的“从内容挖最强元素”和“多机制候选”，不照搬英文模板
+- **用法**：读 `skills/hook-writer/SKILL.md`；按格式截断（caption ~125 字符、视频前 1–3 秒、封面首屏）生成 5–10 个候选，再用 rubric 选 1–2 个
+- **何时用**：新写 hook、封面主标、视频开场，或现有开头“像摘要但抓不住人”时
+- **何时不用**：已经进入逐页审稿/兑现检查；那时用项目自己的 hook payoff + 冷读规则
+- **安全审计**：未审计（候选，未安装；安装前按本文件「评估流程」走 skills.sh + SkillSpector + Agent 语义审查）
+- **调查日期**：2026-12-10
+- **状态**：📋 待评估（安全未审）
+
+### robpalmer99/copychief — Direct-response 文案审稿（策略先行）⭐⭐
+
+- **分类**：内容审稿 / 文案
+- **费用**：免费
+- **仓库**：`https://github.com/robpalmer99/claude-code-copywriting-skills`（65 stars，push 2026-11-10，CC-BY-4.0；`copychief/SKILL.md`）
+- **做什么**：按 direct-response 框架审 VSL、sales page、email、ad、landing page：先分类（类型/漏斗位置/受众认知/机制），再评 big idea、lead、mechanism、offer stack、close、emotional throughline；逐条给 Location → Issue → Fix → Principle，最后给 conversion readiness 1–10、Top 3、What's Working、Kill List。只审不写
+- **本项目用例**：适合在写分镜/落地页前做“策略审”，防止句子都对但论证不成立；输出格式可移植到 script review / QA 的 advisory 段。它不是 hook 专用，也不查 P1–P4 逐页兑现；direct-response 的卖货腔不能直接套 editorial 视频
+- **用法**：把待审文案粘进对话，要求“copychief this”；先跑 lead-only，再跑 full review；每条问题必须引用原句并给可替换改写
+- **何时用**：视频脚本/Scene Data 的 big idea 与论证审、落地页/文章 CTA/邮件/广告审
+- **何时不用**：逐页 hook 兑现、事实核查、画面/节奏 QA；这些走现有 hook payoff、`qa-final-review` 与视频 QA
+- **安全审计**：未审计（候选，未安装；安装前按本文件「评估流程」走 skills.sh + SkillSpector + Agent 语义审查）
+- **调查日期**：2026-12-10
+- **状态**：📋 待评估（安全未审）
 
 ## 视频 Skill 储备（awesome-claude-video-skills）
 

@@ -11,6 +11,7 @@
  *   node scripts/short-video/main.mjs --content deepseek --bgm --bgm-file news-theme-yt.mp3
  *   node scripts/short-video/main.mjs --content deepseek --approve-auto   # approve the #355 chain rung
  *   node scripts/short-video/main.mjs --content deepseek --tts-plan       # print TTS cache & cost plan, exit (#953)
+ *   node scripts/short-video/main.mjs --content deepseek --skip-post-verify # debug only: skip Step 6 + Feishu delivery
  *   node scripts/short-video/main.mjs              # lists available content
  *
  * Output:
@@ -845,6 +846,51 @@ async function main() {
     prof.end("step-6-verify");
   }
 
+  // ── Step 6: Mandatory post-render gate + Feishu delivery ──
+  // `main.mjs` used to stop after its own subtitle check, leaving the platform
+  // package + Feishu seam to a separate `verify-video.mjs` call. A render could
+  // therefore look complete while never reaching Feishu. Run the full gate here
+  // by default so the completion banner means verified, packaged, and (when
+  // FEISHU_DELIVERY=auto) delivered — not merely rendered.
+  const skipPostVerify = skipVerify || process.argv.includes("--skip-post-verify");
+  if (skipPostVerify) {
+    console.warn(
+      `⚠️  Step 6 skipped (${skipVerify ? "--skip-verify" : "--skip-post-verify"}): platform packages and Feishu delivery are not produced.`,
+    );
+  } else {
+    console.log("\n🔍 Step 6: Post-render verification + Feishu delivery...\n");
+    prof.mark("step-6-post-verify");
+    try {
+      execFileSync(
+        process.execPath,
+        [
+          join(__dirname, "verify-video.mjs"),
+          "--tiktok",
+          "--content",
+          contentDir,
+          "--run",
+          run.runId,
+        ],
+        { stdio: "inherit" },
+      );
+    } catch {
+      try {
+        markRun({
+          root: __dirname,
+          slug: meta.pipelineId,
+          runId: run.runId,
+          status: RUN_STATUS.FAILED,
+          meta: { failure: "post-render verification failed" },
+        });
+      } catch {
+        // Never mask the verification failure.
+      }
+      console.error("\n❌ Step 6 post-render verification FAILED — this run is not shipped.");
+      process.exit(1);
+    }
+    prof.end("step-6-post-verify");
+  }
+
   // ── Run bookkeeping (#1432 S2) — only a shipped artifact set moves latest.
   markRun({
     root: __dirname,
@@ -857,9 +903,10 @@ async function main() {
       scenes: "scenes.resolved.json",
       profile: `profile-${version}.json`,
       audioDir: "audio",
+      ...(skipPostVerify ? {} : { publish: "publish" }),
     },
     // #1566: pointer from the run to the TTS lane record.
-    meta: { ttsSessionId },
+    meta: { ttsSessionId, postVerify: skipPostVerify ? "skipped" : "passed" },
   });
 
   profiler.summary();
