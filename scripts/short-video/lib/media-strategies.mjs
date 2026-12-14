@@ -175,11 +175,15 @@ export function resolveMediaPlan(scene) {
         auto: false,
       };
     case "blender":
-      // #1852: the scene declares a pre-rendered deterministic asset. Sourcing
-      // is skipped (a self-made file outranks stock), generation is skipped
-      // (that is the value), and Step 1.5e attaches `blender.asset` to
-      // scene.media in memory. A missing file stays a hard gate failure —
-      // never a silent fallback to the chain.
+      // #1852: the author declared a picture stock cannot carry (exact text, a
+      // real product angle) and rendered it out of band. Sourcing is skipped
+      // because of that declaration, not because a self-made file outranks
+      // stock: `blender` is a peer of the generating overrides, never a rung
+      // above sourcing, and `auto: false` means nothing selects it on the
+      // author's behalf. Between it and `b-roll` / `ai-image` the choice is fit
+      // (exactness and repeatability vs. variety and cost), not priority.
+      // Step 1.5e attaches `blender.asset` to scene.media in memory; a missing
+      // file stays a hard gate failure, never a silent fallback to the chain.
       return {
         strategy,
         kind: "blender",
