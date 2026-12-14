@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "contentId": "rayneo-ioplus",
+  "sweptAt": "2026-12-14",
+  "retro": true,
+  "note": "事后审计回填（该包已发布、成片为纯静态图）。保留为 official-channel-sweep 门禁的参考案例：四个入口里只有一个有动态，而那一个就够改变这条片的格式。",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://www.rayneo.com/",
+      "result": "no-product-page",
+      "note": "官网在售为 iO（$499 / 33g）、GT、GT Max、X3 Pro、Air 4 Pro，没有 iO+ 产品页；iO+ 是中国区技术预览，2027 春上市"
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/@RayNeo",
+      "result": "no-coverage",
+      "note": "英文频道内容停在 iO / GT / Air，未查到 iO+ 相关视频"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://m.weibo.cn/detail/5375975073256186",
+      "result": "motion-available",
+      "note": "发布会 12-11 19:30 直播，微博官方号 20:20 发「亮点一图看」回顾；B 站官方号有该场发布会直播回放（该号固定发官方剪辑版回顾），含 0.15cm³ 光机、DUV 光波导、双目/单目切换的真实动态画面"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.rayneo.com/",
+      "result": "no-coverage",
+      "note": "官网未设独立 press kit / newsroom 入口，厂商素材只以幻灯片形式经媒体转载流出"
+    }
+  ],
+  "conclusion": "motion-available"
+}

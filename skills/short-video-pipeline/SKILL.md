@@ -297,6 +297,8 @@ Output: `scripts/short-video/output/{pipelineId}/{subject}-{pipelineId}-v{versio
 
 **Record the asset gap ledger (mandatory, #293)** — the content-pipeline's Stage 3 step 8d, run once sourcing is done: `node scripts/short-video/asset-gaps.mjs --record --content <dir>`. It writes the scenes the library could not satisfy into `knowledge/asset-gaps.json`; the next Stage 0 prefetch reads them.
 
+**Sweep the official channels first (mandatory for stills-only packs, 2026-12-14)** — before accepting a pack with no video scene, open the four channels that hold official motion and record each one: `node scripts/short-video/official-sweep.mjs init --content <slug>`, then one `record` per channel (`official-site` → `official-youtube` → `official-cn-social` → `press-kit`) with the URL, the result and what you saw. `check` must exit 0 before render; preflight runs the same contract (`checkOfficialChannelSweep`). Do not let `image_search` / `general_search` answer the "is there footage" question — they always return something, and that is how a launch livestream gets skipped. Rule: `docs/media-asset-management.md` §2 官方渠道扫描优先.
+
 **Completion criterion**: versioned output file exists and is non-empty, the gap-ledger command ran (outputs `Recorded N gap(s)` or `No asset gaps recorded`), and `main.mjs` exits 0 after its automatic Step 6 gate.
 
 ### 4. Generate thumbnail (optional — YouTube Shorts only)

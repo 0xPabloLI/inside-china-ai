@@ -158,6 +158,35 @@ asset-sourcer 构建跨内容已用素材索引（扫描各内容包 `assets/` �
 
 preflight 只把缺失降级为 WARN：preflight 读的是 authored scene-data，sourcing 尚未绑定媒体，硬 FAIL 会挡住唯一能补视频的 Step 1.5。硬门在 `main.mjs` 的 Step 1.6 与 `render-only.mjs` 的 Step 2，在 sourcing / 生成之后执行；两处都调用同一个 `checkMotionFloor()`。旧包不追溯。没有当日现场画面时可用同一人物/公司的 GTC、采访、旧听证等动态素材，但必须标 `FILE FOOTAGE` 和日期；通用动态优先新搜，不要直接退回静图。
 
+### 官方渠道扫描优先（preflight 门禁，2026-12-14）
+
+动效底线管的是「有没有记录搜过」，这条管的是**先搜哪里**。2026-12-14 的雷鸟 iO+ 包暴露了顺序问题：5 张图全部是新浪/IT之家/网易对厂商幻灯片的转载，而 12-11 19:30 的发布会直播、微博「亮点一图看」回顾、B 站官方号的发布会回顾剪辑全都没打开过；结果 `videoFit` 只能记 3，成片被迫写成 `explainer`，还要用生成背景顶替真实光学画面。`image_search` / `general_search` 永远能返回「有点像」的静态图，所以只要先走它们，官方动态就永远不会被翻到。
+
+纯静态图包（整包没有 `media.type: "video"` 的 scene）必须在 preflight 交出 `content/<slug>/official-sweep.json`，四个入口各一行，都要有 `url`、`result`、`note`：
+
+| 入口 ID | 找什么 |
+|---|---|
+| `official-site` | 产品页/发布页的 hero 片、规格动效、360 旋转 |
+| `official-youtube` | 官方频道 trailer、发布会完整回放、hands-on 短片 |
+| `official-cn-social` | B 站 / 微博 / 抖音官方号的发布会回放、「亮点回顾」剪辑 |
+| `press-kit` | newsroom / brand assets / media kit 的 b-roll 与产品片 |
+
+`result` 取值：`motion-available` / `stills-only` / `no-coverage`（渠道存在但没有该产品内容）/ `no-product-page`（官网根本没上这个产品）/ `blocked`（登录墙、地区限制，`note` 写清怎么被挡）/ `unchecked`（模板默认，等同未查，直接 FAIL）。
+
+```bash
+node scripts/short-video/official-sweep.mjs init   --content <slug>
+node scripts/short-video/official-sweep.mjs record --content <slug> \
+  --channel official-cn-social --result motion-available \
+  --url https://www.bilibili.com/video/BV1xx --note "官方号 5 分钟发布会回顾"
+node scripts/short-video/official-sweep.mjs check  --content <slug>
+```
+
+`record` 每次落一行并重算 `conclusion`：四个渠道都决定后自动写 `motion-available` 或 `stills-only-confirmed`；只要有一个渠道报了 `motion-available`，`conclusion` 就不可能是 `stills-only-confirmed`，门禁也会独立复核这一条并在 `fix` 里列出可用动态的地址。所以「降级为纯静态图」从一句自述变成一份可复核的账：谁查的、查了哪个页面、看到了什么。
+
+`checkOfficialChannelSweep()` 在 `verify-video.mjs` 里与 Video-Fit Inventory 相邻执行。包内已有 video scene 的包直接豁免（已经用上动态，问题不存在）。规则 2026-12-14 定，**2026-12-15 起创建的包**（`meta.createdAt < 2026-12-15` 只 WARN）才硬拦，这样触发规则的雷鸟包不会被追溯阻断。另有一条独立判据：纯静态图包如果自己的扫描记录写着 `conclusion: "motion-available"`，等于承认「找到了片却没剪进去」，直接 FAIL——扫描的价值就在于让这种省略无法静默发生。
+
+这条与「Motion floor」不重叠：motion floor 要求 `meta.motionSearch` 里有一条搜索证据，官方扫描要求的是**来源覆盖面**——官网、官方视频号、官方中文社媒、press kit。两个都过，才允许写 `accepted-gap`。
+
 ### Manual asset-reuse gate (preflight, 2026-12-11)
 
 40% cap 只管自动 sourcing；手写 pack 直接 `cp` 旧包素材再写 `scene-data` 会绕过它。`checkCrossContentAssetReuse` 在 preflight 只检查**真正被 scene 引用**的文件：其字节与另一内容包 `assets/` 的文件相同即算跨内容复用；复制了但没用的文件不报。新包（`meta.createdAt >= 2026-12-11`）直接 FAIL，旧包只 WARN，避免回溯阻断重渲染。

@@ -674,6 +674,30 @@ if (scenesWithMedia.length > 0) {
   }
 }
 
+// ─── Official channel sweep (shared: pre-render + post-render) ───
+// A stills-only pack has to prove it looked where official motion lives —
+// vendor site, official YouTube, official Chinese social, press kit — before
+// settling for reposted stills. RayNeo shipped five reposts of a slide deck
+// while the launch livestream and the Bilibili recap sat unopened, and the
+// whole cost landed in videoFit and the cut's format.
+{
+  const { checkOfficialChannelSweep } = await import("./lib/official-channel-sweep.mjs");
+  const report = checkOfficialChannelSweep({
+    scenes,
+    meta,
+    contentDirAbs: CONTENT_DIR_ABS,
+    fileExists: existsSync,
+    readFile: (path) => readFileSync(path, "utf8"),
+  });
+  console.log("\n🔎 Official Channel Sweep");
+  console.log("─".repeat(50));
+  for (const row of report.rows) {
+    if (row.level === "pass") pass("Sweep", row.check, row.detail);
+    else if (row.level === "warn") warn("Sweep", row.check, row.detail, row.fix);
+    else fail("Sweep", row.check, row.detail, row.fix);
+  }
+}
+
 // ─── Demo cut provenance (shared: pre-render + post-render) ───
 // A contest pack can "have a demo" and still ship the wrong 8 seconds of it.
 // meta.demoCuts fixes the chosen window to the scene, and this gate makes the
