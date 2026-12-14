@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.10.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.9.0...tanstack_start_ts-v2.10.0) (2026-12-14)
+
+
+### Features
+
+* **short-video:** add blender as a deterministic mediaStrategy ([#1852](https://github.com/0xPabloLI/inside-china-ai/issues/1852)) ([21a5846](https://github.com/0xPabloLI/inside-china-ai/commit/21a5846f6fe28c412c3025f12bb9a82ddce34651))
+* **short-video:** blender as a deterministic mediaStrategy ([461075a](https://github.com/0xPabloLI/inside-china-ai/commit/461075aef52cc793f230215288b46e97ca98274a))
+
 ## [2.9.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.8.0...tanstack_start_ts-v2.9.0) (2026-12-14)
 
 
