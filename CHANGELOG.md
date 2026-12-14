@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.10.0...tanstack_start_ts-v2.11.0) (2026-12-14)
+
+
+### Features
+
+* **video:** RayNeo iO+ short + glasses hashtag fix ([#1861](https://github.com/0xPabloLI/inside-china-ai/issues/1861)) ([e8115fb](https://github.com/0xPabloLI/inside-china-ai/commit/e8115fb6d7c2a3e27bd84d313aafd79b50ccb014))
+
 ## [2.10.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.9.0...tanstack_start_ts-v2.10.0) (2026-12-14)
 
 
