@@ -16,6 +16,7 @@
 ## 2. 每条视频的选择顺序（3–5 个）
 
 1. **列 `topic` 1–2 个**：从 `meta.keyEntities.companies` 和口播里的事件/产品出发，每个写一句“本条视频为什么配它”。写不出依据的，删掉。
+   - **产品/品类标签先查再写**：品牌名、产品名、品类名（如 `#rayneo`、`#smartglasses`、`#aiglasses`）只要不在池内，先用官方 `/tag/{tag}` 页内 `challenge/detail` 查当前 views/posts，写进池后再进 caption。不得因为池里没有就退回 `#ai #technews` 这类泛标签；池外标签也不得直接硬塞。
 2. **选 `evergreen` 1–2 个**：内容属于 China AI / AI news 时带 `#chinaai` + `#ainews`；不属于就不带。
 3. **选 `broad` 0–1 个**：只在标签与内容确实相关时加；不要为了“看起来有流量”硬塞。
 4. **跑门禁**：`node scripts/short-video/tag-preflight.mjs --content <slug>`。只对池外、过期、或快照命中的标签做单标签 live 查；不重查全池。

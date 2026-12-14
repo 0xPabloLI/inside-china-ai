@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-22",
+  "updatedAt": "2026-12-14",
   "platform": "tiktok",
   "region": "US",
   "thresholds": {
@@ -57,6 +57,15 @@
       "accessedAt": "2026-11-21",
       "method": "browser",
       "note": "未登录状态仅可见 Top 3 标签，完整榜单需登录；快照见 output/trending-snapshots/trending-2026-11-21.json。"
+    },
+    {
+      "id": "tiktok-challenge-detail-api-20261214",
+      "label": "TikTok 官方 /tag/{tag} 页内嵌 challenge/detail 接口（2026-12-14 智能眼镜标签补池）",
+      "urlTemplate": "https://www.tiktok.com/tag/{tag}/",
+      "apiTemplate": "https://www.tiktok.com/api/challenge/detail/?challengeName={tag}",
+      "accessedAt": "2026-12-14",
+      "method": "browser",
+      "note": "在 ~/chrome-web-profile (9232) 公开浏览 profile 的 /tag/xiaomi 页面上下文内 fetch，采样 21 个候选标签，取 7 个入池。只读官方公开计数器，不是 7 日趋势排名；Creative Center 仍为登出态，仅显示 Top 3。"
     }
   ],
   "tags": [
@@ -794,18 +803,113 @@
       "source": "tiktok-challenge-detail-api",
       "url": "https://www.tiktok.com/tag/aiagents/",
       "notes": "Primary: TikTok /tag/aiagents page in-page fetch of /api/challenge/detail/ (statsV2 counters), sampled 2026-11-22T02:04:08Z. AI agents topic tag; official tag count on 2026-11-22. Login-state live recheck 2026-11-22T11:11:11Z: 557405324 views / 148850 posts via /api/challenge/detail/ inside a logged-in TikTok tag page."
+    },
+    {
+      "tag": "#xiaomi",
+      "kind": "brand",
+      "views": 77693755828,
+      "posts": 2608357,
+      "avgViewsPerPost": 29786,
+      "viewsText": "77.7B",
+      "postsText": "2.6M",
+      "status": "ok",
+      "grade": "A",
+      "sampledAt": "2026-12-14T03:15:33Z",
+      "source": "tiktok-challenge-detail-api-20261214",
+      "url": "https://www.tiktok.com/tag/xiaomi/",
+      "notes": "Primary: TikTok /tag/xiaomi/ page in-page fetch of /api/challenge/detail/ (statsV2 counters), sampled 2026-12-14T03:15:33Z. Xiaomi company/brand tag; primary entity for Xiaomi AI Glasses Pro. Single-point count, not a 7-day trend rank."
+    },
+    {
+      "tag": "#xiaomiglasses",
+      "kind": "niche",
+      "views": 2200794,
+      "posts": 68,
+      "avgViewsPerPost": 32365,
+      "viewsText": "2.2M",
+      "postsText": "68",
+      "status": "ok",
+      "grade": "A",
+      "sampledAt": "2026-12-14T03:15:33Z",
+      "source": "tiktok-challenge-detail-api-20261214",
+      "url": "https://www.tiktok.com/tag/xiaomiglasses/",
+      "notes": "Primary: TikTok /tag/xiaomiglasses/ page in-page fetch of /api/challenge/detail/ (statsV2 counters), sampled 2026-12-14T03:15:33Z. Exact Xiaomi glasses product tag; low post count makes it a searchable mid-tail slot. Single-point count, not a 7-day trend rank."
+    },
+    {
+      "tag": "#smartglasses",
+      "kind": "traffic",
+      "views": 3791317947,
+      "posts": 338989,
+      "avgViewsPerPost": 11184,
+      "viewsText": "3.8B",
+      "postsText": "339K",
+      "status": "ok",
+      "grade": "A",
+      "sampledAt": "2026-12-14T03:15:33Z",
+      "source": "tiktok-challenge-detail-api-20261214",
+      "url": "https://www.tiktok.com/tag/smartglasses/",
+      "notes": "Primary: TikTok /tag/smartglasses/ page in-page fetch of /api/challenge/detail/ (statsV2 counters), sampled 2026-12-14T03:15:33Z. Smart glasses category tag; exact audience for AI glasses launches. Single-point count, not a 7-day trend rank."
+    },
+    {
+      "tag": "#aiglasses",
+      "kind": "niche",
+      "views": 933799639,
+      "posts": 64207,
+      "avgViewsPerPost": 14544,
+      "viewsText": "933.8M",
+      "postsText": "64.2K",
+      "status": "ok",
+      "grade": "A",
+      "sampledAt": "2026-12-14T03:15:33Z",
+      "source": "tiktok-challenge-detail-api-20261214",
+      "url": "https://www.tiktok.com/tag/aiglasses/",
+      "notes": "Primary: TikTok /tag/aiglasses/ page in-page fetch of /api/challenge/detail/ (statsV2 counters), sampled 2026-12-14T03:15:33Z. AI glasses category tag; exact product category for Xiaomi AI Glasses Pro and RayNeo iO+. Single-point count, not a 7-day trend rank."
+    },
+    {
+      "tag": "#arglasses",
+      "kind": "niche",
+      "views": 416614343,
+      "posts": 14781,
+      "avgViewsPerPost": 28186,
+      "viewsText": "416.6M",
+      "postsText": "14.8K",
+      "status": "ok",
+      "grade": "A",
+      "sampledAt": "2026-12-14T03:15:33Z",
+      "source": "tiktok-challenge-detail-api-20261214",
+      "url": "https://www.tiktok.com/tag/arglasses/",
+      "notes": "Primary: TikTok /tag/arglasses/ page in-page fetch of /api/challenge/detail/ (statsV2 counters), sampled 2026-12-14T03:15:33Z. AR glasses category tag; use only when the product has a display/AR function (RayNeo iO+), not camera-only AI glasses. Single-point count, not a 7-day trend rank."
+    },
+    {
+      "tag": "#rayneo",
+      "kind": "brand",
+      "views": 195710220,
+      "posts": 4166,
+      "avgViewsPerPost": 46978,
+      "viewsText": "195.7M",
+      "postsText": "4.2K",
+      "status": "ok",
+      "grade": "A",
+      "sampledAt": "2026-12-14T03:15:33Z",
+      "source": "tiktok-challenge-detail-api-20261214",
+      "url": "https://www.tiktok.com/tag/rayneo/",
+      "notes": "Primary: TikTok /tag/rayneo/ page in-page fetch of /api/challenge/detail/ (statsV2 counters), sampled 2026-12-14T03:15:33Z. RayNeo company/brand tag; primary entity for RayNeo iO+. Single-point count, not a 7-day trend rank."
+    },
+    {
+      "tag": "#smarteyewear",
+      "kind": "niche",
+      "views": 57307203,
+      "posts": 9372,
+      "avgViewsPerPost": 6115,
+      "viewsText": "57.3M",
+      "postsText": "9.4K",
+      "status": "ok",
+      "grade": "B",
+      "sampledAt": "2026-12-14T03:15:33Z",
+      "source": "tiktok-challenge-detail-api-20261214",
+      "url": "https://www.tiktok.com/tag/smarteyewear/",
+      "notes": "Primary: TikTok /tag/smarteyewear/ page in-page fetch of /api/challenge/detail/ (statsV2 counters), sampled 2026-12-14T03:15:33Z. Smart eyewear category tag; secondary evergreen option for wearable glasses. Single-point count, not a 7-day trend rank."
     }
   ],
-  "blacklist": [
-    "#fyp",
-    "#foryou",
-    "#foryoupage",
-    "#viral",
-    "#trending",
-    "#explore"
-  ],
-  "evergreen": [
-    "#chinaai",
-    "#ainews"
-  ]
+  "blacklist": ["#fyp", "#foryou", "#foryoupage", "#viral", "#trending", "#explore"],
+  "evergreen": ["#chinaai", "#ainews"]
 }

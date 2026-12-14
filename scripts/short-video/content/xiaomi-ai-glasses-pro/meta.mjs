@@ -44,5 +44,5 @@ export const meta = {
     "TechNode, 2026-12-11: about 419 dollars; 41.5g and 42g frame weights; IP55; Wi-Fi 7; Bluetooth 5.4; 4GB RAM and 64GB storage; no display; China first with no confirmed global release.",
     "TechNode, 2026-12-11: real image quality, heat, long 4K recording endurance, and eye-tracking and iris-payment reliability still need third-party testing.",
   ],
-  hashtags: ["#chinaai", "#xiaomi", "#smartglasses", "#ai"],
+  hashtags: ["#xiaomi", "#smartglasses", "#aiglasses", "#xiaomiglasses", "#chinaai"],
 };

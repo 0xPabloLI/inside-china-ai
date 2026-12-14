@@ -1,0 +1,14 @@
+{
+  "status": "accepted-gap",
+  "reason": "RayNeo published only horizontal 16:9 press renders and launch slides for the iO+ on 2026-12-11. No native vertical video or vertical still was released. The pack keeps every product image full-width with contain so the frame, the binocular/monocular comparison, and the 45g render are never cropped; the 9:16 canvas supplies the copy band below the picture.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-14",
+  "searched": [
+    "https://finance.sina.com.cn/tech/roll/2026-12-11/doc-inkcunfi4909055.shtml",
+    "https://view.inews.qq.com/k/20261212A02I5J00?no-redirect=1",
+    "https://www.donews.com/news/detail/8/6797982.html",
+    "https://www.tech360.tv/rayneo-s-io-puts-a-32in-screen-behind-a-45-gram-frame",
+    "https://m.weibo.cn/detail/5375975073256186",
+    "RayNeo global site: no iO+ product page as of 2026-12-14"
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-14",
   "source": "docs/research/china-ai-hashtag-mapping.md (2026-08-26, 60+ entities) + #242/#245 delivery evidence + #248 compilation. Overseas-awareness tiers are editorial judgments recorded in docs/research/company-relations.md.",
   "fieldNotes": {
     "entity": "canonical id (pipeline key)",
@@ -813,6 +813,29 @@
       "aliases": ["Xiaohongshu", "小红书", "Rednote", "RedNote", "rednote", "Little Red Book"],
       "overseasAwareness": "mid",
       "presentation": "China's Rednote",
+      "colorKey": null
+    },
+    {
+      "entity": "rayneo",
+      "parent": null,
+      "tier": 1,
+      "hashtag": "rayneo",
+      "matchKeys": ["rayneo", "rayneo-ioplus", "rayneo io+", "rayneo iopluse"],
+      "aliases": ["RayNeo", "雷鸟创新", "雷鸟"],
+      "overseasAwareness": "low",
+      "presentation": "Chinese AR maker RayNeo",
+      "colorKey": null
+    },
+    {
+      "entity": "rayneo-4b",
+      "modelBrand": true,
+      "parent": "rayneo",
+      "tier": 1,
+      "hashtag": "rayneo",
+      "matchKeys": ["rayneo-4b", "rayneo 4b"],
+      "aliases": ["RayNeo 4B"],
+      "overseasAwareness": "low",
+      "presentation": "RayNeo's 4B on-device model",
       "colorKey": null
     }
   ]

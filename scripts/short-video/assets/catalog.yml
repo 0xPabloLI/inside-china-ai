@@ -5075,3 +5075,116 @@
   broll_role: [evidence]
   used_in: []
   keywords: [happywan, jimeng, bytedance, capcut, dreamina, integration]
+
+# ── rayneo-ioplus (2026-12-11 launch coverage) ──
+# Official RayNeo press renders/slides republished by Chinese media; binaries
+# are gitignored under content/**/assets. rayneo-optic-bg.jpg is generated,
+# not evidence.
+
+- file: content/rayneo-ioplus/assets/rayneo-hero.jpg
+  type: image
+  description: "RayNeo iO+ Mocha tortoiseshell frame on a display stand, official hero render; used as the opening hook"
+  source: "RayNeo official launch press render, republished by Sina Tech 2026-12-11"
+  license: "RayNeo official marketing image — editorial/news use"
+  width: 1658
+  height: 808
+  company: rayneo
+  broll_role: [product]
+  used_in: [rayneo-ioplus/S1]
+  keywords: [rayneo, ioplus, ar glasses, mocha, tortoiseshell, hero, product render]
+
+- file: content/rayneo-ioplus/assets/rayneo-optic-bg.jpg
+  type: image
+  description: "Generated abstract optic-light background, dark edges and center glow; used behind the 32-inch stat card, not product evidence"
+  source: "Generated for this cut with image_gen on 2026-12-14"
+  license: "Project-generated asset"
+  width: 1080
+  height: 1920
+  company: rayneo
+  broll_role: [background]
+  used_in: [rayneo-ioplus/S2]
+  keywords: [rayneo, optics, abstract, background, dark, glow, stat card]
+
+- file: content/rayneo-ioplus/assets/rayneo-optics-crop.jpg
+  type: image
+  description: "RayNeo iO+ with spatial-depth notification layer, cropped to remove IT Home watermark and footer; Chinese product UI retained"
+  source: "IT Home via Toutiao / RayNeo press image, published 2026-12-11"
+  license: "RayNeo official marketing image — editorial/news use"
+  width: 1091
+  height: 495
+  company: rayneo
+  broll_role: [product, ui]
+  used_in: [rayneo-ioplus/S3]
+  keywords: [rayneo, ioplus, spatial ui, notification, ar glasses, product]
+
+- file: content/rayneo-ioplus/assets/rayneo-weight-crop.jpg
+  type: image
+  description: "RayNeo iO+ 45g launch slide, cropped to remove the Chinese 45g caption"
+  source: "RayNeo official launch slide, republished by Sina Tech 2026-12-11"
+  license: "RayNeo official marketing image — editorial/news use"
+  width: 540
+  height: 380
+  company: rayneo
+  broll_role: [product, evidence]
+  used_in: [rayneo-ioplus/S4]
+  keywords: [rayneo, ioplus, 45g, weight, frame, launch slide]
+
+- file: content/rayneo-ioplus/assets/rayneo-launch.jpg
+  type: image
+  description: "RayNeo iO+ full launch specification grid; reference only, not used in the final cut"
+  source: "RayNeo official launch slide, republished by Sina Tech 2026-12-11"
+  license: "RayNeo official marketing image — editorial/news use"
+  width: 800
+  height: 439
+  company: rayneo
+  broll_role: [evidence]
+  used_in: []
+  keywords: [rayneo, ioplus, specifications, launch, grid, reference]
+
+- file: content/rayneo-ioplus/assets/rayneo-modes.jpg
+  type: image
+  description: "RayNeo iO+ official binocular versus monocular full-color slide; source for the cropped version, not used in the final cut"
+  source: "RayNeo official launch slide, republished by Sina Tech 2026-12-11"
+  license: "RayNeo official marketing image — editorial/news use"
+  width: 1920
+  height: 1080
+  company: rayneo
+  broll_role: [product, evidence]
+  used_in: []
+  keywords: [rayneo, ioplus, binocular, monocular, display modes, launch slide]
+
+- file: content/rayneo-ioplus/assets/rayneo-modes-crop.jpg
+  type: image
+  description: "RayNeo iO+ binocular versus monocular slide cropped to remove Chinese headings; made for the earlier six-scene cut, not used in the final five-scene cut"
+  source: "RayNeo official launch slide, republished by Sina Tech 2026-12-11"
+  license: "RayNeo official marketing image — editorial/news use"
+  width: 1920
+  height: 640
+  company: rayneo
+  broll_role: [product, evidence]
+  used_in: []
+  keywords: [rayneo, ioplus, binocular, monocular, display modes, crop]
+
+- file: content/rayneo-ioplus/assets/rayneo-optics.jpg
+  type: image
+  description: "RayNeo iO+ with spatial-depth UI, uncropped IT Home version with watermark; source for the cropped version"
+  source: "IT Home via Toutiao / RayNeo press image, published 2026-12-11"
+  license: "RayNeo official marketing image — editorial/news use"
+  width: 1091
+  height: 610
+  company: rayneo
+  broll_role: [product, ui]
+  used_in: []
+  keywords: [rayneo, ioplus, spatial ui, notification, ar glasses, uncropped]
+
+- file: content/rayneo-ioplus/assets/rayneo-weight.jpg
+  type: image
+  description: "RayNeo iO+ 45g launch slide, uncropped Chinese version; source for the cropped version"
+  source: "RayNeo official launch slide, republished by Sina Tech 2026-12-11"
+  license: "RayNeo official marketing image — editorial/news use"
+  width: 800
+  height: 437
+  company: rayneo
+  broll_role: [product, evidence]
+  used_in: []
+  keywords: [rayneo, ioplus, 45g, weight, launch slide, uncropped]
