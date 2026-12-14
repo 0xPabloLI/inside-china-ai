@@ -115,6 +115,25 @@ describe("#1852 blender attach stage", () => {
     expect(scenes[0].media.backdrop).toBeUndefined();
   });
 
+  test("an upscale rewrite between passes still counts as already attached", () => {
+    // `upscale: true` lets Stage 1.5b rename media.path to its own output. The
+    // path-equality guard would then miss on the next pass and wire the
+    // declared render in as its own backdrop — provenance closes that hole.
+    const scenes = [
+      {
+        id: "s1",
+        mediaStrategy: "blender",
+        blender: { asset: "assets/blender/a.png", upscale: true },
+      },
+    ];
+    attachDeclaredBlenderMedia(scenes, { fileExists: () => true });
+    scenes[0].media.path = "assets/blender/a-upscaled.png";
+    const second = attachDeclaredBlenderMedia(scenes, { fileExists: () => true });
+    expect(second.attached).toHaveLength(0);
+    expect(second.skipped[0].reason).toMatch(/already attached/);
+    expect(scenes[0].media.backdrop).toBeUndefined();
+  });
+
   test("a missing file is reported, never papered over by the chain", () => {
     const scenes = scenesOf();
     const res = attachDeclaredBlenderMedia(scenes, { fileExists: () => false });

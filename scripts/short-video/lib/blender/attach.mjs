@@ -31,6 +31,11 @@ import { extname, isAbsolute, join } from "node:path";
 const VIDEO_EXT = new Set([".mp4", ".webm", ".mov"]);
 const IMAGE_EXT = new Set([".png", ".jpg", ".jpeg", ".webp"]);
 
+/** True when this media object was produced by this module (any pass, any path). */
+function isBlenderSourced(media) {
+  return media?.source === "blender" || media?.source?.startsWith("blender:") === true;
+}
+
 /** Scenes that opted into the deterministic rung. */
 export function blenderScenes(scenes) {
   return (scenes ?? []).filter((scene) => scene?.mediaStrategy === "blender");
@@ -115,9 +120,12 @@ export function attachDeclaredBlenderMedia(scenes, opts = {}) {
     if (scene.media) {
       // Re-running the track on the same objects (a retry inside one process)
       // must not turn the render into its own backdrop: the first pass already
-      // put this exact file in `media`, and a second pass would make the
-      // renderer paint it twice.
-      if (scene.media.path === asset) {
+      // put this file in `media`, and a second pass would make the renderer
+      // paint it twice. Path equality alone is not enough — Stage 1.5b upscale
+      // runs before this stage and rewrites `media.path` to its own output when
+      // the declaration asked for `upscale: true`, so the guard also keys on
+      // this module's provenance, which nothing else writes.
+      if (scene.media.path === asset || isBlenderSourced(scene.media)) {
         skipped.push({ id: scene.id, reason: "already attached" });
         continue;
       }
