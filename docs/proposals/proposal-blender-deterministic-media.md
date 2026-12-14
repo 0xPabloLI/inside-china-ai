@@ -34,7 +34,8 @@ Step 1.6（`lib/final-media-gate.mjs`）是硬门：依赖媒体的版式没有 
 | 中文字幕条 1080×1920 / 24spp | 5.6 s/帧，48 帧 < 5 min | — |
 | 中文文字正确性 | Hiragino Sans GB.ttc 正常加载；默认 Bfont 不支持中文 | T2I/T2V 中文几乎必错 |
 | 透明通道 | PNG RGBA 正常 | 无对应能力 |
-| 透明 WebM | **失败**：`libvpx-vp9 -pix_fmt yuva420p` 产出仍报 `yuv420p`，加 `alpha_mode=1` 元数据后不变 | 待查 |
+| 透明 WebM | **失败**：`libvpx-vp9 -pix_fmt yuva420p` 产出仍报 `yuv420p`，加 `alpha_mode=1` 元数据后不变 | 改用 ProRes 4444 |
+| 透明 ProRes 4444 | **通过**：`prores_ks -profile:v 4444 -pix_fmt yuva444p10le` 产出 `yuva444p12le`，逐像素 alpha 0–255 | 给剪辑/Remotion 的可靠中间格式 |
 | Blender 5.3.1 兼容性 | 唯一破坏点：`Action.fcurves` 已移除（Slotted Actions），补 `iter_fcurves()` 后两个脚本均跑通 | 可回退到 4.5.9 |
 
 对照数据来自 Intel i7-4770HQ 机器：1080p/64spp **160 s/帧**，且 EEVEE 直接崩溃（Iris Pro 不满足 4.5 的 Metal 要求）。同一份脚本换机器差 12 倍——**Blender 的可用性依赖本机 GPU，必须记录渲染机的型号**。
@@ -97,7 +98,7 @@ Step 1.6（`lib/final-media-gate.mjs`）是硬门：依赖媒体的版式没有 
 - **GPU 争用**：1080p 渲染占满统一内存，与 T2V、TTS 不能并行。用户已确认可串行排队。
 - **许可**：`mcp-for-blender` 是 GPL-3.0，不 vendor 进仓库；通过命令行调用 Blender 不构成衍生作品（见下节）。
 - **片型腐化**：模板是代码，产品换代/构图改了没人更新就会过期。每个模板需要 owner 与最后验证日期。
-- **未验证**：透明 WebM 未跑通；TRELLIS（MIT，活跃）在 32GB M2 Pro 上的速度与质量未测；Remotion 对 VP9 alpha 的实际支持未 smoke test。
+- **未验证**：TRELLIS（MIT，活跃）在 32GB M2 Pro 上的速度与质量未测；Remotion 对 ProRes 4444 alpha 的实际支持未 smoke test（格式本身已验证可用）。
 
 ## 8. GPL-3.0 边界（回答"有什么不能用"）
 
