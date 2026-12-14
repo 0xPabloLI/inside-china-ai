@@ -27,16 +27,16 @@ Step 1.6（`lib/final-media-gate.mjs`）是硬门：依赖媒体的版式没有 
 
 环境：Apple M2 Pro / 32GB / macOS 27.2.1 / Blender 4.5.9 LTS (arm64) / Cycles Metal GPU。下表数据均在 4.5.9 上取得；升级到 5.3.1 后按同参数复测，稳态持平（540×960/16spp：2.48 s vs 2.24 s/帧），无性能退化。
 
-| 项目 | 实测值 | 与现有链路对照 |
-| --- | --- | --- |
-| 产品转台 1080×1920 / 48spp | 144 帧 23 min（≈9.6 s/帧） | T2V 一条 10–20 min，480×832 |
-| 静帧 1080×1920 / 64spp | 首帧 47 s，稳态 12.4–14.2 s | T2I ~30 s/候选 |
-| 中文字幕条 1080×1920 / 24spp | 5.6 s/帧，48 帧 < 5 min | — |
-| 中文文字正确性 | Hiragino Sans GB.ttc 正常加载；默认 Bfont 不支持中文 | T2I/T2V 中文几乎必错 |
-| 透明通道 | PNG RGBA 正常 | 无对应能力 |
-| 透明 WebM | **失败**：`libvpx-vp9 -pix_fmt yuva420p` 产出仍报 `yuv420p`，加 `alpha_mode=1` 元数据后不变 | 改用 ProRes 4444 |
-| 透明 ProRes 4444 | **通过**：`prores_ks -profile:v 4444 -pix_fmt yuva444p10le` 产出 `yuva444p12le`，逐像素 alpha 0–255 | 给剪辑/Remotion 的可靠中间格式 |
-| Blender 5.3.1 兼容性 | 唯一破坏点：`Action.fcurves` 已移除（Slotted Actions），补 `iter_fcurves()` 后两个脚本均跑通 | 可回退到 4.5.9 |
+| 项目                         | 实测值                                                                                              | 与现有链路对照                 |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------ |
+| 产品转台 1080×1920 / 48spp   | 144 帧 23 min（≈9.6 s/帧）                                                                          | T2V 一条 10–20 min，480×832    |
+| 静帧 1080×1920 / 64spp       | 首帧 47 s，稳态 12.4–14.2 s                                                                         | T2I ~30 s/候选                 |
+| 中文字幕条 1080×1920 / 24spp | 5.6 s/帧，48 帧 < 5 min                                                                             | —                              |
+| 中文文字正确性               | Hiragino Sans GB.ttc 正常加载；默认 Bfont 不支持中文                                                | T2I/T2V 中文几乎必错           |
+| 透明通道                     | PNG RGBA 正常                                                                                       | 无对应能力                     |
+| 透明 WebM                    | **失败**：`libvpx-vp9 -pix_fmt yuva420p` 产出仍报 `yuv420p`，加 `alpha_mode=1` 元数据后不变         | 改用 ProRes 4444               |
+| 透明 ProRes 4444             | **通过**：`prores_ks -profile:v 4444 -pix_fmt yuva444p10le` 产出 `yuva444p12le`，逐像素 alpha 0–255 | 给剪辑/Remotion 的可靠中间格式 |
+| Blender 5.3.1 兼容性         | 唯一破坏点：`Action.fcurves` 已移除（Slotted Actions），补 `iter_fcurves()` 后两个脚本均跑通        | 可回退到 4.5.9                 |
 
 对照数据来自 Intel i7-4770HQ 机器：1080p/64spp **160 s/帧**，且 EEVEE 直接崩溃（Iris Pro 不满足 4.5 的 Metal 要求）。同一份脚本换机器差 12 倍——**Blender 的可用性依赖本机 GPU，必须记录渲染机的型号**。
 
@@ -54,7 +54,9 @@ Step 1.6（`lib/final-media-gate.mjs`）是硬门：依赖媒体的版式没有 
 
 不覆盖人物、情绪、真实街景，这些仍走 stock 与 T2V。
 
-排序建议：Blender 介于 `library` 与 `generation` 之间——它是确定性的，所以等价于"自制素材库"，但成本高于 stock。默认链不主动选它，只在场景显式声明或片型匹配时命中。
+~~排序建议：Blender 介于 `library` 与 `generation` 之间——它是确定性的，所以等价于"自制素材库"，但成本高于 stock。默认链不主动选它，只在场景显式声明或片型匹配时命中。~~
+
+> **已作废（2026-12-14 用户裁决，见 §4.1 末条）**：上面这句把 Blender 摆在 `library` 与 `generation` 之间，还允许「片型匹配」自动命中——两者都不是现行行为。`resolveMediaPlan` 只对显式 `mediaStrategy: "blender"` 返回该档（`auto: false`），没有任何片型会自动选中它。现行定位：与生成型同级、不高于 `sourcing`、逐场景显式声明。
 
 ### 4.1 已落地形态（2026-12-14）
 
@@ -69,6 +71,7 @@ Step 1.6（`lib/final-media-gate.mjs`）是硬门：依赖媒体的版式没有 
 - 挂载：`lib/blender/attach.mjs`，由媒体轨道 **Stage 1.5e** 在 B-roll 之后执行；产物按 b-roll 同构的 `scene.media` 形状写入（`source: "blender:<template>"`），`media: null` 豁免不被覆盖，已有主素材时降级为 `backdrop`。
 - 契约：preflight 的 `B-roll strategy contract` 对缺 `blender.asset` 直接 FAIL；文件不存在由 1.5e 报出并在 Step 1.6 媒体门失败，**不回落链路**。
 - 探测：`scripts/short-video/probe-blender.mjs [--gpu] [--json]`，输出二进制、版本与 Blender 实际枚举到的设备。
+- **优先级（2026-12-14 用户裁决）**：`blender` 与生成型取值同级，**不高于素材 `sourcing`**。它是逐场景显式声明（`auto: false`，永不作链路兜底），不是一条可以自动走到的“预渲染档”；`skipsMediaSourcing` 的排除来自“作者声明 stock 载不动这张图”，不是“自制文件优于素材”。同一场景在 `blender` 与 `b-roll` / `ai-image` 之间怎么选是**适配问题**：要精确与可复现（清晰文字、真实机型角度、每次渲染同一帧）选 Blender，要多样性、实拍运动感、且不需要精确时选生成。
 
 为什么不把渲染放进管线：渲染依赖特定机器（GPU / Blender 版本 / 字体）。放进管线会让 CI 与任何没有 Blender 的机器都跑不动。声明式把渲染留在 skill 侧，仓库只消费产物——CI 仍可全绿，产物可入库、可 review、可复现字节。
 
@@ -81,14 +84,14 @@ Step 1.6（`lib/final-media-gate.mjs`）是硬门：依赖媒体的版式没有 
 
 ## 6. Modified Files Impact
 
-| 文件 | 改动 | 现有行为 / 下游 |
-| --- | --- | --- |
-| `scripts/short-video/lib/b-roll/runner.mjs` | `MODEL_TIERS` 增加 blender 档或并列来源 | 影响 `generate-broll.mjs` 的 plan 与批次失败语义 |
-| `scripts/short-video/lib/scene-rules.mjs` | `B-roll strategy contract` 接受 `"blender"` | `verify-video.mjs --pre` 的 FAIL 判据 |
-| `scripts/short-video/lib/final-media-gate.mjs` | 不新增旁路；Blender 产物须写入 `scene.media` | Step 1.6 硬门 |
-| `scripts/short-video/content/<slug>/scene-data.mjs` | 新字段指向模板 id | 不得改写既有场景 |
-| `docs/video-production-runbook.md` | 新增一节 + `mediaStrategy` 取值表 | 文档为消费者 |
-| `docs/DOCS-INDEX.md` | 登记本篇 | — |
+| 文件                                                | 改动                                         | 现有行为 / 下游                                  |
+| --------------------------------------------------- | -------------------------------------------- | ------------------------------------------------ |
+| `scripts/short-video/lib/b-roll/runner.mjs`         | `MODEL_TIERS` 增加 blender 档或并列来源      | 影响 `generate-broll.mjs` 的 plan 与批次失败语义 |
+| `scripts/short-video/lib/scene-rules.mjs`           | `B-roll strategy contract` 接受 `"blender"`  | `verify-video.mjs --pre` 的 FAIL 判据            |
+| `scripts/short-video/lib/final-media-gate.mjs`      | 不新增旁路；Blender 产物须写入 `scene.media` | Step 1.6 硬门                                    |
+| `scripts/short-video/content/<slug>/scene-data.mjs` | 新字段指向模板 id                            | 不得改写既有场景                                 |
+| `docs/video-production-runbook.md`                  | 新增一节 + `mediaStrategy` 取值表            | 文档为消费者                                     |
+| `docs/DOCS-INDEX.md`                                | 登记本篇                                     | —                                                |
 
 最坏后果：若把 Blender 当成"总是可用"的档位，在无 GPU 或未装 Blender 的机器上，Step 1.5d 会失败并让整批 `failAll`（与 T2V 超时同构）。因此命中前必须先探测可执行性。
 
