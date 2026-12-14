@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.12.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.12.0...tanstack_start_ts-v2.12.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **short-video:** key the already-attached guard on provenance, not just path ([#1852](https://github.com/0xPabloLI/inside-china-ai/issues/1852)) ([89666f2](https://github.com/0xPabloLI/inside-china-ai/commit/89666f2106d1914928992cf3d3d2f97620255633))
+* **short-video:** stop a re-attached render from becoming its own backdrop ([#1852](https://github.com/0xPabloLI/inside-china-ai/issues/1852)) ([1192ec2](https://github.com/0xPabloLI/inside-china-ai/commit/1192ec295443ad42b57d2f9c0ac4df8be0055b69))
+
 ## [2.12.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.11.1...tanstack_start_ts-v2.12.0) (2026-12-14)
 
 
