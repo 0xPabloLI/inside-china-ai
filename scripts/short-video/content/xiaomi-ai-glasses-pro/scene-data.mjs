@@ -88,7 +88,8 @@ export const scenes = [
     media: {
       type: "video",
       path: "assets/2_glass_4k.mp4",
-      source: "Xiaomi AI Glasses Pro official first-person 4K demo, 2026-12-10, downloaded 2026-12-14",
+      source:
+        "Xiaomi AI Glasses Pro official first-person 4K demo, 2026-12-10, downloaded 2026-12-14",
       sourceUrl: "https://www.mi.com/prod/xiaomi-ai-glasses-pro",
       sourceLang: "zh",
       onScreenLanguage: "zh",
@@ -120,7 +121,8 @@ export const scenes = [
     media: {
       type: "video",
       path: "assets/9_animal.mp4",
-      source: "Xiaomi AI Glasses Pro official plant recognition demo, 2026-12-10, downloaded 2026-12-14",
+      source:
+        "Xiaomi AI Glasses Pro official plant recognition demo, 2026-12-10, downloaded 2026-12-14",
       sourceUrl: "https://www.mi.com/prod/xiaomi-ai-glasses-pro",
       sourceLang: "zh",
       onScreenLanguage: "zh",
@@ -152,7 +154,8 @@ export const scenes = [
     media: {
       type: "video",
       path: "assets/12_meeting.mp4",
-      source: "Xiaomi AI Glasses Pro official meeting capture demo, 2026-12-10, downloaded 2026-12-14",
+      source:
+        "Xiaomi AI Glasses Pro official meeting capture demo, 2026-12-10, downloaded 2026-12-14",
       sourceUrl: "https://www.mi.com/prod/xiaomi-ai-glasses-pro",
       sourceLang: "zh",
       onScreenLanguage: "zh",
