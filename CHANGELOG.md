@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.11.1...tanstack_start_ts-v2.12.0) (2026-12-14)
+
+
+### Features
+
+* **short-video:** gate stills-only packs on an official channel sweep ([#1865](https://github.com/0xPabloLI/inside-china-ai/issues/1865)) ([2449858](https://github.com/0xPabloLI/inside-china-ai/commit/244985876148ed579ee5e325855076c6d01f1e89))
+
 ## [2.11.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.11.0...tanstack_start_ts-v2.11.1) (2026-12-14)
 
 
