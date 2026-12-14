@@ -54,7 +54,9 @@ Step 1.6（`lib/final-media-gate.mjs`）是硬门：依赖媒体的版式没有 
 
 不覆盖人物、情绪、真实街景，这些仍走 stock 与 T2V。
 
-排序建议：Blender 介于 `library` 与 `generation` 之间——它是确定性的，所以等价于"自制素材库"，但成本高于 stock。默认链不主动选它，只在场景显式声明或片型匹配时命中。
+~~排序建议：Blender 介于 `library` 与 `generation` 之间——它是确定性的，所以等价于"自制素材库"，但成本高于 stock。默认链不主动选它，只在场景显式声明或片型匹配时命中。~~
+
+> **已作废（2026-12-14 用户裁决，见 §4.1 末条）**：上面这句把 Blender 摆在 `library` 与 `generation` 之间，还允许「片型匹配」自动命中——两者都不是现行行为。`resolveMediaPlan` 只对显式 `mediaStrategy: "blender"` 返回该档（`auto: false`），没有任何片型会自动选中它。现行定位：与生成型同级、不高于 `sourcing`、逐场景显式声明。
 
 ### 4.1 已落地形态（2026-12-14）
 

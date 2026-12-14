@@ -43,19 +43,16 @@ describe("#355 media strategy plan", () => {
     expect(shouldSourceStock(scene)).toBe(sourceStock);
   });
 
-  test("nothing resolves to blender unless the scene asked for it", () => {
-    // The output floor (#1852): a produced asset is a peer of the generating
-    // overrides, never a rung the planner can reach on its own. Sourcing has to
-    // stay the first answer for anything that can be sourced, so an absent
-    // strategy, the legacy default, an unknown value, or any other override
-    // must never land on the deterministic plan.
-    for (const strategy of [undefined, ...MEDIA_STRATEGIES]) {
-      if (strategy === "blender") continue;
-      const scene = strategy === undefined ? {} : { mediaStrategy: strategy };
-      const plan = resolveMediaPlan(scene);
-      expect(plan.kind).not.toBe("blender");
-      expect(plan.auto && plan.kind === "blender").toBe(false);
-    }
+  test("a declared blender block alone does not change the plan", () => {
+    // The table above already pins kind/auto for every value, so the guard has
+    // to assert something the table cannot: the planner must not infer the
+    // strategy from the block. An author who writes `blender: {...}` but omits
+    // `mediaStrategy` keeps the sourcing-first chain — the declaration is
+    // metadata until it is asked for, which is what "peer of generation,
+    // never above sourcing" means in code.
+    const scene = { blender: { asset: "assets/blender/x.png" } };
+    expect(resolveMediaPlan(scene).kind).toBe("chain");
+    expect(shouldSourceStock(scene)).toBe(true);
   });
 
   test("an unknown value stays source-first and lets preflight fail it", () => {
