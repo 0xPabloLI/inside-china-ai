@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.9.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.8.0...tanstack_start_ts-v2.9.0) (2026-12-14)
+
+
+### Features
+
+* **video:** add Xiaomi AI Glasses Pro short-video package ([f90e9e4](https://github.com/0xPabloLI/inside-china-ai/commit/f90e9e4a103d7f43250b457923c86bafa19626c1))
+* **video:** Xiaomi AI Glasses Pro short ([48de8ab](https://github.com/0xPabloLI/inside-china-ai/commit/48de8abff2ef9e38cd7d702a07f2d226b9eb2d1a))
+
+
+### Reverts
+
+* **video:** keep render browser flag out of content pack ([eaad104](https://github.com/0xPabloLI/inside-china-ai/commit/eaad10475a35300e1e3ef497dc5704f769256212))
+
 ## [2.8.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.7.2...tanstack_start_ts-v2.8.0) (2026-12-13)
 
 
