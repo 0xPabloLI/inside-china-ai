@@ -65,6 +65,13 @@ describe("hasStockIntent — what belongs in the ledger", () => {
     expect(hasStockIntent(scene(1, { visualType: "hook", media: null }))).toBe(false);
     expect(hasStockIntent(scene(1, { media: null }))).toBe(false);
     expect(hasStockIntent(scene(1, { mediaOptOut: true }))).toBe(false);
+    // A deterministic render (#1852) is never a stock slot: the picture is
+    // produced, so a gap recorded here could never be sourced, only satisfied
+    // by hand — the same trap the opt-outs above are excluded for.
+    expect(hasStockIntent(scene(1, { mediaStrategy: "blender" }))).toBe(false);
+    expect(hasStockIntent(scene(1, { mediaStrategy: "blender" }), { stockAttempted: true })).toBe(
+      false,
+    );
   });
 
   it("treats an absent mediaStrategy as stock-first (the pipeline default)", () => {

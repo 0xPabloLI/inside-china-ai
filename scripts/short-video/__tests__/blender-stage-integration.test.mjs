@@ -1,71 +1,32 @@
 /**
  * End-to-end wiring for `mediaStrategy: "blender"` (#1852): Stage 1.5e of the
  * media track must attach a declared render so the Step 1.6 media gate passes,
- * and a declared-but-missing render must fail that gate instead of being
- * silently backfilled by sourcing or generation.
+ * a declared-but-missing render must fail that gate instead of being quietly
+ * backfilled, and no stage before 1.5e may spend a sourcing budget on a
+ * deterministic scene.
  *
  * The unit suite (`lib/__tests__/blender-attach.test.mjs`) covers the attach
  * helper in isolation. This one runs the real track and then the real gate, so
  * the two halves are proven against each other rather than against a mock.
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "fs";
-import { deflateSync } from "zlib";
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
+import { PNG } from "pngjs";
 import { runMediaTrack } from "../lib/media-track.mjs";
 import { checkFinalMedia } from "../lib/final-media-gate.mjs";
+import { skipsMediaSourcing } from "../lib/claim-keywords.mjs";
+import { baseDeps, brollStub, makeContentTree, trackCtx } from "./media-track-harness.mjs";
 
 /**
- * A real RGBA PNG of the given size. The gate opens the bytes and enforces a
- * 64px minimum edge, so a stub file (or a 1×1) can never stand in for a render.
+ * A real RGBA PNG. The gate opens the bytes and rejects any image edge under
+ * 64px, so a placeholder file would exercise the wrong branch — pngjs is the
+ * repo's fixture encoder for exactly this (see final-media-gate.test.mjs).
  */
-function makePng(width = 128, height = 128) {
-  const crcTable = Array.from({ length: 256 }, (_, n) => {
-    let c = n;
-    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    return c >>> 0;
-  });
-  const crc32 = (buf) => {
-    let c = 0xffffffff;
-    for (const byte of buf) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
-    return (c ^ 0xffffffff) >>> 0;
-  };
-  const chunk = (type, data) => {
-    const len = Buffer.alloc(4);
-    len.writeUInt32BE(data.length);
-    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
-    const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(crc32(body));
-    return Buffer.concat([len, body, crc]);
-  };
-
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
-  const raw = Buffer.alloc(height * (1 + width * 4));
-  for (let y = 0; y < height; y += 1) {
-    const row = y * (1 + width * 4);
-    raw[row] = 0; // filter: none
-    for (let x = 0; x < width; x += 1) {
-      const p = row + 1 + x * 4;
-      raw[p] = 40;
-      raw[p + 1] = 90;
-      raw[p + 2] = 160;
-      raw[p + 3] = 255;
-    }
-  }
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", ihdr),
-    chunk("IDAT", deflateSync(raw)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
-
-const PNG = makePng();
+const PNG_BYTES = PNG.sync.write(
+  Object.assign(new PNG({ width: 128, height: 128 }), { data: Buffer.alloc(128 * 128 * 4, 180) }),
+);
 
 describe("#1852 blender stage → media gate", () => {
   let base;
@@ -73,8 +34,7 @@ describe("#1852 blender stage → media gate", () => {
 
   beforeEach(() => {
     base = mkdtempSync(join(tmpdir(), "blender-stage-"));
-    contentDir = "c";
-    mkdirSync(join(base, "content", contentDir, "assets", "blender"), { recursive: true });
+    contentDir = makeContentTree(base);
   });
 
   afterEach(() => {
@@ -82,25 +42,22 @@ describe("#1852 blender stage → media gate", () => {
     vi.restoreAllMocks();
   });
 
-  function ctx(scenes) {
-    return {
-      scenes,
-      contentDir,
+  function writeAsset(name = "text_sting.png") {
+    const dir = join(base, "content", contentDir, "assets", "blender");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, name), PNG_BYTES);
+    return `assets/blender/${name}`;
+  }
+
+  function ctx(scenes, over = {}) {
+    return trackCtx({
       baseDir: base,
-      broll: null,
-      deps: {
-        sourcerMain: async () => {},
-        runEvidenceCaptures: async () => ({
-          manifest: false,
-          captured: [],
-          skipped: [],
-          errors: [],
-          uncovered: [],
-        }),
-        autoUpscaleIfNeeded: () => ({ upscaled: false }),
-        closeVisualAnalyzer: async () => {},
-      },
-    };
+      contentDir,
+      scenes,
+      broll: brollStub(),
+      deps: baseDeps(),
+      ...over,
+    });
   }
 
   function scene(overrides = {}) {
@@ -115,7 +72,7 @@ describe("#1852 blender stage → media gate", () => {
   }
 
   it("attaches the declared render and clears the final media gate", async () => {
-    writeFileSync(join(base, "content", contentDir, "assets/blender/text_sting.png"), PNG);
+    writeAsset();
     const scenes = [scene()];
 
     await runMediaTrack(ctx(scenes));
@@ -147,8 +104,8 @@ describe("#1852 blender stage → media gate", () => {
   });
 
   it("keeps the render as a backdrop when the scene already has primary media", async () => {
-    writeFileSync(join(base, "content", contentDir, "assets/blender/text_sting.png"), PNG);
-    writeFileSync(join(base, "content", contentDir, "sourced.png"), PNG);
+    writeAsset();
+    writeFileSync(join(base, "content", contentDir, "sourced.png"), PNG_BYTES);
     const scenes = [scene({ media: { type: "image", path: "sourced.png" } })];
 
     await runMediaTrack(ctx(scenes));
@@ -162,17 +119,22 @@ describe("#1852 blender stage → media gate", () => {
     expect(gate.pass).toBe(true);
   });
 
-  it("does not source stock for a blender scene", async () => {
-    writeFileSync(join(base, "content", contentDir, "assets/blender/text_sting.png"), PNG);
+  it("never stock-sources a blender scene", async () => {
+    // `broll: null` on purpose: with a b-roll module present its own
+    // `shouldSourceStock` would mask this, and the exclusion under test is the
+    // track's own `skipsMediaSourcing` filter. The second scene keeps the
+    // assertion honest — a default strategy with no media does reach the
+    // sourcer, so a broken filter shows up as two calls, not one.
     const sourcer = vi.fn(async () => {});
-    const c = ctx([scene()]);
-    c.deps.sourcerMain = sourcer;
+    const blender = scene();
+    const plain = { id: 2, visualType: "narrative", voiceover: "w" };
+    expect(skipsMediaSourcing(blender)).toBe(true);
+    expect(skipsMediaSourcing(plain)).toBe(false);
+
+    const c = ctx([blender, plain], { broll: null, deps: baseDeps({ sourcerMain: sourcer }) });
 
     await runMediaTrack(c);
 
-    // The sourcing stage runs for the track as a whole, but a strategy whose
-    // plan is sourceStock:false must not be in its work list.
-    const sourced = sourcer.mock.calls.flatMap((call) => call[0]?.scenes ?? []);
-    expect(sourced.some((s) => s.mediaStrategy === "blender")).toBe(false);
+    expect(sourcer).toHaveBeenCalledTimes(1);
   });
 });

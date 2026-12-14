@@ -13,6 +13,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { runMediaTrack } from "../lib/media-track.mjs";
+import { baseDeps, brollStub, makeContentTree, trackCtx } from "./media-track-harness.mjs";
 
 describe("media-track", () => {
   let tmp;
@@ -25,42 +26,10 @@ describe("media-track", () => {
   function makeCtx({ scenes, broll, deps } = {}) {
     // The track contract requires an absolute baseDir (main.mjs passes __dirname).
     tmp = mkdtempSync(join(tmpdir(), "media-track-test-"));
-    const contentDir = "c";
-    mkdirSync(join(tmp, "content", contentDir), { recursive: true });
+    const contentDir = makeContentTree(tmp);
     return {
-      ctx: { scenes: scenes ?? [], contentDir, baseDir: tmp, broll: broll ?? null, deps },
+      ctx: trackCtx({ baseDir: tmp, contentDir, scenes: scenes ?? [], broll: broll ?? null, deps }),
       contentDir,
-    };
-  }
-
-  /** Broll stub that passes the sourcing filter; generation stubs go in overrides. */
-  function brollStub(overrides = {}) {
-    return {
-      shouldSourceStock: () => true,
-      scenesRequiringGeneration: () => [],
-      runBrollStage: async () => ({ counts: { generated: 0 } }),
-      ...overrides,
-    };
-  }
-
-  /**
-   * Default DI seams. NOTE: runBrollStage is intentionally NOT here — the
-   * module prefers deps.runBrollStage over the broll module's own, and the
-   * stage-under-test must come from the broll stub to be observable.
-   */
-  function baseDeps(over = {}) {
-    return {
-      sourcerMain: async () => {},
-      runEvidenceCaptures: async () => ({
-        manifest: false,
-        captured: [],
-        skipped: [],
-        errors: [],
-        uncovered: [],
-      }),
-      autoUpscaleIfNeeded: () => ({ upscaled: false }),
-      closeVisualAnalyzer: async () => {},
-      ...over,
     };
   }
 
