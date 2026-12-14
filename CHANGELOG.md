@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.11.0...tanstack_start_ts-v2.11.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **short-video:** make the blender sourcing exclusion a real predicate ([#1852](https://github.com/0xPabloLI/inside-china-ai/issues/1852)) ([69586ef](https://github.com/0xPabloLI/inside-china-ai/commit/69586efa7972826944cb11dea93cc616091dbd49))
+
 ## [2.11.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.10.0...tanstack_start_ts-v2.11.0) (2026-12-14)
 
 
