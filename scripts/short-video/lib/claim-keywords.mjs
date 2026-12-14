@@ -15,7 +15,7 @@
  * @module claim-keywords
  */
 
-import { shouldSourceStock } from "./media-strategies.mjs";
+import { DETERMINISTIC_STRATEGIES, shouldSourceStock } from "./media-strategies.mjs";
 import { isEvergreenClaim } from "./claim-kind.mjs";
 import { archetypeForText, composeArchetypePhrase } from "./visual-archetypes.mjs";
 
@@ -57,6 +57,12 @@ export const NO_MEDIA_TYPES = new Set(["cta", "data"]);
  * Strategy gating is separate (`shouldSourceStock`) — the gap ledger needs
  * `skipsMediaSourcing` to stay a pure policy predicate so it can still record
  * a stock miss on a scene later switched to generation.
+ *
+ * The one exception is a deterministic strategy (#1852): its picture is
+ * rendered, not searched, so there is nothing to "miss" on. Leaving it sourceable
+ * made the track, the gap ledger and progressive search all treat a `blender`
+ * scene as an unfilled stock slot until Stage 1.5e ran — the same shape as the
+ * candle carve-out above, which likewise can never be satisfied by stock.
  */
 export function skipsMediaSourcing(scene) {
   if (!scene) return true;
@@ -64,6 +70,8 @@ export function skipsMediaSourcing(scene) {
   // Native candle chart (#1405): the baked series IS the picture. Sourcing a
   // stock photo here would cover the one object the narration describes.
   if (scene.info?.chart === "candle") return true;
+  // #1852: a declared render is the picture too.
+  if (DETERMINISTIC_STRATEGIES.has(scene.mediaStrategy)) return true;
   if (scene.media === null) return true;
   if (scene.mediaOptOut === true) return true; // deprecated (#191)
   return false;
