@@ -99,6 +99,22 @@ describe("#1852 blender attach stage", () => {
     expect(again.skipped[0].reason).toMatch(/backdrop/);
   });
 
+  test("re-attaching the same render twice never makes it its own backdrop", () => {
+    // Caught by a real-file run on the render machine: the second pass over the
+    // same objects saw `scene.media.path` equal to the declared asset and wired
+    // it in as `media.backdrop`, which would paint the render twice.
+    const scenes = [
+      { id: "s1", mediaStrategy: "blender", blender: { asset: "assets/blender/a.mp4" } },
+    ];
+    const first = attachDeclaredBlenderMedia(scenes, { fileExists: () => true });
+    expect(first.attached).toHaveLength(1);
+    const second = attachDeclaredBlenderMedia(scenes, { fileExists: () => true });
+    expect(second.attached).toHaveLength(0);
+    expect(second.skipped[0].reason).toMatch(/already attached/);
+    expect(scenes[0].media.path).toBe("assets/blender/a.mp4");
+    expect(scenes[0].media.backdrop).toBeUndefined();
+  });
+
   test("a missing file is reported, never papered over by the chain", () => {
     const scenes = scenesOf();
     const res = attachDeclaredBlenderMedia(scenes, { fileExists: () => false });

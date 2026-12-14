@@ -113,6 +113,14 @@ export function attachDeclaredBlenderMedia(scenes, opts = {}) {
     };
     if (type === "video") media.volume = volume;
     if (scene.media) {
+      // Re-running the track on the same objects (a retry inside one process)
+      // must not turn the render into its own backdrop: the first pass already
+      // put this exact file in `media`, and a second pass would make the
+      // renderer paint it twice.
+      if (scene.media.path === asset) {
+        skipped.push({ id: scene.id, reason: "already attached" });
+        continue;
+      }
       if (scene.media.backdrop) {
         skipped.push({ id: scene.id, reason: "already has media + backdrop" });
         continue;
