@@ -107,6 +107,7 @@ import { isCompactMediaScene, mediaCopyRowCount, MEDIA_COPY_LIMIT } from "./medi
 import { skipsMediaSourcing, sceneClaimPhrases, isUsableSearchHints } from "./claim-keywords.mjs";
 import {
   MEDIA_STRATEGIES,
+  DETERMINISTIC_STRATEGIES,
   IMAGE_GENERATING_STRATEGIES,
   GENERATING_STRATEGIES,
   resolveMediaPlan,
@@ -3850,7 +3851,7 @@ export function checkMediaStrategyContract(scenes) {
     // #1852: the deterministic rung has no prompt to write — its contract is a
     // declared, pre-rendered file. A missing path fails here instead of
     // surfacing as a confusing Step 1.6 media gap.
-    if (strategy === "blender") {
+    if (DETERMINISTIC_STRATEGIES.has(strategy)) {
       const asset =
         scene.blender && typeof scene.blender.asset === "string" ? scene.blender.asset.trim() : "";
       if (!asset) missingBlenderAsset.push(scene.id);
