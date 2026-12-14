@@ -236,10 +236,6 @@ export function readRenderArtifacts(manifestPath) {
  * @returns {string[]}
  */
 export function buildRemotionRenderArgs({ rawPath, propsPath }) {
-  // The bundled chrome-headless-shell can hang on "Waiting for root component
-  // to load" on some macOS versions. An explicit browser is opt-in: CI and
-  // other machines keep the default headless shell unless the operator sets it.
-  const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE?.trim();
   return [
     REMOTION_BIN,
     "remotion",
@@ -248,7 +244,6 @@ export function buildRemotionRenderArgs({ rawPath, propsPath }) {
     "ShortVideo",
     rawPath,
     `--props=${propsPath}`,
-    ...(browserExecutable ? [`--browser-executable=${browserExecutable}`] : []),
   ];
 }
 
