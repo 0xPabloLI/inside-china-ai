@@ -1,0 +1,11 @@
+{
+  "status": "accepted-gap",
+  "reason": "Xiaomi's official product page publishes only 16:9 launch films and demo clips. No native vertical video or vertical still was released for the AI Glasses Pro. The pack keeps every official clip full-width with contain so the product, the first-person footage, and the payment action are never cropped; the 9:16 frame supplies the copy band below the picture.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-14",
+  "searched": [
+    "https://www.mi.com/prod/xiaomi-ai-glasses-pro",
+    "Official Xiaomi product-page video manifest under cdn.cnbj1.fds.api.mi-img.com/product-images/new-product-images/xiaomi-ai-glasses-pro_92285/videos/",
+    "Xiaomi official launch coverage and TechNode product coverage"
+  ]
+}
