@@ -5,7 +5,7 @@
  *
  * Stages (in order): evidence captures (1.5a) → asset sourcing (1.5) →
  * media-patch application (1.5c) → media upscale (1.5b) → B-roll generation
- * (1.5d).
+ * (1.5d) → Blender deterministic attach (1.5e).
  *
  * Contract preserved from main.mjs:
  *   - The track only touches scene media fields (media.path, b-roll
@@ -315,5 +315,42 @@ export async function runMediaTrack({
       }
       prof.end?.("step-1.5d-broll");
     }
+  }
+
+  // ── Stage 1.5e: Blender deterministic media (#1852) ──
+  // A `mediaStrategy: "blender"` scene declares a pre-rendered file: nothing is
+  // sourced, nothing is generated, the file is attached in memory. A broken
+  // declaration is reported here and stays a hard Step 1.6 failure — silently
+  // falling back to the chain would hide a missing render.
+  const blenderAttach = deps.blenderAttach ?? (await import("./blender/attach.mjs"));
+  const declaredBlender = blenderAttach.blenderScenes(scenes);
+  if (declaredBlender.length > 0) {
+    prof.mark?.("step-1.5e-blender", { track: "media" });
+    try {
+      const { attached, missing, skipped } = blenderAttach.attachDeclaredBlenderMedia(scenes, {
+        contentDir: contentDirAbs,
+        fileExists: deps.fileExists ?? existsSync,
+      });
+      console.log(
+        `🧩 Step 1.5e: Blender ${attached.length} attached, ${missing.length} missing, ` +
+          `${skipped.length} skipped`,
+      );
+      for (const entry of attached) {
+        console.log(`   ${entry.id} → ${entry.path} (${entry.type}, ${entry.landed})`);
+      }
+      for (const entry of missing) {
+        console.warn(`   ⚠️  ${entry.id}: ${entry.error}`);
+      }
+      if (missing.length > 0) {
+        console.warn(
+          "   → Render the missing asset with the blender-video skill " +
+            "(blender -b -P scripts/build_scene.py -- --config templates/<type>.json), " +
+            "drop it at the declared path, then rerun.",
+        );
+      }
+    } catch (e) {
+      console.warn(`⚠️  Step 1.5e: Blender attach failed: ${e.message}\n`);
+    }
+    prof.end?.("step-1.5e-blender");
   }
 }

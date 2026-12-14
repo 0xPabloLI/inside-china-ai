@@ -17,6 +17,7 @@ describe("#355 media strategy plan", () => {
       "asset-then-broll",
       "ai-image",
       "asset-then-ai-image",
+      "blender",
     ]);
   });
 
@@ -28,6 +29,8 @@ describe("#355 media strategy plan", () => {
     ["ai-image", "always-generate", false, "always", "image", false],
     ["asset-then-broll", "source-then-generate", true, "fallback", "video", false],
     ["asset-then-ai-image", "source-then-generate", true, "fallback", "image", false],
+    // #1852: deterministic self-made media — neither sourced nor generated.
+    ["blender", "blender", false, "never", null, false],
   ])("%s -> %s", (strategy, kind, sourceStock, generate, form, auto) => {
     const scene = strategy === undefined ? {} : { mediaStrategy: strategy };
     expect(resolveMediaPlan(scene)).toMatchObject({

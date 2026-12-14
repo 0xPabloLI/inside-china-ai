@@ -203,6 +203,7 @@ Historical specs, tickets, plans, and roadmaps. Retained for reference, no longe
 | Document                                                         | Purpose                                                                                               |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `proposal-video-pipeline-improvements-from-lov-media-creator.md` | Video-pipeline improvements inspired by `lov-media-creator`; status is tracked in the document header |
+| `proposal-blender-deterministic-media.md`                        | Blender as a deterministic media source (`mediaStrategy: "blender"`), with M2 Pro render benchmarks and the GPL-3.0 boundary; status in the document header |
 
 ### `refs/` — Reference materials
 

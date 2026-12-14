@@ -15,6 +15,9 @@
  *   asset-then-ai-image  source first, fall back to a generated image
  *   b-roll               skip sourcing, always generate a video
  *   ai-image             skip sourcing, always generate a still image
+ *   blender              deterministic self-made asset (#1852) — no sourcing,
+ *                        no model generation; Step 1.5e attaches the declared
+ *                        `blender.asset` file
  *
  * A leaf module on purpose: scene-rules owns the contract checks, the asset gap
  * ledger derives its "never buys stock" set, the B-roll orchestrator gates
@@ -29,7 +32,16 @@ export const MEDIA_STRATEGIES = [
   "asset-then-broll",
   "ai-image",
   "asset-then-ai-image",
+  "blender",
 ];
+
+/**
+ * Deterministic self-made sources (#1852): the file is produced out of band by
+ * `blender -b -P` and declared by path, so neither sourcing nor GPU generation
+ * runs on the scene. Kept apart from GENERATING_STRATEGIES — nothing is
+ * generated at pipeline time, which is the whole point.
+ */
+export const DETERMINISTIC_STRATEGIES = new Set(["blender"]);
 
 /** The absent-field value. Kept as an alias so old scene-data stays valid. */
 const DEFAULT_MEDIA_STRATEGY = "asset";
@@ -161,6 +173,21 @@ export function resolveMediaPlan(scene) {
         generate: "fallback",
         form: "image",
         auto: false,
+      };
+    case "blender":
+      // #1852: the scene declares a pre-rendered deterministic asset. Sourcing
+      // is skipped (a self-made file outranks stock), generation is skipped
+      // (that is the value), and Step 1.5e attaches `blender.asset` to
+      // scene.media in memory. A missing file stays a hard gate failure —
+      // never a silent fallback to the chain.
+      return {
+        strategy,
+        kind: "blender",
+        sourceStock: false,
+        generate: "never",
+        form: null,
+        auto: false,
+        deterministic: true,
       };
     default:
       // Preflight fails unknown values; runtime stays source-first and lets the
