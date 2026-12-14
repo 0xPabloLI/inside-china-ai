@@ -43,11 +43,13 @@ export function blenderScenes(scenes) {
 export function resolveBlenderRequest(scene) {
   const block = scene?.blender;
   if (!block || typeof block !== "object") {
-    return { error: "missing `blender` object (expected `{ asset: \"assets/blender/<file>\" }`)" };
+    return { error: 'missing `blender` object (expected `{ asset: "assets/blender/<file>" }`)' };
   }
   const asset = typeof block.asset === "string" ? block.asset.trim() : "";
   if (!asset) {
-    return { error: "missing `blender.asset` (path to the rendered file, relative to the content dir)" };
+    return {
+      error: "missing `blender.asset` (path to the rendered file, relative to the content dir)",
+    };
   }
   const ext = extname(asset).toLowerCase();
   const inferred = VIDEO_EXT.has(ext) ? "video" : IMAGE_EXT.has(ext) ? "image" : null;
@@ -62,7 +64,8 @@ export function resolveBlenderRequest(scene) {
   const template = typeof block.template === "string" ? block.template.trim() : "";
   const animation = typeof block.animation === "string" ? block.animation : "fade";
   const upscale = block.upscale === true;
-  const volume = type === "video" ? (typeof block.volume === "number" ? block.volume : 0) : undefined;
+  const volume =
+    type === "video" ? (typeof block.volume === "number" ? block.volume : 0) : undefined;
   return { request: { asset, type, template, animation, upscale, volume } };
 }
 

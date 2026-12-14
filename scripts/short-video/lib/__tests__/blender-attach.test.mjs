@@ -8,13 +8,17 @@ import {
 
 describe("#1852 blender declaration contract", () => {
   test("infers the media type from the extension", () => {
-    expect(resolveBlenderRequest({ blender: { asset: "assets/blender/a.mp4" } }).request).toMatchObject({
+    expect(
+      resolveBlenderRequest({ blender: { asset: "assets/blender/a.mp4" } }).request,
+    ).toMatchObject({
       type: "video",
       animation: "fade",
       upscale: false,
       volume: 0,
     });
-    expect(resolveBlenderRequest({ blender: { asset: "assets/blender/a.png" } }).request).toMatchObject({
+    expect(
+      resolveBlenderRequest({ blender: { asset: "assets/blender/a.png" } }).request,
+    ).toMatchObject({
       type: "image",
     });
   });
@@ -22,14 +26,18 @@ describe("#1852 blender declaration contract", () => {
   test("a missing block or asset is an error, not a silent skip", () => {
     expect(resolveBlenderRequest({}).error).toMatch(/missing `blender` object/);
     expect(resolveBlenderRequest({ blender: {} }).error).toMatch(/missing `blender.asset`/);
-    expect(resolveBlenderRequest({ blender: { asset: "  " } }).error).toMatch(/missing `blender.asset`/);
+    expect(resolveBlenderRequest({ blender: { asset: "  " } }).error).toMatch(
+      /missing `blender.asset`/,
+    );
   });
 
   test("unsupported extensions and type/extension conflicts are errors", () => {
-    expect(resolveBlenderRequest({ blender: { asset: "a.gif" } }).error).toMatch(/unsupported extension/);
-    expect(
-      resolveBlenderRequest({ blender: { asset: "a.png", type: "video" } }).error,
-    ).toMatch(/disagrees with extension/);
+    expect(resolveBlenderRequest({ blender: { asset: "a.gif" } }).error).toMatch(
+      /unsupported extension/,
+    );
+    expect(resolveBlenderRequest({ blender: { asset: "a.png", type: "video" } }).error).toMatch(
+      /disagrees with extension/,
+    );
   });
 
   test("template becomes provenance on the source field", () => {
@@ -42,7 +50,11 @@ describe("#1852 blender declaration contract", () => {
 
 describe("#1852 blender attach stage", () => {
   const scenesOf = () => [
-    { id: "s1", mediaStrategy: "blender", blender: { asset: "assets/blender/a.mp4", template: "tt" } },
+    {
+      id: "s1",
+      mediaStrategy: "blender",
+      blender: { asset: "assets/blender/a.mp4", template: "tt" },
+    },
     { id: "s2" },
   ];
 
@@ -64,7 +76,9 @@ describe("#1852 blender attach stage", () => {
   });
 
   test("never overwrites an explicit media:null waiver (#299)", () => {
-    const scenes = [{ id: "s1", mediaStrategy: "blender", media: null, blender: { asset: "a.mp4" } }];
+    const scenes = [
+      { id: "s1", mediaStrategy: "blender", media: null, blender: { asset: "a.mp4" } },
+    ];
     const res = attachDeclaredBlenderMedia(scenes, { fileExists: () => true });
     expect(res.attached).toHaveLength(0);
     expect(res.skipped).toEqual([{ id: "s1", reason: "media:null waiver" }]);
@@ -72,7 +86,9 @@ describe("#1852 blender attach stage", () => {
   });
 
   test("an existing primary takes the render as a backdrop, idempotently", () => {
-    const scenes = [{ id: "s1", mediaStrategy: "blender", media: { path: "x.png" }, blender: { asset: "a.mp4" } }];
+    const scenes = [
+      { id: "s1", mediaStrategy: "blender", media: { path: "x.png" }, blender: { asset: "a.mp4" } },
+    ];
     expect(attachDeclaredBlenderMedia(scenes, { fileExists: () => true }).attached[0].landed).toBe(
       "backdrop",
     );
@@ -92,8 +108,8 @@ describe("#1852 blender attach stage", () => {
   });
 
   test("blenderScenes only picks the declared strategy", () => {
-    expect(blenderScenes([...scenesOf(), { id: "s3", mediaStrategy: "b-roll" }]).map((s) => s.id)).toEqual([
-      "s1",
-    ]);
+    expect(
+      blenderScenes([...scenesOf(), { id: "s3", mediaStrategy: "b-roll" }]).map((s) => s.id),
+    ).toEqual(["s1"]);
   });
 });

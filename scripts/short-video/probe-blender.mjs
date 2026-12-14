@@ -84,7 +84,7 @@ if (asJson) {
 } else if (!result.available) {
   console.error("❌ Blender not found (set BLENDER_BIN or install to ~/Applications)");
   if (binary) console.error(`   found ${binary} but --version failed`);
-  console.error("   → scenes with mediaStrategy \"blender\" will fail the media gate");
+  console.error('   → scenes with mediaStrategy "blender" will fail the media gate');
 } else {
   console.log(`✅ Blender ${result.version}`);
   console.log(`   ${binary}`);
