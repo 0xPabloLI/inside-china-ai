@@ -2323,6 +2323,16 @@ describe("checkMediaStrategyContract", () => {
     const result = runAllSceneDataChecks([broll({ mediaStrategy: "nope" })], null);
     expect(result.fail.filter((r) => r.check === "B-roll strategy contract")).toHaveLength(1);
   });
+
+  it("#1852: blender passes with a declared asset and fails without one", () => {
+    const ok = checkMediaStrategyContract([
+      { id: 4, mediaStrategy: "blender", blender: { asset: "assets/blender/a.mp4" } },
+    ]);
+    expect(ok[0].level).toBe("pass");
+    const bad = checkMediaStrategyContract([{ id: 4, mediaStrategy: "blender" }]);
+    expect(bad[0].level).toBe("fail");
+    expect(bad[0].detail).toMatch(/declare no blender\.asset/);
+  });
 });
 
 // ── B-roll prompt dimensions (spec S1-S20; NEGATIVE coverage moved to

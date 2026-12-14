@@ -3833,6 +3833,7 @@ export function checkMediaStrategyContract(scenes) {
   const CATEGORY = "Media";
   const invalid = [];
   const missingPrompt = [];
+  const missingBlenderAsset = [];
   const optedOut = [];
   let engaged = false;
 
@@ -3844,6 +3845,15 @@ export function checkMediaStrategyContract(scenes) {
     const strategy = scene.mediaStrategy;
     if (strategy && !MEDIA_STRATEGIES.includes(strategy)) {
       invalid.push(`${scene.id}="${strategy}"`);
+      continue;
+    }
+    // #1852: the deterministic rung has no prompt to write — its contract is a
+    // declared, pre-rendered file. A missing path fails here instead of
+    // surfacing as a confusing Step 1.6 media gap.
+    if (strategy === "blender") {
+      const asset =
+        scene.blender && typeof scene.blender.asset === "string" ? scene.blender.asset.trim() : "";
+      if (!asset) missingBlenderAsset.push(scene.id);
       continue;
     }
     if (!GENERATING_STRATEGIES.has(strategy)) continue;
@@ -3872,6 +3882,15 @@ export function checkMediaStrategyContract(scenes) {
   // #155: image strategies fail on a missing aiImage.prompt with the same
   // semantics the video strategies have for aiVideo.prompt — the detail names
   // the field so the agent knows which prompt to write.
+  if (missingBlenderAsset.length > 0) {
+    results.push({
+      level: "fail",
+      category: CATEGORY,
+      check: CHECK,
+      detail: `Scene(s) ${missingBlenderAsset.join(", ")} use mediaStrategy "blender" but declare no blender.asset`,
+      fix: 'Add blender.asset (e.g. "assets/blender/<name>.mp4", relative to the content dir) and produce that file with the blender-video skill — this rung never sources or generates at pipeline time',
+    });
+  }
   const missingImagePrompt = missingPrompt.filter(([, entry]) => entry.image);
   const missingVideoPrompt = missingPrompt.filter(([, entry]) => !entry.image);
   if (missingImagePrompt.length > 0) {
