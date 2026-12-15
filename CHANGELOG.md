@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.13.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.12.1...tanstack_start_ts-v2.13.0) (2026-12-15)
+
+
+### Features
+
+* **short-video:** render blender assets from the declaration ([#1852](https://github.com/0xPabloLI/inside-china-ai/issues/1852)) ([3b9ef2a](https://github.com/0xPabloLI/inside-china-ai/commit/3b9ef2ab0449b5701fe790d28944e017759edda7))
+
 ## [2.12.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.12.0...tanstack_start_ts-v2.12.1) (2026-12-14)
 
 
