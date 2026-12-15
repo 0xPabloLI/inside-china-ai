@@ -71,6 +71,7 @@ Step 1.6（`lib/final-media-gate.mjs`）是硬门：依赖媒体的版式没有 
 - 挂载：`lib/blender/attach.mjs`，由媒体轨道 **Stage 1.5e** 在 B-roll 之后执行；产物按 b-roll 同构的 `scene.media` 形状写入（`source: "blender:<template>"`），`media: null` 豁免不被覆盖，已有主素材时降级为 `backdrop`。
 - 契约：preflight 的 `B-roll strategy contract` 对缺 `blender.asset` 直接 FAIL；文件不存在由 1.5e 报出并在 Step 1.6 媒体门失败，**不回落链路**。
 - 探测：`scripts/short-video/probe-blender.mjs [--gpu] [--json]`，输出二进制、版本与 Blender 实际枚举到的设备。
+- 出片（2026-12-15）：`scripts/short-video/render-blender.mjs --content <pack> [--scene] [--force] [--dry-run]`，按 `blender` 块规划并调用 skill 的 `build_text_scene.py`（`text_sting` 单帧 PNG）或 `build_scene.py` + ffmpeg（其余模板出 mp4）；计划逻辑在 `lib/blender/render.mjs`，纯函数，`--dry-run` 与测试都不需要装 Blender。已存在的 `blender.asset` 不加 `--force` 不动，手工调过的镜头不会被覆盖。
 - **优先级（2026-12-14 用户裁决）**：`blender` 与生成型取值同级，**不高于素材 `sourcing`**。它是逐场景显式声明（`auto: false`，永不作链路兜底），不是一条可以自动走到的“预渲染档”；`skipsMediaSourcing` 的排除来自“作者声明 stock 载不动这张图”，不是“自制文件优于素材”。同一场景在 `blender` 与 `b-roll` / `ai-image` 之间怎么选是**适配问题**：要精确与可复现（清晰文字、真实机型角度、每次渲染同一帧）选 Blender，要多样性、实拍运动感、且不需要精确时选生成。
 
 为什么不把渲染放进管线：渲染依赖特定机器（GPU / Blender 版本 / 字体）。放进管线会让 CI 与任何没有 Blender 的机器都跑不动。声明式把渲染留在 skill 侧，仓库只消费产物——CI 仍可全绿，产物可入库、可 review、可复现字节。
@@ -115,7 +116,7 @@ Step 1.6（`lib/final-media-gate.mjs`）是硬门：依赖媒体的版式没有 
 
 1. ~~triage 本篇，确认是否接受 `"blender"` 作为 `mediaStrategy` 的一个取值~~ — **已接受（2026-12-14）**；
 2. 落两个模板：`text_sting`（中文文字 + alpha）、`product_turntable`（模板已存在，需固定分辨率/时长契约）；
-3. 自动渲染档：`blender.template` → 由 `probe-blender` 探测后调用 skill 渲染并回填 `blender.asset`，未开机前模板仅作 provenance；
+3. ~~自动渲染档：`blender.template` → 探测后调用 skill 渲染并落盘 `blender.asset`~~ — **CLI 已落（2026-12-15）**：`scripts/short-video/render-blender.mjs` 按 `blender` 块生成命令并执行（`text_sting` → 单帧 PNG，其余模板 → 帧序列 + ffmpeg 编码），`--dry-run` 只打印命令，已存在的文件不加 `--force` 不动。**仍未接入媒体轨**：渲染需要 Metal/GPU、Blender ≥ 4.2 与中文字体，CI 都没有，所以它是一条人工档，1.5e 依旧只负责挂已存在的文件；
 4. 透明 WebM 另行排查，暂以 PNG 序列交付；Remotion 侧 alpha 的 smoke test 仍未做。
 
 ## 10. References

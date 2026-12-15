@@ -3889,7 +3889,7 @@ export function checkMediaStrategyContract(scenes) {
       category: CATEGORY,
       check: CHECK,
       detail: `Scene(s) ${missingBlenderAsset.join(", ")} use mediaStrategy "blender" but declare no blender.asset`,
-      fix: 'Add blender.asset (e.g. "assets/blender/<name>.mp4", relative to the content dir) and produce that file with the blender-video skill — this rung never sources or generates at pipeline time',
+      fix: 'Add blender.asset (e.g. "assets/blender/<name>.mp4", relative to the content dir) and produce it with `node scripts/short-video/render-blender.mjs --content <pack>`, which backfills nothing else — this rung never sources or generates at pipeline time',
     });
   }
   const missingImagePrompt = missingPrompt.filter(([, entry]) => entry.image);

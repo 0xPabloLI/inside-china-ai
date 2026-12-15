@@ -17,31 +17,12 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 
-const CANDIDATES = [
-  process.env.BLENDER_BIN,
-  join(homedir(), "Applications/Blender.app/Contents/MacOS/Blender"),
-  "/Applications/Blender.app/Contents/MacOS/Blender",
-  "/usr/local/bin/blender",
-  "/opt/homebrew/bin/blender",
-].filter(Boolean);
+import { findBlenderBinary } from "./lib/blender/render.mjs";
 
 const args = process.argv.slice(2);
 const wantGpu = args.includes("--gpu");
 const asJson = args.includes("--json");
-
-function findBinary() {
-  return CANDIDATES.find((p) => {
-    try {
-      return existsSync(p);
-    } catch {
-      return false;
-    }
-  });
-}
 
 function version(bin) {
   const out = spawnSync(bin, ["--version"], { encoding: "utf8", timeout: 60_000 });
@@ -64,7 +45,7 @@ function gpu(bin) {
   return m && m[1].trim() ? m[1].trim() : "unknown";
 }
 
-const binary = findBinary();
+const binary = findBlenderBinary();
 const result = {
   available: false,
   binary: binary ?? null,
