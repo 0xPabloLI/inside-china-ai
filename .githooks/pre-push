@@ -3,6 +3,13 @@
 # Tools are skipped gracefully when not installed (uv tool install semgrep /
 # cisco-ai-mcp-scanner, brew install osv-scanner). scan:mcp is manual-only
 # (config-mode connection issue upstream).
+printf "[pre-push] Running privacy gate (full tree + history)...\n"
+node scripts/privacy-gate.mjs --all --history || {
+  printf >&2 "[pre-push] BLOCKED: privacy gate failed — private media/PII or unreviewed media found.\n"
+  exit 1
+}
+printf "[pre-push] privacy gate: clean\n"
+
 if command -v osv-scanner >/dev/null 2>&1; then
   printf "[pre-push] Running dependency vulnerability scan (osv-scanner)...\n"
   npm run --silent scan:deps || {

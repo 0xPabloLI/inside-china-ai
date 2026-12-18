@@ -1451,14 +1451,14 @@ describe("media header parsers (#759)", () => {
 
   it("reads a real tracked JPEG by markers, not by file-name", () => {
     const v = inspectMediaFile(
-      `${repoRoot}scripts/short-video/assets/dh-fixtures/portrait-small.jpg`,
+      `${repoRoot}scripts/short-video/assets/test-fixtures/public-face-240x308.jpg`,
     );
     expect(v).toMatchObject({ ok: true, format: "jpeg", width: 240, height: 308 });
   });
 
   it("REJECTS that JPEG with its end-of-image marker cut", () => {
     const full = readFileSync(
-      `${repoRoot}scripts/short-video/assets/dh-fixtures/portrait-small.jpg`,
+      `${repoRoot}scripts/short-video/assets/test-fixtures/public-face-240x308.jpg`,
     );
     const dir = makeContentDir([{ name: "cut.jpg", bytes: full.subarray(0, full.length - 1) }]);
     const v = inspectMediaFile(join(dir, "assets/cut.jpg"));

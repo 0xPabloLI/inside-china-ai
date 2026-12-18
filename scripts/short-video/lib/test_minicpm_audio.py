@@ -55,7 +55,7 @@ AUDIO_TESTS = [
         "expected": "English, calm/narrative emotion, narrative style",
     },
     {
-        "file": os.path.join(ASSETS_DIR, "dh-fixtures", "audio-10s.mp3"),
+        "file": os.path.join(os.environ.get("DH_FIXTURES_DIR", os.path.join(ASSETS_DIR, "private-fixtures")), "audio-10s.mp3"),
         "label": "real-audio-10s",
         "expected": "真实音频, 未知",
     },
@@ -111,7 +111,7 @@ One sentence summary of this audio segment's characteristics.
 
 VIDEO_AUDIO_TESTS = [
     {
-        "video": os.path.join(ASSETS_DIR, "dh-fixtures", "scene-10.mp4"),
+        "video": os.path.join(os.environ.get("DH_FIXTURES_DIR", os.path.join(ASSETS_DIR, "private-fixtures")), "scene-10.mp4"),
         "label": "scene-10-video+extracted-audio",
     },
 ]

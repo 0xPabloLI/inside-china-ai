@@ -1,5 +1,7 @@
 # 数字人模型测试进度追踪
 
+> **下游票**：无下游：历史模型测试进度档案，供人工查阅，无产线消费方（2026-12-18 隐私清理时补录）
+
 > **最后更新**：2026-09-07（**AtomGit NPU 910B 64GB ✅ 成功！** Wan2.2-S2V-14B 在 NPU 910B 上跑通，device_map='auto' + max_memory=15GB + 10 个 patch，5 步推理 9.2 分钟，输出 480×832 40 帧 1.8MB MP4；Kaggle T4/P100 ❌ 不可行；Wan2.2-S2V-14B 亦 ✅ Modal A100-80GB；SoulX-FlashTalk 14B ✅ Modal A100-80GB）
 > **设备**：MacBook Pro M2 Pro 32GB, macOS 26.5.1 + **Kaggle T4×2 15GB×2（✅ 已验证）** + **Colab T4 15GB**
 > **配套文档**：`docs/research/digital-human-solutions-m2-pro.md`（模型调研与技术分析）
@@ -27,7 +29,7 @@
 
 所有数字人生成（无论哪个模型）**一律用用户自己的照片做参考图**，不用第三方/官方示例素材——否则无法做同素材 A/B 横向对比。
 
-- **用户照片**：`scripts/short-video/assets/dh-fixtures/portrait-original-4k.jpg`（3072×4096 竖图，3:4）→ 裁切版 `portrait-face.jpg`（827×1063）/ `portrait-fullbody.jpg`（1080×1920）/ `portrait-small.jpg`（240×308）
+- **用户照片**：私有素材，存放在仓外私有目录（**不纳入 Git**）；测试时按模型要求裁切，禁止提交到仓库。
 - **裁切**：按目标模型要求裁切（Hallo3 需 1:1 或 3:2；EchoMimicV3/InfiniteTalk 按各自 ref 比例）
 - **音频**：按模型语言限制选（Hallo3 必须英文；EchoMimicV3/InfiniteTalk 可中文）
 
@@ -127,8 +129,8 @@
 | License  | Apache 2.0（全栈）                                                     | 官方 LICENSE + 基座 HF 标注        |
 | 成本     | 免费                                                                   | Kaggle 免费额度                    |
 | 脚本     | `scripts/kaggle/soulx-test/`                                           | 已验证                             |
-| 输入照片 | `scripts/short-video/assets/dh-fixtures/portrait-face.jpg`（827×1063） | dh-fixtures 规范                   |
-| 输入音频 | `audio.wav`（16kHz mono）                                              | dh-fixtures 规范                   |
+| 输入照片 | 仓外私有测试照片（竖图 3:4） | 不纳入 Git |
+| 输入音频 | 仓外私有测试音频（16kHz mono） | 不纳入 Git |
 | 输出     | 512×512 H264+AAC MP4，77 帧，3.08s                                     | 实测                               |
 | 画质评价 | 稍平滑（略逊 Pro），嘴部有动态变化，无伪影                             | 实测用户评价                       |
 | 产物路径 | `scripts/short-video/experiments/digital-human/soulx-flashhead/`       | —                                  |
@@ -906,7 +908,7 @@
 - **输出**：1280×720, 25fps, 9.96s, 249 帧, h264+aac, 892KB
 - **产物**：`scripts/short-video/experiments/digital-human/feathertalk/feathertalk_result.mp4`
 - **Modal 脚本**：`scripts/modal/feathertalk-test/run_feathertalk.py`（用 Volume 保存 checkpoint，支持 `--infer-only`）
-- **训练视频片段**：`scripts/short-video/assets/dh-fixtures/feathertalk/train_30s_180s.mp4`（gitignored）
+- **训练视频片段**：仓外私有测试视频（不纳入 Git）
 - **A100 vs T4**：推理 11s vs 490s（44x 加速）；训练也有显著加速
 - **备注**：用 1029昆明南站.mp4 30-180s 片段训练，前 10s 音频驱动验证
 - **用户评价**：20 epochs"效果不好"，200 epochs"效果有点勉强"
@@ -968,13 +970,13 @@
 - SoulX-FlashHead 是 **Talking Head only**（512×512 头部/肩部）
 - Soul-AILab 还有 **SoulX-FlashTalk**（14B，**已开源** `Soul-AILab/SoulX-FlashTalk`，Apache 2.0，1.5k stars）：talking body/全身 avatar，实时流式；但需 **64GB+ VRAM**（或 40GB + cpu_offload），实时需 8×H800——硬件门槛远高于 FlashHead
 - **✅ Modal A100-80GB 测试成功（2026-09-04）**：
-  - 输入：`portrait-fullbody.jpg`（1080×1920）+ `audio.wav`（5.23s, 16kHz mono）；`--audio_encode_mode stream`
+  - 输入：`（私有素材）`（1080×1920）+ `audio.wav`（5.23s, 16kHz mono）；`--audio_encode_mode stream`
   - 输出：`scripts/short-video/experiments/digital-human/soulx-flashtalk/flashtalk_14b_a100.mp4`（416×720, 25fps, 5.24s, 131帧, h264+aac, 222KB）
   - 推理时间：348s（5.8min）；费用 ≈ $0.20（348s × $2.10/h）
   - 修复两个兼容性问题：① wav2vec2 hidden_states（monkey-patch `Wav2Vec2Encoder.forward` 支持 `output_hidden_states`，transformers ≥4.49 移除了该参数）；② ffmpeg in-place 编辑（`--save_file` 加 `res_` 前缀，`save_video` 用 `replace('res_','')` 做 temp 路径）
   - 脚本：`scripts/modal/soulx-flashtalk-test/run_flashtalk.py` + `patch_wav2vec.py`
-  - **✅ portrait-original-4k.jpg 对比测试（2026-09-04）**：
-    - 输入：`portrait-original-4k.jpg`（3072×4096）+ 同 audio；输出 468KB（vs fullbody 222KB），比特率 733kbps（vs 267kbps），细节显著更多
+  - **✅ （私有素材） 对比测试（2026-09-04）**：
+    - 输入：`（私有素材）`（3072×4096）+ 同 audio；输出 468KB（vs fullbody 222KB），比特率 733kbps（vs 267kbps），细节显著更多
     - 输出：`scripts/short-video/experiments/digital-human/soulx-flashtalk/flashtalk_14b_a100_original.mp4`
     - 推理时间：350s（5.8min）；费用 ≈ $0.20
     - **用户评价**：「效果是看到现在最好的 Talking Body 效果，手指的细节全都很好」
@@ -989,9 +991,9 @@
 
 #### 测试素材
 
-- **规范位置**：`scripts/short-video/assets/dh-fixtures/`（进 git + LFS，详见 `README.md`）
-- **Kaggle 同步**：`scripts/kaggle/sync-fixtures.sh` → 复制到各 test 的 `input/` 暂存区 → `kaggle datasets push`
-- **文件**：`portrait-face.jpg`（827×1063 主用）/ `portrait-fullbody.jpg`（1080×1920）/ `portrait-original-4k.jpg`（3072×4096 原图）/ `portrait-small.jpg`（240×308）/ `audio.wav` / `audio.mp3` / `audio-10s.mp3`
+- **规范位置**：仓外私有目录（用户照片/录音等，**绝不进 Git**）
+- **Kaggle 同步**：`scripts/kaggle/sync-fixtures.sh` 读取 `DH_FIXTURES_DIR` 环境变量，复制到各 test 的 `input/` 暂存区
+- **公开测试素材**：`scripts/short-video/assets/test-fixtures/`（仅合成/公开示例，进 allowlist）
 
 ### 📋 LeapTalk（最高优先级新模型）✅ 门禁已通过，下一个测试目标
 
@@ -1355,7 +1357,7 @@
 - **关键特点**：EchoMimicV3 基于 Wan2.1，这是 Wan2.2 官方 S2V 模式，同族升级
 - **测试结果**：
   - **平台**：Modal A100-80GB，`scripts/modal/wan22-s2v-test/run_wan22_s2v.py`
-  - **输入**：`portrait-face.jpg`（827×1063 竖图）+ `audio.wav`（16kHz mono ~10s）
+  - **输入**：仓外私有测试照片（竖图）+ 私有测试音频（16kHz mono ~10s）
   - **参数**：`--task s2v-14B --size 1024*704`（面积，宽高比自动跟随输入图→704×960），单卡默认 `offload_model=True`，`sample_steps=40`，`infer_frames=80`，不设 `--num_clip`（按音频长度自动 2 clips）
   - **输出**：704×960 竖版，16fps，5.375s，86 帧，4.17MB，含音频合并
   - **耗时**：3758s（62.6min）= 模型加载 ~50s + 2 clips×40 steps（42-46s/step offload 搬运瓶颈）

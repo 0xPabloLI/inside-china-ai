@@ -9,7 +9,7 @@
 # (docs/agents/local-ci.md, 2026-12-18).
 #
 # It mirrors the workflow job by job:
-#   quality       changed-file eslint → lint:mjs → lint:hooks → lint:docs →
+#   quality       changed-file eslint → lint:mjs → lint:hooks → privacy-gate → lint:docs →
 #                 product-view → docs:api --check → lint:todos → build →
 #                 ffmpeg mp3 check → python pytest → tsc → vitest --coverage →
 #                 knip → lint:duplicates → check:size
@@ -116,7 +116,7 @@ DOCS_ONLY=$(bash .github/scripts/classify-docs-only.sh "$BASE")
 
 if [ "$LIST" = 1 ]; then
   echo "local-ci plan — base $BASE_SHA → HEAD $HEAD_SHA (docs_only=$DOCS_ONLY)"
-  echo "  quality: changed-file eslint → lint:mjs → lint:hooks → lint:docs → product-view → docs:api → lint:todos → build → ffmpeg → python pytest → tsc → vitest → knip → lint:duplicates → check:size"
+  echo "  quality: changed-file eslint → lint:mjs → lint:hooks → privacy-gate → lint:docs → product-view → docs:api → lint:todos → build → ffmpeg → python pytest → tsc → vitest → knip → lint:duplicates → check:size"
   if [ "$SKIP_PIXEL" = 1 ]; then
     echo "  pixel-render: SKIPPED (--skip-pixel)"
   elif [ "$DOCS_ONLY" = true ]; then
@@ -210,6 +210,9 @@ npm run lint:mjs
 say "quality — Hook liveness gate"
 npm run setup:hooks
 npm run lint:hooks
+
+say "quality — Privacy gate (full tree + history)"
+node scripts/privacy-gate.mjs --all --history
 
 say "quality — Doc hierarchy lint"
 DOCS_BASE="$BASE" npm run lint:docs

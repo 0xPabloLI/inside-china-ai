@@ -367,7 +367,7 @@ describe("runPlan approval + authorization gates", () => {
     expect(calls.submitted).toHaveLength(0);
   });
 
-  it("missing package portrait → falls back to the repo default presenter face and still submits", async () => {
+  it("missing package portrait → fails closed with a clear message (no bundled private face)", async () => {
     const { contentRoot, planPath, plan } = makePackage();
     const pkg = join(contentRoot, "dh-run-test");
     rmSync(join(pkg, "assets", "avatar", "portrait.jpg"));
@@ -377,13 +377,10 @@ describe("runPlan approval + authorization gates", () => {
     const deps = makeDeps({ transport, ffmpeg: makeFfmpeg(), upscale: makeUpscale() });
     const res = await runPlan({ planPath, deps });
 
-    // The run completes using the shared fixture portrait, staged into the
-    // run dataset as portrait.jpg (kernel contract).
-    expect(res.outcome).toBe("completed");
-    expect(calls.submitted).toHaveLength(4);
-    const stagedPortrait = join(dirname(planPath), "avatar", "kaggle-input", "portrait.jpg");
-    expect(existsSync(stagedPortrait)).toBe(true);
-    expect(readFileSync(stagedPortrait)).toEqual(readFileSync(DEFAULT_PORTRAIT_PATH));
+    expect(res.outcome).toBe("failed");
+    expect(res.reason).toContain("Avatar portrait not found");
+    expect(calls.submitted).toHaveLength(0);
+    expect(DEFAULT_PORTRAIT_PATH).toBe("");
   });
 });
 

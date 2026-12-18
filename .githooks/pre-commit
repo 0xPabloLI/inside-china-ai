@@ -8,7 +8,8 @@
 # Run `npm run setup:hooks` after cloning to activate.
 #
 # Checks:
-#   1. Secret scanning (gitleaks + shell grep fallback)
+#   1. Privacy gate (private media/PII blocklist + media allowlist)
+#   2. Secret scanning (gitleaks + shell grep fallback)
 #   2. .env.local guard
 #   3. Agent-doc reminder (rule 6) + doc hierarchy lint (when Agent docs staged)
 #   4. LFS pointer verification (when binary files staged)
@@ -24,6 +25,16 @@ RED='\033[0;31m'
 YELLOW='\033[1;33m'
 GREEN='\033[0;32m'
 NC='\033[0m' # No Color
+
+echo -e "${YELLOW}[pre-commit] Running privacy gate (privacy-gate --staged)...${NC}"
+if ! node scripts/privacy-gate.mjs --staged; then
+  echo ""
+  echo -e "${RED}[pre-commit] BLOCKED: privacy gate found private/personal data!${NC}"
+  echo -e "${YELLOW}Do NOT commit personal photos/audio or PII. Move private assets outside the repo.${NC}"
+  echo "For reviewed public media, add path+sha256 to scripts/short-video/config/public-media-allowlist.json"
+  echo "Emergency bypass only: git commit --no-verify (do not use for private data)"
+  exit 1
+fi
 
 echo -e "${YELLOW}[pre-commit] Running secret scan...${NC}"
 

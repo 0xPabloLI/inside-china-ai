@@ -2,7 +2,7 @@
   "description": "Golden fixture for focus_detector.py output schema validation.",
   "version": "2.0.0",
   "createdAt": "2026-11-13",
-  "testImage": "scripts/short-video/assets/dh-fixtures/portrait-face.jpg",
+  "testImage": "scripts/short-video/assets/test-fixtures/public-face.jpg",
   "expectedSchema": {
     "status": {
       "type": "string",
@@ -39,8 +39,8 @@
   "goldenCases": [
     {
       "name": "real-image-with-face",
-      "input": "scripts/short-video/assets/dh-fixtures/portrait-face.jpg",
-      "description": "Tracked real portrait (#396). YuNet must return the face with a detector score on the production interpreter; the previous fixture pointed at a shanghai-skyline.jpg that only existed inside content packs, so the suite skipped instead of catching a degraded production runtime.",
+      "input": "scripts/short-video/assets/test-fixtures/public-face.jpg",
+      "description": "Tracked public sample portrait (SoulX-FlashHead example, test fixture). YuNet must return the face with a detector score on the production interpreter; the previous fixture pointed at a shanghai-skyline.jpg that only existed inside content packs, so the suite skipped instead of catching a degraded production runtime.",
       "expectedStatus": "ok",
       "expectedErrorCode": null,
       "expectedFrameOrientation": "portrait",

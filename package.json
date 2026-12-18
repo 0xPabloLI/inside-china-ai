@@ -22,6 +22,8 @@
     "lint": "eslint .",
     "lint:docs": "node scripts/lint-doc-hierarchy.mjs",
     "lint:hooks": "node scripts/check-hook-liveness.mjs",
+    "privacy:check": "node scripts/privacy-gate.mjs --all --history",
+    "privacy:check:staged": "node scripts/privacy-gate.mjs --staged",
     "lint:mjs": "node scripts/lint-mjs-correctness.mjs",
     "lint:todos": "node scripts/lint-todos.mjs",
     "lint:asr": "node scripts/lint-asr-model-defaults.mjs",

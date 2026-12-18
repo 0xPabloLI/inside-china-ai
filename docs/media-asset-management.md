@@ -13,11 +13,12 @@ Place by purpose, not by file extension:
 | BGM music                                          | `scripts/short-video/assets/bgm/`                          | ✅                                 | `news-cc-theme01.mp3`                                 |
 | Content-specific media (rendered into video)       | `scripts/short-video/content/{slug}/assets/`               | ❌ 默认忽略                        | `unitree-demo.mp4` → `content/unitree/assets/`        |
 | Native vertical pool (2C)                          | `scripts/short-video/assets/vertical/<entity>/<video_id>/` | `pool.json` ✅ / clips & frames ❌ | `agibot/yHcpwb13fhM/clip.mp4`                         |
-| Digital-human test fixtures (manual model tests)   | `scripts/short-video/assets/dh-fixtures/`                  | ✅                                 | `scene-10.mp4` → consumers in `dh-fixtures/README.md` |
-| TTS reference audio (voice profile to clone)       | `scripts/short-video/voice-samples/`                       | ❌                                 | `voice-sample-24k.wav`                                |
-| Experiment outputs (digital human, TTS comparison) | `scripts/short-video/experiments/`                         | ❌                                 | `hallo2-test.mp4` → `experiments/digital-human/`      |
+| Private digital-human test materials (photos/audio) | 仓外私有目录（见 `PRIVATE_ASSETS_ROOT`，**绝不进 Git**） | ❌                                 | 用户人像 / 录音 / 训练视频                          |
+| Public synthetic/public test fixtures               | `scripts/short-video/assets/test-fixtures/`                | ✅（需登记 allowlist）             | `public-face.jpg`（公开示例素材）                     |
+| TTS reference audio (voice profile to clone)       | 仓外私有目录（如 `PRIVATE_ASSETS_ROOT/voice-samples/`）    | ❌                                 | 私有声音样本                                           |
+| Experiment outputs (digital human, TTS comparison) | `scripts/short-video/experiments/`                         | ❌（仅公开数据可 tracked）         | `hallo2-test.mp4` → `experiments/digital-human/`      |
 
-**Decision rule**: Is it rendered into a video? → `content/{slug}/assets/`. Is it a global brand asset? → `assets/`. Is it a tracked fixture consumed by a manual model test? → `assets/dh-fixtures/`. Is it a voice profile for TTS? → `voice-samples/`. Unsure if temporary? → `experiments/`.
+**Decision rule**: Is it rendered into a video? → `content/{slug}/assets/`. Is it a global brand asset? → `assets/`. Is it a public/reviewed test fixture? → `assets/test-fixtures/` + allowlist. Is it a private photo/voice/persona? → **outside the repo**, never git (privacy gate blocks known paths/hashes). Unsure if temporary? → `experiments/` (never private media).
 
 `assets/` is for **global, reusable production assets only** — never dump experiment outputs or voice samples here.
 
@@ -61,7 +62,7 @@ Catalog writes one `video` entry plus three `image` entries per accepted clip. B
 
 `render-remotion.mjs` stages content media, backdrop clips and avatar clips into `scripts/short-video/assets/_staged/` before each render, and rewrites the scene paths to `_staged/<filename>`. `remotion/public/assets` is a symlink to `assets/`, so this namespace sits **inside** the curated directory: treat `_staged/` as render scratch that is gitignored and safe to delete, and keep hand-placed assets in the curated root beside it. A copy written to the curated root instead is indistinguishable from a curated asset, and the ignore rules for downloaded files (`pexels-*`, `unsplash-*`, …) do not match arbitrary filenames.
 
-Five content copies committed before this rule landed were handled in #707: the four flat copies were deleted, the digital-human clip the manual MiniCPM scripts read was relocated to `assets/dh-fixtures/` as a test fixture, and the two hand-made Qwen diagrams are now tracked inside `qwen4-preview` and `dh-pilot-qwen4` (the package copies existed but were untracked), so their only tracked copies survive a fresh checkout. They were historical residue, not precedent. Content media belongs in `content/{slug}/assets/`; after #707 no tracked content-name copy remains in the curated root (ignored download copies are covered by the source-prefix rules).
+Five content copies committed before this rule landed were handled in #707; private digital-human media was later removed from git history entirely (2026-12-18) and is kept only in an out-of-repo private directory. The two hand-made Qwen diagrams are tracked inside `qwen4-preview` and `dh-pilot-qwen4`. Private media must never be tracked again; the privacy gate enforces this. Content media belongs in `content/{slug}/assets/`; after #707 no tracked content-name copy remains in the curated root (ignored download copies are covered by the source-prefix rules).
 
 ## 2. Asset Catalog & RAG
 

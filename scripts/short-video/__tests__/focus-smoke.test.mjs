@@ -23,7 +23,7 @@ const GOLDEN_PATH = join(__dirname, "fixtures", "focus-golden.json");
 // Use process.cwd() as base — vitest runs from project root. This fixture is
 // tracked; the old shanghai-skyline.jpg path only existed inside individual
 // content packs, so the whole suite silently skipped in a clean checkout.
-const TEST_IMAGE = join(process.cwd(), "scripts/short-video/assets/dh-fixtures/portrait-face.jpg");
+const TEST_IMAGE = join(process.cwd(), "scripts/short-video/assets/test-fixtures/public-face.jpg");
 
 // Same interpreter the production subprocess spawns (#396).
 const PYTHON_BIN = FOCUS_PYTHON_BIN;
@@ -67,7 +67,7 @@ maybeDescribe("Focus Detection Smoke Test (real subprocess)", () => {
     }
   });
 
-  test("golden: real-image-with-face — portrait-face.jpg finds the face with a detector score", async () => {
+  test("golden: real-image-with-face — public-face.jpg finds the face with a detector score", async () => {
     const testCase = golden.goldenCases.find((c) => c.name === "real-image-with-face");
     expect(testCase).toBeDefined();
 

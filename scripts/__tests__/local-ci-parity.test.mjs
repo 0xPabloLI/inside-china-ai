@@ -61,6 +61,11 @@ describe("local-ci parity with .github/workflows/ci.yml", () => {
     }
   });
 
+  it("runs the privacy gate in both the workflow and local CI", () => {
+    expect(jobRuns("quality")).toContain("node scripts/privacy-gate.mjs --all");
+    expect(LOCAL).toContain("node scripts/privacy-gate.mjs --all --history");
+  });
+
   it("keeps the docs-only skip classifier shared with the workflow", () => {
     expect(readFileSync(join(ROOT, ".github", "workflows", "ci.yml"), "utf8")).toContain(
       "classify-docs-only.sh",

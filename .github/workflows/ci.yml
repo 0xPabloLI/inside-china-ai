@@ -142,6 +142,11 @@ jobs:
           npm run setup:hooks
           npm run lint:hooks
 
+      - name: Privacy gate (full tracked tree)
+        # Blocks private media/PII: blocked paths + known private hashes +
+        # reviewed media allowlist + text PII patterns. Fail-closed.
+        run: node scripts/privacy-gate.mjs --all --history
+
       - name: Doc hierarchy lint
         # #782: the registration gate only checks docs added or renamed in this
         # change, so CI must hand the linter a base commit; a shallow checkout

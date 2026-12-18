@@ -3,7 +3,12 @@
 # Run before `kaggle datasets push`.
 set -euo pipefail
 
-FIXTURES="$(cd "$(dirname "$0")/../short-video/assets/dh-fixtures" && pwd)"
+FIXTURES="${DH_FIXTURES_DIR:-}"
+if [ -z "$FIXTURES" ] || [ ! -d "$FIXTURES" ]; then
+  echo "DH_FIXTURES_DIR must point to the out-of-repo private digital-human fixtures directory." >&2
+  echo "Private photos/audio must never be stored in this repository." >&2
+  exit 2
+fi
 
 sync_echomimicv3() {
   local dir="$(dirname "$0")/echomimicv3-test/input"

@@ -32,11 +32,11 @@ nothing passes silently.
 
 ## What `--report` posts
 
-| context | success description | when not posted |
-| --- | --- | --- |
-| `Lint, typecheck, test` | `local CI passed on this commit (npm run ci:local)` | — (always posted) |
-| `Pixel render contracts` | `10 render-contract suites passed` / `skipped: docs-only diff` | `--skip-pixel` leaves it pending |
-| `Semgrep SAST` | `semgrep scan p/default passed` | `--skip-semgrep` leaves it pending |
+| context                  | success description                                            | when not posted                    |
+| ------------------------ | -------------------------------------------------------------- | ---------------------------------- |
+| `Lint, typecheck, test`  | `local CI passed on this commit (npm run ci:local)`            | — (always posted)                  |
+| `Pixel render contracts` | `10 render-contract suites passed` / `skipped: docs-only diff` | `--skip-pixel` leaves it pending   |
+| `Semgrep SAST`           | `semgrep scan p/default passed`                                | `--skip-semgrep` leaves it pending |
 
 A failed or interrupted run posts `failure` for the job that failed and for any job it never
 reached, so rerun the full gate after fixing. The status is a plain commit status on `HEAD`; it is
@@ -44,11 +44,11 @@ overwritten by the next run on the same commit.
 
 ## What it runs
 
-| CI job | local-ci steps |
-| --- | --- |
-| `Lint, typecheck, test` (`quality`) | changed-file eslint → `lint:mjs` → `setup:hooks` + `lint:hooks` → `lint:docs` → product-view (only with `--pr` / `PR_BODY`) → `docs:api --check` → `lint:todos` → `build` → ffmpeg libmp3lame probe → pytest (`test:python:coverage`) → `tsc --noEmit` → `vitest run --coverage` → `knip` → `lint:duplicates` → `check:size` |
-| `Pixel render contracts` (`pixel-render`) | the same 10 `remotion still` suites, `--no-file-parallelism --retry=0`; skipped on a docs-only diff (`.github/scripts/classify-docs-only.sh`) or `--skip-pixel` |
-| `Semgrep SAST` (`security`) | `semgrep scan --config p/default` over `src/` and `scripts/`, then `.github/scripts/filter-semgrep-fps.py`; needs `semgrep` on PATH (`brew install semgrep`) |
+| CI job                                    | local-ci steps                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Lint, typecheck, test` (`quality`)       | changed-file eslint → `lint:mjs` → `setup:hooks` + `lint:hooks` → privacy gate (`--all --history`) → `lint:docs` → product-view (only with `--pr` / `PR_BODY`) → `docs:api --check` → `lint:todos` → `build` → ffmpeg libmp3lame probe → pytest (`test:python:coverage`) → `tsc --noEmit` → `vitest run --coverage` → `knip` → `lint:duplicates` → `check:size` |
+| `Pixel render contracts` (`pixel-render`) | the same 10 `remotion still` suites, `--no-file-parallelism --retry=0`; skipped on a docs-only diff (`.github/scripts/classify-docs-only.sh`) or `--skip-pixel`                                                                                                                                                                                                 |
+| `Semgrep SAST` (`security`)               | `semgrep scan --config p/default` over `src/` and `scripts/`, then `.github/scripts/filter-semgrep-fps.py`; needs `semgrep` on PATH (`brew install semgrep`)                                                                                                                                                                                                    |
 
 Differences from the workflow: no `npm ci` / `brew install` (this Mac is the provisioned environment;
 `session:start` links node_modules), the pytest venv is `.scratch/pytest-venv` as in CI, and the SARIF

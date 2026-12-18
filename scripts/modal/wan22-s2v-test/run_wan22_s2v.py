@@ -75,7 +75,7 @@ image = (
     .run_commands("git clone https://github.com/Wan-Video/Wan2.2.git /repo")
     .run_commands("pip install -r /repo/requirements.txt peft")
     .add_local_dir(
-        "scripts/short-video/assets/dh-fixtures",
+        os.environ.get("DH_FIXTURES_DIR", "/nonexistent/DH_FIXTURES_DIR_NOT_SET"),
         "/root/fixtures",
     )
 )

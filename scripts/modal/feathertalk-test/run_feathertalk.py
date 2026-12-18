@@ -40,7 +40,7 @@ image = (
     )
     .run_commands("git clone https://github.com/anliyuan/FeatherTalk.git /repo")
     .add_local_dir(
-        "scripts/short-video/assets/dh-fixtures/feathertalk",
+        os.path.join(os.environ.get("DH_FIXTURES_DIR", "/nonexistent/DH_FIXTURES_DIR_NOT_SET"), "feathertalk"),
         "/root/fixtures",
     )
 )

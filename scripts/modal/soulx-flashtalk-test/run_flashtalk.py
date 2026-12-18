@@ -65,7 +65,7 @@ image = (
     .add_local_file("scripts/modal/soulx-flashtalk-test/patch_wav2vec.py", "/root/patch_wav2vec.py", copy=True)
     .run_commands("python3 /root/patch_wav2vec.py")
     .add_local_dir(
-        "scripts/short-video/assets/dh-fixtures",
+        os.environ.get("DH_FIXTURES_DIR", "/nonexistent/DH_FIXTURES_DIR_NOT_SET"),
         "/root/fixtures",
     )
 )

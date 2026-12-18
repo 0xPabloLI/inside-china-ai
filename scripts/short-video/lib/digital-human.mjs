@@ -1367,18 +1367,12 @@ const KERNEL_TEMPLATE_PATH = join(
   "echomimicv3_unit_kernel.py",
 );
 
-// Default presenter face for generation (user decision, 2026-09-08): packages
-// without their own content/<dir>/assets/avatar/portrait.jpg fall back to this
-// shared asset instead of failing. A package portrait, when present, always
-// wins; --portrait overrides both. Swap the default by replacing the fixture
-// or passing --portrait.
-const DEFAULT_PORTRAIT_PATH = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "assets",
-  "dh-fixtures",
-  "portrait-face.jpg",
-);
+// Optional operator-configured fallback portrait. Private presenter photos are
+// intentionally NOT tracked in git: packages must ship their own private
+// content/<dir>/assets/avatar/portrait.jpg or pass --portrait. Set
+// DIGITAL_HUMAN_DEFAULT_PORTRAIT to an out-of-repo absolute path if a shared
+// machine-local fallback is wanted.
+const DEFAULT_PORTRAIT_PATH = process.env.DIGITAL_HUMAN_DEFAULT_PORTRAIT || "";
 export { DEFAULT_PORTRAIT_PATH };
 
 /**
@@ -1721,17 +1715,19 @@ async function executeRunPlan({ planPath, portrait, outputRoot, deps, mode, forc
   // Submission setup: portrait + driver-audio slices + input dataset.
   let datasetSource = null;
   if (submitItems.length > 0) {
-    // Resolution order: --portrait override (must exist) → package portrait
-    // (media-asset-management: private asset) → repo default presenter face.
+    // Resolution order: --portrait override → package private portrait →
+    // optional out-of-repo DIGITAL_HUMAN_DEFAULT_PORTRAIT. Never bundled in git.
     const contentPortrait = portrait ?? join(plan.contentDir, "assets", "avatar", "portrait.jpg");
-    const portraitPath = existsSync(contentPortrait) ? contentPortrait : DEFAULT_PORTRAIT_PATH;
-    if (!existsSync(portraitPath)) {
+    const fallbackPortrait =
+      DEFAULT_PORTRAIT_PATH && existsSync(DEFAULT_PORTRAIT_PATH) ? DEFAULT_PORTRAIT_PATH : "";
+    const portraitPath = existsSync(contentPortrait) ? contentPortrait : fallbackPortrait;
+    if (!portraitPath || !existsSync(portraitPath)) {
       return {
         outcome: "failed",
         reason:
-          `Avatar portrait not found: ${contentPortrait} and default presenter face missing at ` +
-          `${DEFAULT_PORTRAIT_PATH} — place a reference photo at content/<dir>/assets/avatar/portrait.jpg ` +
-          `or pass --portrait <path>`,
+          `Avatar portrait not found at ${contentPortrait} — place a private reference photo at ` +
+          `content/<dir>/assets/avatar/portrait.jpg, pass --portrait <path>, or set ` +
+          `DIGITAL_HUMAN_DEFAULT_PORTRAIT to an out-of-repo path`,
       };
     }
     for (const item of submitItems) {
@@ -1922,8 +1918,8 @@ async function executeRunPlan({ planPath, portrait, outputRoot, deps, mode, forc
  * @param {object} p
  * @param {string} p.planPath - output/{pipelineId}/digital-human-plan.json
  * @param {string} [p.portrait] - reference photo override (resolution order:
- *        --portrait → content/<dir>/assets/avatar/portrait.jpg → repo default
- *        presenter face assets/dh-fixtures/portrait-face.jpg)
+ *        --portrait → content/<dir>/assets/avatar/portrait.jpg → optional
+ *        DIGITAL_HUMAN_DEFAULT_PORTRAIT out-of-repo path)
  * @param {string} [p.outputRoot] - sanity-checked against the plan's location
  * @param {object} [p.deps] - injectable seams: { tasksPath, transport, ffmpeg, upscale, timeoutSec, pollIntervalSec }
  * @returns {Promise<object>} { outcome: "completed"|"refused"|"interrupted"|"failed", ... }
