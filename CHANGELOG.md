@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.13.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.13.0...tanstack_start_ts-v2.13.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **short-video:** follow page script bundles in official media probe ([#1877](https://github.com/0xPabloLI/inside-china-ai/issues/1877)) ([3ab62d3](https://github.com/0xPabloLI/inside-china-ai/commit/3ab62d307748277b025cb712e976235816e7f194))
+
 ## [2.13.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.12.1...tanstack_start_ts-v2.13.0) (2026-12-15)
 
 
