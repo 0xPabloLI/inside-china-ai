@@ -32,8 +32,7 @@ export const scenes = [
       audioMode: "silent-by-design",
       videoStartOffsetMs: 500,
     },
-    voiceover:
-      "One human video. Robot coffee pouring jumps from zero to seventy percent.",
+    voiceover: "One human video. Robot coffee pouring jumps from zero to seventy percent.",
     texts: {
       badge: "CHINA AI · ROBOTICS",
       subject: "ONE HUMAN VIDEO",
@@ -161,8 +160,7 @@ export const scenes = [
       audioMode: "silent-by-design",
       videoStartOffsetMs: 2000,
     },
-    voiceover:
-      "Unitree's G1 is only the test body. ACE Robotics built the model.",
+    voiceover: "Unitree's G1 is only the test body. ACE Robotics built the model.",
     texts: {
       company: "UNITREE G1",
       result: "TEST BODY ONLY",

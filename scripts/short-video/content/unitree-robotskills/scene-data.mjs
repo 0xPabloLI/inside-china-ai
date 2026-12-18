@@ -156,8 +156,7 @@ export const scenes = [
       audioMode: "silent-by-design",
       videoStartOffsetMs: 0,
     },
-    voiceover:
-      "It folds shirts, makes sandwiches, and tidies a bedroom.",
+    voiceover: "It folds shirts, makes sandwiches, and tidies a bedroom.",
     texts: {
       company: "R1-D + G1-D",
       result: "HOME TASKS",

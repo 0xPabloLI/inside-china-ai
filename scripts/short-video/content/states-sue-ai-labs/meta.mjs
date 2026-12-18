@@ -37,7 +37,17 @@ export const meta = {
   },
   topics: ["china-ai", "ai-policy", "ai-safety", "openai", "deepseek"],
   keyEntities: {
-    companies: ["openai", "meta", "anthropic", "google", "spacex", "alibaba", "deepseek", "moonshot", "z-ai"],
+    companies: [
+      "openai",
+      "meta",
+      "anthropic",
+      "google",
+      "spacex",
+      "alibaba",
+      "deepseek",
+      "moonshot",
+      "z-ai",
+    ],
     people: [],
     models: [],
   },

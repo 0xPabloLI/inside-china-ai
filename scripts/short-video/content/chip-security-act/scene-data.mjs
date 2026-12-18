@@ -33,8 +33,7 @@ export const scenes = [
       animation: "ken-burns",
       upscale: false,
     },
-    voiceover:
-      "US lawmakers moved a bill to make advanced AI chips prove where they are.",
+    voiceover: "US lawmakers moved a bill to make advanced AI chips prove where they are.",
     texts: {
       badge: "CHINA AI · CHIP TRACKING",
       subject: "TRACK EVERY AI CHIP",
@@ -56,7 +55,8 @@ export const scenes = [
       type: "image",
       path: "assets/wafer.jpg",
       source: "Silicon wafer in a semiconductor fab (TSMC via AppleMagazine)",
-      sourceUrl: "https://applemagazine.com/tsmcs-arizona-plants-close-the-gap-on-taiwans-chip-production/",
+      sourceUrl:
+        "https://applemagazine.com/tsmcs-arizona-plants-close-the-gap-on-taiwans-chip-production/",
       sourceLang: "en",
       onScreenLanguage: "none",
       textKind: "none",
@@ -87,7 +87,8 @@ export const scenes = [
       type: "image",
       path: "assets/capitol.jpg",
       source: "United States Capitol west front (Wikimedia Commons, 1920x1080)",
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:United_States_Capitol_west_front_edit2.jpg",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:United_States_Capitol_west_front_edit2.jpg",
       sourceLang: "en",
       onScreenLanguage: "none",
       textKind: "none",
@@ -141,7 +142,8 @@ export const scenes = [
     media: {
       type: "image",
       path: "assets/commerce.jpg",
-      source: "Herbert C. Hoover Building, US Department of Commerce headquarters, Washington DC (Wikimedia Commons, public domain)",
+      source:
+        "Herbert C. Hoover Building, US Department of Commerce headquarters, Washington DC (Wikimedia Commons, public domain)",
       sourceUrl: "https://isfff2026.org/",
       sourceLang: "en",
       onScreenLanguage: "none",
@@ -171,8 +173,7 @@ export const scenes = [
     narrativeRole: "T-Tell",
     retentionMechanism: "loop-closure",
     media: null,
-    voiceover:
-      "The act is not law yet. Follow China AI News for the final text.",
+    voiceover: "The act is not law yet. Follow China AI News for the final text.",
     texts: {
       brand: "CHINA AI NEWS",
       brandHighlight: "AI",

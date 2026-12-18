@@ -21,7 +21,8 @@ export const scenes = [
     media: {
       type: "image",
       path: "assets/lujiazui-night.jpg",
-      source: "Lujiazui financial district skyline at night, Shanghai (VCG stock photo via search, 800x534)",
+      source:
+        "Lujiazui financial district skyline at night, Shanghai (VCG stock photo via search, 800x534)",
       sourceUrl: "https://www.vcg.com/creative-image/153001867",
       sourceLang: "en",
       onScreenLanguage: "none",
@@ -86,7 +87,8 @@ export const scenes = [
       type: "image",
       path: "assets/sse-building.jpg",
       source: "Shanghai Stock Exchange building, Pudong (CFP via CGTN, 1964x1105)",
-      sourceUrl: "https://news.cgtn.com/news/2024-10-04/Foreign-investors-bullish-on-Chinese-assets-1xqhftsdrIQ/p.html",
+      sourceUrl:
+        "https://news.cgtn.com/news/2024-10-04/Foreign-investors-bullish-on-Chinese-assets-1xqhftsdrIQ/p.html",
       sourceLang: "en",
       onScreenLanguage: "none",
       textKind: "none",
@@ -140,7 +142,8 @@ export const scenes = [
     media: {
       type: "image",
       path: "assets/scmp-index.jpg",
-      source: "SCMP infographic: China's AI & software deals +333% (SCMP via Pravda EN, upscaled 2x to 960x636)",
+      source:
+        "SCMP infographic: China's AI & software deals +333% (SCMP via Pravda EN, upscaled 2x to 960x636)",
       sourceUrl: "https://news-pravda.com/eu/2026/12/16/2797962.html",
       sourceLang: "en",
       onScreenLanguage: "en",
@@ -166,8 +169,7 @@ export const scenes = [
     narrativeRole: "T-Tell",
     retentionMechanism: "loop-closure",
     media: null,
-    voiceover:
-      "The full-year picture is not in yet. Follow China AI News for the next index.",
+    voiceover: "The full-year picture is not in yet. Follow China AI News for the next index.",
     texts: {
       brand: "CHINA AI NEWS",
       brandHighlight: "AI",

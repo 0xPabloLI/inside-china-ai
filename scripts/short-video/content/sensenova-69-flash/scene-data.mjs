@@ -34,8 +34,7 @@ export const scenes = [
       audioMode: "silent-by-design",
       videoStartOffsetMs: 0,
     },
-    voiceover:
-      "SenseTime's new 6.9 Flash builds the Louvre from an empty field.",
+    voiceover: "SenseTime's new 6.9 Flash builds the Louvre from an empty field.",
     texts: {
       badge: "CHINA AI · SENSENOVA 6.9",
       subject: "TEXT TO 3D",
@@ -101,8 +100,7 @@ export const scenes = [
       audioMode: "silent-by-design",
       videoStartOffsetMs: 0,
     },
-    voiceover:
-      "It also writes code to make video, like this short of a pelican chasing a fish.",
+    voiceover: "It also writes code to make video, like this short of a pelican chasing a fish.",
     texts: {
       company: "CODE2VIDEO",
       result: "CODE TO VIDEO",

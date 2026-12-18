@@ -22,7 +22,8 @@ export const scenes = [
       path: "assets/nvidia-logo.jpg",
       source:
         "Nvidia logo at a booth, TechCrunch article hero (Image Credits: Li Hongbo/VCG / Getty Images), 2025; stock photo, not the December 15 report",
-      sourceUrl: "https://techcrunch.com/2026/12/15/nvidia-reportedly-pauses-ai-chip-shipments-to-china/",
+      sourceUrl:
+        "https://techcrunch.com/2026/12/15/nvidia-reportedly-pauses-ai-chip-shipments-to-china/",
       sourceLang: "en",
       onScreenLanguage: "en",
       textKind: "product",
@@ -32,8 +33,7 @@ export const scenes = [
       animation: "ken-burns",
       upscale: false,
     },
-    voiceover:
-      "Nvidia paused shipments of four AI chips that are legal to sell to China.",
+    voiceover: "Nvidia paused shipments of four AI chips that are legal to sell to China.",
     texts: {
       badge: "CHINA AI · NVIDIA",
       subject: "LEGAL CHIPS PAUSED",
@@ -69,8 +69,7 @@ export const scenes = [
       rect: { x: 0.06, y: 0.51, width: 0.71, height: 0.13 },
       source: "manual",
     },
-    voiceover:
-      "Reuters reported it, citing two anonymous sources. Nvidia did not respond.",
+    voiceover: "Reuters reported it, citing two anonymous sources. Nvidia did not respond.",
     texts: {
       company: "REUTERS · FILE PHOTO",
       result: "2 SOURCES",
@@ -85,8 +84,7 @@ export const scenes = [
     narrativeRole: "A",
     retentionMechanism: "curiosity-gap",
     media: null,
-    voiceover:
-      "Three are named: the L20, RTX Pro 5000, and RTX Pro 6000D. The fourth is unnamed.",
+    voiceover: "Three are named: the L20, RTX Pro 5000, and RTX Pro 6000D. The fourth is unnamed.",
     texts: {
       badge: "THE PAUSED CHIPS",
       company: "NVIDIA",

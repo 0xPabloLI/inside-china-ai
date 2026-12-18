@@ -55,7 +55,8 @@ export const scenes = [
       path: "assets/cbs-ai-phone.jpg",
       source:
         "Hands holding a phone showing an AI chat app in front of a laptop (CBS News illustration, Getty Images); not a photo of the defendants",
-      sourceUrl: "https://www.cbsnews.com/news/states-sue-ai-companies-high-risk-ai-openai-anthropic-google/",
+      sourceUrl:
+        "https://www.cbsnews.com/news/states-sue-ai-companies-high-risk-ai-openai-anthropic-google/",
       sourceLang: "en",
       onScreenLanguage: "none",
       textKind: "none",

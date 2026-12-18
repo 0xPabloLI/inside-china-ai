@@ -113,8 +113,7 @@ export const scenes = [
     narrativeRole: "A",
     retentionMechanism: "data",
     media: null,
-    voiceover:
-      "His roadmap goes from one trillion parameters in 2026 to ten trillion in 2027.",
+    voiceover: "His roadmap goes from one trillion parameters in 2026 to ten trillion in 2027.",
     texts: {
       label: "MODEL PARAMS",
       subtext: "1T IN 2026 → 10T IN 2027",
