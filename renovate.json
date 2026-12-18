@@ -13,6 +13,19 @@
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true
+    },
+    {
+      "description": "Hold hono major until @modelcontextprotocol/sdk allows v5 (override hono 5 crosses SDK's ^4.11.4; PR #1872 closed)",
+      "matchPackageNames": ["hono"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Hold cross-spawn major in the Remotion workspace: v8 is ESM-only and breaks execa@5 in @remotion/renderer (PR #1788 closed)",
+      "matchFileNames": ["scripts/short-video/remotion/package.json"],
+      "matchPackageNames": ["cross-spawn"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     }
   ]
 }
