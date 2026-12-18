@@ -10,6 +10,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # docs-only 白名单（2026-12-18）：全部改动都落在 docs/** + 根 README.md /
+  # CHANGELOG.md 时，`pixel-render` 经下面的作业级 `if:` 跳过；`quality` 与
+  # `security` 照常跑（lint:docs 在 quality 里）。分类器 fail-closed：BASE 取
+  # 不到、diff 失败、空 diff 一律 docs_only=false，按完整作业跑。
+  changes:
+    name: Docs-only check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Classify changed paths (docs-only whitelist)
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          # Read-only job token for the one-shot BASE fetch; harmless on a
+          # public repo and required if the repo is private.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          # An unresolvable BASE is fail-closed: empty BASE → classifier
+          # prints false → pixel-render runs the full job.
+          BASE=$(bash .github/scripts/resolve-base.sh 2>/dev/null || true)
+          DOCS_ONLY=$(bash .github/scripts/classify-docs-only.sh "$BASE")
+          echo "docs_only=$DOCS_ONLY" >> "$GITHUB_OUTPUT"
+          echo "docs_only=$DOCS_ONLY"
+
   quality:
     name: Lint, typecheck, test
     # Test code from the skills/shared submodule runs in this workspace; the
@@ -57,6 +90,7 @@ jobs:
         env:
           # Routed through env so event data never lands in the shell line
           # directly (script-injection hygiene).
+          EVENT_NAME: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
           # Read-only job token, used only for the one-shot fetch below. The
@@ -70,29 +104,11 @@ jobs:
           # must be lint-clean. (The ~1000 pre-existing prettier errors this
           # gate originally worked around were cleared by the 2026-09-14
           # repo-wide format; the ratchet stays as the fast path.)
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            BASE="$PR_BASE"
-          elif [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
-            BASE="$PUSH_BEFORE"
-          else
-            BASE=$(git rev-parse HEAD^)
-          fi
-          # The checkout is shallow (fetch-depth defaults to 1), so BASE is
-          # normally absent from the object store — `git diff` then dies with
-          # "fatal: bad object <BASE>" and the `|| true` that used to sit on
-          # the diff line turned that failure into "no changed files": the
-          # gate reported green while scanning nothing, on every PR and every
-          # push (confirmed in runs 38261215620 / 38261502835, see #447).
-          # Fetch BASE explicitly, and fail loudly if it still won't resolve —
-          # a gate that scans nothing must never look green.
-          AUTH_HEADER=$(bash .github/scripts/git-auth-header.sh "$GITHUB_TOKEN")
-          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            git -c http.extraheader="$AUTH_HEADER" fetch --depth=1 origin "$BASE" ||
-              git -c http.extraheader="$AUTH_HEADER" fetch --unshallow origin ||
-              echo "::warning::could not fetch BASE $BASE (tried shallow + unshallow)"
-          fi
-          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "::error::cannot resolve BASE $BASE — incremental lint would scan nothing"
+          # BASE resolution (shallow fetch + auth header) lives in
+          # resolve-base.sh; fail loudly when it cannot resolve — a gate that
+          # scans nothing must never look green.
+          if ! BASE=$(bash .github/scripts/resolve-base.sh); then
+            echo "::error::cannot resolve BASE — incremental lint would scan nothing"
             exit 1
           fi
           # `|| true` is gone from the diff: a failed diff is a failed gate.
@@ -130,28 +146,16 @@ jobs:
         # #782: the registration gate only checks docs added or renamed in this
         # change, so CI must hand the linter a base commit; a shallow checkout
         # needs the same explicit fetch-and-fail-loudly treatment as the lint
-        # step above. Without a resolvable base the gate reports FAIL instead
-        # of scanning nothing and looking green.
+        # step above (resolve-base.sh). Without a resolvable base the gate
+        # reports FAIL instead of scanning nothing and looking green.
         env:
-          DOCS_BASE: ${{ github.event.pull_request.base.sha }}
-          DOCS_PUSH_BEFORE: ${{ github.event.before }}
-          DOCS_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            BASE="$DOCS_BASE"
-          elif [ "$DOCS_PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
-            BASE="$DOCS_PUSH_BEFORE"
-          else
-            BASE=$(git rev-parse HEAD^)
-          fi
-          DOCS_AUTH=$(bash .github/scripts/git-auth-header.sh "$DOCS_TOKEN")
-          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            git -c http.extraheader="$DOCS_AUTH" fetch --depth=1 origin "$BASE" ||
-              git -c http.extraheader="$DOCS_AUTH" fetch --unshallow origin ||
-              echo "::warning::could not fetch DOCS_BASE $BASE"
-          fi
-          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "::error::cannot resolve DOCS_BASE $BASE — registration gate would scan nothing"
+          if ! BASE=$(bash .github/scripts/resolve-base.sh); then
+            echo "::error::cannot resolve DOCS_BASE — registration gate would scan nothing"
             exit 1
           fi
           DOCS_BASE="$BASE" npm run lint:docs
@@ -304,6 +308,13 @@ jobs:
   # copy.
   pixel-render:
     name: Pixel render contracts
+    needs: changes
+    # docs-only 白名单命中时跳过本作业（分类见 `changes` 作业）。只有作业级
+    # `if:` 能过滤：workflow 级 `paths-ignore` 会让必需检查（ruleset
+    # main-merge-gate）停在 Pending，而 skipped 的作业在门禁里算通过。
+    # `!cancelled()` + needs.result 守卫让分类作业失败时按完整作业跑
+    # （fail-closed：不把「没分类成功」读成「可以跳过」）。
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true') }}
     # Same platform as the quality job: these suites compare rendered pixels
     # against a source palette, so runner OS must match the target platform
     # (README: Node arm64 + brew ffmpeg).
@@ -454,10 +465,11 @@ jobs:
         run: python3 .github/scripts/filter-semgrep-fps.py semgrep.sarif
 
       - name: Upload SARIF to GitHub code scanning
-        # Code scanning on a private repository needs GitHub Advanced Security;
-        # since 2026-12-18 this repo is private, so the upload returns
-        # "Resource not accessible by integration". The scan stays the gate;
-        # keep the SARIF as an artifact so the results remain inspectable.
+        # Code scanning upload on a private repository needs GitHub Advanced
+        # Security ("Resource not accessible by integration"). The repo
+        # flipped public on 2026-12-18 again, so this step stays
+        # continue-on-error in case it flips back: the scan is the gate, and
+        # the SARIF artifact below keeps the results inspectable either way.
         continue-on-error: true
         uses: github/codeql-action/upload-sarif@v4
         with:
