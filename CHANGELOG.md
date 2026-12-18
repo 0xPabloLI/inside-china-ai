@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.15.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.15.0...tanstack_start_ts-v2.15.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** update minor and patch updates ([#1734](https://github.com/0xPabloLI/inside-china-ai/issues/1734)) ([6be54d6](https://github.com/0xPabloLI/inside-china-ai/commit/6be54d6d43a71ee7e4d91a34ca04c330d3ee9ec6))
+
 ## [2.15.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.14.0...tanstack_start_ts-v2.15.0) (2026-12-18)
 
 
