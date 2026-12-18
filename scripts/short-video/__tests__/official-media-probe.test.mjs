@@ -4,6 +4,7 @@ import { test, expect } from "vitest";
 
 import {
   extractPageMediaCandidates,
+  extractScriptBundleUrls,
   probeOfficialPageMedia,
 } from "../lib/official-media-probe.mjs";
 
@@ -74,6 +75,46 @@ test("probe marks page media official only when the caller declares the page off
   });
   expect(thirdParty.assets).toHaveLength(1);
   expect(thirdParty.assets[0].official).toBe(false);
+});
+
+test("extractScriptBundleUrls collects script src and modulepreload bundles", () => {
+  const urls = extractScriptBundleUrls(
+    fixture("spa-bundle.html"),
+    "https://www.happyoyster.example/gallery",
+  );
+  expect(urls).toEqual([
+    "https://cdn.example.com/assets/chunk-videos.js",
+    "https://www.happyoyster.example/assets/chunk-utils.js",
+    "https://www.happyoyster.example/assets/entry.js",
+  ]);
+});
+
+test("probe follows HTML script bundles and finds media hidden in JS chunks", async () => {
+  const page = fixture("spa-bundle.html");
+  const chunk = fixture("spa-bundle-chunk.js");
+  const requested = [];
+  const result = await probeOfficialPageMedia({
+    pageUrl: "https://www.happyoyster.example/gallery",
+    official: true,
+    fetchImpl: async (url) => {
+      requested.push(url);
+      if (url.endsWith("/gallery")) return { ok: true, method: "static", text: page };
+      if (url.endsWith("chunk-videos.js")) return { ok: true, method: "static", text: chunk };
+      return { ok: false, method: "static", text: "", status: 404, error: "HTTP 404" };
+    },
+  });
+
+  expect(result.ok).toBe(true);
+  expect(result.method).toBe("static+bundles");
+  expect(result.bundles).toEqual({ discovered: 3, fetched: 1 });
+  expect(result.assets.map((asset) => asset.url)).toEqual([
+    "https://cloud.video.taobao.com/vod/0juC5WoB0W24y1D3R2qifFSO13qlNA2a90gqSs4zZOY.mp4",
+    "https://cloud.video.taobao.com/vod/XzVlyijzmSWaZlRHk0YTOu2eyWQ4cvGdlF6-NPyj1BA.mp4",
+  ]);
+  expect(result.assets.every((asset) => asset.official === true && asset.dynamic === true)).toBe(
+    true,
+  );
+  expect(requested).toContain("https://cdn.example.com/assets/chunk-videos.js");
 });
 
 test("probe reports fetch failures instead of pretending the page has no media", async () => {

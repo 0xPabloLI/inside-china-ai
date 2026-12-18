@@ -17,8 +17,13 @@
  *    keeps the original score and records "no dynamic found".
  *
  * Layer: static HTML first (product pages usually ship the media URLs in the
- * markup, inline JSON or bundle config). JS-only pages that render their
- * player after hydration are a documented follow-up, not a silent success.
+ * markup, inline JSON or bundle config), then the same-origin/CDN script
+ * bundles the HTML declares (`<script src>` and `<link rel="modulepreload">`).
+ * SPAs often keep the entire media list in a lazy route chunk — HappyOyster
+ * 1.5 (2026-12-18) shipped five official demo mp4s only inside chunk-Dm_ah8IQ.js
+ * while its static HTML exposed a single og:image logo. JS-only pages that
+ * fetch their player config from an API after hydration still need the browser
+ * (CDP network) probe; zero candidates here is never proof of "no motion".
  *
  * @module official-media-probe
  */
@@ -42,6 +47,10 @@ const RELATIVE_MEDIA_SCAN_RE = new RegExp(
   `(?<![\\w:/])/[^\\s"'<>\\\\]*?\\.(${MEDIA_EXTENSIONS.join("|")})(?:\\?[^\\s"'<>\\\\]*)?`,
   "gi",
 );
+
+// A page that ships its media in JS usually declares a handful of chunks;
+// cap the fan-out so a page with 100 analytics scripts cannot stall the probe.
+const MAX_SCRIPT_BUNDLES = 16;
 
 /**
  * Decode the entities that realistically wrap a media URL in HTML/JSON.
@@ -201,6 +210,56 @@ export function extractPageMediaCandidates(html, pageUrl) {
 }
 
 /**
+ * Extract the script bundle URLs a page declares: `<script src>` plus
+ * `<link rel="modulepreload">` / `<link rel="preload" as="script">`.
+ *
+ * The page URL is the base for relative srcs. Only .js/.mjs targets are kept
+ * (beacons and stylesheets are not where product media lives), deduped in
+ * document order and capped at MAX_SCRIPT_BUNDLES.
+ *
+ * @param {string} html
+ * @param {string} pageUrl absolute page URL
+ * @returns {string[]}
+ */
+export function extractScriptBundleUrls(html, pageUrl) {
+  if (typeof html !== "string" || !html.trim()) return [];
+  if (typeof pageUrl !== "string" || !/^https?:\/\//i.test(pageUrl)) {
+    throw new TypeError("extractScriptBundleUrls requires an absolute http(s) page URL");
+  }
+
+  const source = html.replace(/\\\//g, "/");
+  const urls = [];
+  const seen = new Set();
+
+  const push = (raw) => {
+    const resolved = resolveMediaUrl(raw, pageUrl);
+    if (!resolved) return;
+    if (!/\.(?:js|mjs)(?:$|[?#])/i.test(resolved)) return;
+    if (seen.has(resolved)) return;
+    seen.add(resolved);
+    urls.push(resolved);
+  };
+
+  const tagRe = /<(script|link)\b([^>]*)>/gi;
+  let tagMatch;
+  while ((tagMatch = tagRe.exec(source))) {
+    const tagName = tagMatch[1].toLowerCase();
+    const attrs = parseTagAttributes(tagMatch[2]);
+    if (tagName === "script") {
+      if (attrs.src) push(attrs.src);
+      continue;
+    }
+    const rel = (attrs.rel || "").toLowerCase().split(/\s+/);
+    const as = (attrs.as || "").toLowerCase();
+    const isScriptLink =
+      rel.includes("modulepreload") || (rel.includes("preload") && as === "script");
+    if (isScriptLink && attrs.href) push(attrs.href);
+  }
+
+  return urls.slice(0, MAX_SCRIPT_BUNDLES);
+}
+
+/**
  * Fetch one declared official page and turn its playable media into scoring
  * rows. `official` is the caller's provenance verdict; this function never
  * upgrades a third-party page by itself.
@@ -211,7 +270,8 @@ export function extractPageMediaCandidates(html, pageUrl) {
  * @param {Function} [options.fetchImpl] seam for tests (defaults to fetchStatic)
  * @param {number} [options.timeoutMs=15000]
  * @returns {Promise<{ok: boolean, method: string, pageUrl: string, official: boolean,
- *   assets: Array<object>, candidates: Array<object>, error?: string}>}
+ *   assets: Array<object>, candidates: Array<object>, bundles: {discovered: number, fetched: number},
+ *   error?: string}>}
  */
 export async function probeOfficialPageMedia({
   pageUrl,
@@ -227,6 +287,7 @@ export async function probeOfficialPageMedia({
       official,
       assets: [],
       candidates: [],
+      bundles: { discovered: 0, fetched: 0 },
       error: "invalid page URL (expected http(s)://…)",
     };
   }
@@ -242,6 +303,7 @@ export async function probeOfficialPageMedia({
       official,
       assets: [],
       candidates: [],
+      bundles: { discovered: 0, fetched: 0 },
       error: error instanceof Error ? error.message : String(error),
     };
   }
@@ -254,11 +316,38 @@ export async function probeOfficialPageMedia({
       official,
       assets: [],
       candidates: [],
+      bundles: { discovered: 0, fetched: 0 },
       error: result?.error || `empty response (HTTP ${result?.status ?? "unknown"})`,
     };
   }
 
   const candidates = extractPageMediaCandidates(result.text, pageUrl);
+  const seen = new Set(candidates.map((candidate) => candidate.url));
+
+  // SPAs keep their media list in route/entry chunks referenced by the HTML.
+  // Follow those script bundles before concluding the page has no motion.
+  const bundleUrls = extractScriptBundleUrls(result.text, pageUrl);
+  let bundlesFetched = 0;
+  if (bundleUrls.length > 0) {
+    const settled = await Promise.allSettled(
+      bundleUrls.map((bundleUrl) => fetchImpl(bundleUrl, { timeoutMs })),
+    );
+    for (let index = 0; index < settled.length; index += 1) {
+      const entry = settled[index];
+      if (entry.status !== "fulfilled") continue;
+      const bundle = entry.value;
+      if (!bundle || bundle.ok !== true || typeof bundle.text !== "string" || !bundle.text.trim()) {
+        continue;
+      }
+      bundlesFetched += 1;
+      for (const candidate of extractPageMediaCandidates(bundle.text, bundleUrls[index])) {
+        if (seen.has(candidate.url)) continue;
+        seen.add(candidate.url);
+        candidates.push(candidate);
+      }
+    }
+  }
+
   const assets = candidates.map((candidate) => ({
     type: "demo",
     label: candidate.label,
@@ -269,10 +358,14 @@ export async function probeOfficialPageMedia({
 
   return {
     ok: true,
-    method: result.method || "static",
+    method:
+      bundleUrls.length > 0 && result.method === "static"
+        ? "static+bundles"
+        : result.method || "static",
     pageUrl,
     official: official === true,
     assets,
     candidates,
+    bundles: { discovered: bundleUrls.length, fetched: bundlesFetched },
   };
 }

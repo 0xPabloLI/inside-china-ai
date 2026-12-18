@@ -7,15 +7,15 @@
 
 Place by purpose, not by file extension:
 
-| File type                                          | Directory                                                | Git tracked? | Example                                               |
-| -------------------------------------------------- | -------------------------------------------------------- | ------------ | ----------------------------------------------------- |
-| Brand logo/mark/avatar                             | `scripts/short-video/assets/` (under `brand/`, `logos/`) | ✅           | `deepseek.svg` → `assets/logos/`                      |
-| BGM music                                          | `scripts/short-video/assets/bgm/`                        | ✅           | `news-cc-theme01.mp3`                                 |
-| Content-specific media (rendered into video)       | `scripts/short-video/content/{slug}/assets/`             | ❌ 默认忽略  | `unitree-demo.mp4` → `content/unitree/assets/`        |
-| Native vertical pool (2C)                          | `scripts/short-video/assets/vertical/<entity>/<video_id>/` | `pool.json` ✅ / clips & frames ❌ | `agibot/yHcpwb13fhM/clip.mp4` |
-| Digital-human test fixtures (manual model tests)   | `scripts/short-video/assets/dh-fixtures/`                | ✅           | `scene-10.mp4` → consumers in `dh-fixtures/README.md` |
-| TTS reference audio (voice profile to clone)       | `scripts/short-video/voice-samples/`                     | ❌           | `voice-sample-24k.wav`                                |
-| Experiment outputs (digital human, TTS comparison) | `scripts/short-video/experiments/`                       | ❌           | `hallo2-test.mp4` → `experiments/digital-human/`      |
+| File type                                          | Directory                                                  | Git tracked?                       | Example                                               |
+| -------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------- |
+| Brand logo/mark/avatar                             | `scripts/short-video/assets/` (under `brand/`, `logos/`)   | ✅                                 | `deepseek.svg` → `assets/logos/`                      |
+| BGM music                                          | `scripts/short-video/assets/bgm/`                          | ✅                                 | `news-cc-theme01.mp3`                                 |
+| Content-specific media (rendered into video)       | `scripts/short-video/content/{slug}/assets/`               | ❌ 默认忽略                        | `unitree-demo.mp4` → `content/unitree/assets/`        |
+| Native vertical pool (2C)                          | `scripts/short-video/assets/vertical/<entity>/<video_id>/` | `pool.json` ✅ / clips & frames ❌ | `agibot/yHcpwb13fhM/clip.mp4`                         |
+| Digital-human test fixtures (manual model tests)   | `scripts/short-video/assets/dh-fixtures/`                  | ✅                                 | `scene-10.mp4` → consumers in `dh-fixtures/README.md` |
+| TTS reference audio (voice profile to clone)       | `scripts/short-video/voice-samples/`                       | ❌                                 | `voice-sample-24k.wav`                                |
+| Experiment outputs (digital human, TTS comparison) | `scripts/short-video/experiments/`                         | ❌                                 | `hallo2-test.mp4` → `experiments/digital-human/`      |
 
 **Decision rule**: Is it rendered into a video? → `content/{slug}/assets/`. Is it a global brand asset? → `assets/`. Is it a tracked fixture consumed by a manual model test? → `assets/dh-fixtures/`. Is it a voice profile for TTS? → `voice-samples/`. Unsure if temporary? → `experiments/`.
 
@@ -164,14 +164,16 @@ preflight 只把缺失降级为 WARN：preflight 读的是 authored scene-data�
 
 纯静态图包（整包没有 `media.type: "video"` 的 scene）必须在 preflight 交出 `content/<slug>/official-sweep.json`，四个入口各一行，都要有 `url`、`result`、`note`：
 
-| 入口 ID | 找什么 |
-|---|---|
-| `official-site` | 产品页/发布页的 hero 片、规格动效、360 旋转 |
-| `official-youtube` | 官方频道 trailer、发布会完整回放、hands-on 短片 |
+| 入口 ID              | 找什么                                                 |
+| -------------------- | ------------------------------------------------------ |
+| `official-site`      | 产品页/发布页的 hero 片、规格动效、360 旋转            |
+| `official-youtube`   | 官方频道 trailer、发布会完整回放、hands-on 短片        |
 | `official-cn-social` | B 站 / 微博 / 抖音官方号的发布会回放、「亮点回顾」剪辑 |
-| `press-kit` | newsroom / brand assets / media kit 的 b-roll 与产品片 |
+| `press-kit`          | newsroom / brand assets / media kit 的 b-roll 与产品片 |
 
 `result` 取值：`motion-available` / `stills-only` / `no-coverage`（渠道存在但没有该产品内容）/ `no-product-page`（官网根本没上这个产品）/ `blocked`（登录墙、地区限制，`note` 写清怎么被挡）/ `unchecked`（模板默认，等同未查，直接 FAIL）。
+
+`official-site` 是 SPA / JS 应用时，**不能只凭静态 HTML 写 `stills-only` 或 `blocked`**：先跑 `node scripts/short-video/official-media-probe.mjs --url <页面> --official`（2026-12-18 起会跟 HTML 声明的 `<script src>` / `<link rel="modulepreload">` bundle 扫媒体 URL）。探针 0 候选只说明静态层没有，还要用 CDP 打开页面看 network 有没有 `.mp4` / `.m3u8` 再下结论；`blocked` 只留给真的登录墙、地区限制或付费墙。反例：HappyOyster 1.5 的官网静态 HTML 只有一张 og:image，5 段官方 demo mp4 全在公开的 `chunk-*.js` 里，被写成 `blocked` 后整包降成了静图 explainer（2026-12-17）。
 
 ```bash
 node scripts/short-video/official-sweep.mjs init   --content <slug>

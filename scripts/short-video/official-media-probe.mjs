@@ -44,6 +44,9 @@ function parseArgs(args) {
 function printHuman(result) {
   console.log(`Probe: ${result.pageUrl} (${result.official ? "official" : "third-party"})`);
   console.log(`Method: ${result.method}`);
+  if (result.bundles) {
+    console.log(`Script bundles: ${result.bundles.fetched}/${result.bundles.discovered} fetched`);
+  }
   console.log(`Candidates: ${result.candidates.length}`);
   for (const asset of result.assets) {
     console.log(

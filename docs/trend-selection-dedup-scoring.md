@@ -135,7 +135,7 @@ node scripts/short-video/official-media-probe.mjs \
 ```
 
 - `--official` 表示页面是第一方；第三方转载页必须用 `--third-party`。探针不猜页面归属，这个 flag 就是编辑的归属判决。
-- 能识别：`<video>` / `<source>` 的 `.mp4` / `.mov` / `.webm` / `.m3u8`、`og:video`、内联 JSON 与页面 bundle 里的媒体 URL，以及页内 YouTube / Bilibili / 抖音 / 优酷 / 视频号 embed。
+- 能识别：`<video>` / `<source>` 的 `.mp4` / `.mov` / `.webm` / `.m3u8`、`og:video`、内联 JSON，以及 HTML 声明的 `<script src>` / `<link rel="modulepreload">` JS bundle 里的媒体 URL（2026-12-18 补，HappyOyster 1.5 的 5 段官方 demo 只存在于 `chunk-*.js`，静态 HTML 只有 og:image），还有页内 YouTube / Bilibili / 抖音 / 优酷 / 视频号 embed。
 - 静图（`.jpg` / `.png` / `.webp`）不算动态；第三方转载页的视频即使可播放，也只能写 `official:false`，不得按官方动态计分。
 
 探到的媒体按既有证据格式写进 `assetEvidence`，**保留原来的 product 静图行**：
@@ -144,7 +144,7 @@ node scripts/short-video/official-media-probe.mjs \
 demo:A3 Ultra reliability (official, dynamic) https://cms-tos.agibot.com/…/reliability.mp4
 ```
 
-**探不到怎么办**：页面没有可播放媒体（或静态 HTML 里只有图片）时，保留原分并在审计里写「官方产品页未探到可播放动态」。JS 渲染后才创建播放器的页面，静态探针同样返回 0——不能据此断言「没有动态」，也不能凭这个升分；这类页面升级浏览器探针是后续票，不属于本轮。
+**探不到怎么办**：页面 HTML 和它声明的 script/modulepreload bundle 都没有可播放媒体时，保留原分并在审计里写「官方产品页未探到可播放动态」。bundle 探针返回 0 只代表**静态层没有**——JS 懒加载 chunk 或接口下发播放器配置的页面仍不能据此断言「没有动态」，也不能凭这个升分，更不能写成 `blocked`；用 CDP 打开页面看 network 里有没有 `.mp4` / `.m3u8` 再落结论。浏览器探针是后续票，不属于本轮。
 
 **重打分只走审计，不全量重打**。把需要复核的 topic 写成 JSON（`assets` + 可选 `probePages` + `probe.format/hook`），跑：
 
