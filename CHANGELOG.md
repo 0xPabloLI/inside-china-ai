@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.13.1...tanstack_start_ts-v2.14.0) (2026-12-18)
+
+
+### Features
+
+* **short-video:** fail preflight when an acronym has no full name ([#1882](https://github.com/0xPabloLI/inside-china-ai/issues/1882)) ([23d873c](https://github.com/0xPabloLI/inside-china-ai/commit/23d873c9cef78c62c304babbab5ee996bb75facb))
+
 ## [2.13.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.13.0...tanstack_start_ts-v2.13.1) (2026-12-18)
 
 
