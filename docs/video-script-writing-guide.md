@@ -213,16 +213,19 @@ Grounded after Scene 3: [+ Doubao Work capabilities]
 
 ## Step 4: 应用写作风格规则
 
-| 规则                   | 怎么做                                                    |
-| ---------------------- | --------------------------------------------------------- |
-| **Write for the ear**  | 缩写（don't, can't, it's）、句子片段、口语化              |
-| **短句**               | Hook 见 Scene 1 的目标带（4.5–5s）；body ≤25 词（一口气） |
-| **Vary line length**   | 在 15 词的 context 行之间插入 3-5 词 punch line           |
-| **No hedging**         | 删除 maybe, sort of, kinda, perhaps                       |
-| **No written openers** | 不以 "In this video," "Today we'll" 开头                  |
-| **One idea per line**  | 每个 VO 行只承载一个想法                                  |
-| **No em-dashes**       | 不用 em/en/double dashes                                  |
-| **No AI vocabulary**   | 不用 leverage, delve, utilize 等                          |
+| 规则                     | 怎么做                                                        |
+| ------------------------ | ------------------------------------------------------------- |
+| **Write for the ear**    | 缩写（don't, can't, it's）、句子片段、口语化                  |
+| **Acronyms spelled out** | 缩写/机构名首现写全称，再接简称：`National Public Radio, NPR` |
+| **短句**                 | Hook 见 Scene 1 的目标带（4.5–5s）；body ≤25 词（一口气）     |
+| **Vary line length**     | 在 15 词的 context 行之间插入 3-5 词 punch line               |
+| **No hedging**           | 删除 maybe, sort of, kinda, perhaps                           |
+| **No written openers**   | 不以 "In this video," "Today we'll" 开头                      |
+| **One idea per line**    | 每个 VO 行只承载一个想法                                      |
+| **No em-dashes**         | 不用 em/en/double dashes                                      |
+| **No AI vocabulary**     | 不用 leverage, delve, utilize 等                              |
+
+> **缩写首现写全称（2026-12-18 用户裁决）**：voiceover 与 on-screen `texts` 里的全大写缩写必须在同包先给出全称（按首字母匹配，跳过 of / and / the；`U.S.` / `N.R.T.A.` 这类点号写法也算）。US、AI、CEO、IPO 等常识缩写和月份缩写走白名单；品牌名、型号名、地名（如 `RHODE`、`KIMI`）这类不是缩写的全大写字写进 `meta.acronymExemptions`。preflight `Acronyms spelled out on first mention`（`checkAcronymFullName`）对 `createdAt >= 2026-12-18` 的新包 FAIL；旧包不追溯，`meta.acronymFullNameGate: true` 可主动启用。
 
 > scene-rules.mjs 已强制部分规则。此处补足 scene-rules 未覆盖的写作风格。
 

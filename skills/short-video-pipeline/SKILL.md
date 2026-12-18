@@ -95,6 +95,10 @@ Before writing scene-data, review this checklist. Every item here will be verifi
 - [ ] Translation gate passed: every segment matched its declared occurrence count, CJK ratio ≤2%, source numbers preserved, glossary terms carry an official-source URL; a failed gate writes nothing. A translated page is a translated view, not the site's own English copy — label it that way when the scene claims what the site says
 - [ ] Bitmap assets carry `onScreenLanguage` + `textKind` (plus `sourceLang` / `sourceUrl` where known). Chinese `chart` / `ui` = FAIL: use the official English source or rebuild with English labels; Chinese `slide` / `event-photo` is allowed only with `documentary: true`, a `documentaryReason`, and English annotation covering the core claim and key numbers. Legacy assets without these fields are report-only; new packs declare them at Stage 0.
 
+**Acronyms and Names (2026-12-18 user verdict)**:
+
+- [ ] Every ALL-CAPS acronym in voiceover or on-screen `texts` gets its full name somewhere in the same pack — `National Public Radio, NPR`, `Children's Online Privacy Protection Act` — never a bare `NPR` / `COPPA` the viewer has to guess. The expansion matches by initials across joining words (`NRTA` ← `National Radio and Television Administration`); dotted forms (`U.S.`, `N.R.T.A.`) are read too. Common abbreviations (`US`, `AI`, `CEO`, `IPO`, `GPU`, ...) and month abbreviations are exempt; a brand, model family or place name that shows up in all caps (e.g. `RHODE`, `KIMI`) goes in `meta.acronymExemptions`. `checkAcronymFullName` FAILS packs created from 2026-12-18; a legacy pack opts in with `meta.acronymFullNameGate: true`, an imported pack opts out with `false`
+
 **Share-worthy Content**:
 
 - [ ] **≥50% of scenes** contain concrete numbers/data points

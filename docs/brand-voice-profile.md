@@ -41,7 +41,7 @@
 2. **归因具名到机构**：关键数据必带来源——voiceover 用 `According to BofA/QuestMobile/Caixin/...`，scene `texts.source` 用 `SOURCE: <机构>, <日期>`，文章用 `_(Source: [媒体](链接), 日期)_` 括注。
 3. **直接引语保原话**：引语逐字引用，紧贴 speaker 身份：`Zhang said: We can accept being temporarily behind, but do not distill.`
 4. **数字给参照物**：抽象数字换算成熟悉锚——`one ninth of Qwen3.7-Plus`、`one-twentieth the price of Claude`、`undercuts a Tesla Model 3 on price`。
-5. **实体首现给定位**：公司/人物首次出现一句话交代是谁——`Moonshot AI, the Beijing startup behind the Kimi chatbot`。
+5. **实体首现给定位**：公司/人物首次出现一句话交代是谁——`Moonshot AI, the Beijing startup behind the Kimi chatbot`。缩写首现写全称再接简称——`National Public Radio, NPR`；US、AI 等常识缩写除外（写稿指南 Step 4 / preflight `checkAcronymFullName`）。
 6. **意义段只留一段**：事件→行业意义的升华收敛到一个段落/一个 scene（`What This Means for China AI` / `For China AI, ...signals that...`），不铺满全文。
 7. **观点住进命名的段**：文章观点放显式命名的 `My Take` 段；不与新闻事实段混排。
 8. **CTA 用固定变体**：`Follow for more China AI <analysis|breakdowns|intelligence|news>.`，深度多卷加品牌落款 `This is China AI News.`；可加开放问句（`What's your take on DeepSeek's strategy?`）。
@@ -71,6 +71,7 @@
 
 - [ ] Hook 是数字/反直觉事实独立成句？无背景铺垫？
 - [ ] 每个关键数据有具名归因（机构+日期）？
+- [ ] 缩写/机构名首次出现写了全称（US、AI 等常识缩写除外）？
 - [ ] 抽象数字给了参照物锚？
 - [ ] 无 hype 词、无空洞形容词堆叠？
 - [ ] 观点住进 `My Take`/独立段，未混入事实？

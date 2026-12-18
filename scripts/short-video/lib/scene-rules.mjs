@@ -97,6 +97,7 @@ import { checkTextSafeGeometry } from "./text-safe-geometry.mjs";
 import { EVIDENCE_CARD } from "./safe-zones.mjs";
 import { checkBarCopyFit } from "./bar-copy-fit.mjs";
 import { checkMediaLanguageContract } from "./media-language.mjs";
+import { checkAcronymFullName } from "./acronym-full-name.mjs";
 import { checkCropContract } from "./crop-contract.mjs";
 import { checkCrossContentAssetReuse } from "./asset-reuse-gate.mjs";
 import { mediaRoleOf, MEDIA_ROLE, MEDIA_ROLES } from "./media-role.mjs";
@@ -4573,6 +4574,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     ...checkTextSafeGeometry(scenes, meta),
     ...checkBarCopyFit(scenes, meta),
     ...checkMediaLanguageContract(scenes, { meta }),
+    ...checkAcronymFullName(scenes, { meta }),
     ...checkMediaFirstContract(scenes),
     ...checkMediaBedConsistency(scenes),
     ...checkMotionEvidenceLayout(scenes, { meta, mediaDimensions: opts.mediaDimensions }),
