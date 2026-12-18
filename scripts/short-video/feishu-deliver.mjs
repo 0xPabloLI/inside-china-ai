@@ -32,6 +32,7 @@ import {
   recallCandidates,
   recordDelivery,
   resolveDeliveryConfig,
+  runLarkWithRetry,
   shouldSkipDelivery,
 } from "./lib/feishu-delivery.mjs";
 
@@ -64,22 +65,34 @@ function hasLarkCli() {
 }
 
 function runLark(cliArgs, { cwd } = {}) {
-  const stdout = execFileSync("lark-cli", cliArgs, {
-    cwd,
-    encoding: "utf8",
-    maxBuffer: 32 * 1024 * 1024,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  let parsed;
-  try {
-    parsed = JSON.parse(stdout);
-  } catch {
-    throw new Error(`lark-cli returned non-JSON output: ${stdout.slice(0, 400)}`);
-  }
-  if (parsed.ok === false) {
-    throw new Error(parsed.error?.message || parsed.msg || "lark-cli request failed");
-  }
-  return parsed.data ?? parsed;
+  return runLarkWithRetry(
+    () => {
+      const stdout = execFileSync("lark-cli", cliArgs, {
+        cwd,
+        encoding: "utf8",
+        maxBuffer: 32 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      let parsed;
+      try {
+        parsed = JSON.parse(stdout);
+      } catch {
+        throw new Error(`lark-cli returned non-JSON output: ${stdout.slice(0, 400)}`);
+      }
+      if (parsed.ok === false) {
+        throw new Error(parsed.error?.message || parsed.msg || "lark-cli request failed");
+      }
+      return parsed.data ?? parsed;
+    },
+    {
+      onRetry: ({ attempt, maxAttempts, delayMs, error }) => {
+        const firstLine = String(error?.message ?? error).split("\n")[0];
+        console.warn(
+          `  ↻ lark-cli ${cliArgs[0]} ${cliArgs[1] ?? ""} failed transiently (attempt ${attempt}/${maxAttempts}): ${firstLine} — retrying in ${delayMs}ms`,
+        );
+      },
+    },
+  );
 }
 
 function probeDurationMs(videoPath) {

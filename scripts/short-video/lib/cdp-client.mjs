@@ -171,12 +171,28 @@ export async function cdpNewTab(url) {
  * Callers decide the fail-open boundary: search-sources records the
  * `script-error` trajectory reason and continues its fallback chain;
  * asset-sourcer logs loudly and skips the source.
+ *
+ * `transient` marks the proxy's own transport errors (eval timeout, websocket
+ * down, proxy-to-Chrome connect failure). They arrive in the same `{error}`
+ * envelope as a page-script throw, but they say nothing about the extraction
+ * script — callers should report `cdp-timeout` and keep the fallback chain.
  */
 export class ScriptError extends Error {
-  constructor(message) {
+  constructor(message, { transient = false } = {}) {
     super(message);
     this.name = "ScriptError";
+    this.transient = transient;
   }
+}
+
+// Error texts the CDP proxy emits from its own `catch { res.end({error}) }`
+// (cdp-proxy.mjs sendCDP / connectChrome). Anything else in `{error}` is a
+// page-side exception thrown by the evaluated script.
+const CDP_TRANSPORT_ERROR = /^(?:CDP 命令超时|WebSocket 未连接|连接失败|attach 失败)/;
+
+/** Whether a proxy `{error}` text is a transport hiccup, not a broken script. */
+export function isCdpTransportError(message) {
+  return CDP_TRANSPORT_ERROR.test(String(message ?? "").trim());
 }
 
 /**
@@ -428,8 +444,10 @@ export async function evalInTab(tabId, script) {
   const resp = await cdpEval(tabId, wrappedScript);
   // #308: the proxy turns a page-script exception into {error} (HTTP 400) —
   // surface it as a typed ScriptError instead of a silent zero-result.
+  // A proxy-side transport error (eval timeout etc.) lands in the same shape
+  // but is marked transient so callers do not condemn the extraction script.
   if (resp?.error) {
-    throw new ScriptError(resp.error);
+    throw new ScriptError(resp.error, { transient: isCdpTransportError(resp.error) });
   }
   // Proxy shapes: `{ value }` (the proxy's own answer), `{ result: { value } }`
   // (a CDP passthrough), or a bare value. A `result` without `value` means the

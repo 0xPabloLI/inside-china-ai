@@ -447,13 +447,17 @@ export function mergeRunEntries(entries) {
  * Fold one run's per-source outcomes into the health log.
  *
  * @param {object|null} prevLog - previously loaded health log (null = fresh)
- * @param {Array<{name: string, count: number, zeroReason?: string, probe?: object}>} runEntries
+ * @param {Array<{name: string, count: number, zeroReason?: string, probe?: object, recheck?: boolean}>} runEntries
  *   per-source collected-article counts for THIS run (sources that threw are
  *   excluded by the caller — they are already visible in failedSources).
  *   #269 Phase 1 extras: zeroReason labels why the run produced nothing
  *   ("zero-results" | "invalid-relevance" | "dead-url" | "dead-url-recheck" |
  *   "script-error" — #308 broken extraction script);
  *   probe persists the pre-flight URL probe outcome for observability.
+ *   #1876: `recheck: true` marks a run that spent a quarantine recheck window
+ *   on this source (dead-url probe verdict or a supervised attempt) — when it
+ *   still produces nothing, `quarantinedAt` is refreshed to `now` so the next
+ *   recheck waits another QUARANTINE_RECHECK_DAYS.
  *   #322: every zero event is also appended to the bounded `recentZeros`
  *   history (timestamp + reason) and counted in `zeroRunsTotal`, so the zero
  *   rate of login-gated sources stays measurable instead of being reduced to
@@ -496,7 +500,16 @@ export function updateSourceHealth(prevLog, runEntries, opts = {}) {
         ...(entry.zeroReason ? { lastZeroReason: entry.zeroReason } : {}),
         ...probeFields,
       };
-      if ((next.consecutiveZeroRuns ?? 0) >= QUARANTINE_THRESHOLD && !prev.quarantined) {
+      if (entry.recheck && prev.quarantined) {
+        // #1876: a failed recheck must restart the wait window. Without this
+        // `quarantinedAt` keeps the original date, so isQuarantined().recheckDue
+        // stays true on every following run and the source is re-probed (or
+        // handed a supervised attempt) every run instead of once per
+        // QUARANTINE_RECHECK_DAYS — weibo_hot was retried 30 runs straight.
+        next.quarantined = true;
+        next.quarantinedAt = now;
+        next.quarantineReason = prev.quarantineReason ?? entry.zeroReason ?? "zero-results";
+      } else if ((next.consecutiveZeroRuns ?? 0) >= QUARANTINE_THRESHOLD && !prev.quarantined) {
         next.quarantined = true;
         next.quarantinedAt = now;
         next.quarantineReason = entry.zeroReason ?? "zero-results";

@@ -254,3 +254,64 @@ function hash8(value) {
   }
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
+
+// ─── lark-cli transient failure retry ───
+//
+// 2026-12-17 night: 7 of 11 finished videos failed Feishu delivery inside the
+// pipeline on a one-off lark-cli error (`HTTP 500: Internal Server Error`
+// from `im files create`, or non-JSON stdout from the upload call) and had to
+// be re-delivered by hand. Every lark-cli write is safe to repeat:
+// `im files/images create` just uploads a fresh key, and `im +messages-send`
+// carries an idempotency key, so a retry can never double-post.
+
+const LARK_RETRY_ATTEMPTS = 3;
+const LARK_RETRY_BASE_DELAY_MS = 500;
+
+/**
+ * Whether a lark-cli failure looks transient (server 5xx/429, network hiccup,
+ * timed-out command, garbled stdout). A 4xx / auth / bad-argument error is a
+ * real failure and must surface on the first attempt.
+ */
+export function isRetryableLarkFailure(error) {
+  const message = String(error?.message ?? error ?? "");
+  if (!message) return false;
+  if (/non-JSON output/i.test(message)) return true;
+  if (/"type"\s*:\s*"network"/.test(message)) return true;
+  if (/"subtype"\s*:\s*"server_error"/.test(message)) return true;
+  if (/\bHTTP\s*(?:429|5\d{2})\b/.test(message)) return true;
+  if (/\b(?:ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|EPIPE|socket hang up)\b/i.test(message))
+    return true;
+  return false;
+}
+
+function syncSleep(ms) {
+  // feishu-deliver.mjs is a synchronous CLI script around execFileSync — block
+  // this thread between attempts rather than turning the whole module async.
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/**
+ * Run one lark-cli call with exponential backoff on transient failures.
+ * `runner`, `sleep` and `onRetry` are injectable for tests.
+ */
+export function runLarkWithRetry(
+  runner,
+  {
+    attempts = LARK_RETRY_ATTEMPTS,
+    baseDelayMs = LARK_RETRY_BASE_DELAY_MS,
+    sleep = syncSleep,
+    onRetry,
+  } = {},
+) {
+  const maxAttempts = Math.max(1, attempts);
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return runner();
+    } catch (error) {
+      if (attempt >= maxAttempts || !isRetryableLarkFailure(error)) throw error;
+      const delayMs = baseDelayMs * 2 ** (attempt - 1);
+      onRetry?.({ attempt, maxAttempts, delayMs, error });
+      sleep(delayMs);
+    }
+  }
+}

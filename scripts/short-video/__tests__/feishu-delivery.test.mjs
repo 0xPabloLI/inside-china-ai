@@ -14,6 +14,8 @@ import {
   recallCandidates,
   recordDelivery,
   resolveDeliveryConfig,
+  isRetryableLarkFailure,
+  runLarkWithRetry,
 } from "../lib/feishu-delivery.mjs";
 
 const caption =
@@ -178,5 +180,77 @@ describe("delivery ledger", () => {
       kind: "video",
     });
     expect(key.length).toBeLessThanOrEqual(50);
+  });
+});
+
+describe("lark-cli transient failure retry", () => {
+  // The exact shape execFileSync surfaces when lark-cli exits non-zero:
+  // the command line followed by the CLI's JSON error on stderr.
+  const http500 = new Error(
+    "Command failed: lark-cli im files create --as user --file ./v.mp4\n" +
+      '{\n  "ok": false,\n  "error": {\n    "type": "network",\n    "subtype": "server_error",\n    "code": 500,\n    "message": "HTTP 500: Internal Server Error"\n  }\n}',
+  );
+
+  it("classifies server/network errors as retryable and 4xx/auth as not", () => {
+    expect(isRetryableLarkFailure(http500)).toBe(true);
+    expect(isRetryableLarkFailure(new Error("HTTP 502: Bad Gateway"))).toBe(true);
+    expect(isRetryableLarkFailure(new Error("HTTP 429: Too Many Requests"))).toBe(true);
+    expect(isRetryableLarkFailure(new Error("lark-cli returned non-JSON output: <html>"))).toBe(
+      true,
+    );
+    expect(isRetryableLarkFailure(new Error("spawnSync lark-cli ETIMEDOUT"))).toBe(true);
+    expect(isRetryableLarkFailure(new Error("HTTP 400: Bad Request"))).toBe(false);
+    expect(isRetryableLarkFailure(new Error("HTTP 403: Forbidden"))).toBe(false);
+    expect(isRetryableLarkFailure(new Error("permission denied"))).toBe(false);
+    expect(isRetryableLarkFailure(new Error(""))).toBe(false);
+  });
+
+  it("retries a transient failure with exponential backoff and succeeds", () => {
+    const waits = [];
+    const retries = [];
+    let calls = 0;
+    const result = runLarkWithRetry(
+      () => {
+        calls += 1;
+        if (calls < 3) throw http500;
+        return { message_id: "om_ok" };
+      },
+      {
+        sleep: (ms) => waits.push(ms),
+        onRetry: (info) => retries.push(info.attempt),
+      },
+    );
+    expect(result).toEqual({ message_id: "om_ok" });
+    expect(calls).toBe(3);
+    expect(waits).toEqual([500, 1000]);
+    expect(retries).toEqual([1, 2]);
+  });
+
+  it("stops after the attempt budget and rethrows the last error", () => {
+    let calls = 0;
+    expect(() =>
+      runLarkWithRetry(
+        () => {
+          calls += 1;
+          throw http500;
+        },
+        { sleep: () => {} },
+      ),
+    ).toThrow(/HTTP 500/);
+    expect(calls).toBe(3);
+  });
+
+  it("does not retry a non-transient failure", () => {
+    let calls = 0;
+    expect(() =>
+      runLarkWithRetry(
+        () => {
+          calls += 1;
+          throw new Error("HTTP 403: Forbidden");
+        },
+        { sleep: () => {} },
+      ),
+    ).toThrow(/HTTP 403/);
+    expect(calls).toBe(1);
   });
 });

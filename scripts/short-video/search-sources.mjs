@@ -325,10 +325,14 @@ async function enrichWithMedia(tabId, articles, { harvestImages = true } = {}) {
  * Collect articles from one source via CDP.
  *
  * Returns `{articles, status}` — status carries the non-zero-result outcome
- * ("need_login" | "captcha" | "script-error" | null) so the collectFromSource
- * trajectory recorder (#200) can label WHY a layer produced nothing.
+ * ("need_login" | "captcha" | "script-error" | "cdp-timeout" | null) so the
+ * collectFromSource trajectory recorder (#200) can label WHY a layer produced
+ * nothing.
  * "script-error" (#308): the extraction script itself threw — no retry,
  * reported loudly, the caller's fallback chain takes over.
+ * "cdp-timeout": the proxy's own eval transport failed (timeout / websocket
+ * drop) — marked `transient` on ScriptError so it is not reported as a broken
+ * script; the fallback chain still takes over.
  */
 /**
  * CDP-DOM date semantics (#309 publishedAt two-tier ruling, 2026-09-15
@@ -426,6 +430,8 @@ async function collectFromCdp(source, keyword) {
   // #308: a broken extraction script (ScriptError) stops the retry loop
   // immediately and is reported as status "script-error" — the trajectory
   // and source-health streak see it while the chain stays fail-open.
+  // A transient CDP transport failure (proxy eval timeout) arrives as the
+  // same ScriptError but is reported as "cdp-timeout" instead.
   // Transport failures rethrow and surface in failedSources as before.
   const articleScript = cap?.articleScript ?? source.articleScript;
   let articles;
@@ -434,6 +440,15 @@ async function collectFromCdp(source, keyword) {
   } catch (e) {
     await cdpCloseTab(tabId);
     if (e instanceof ScriptError) {
+      if (e.transient) {
+        // The CDP proxy's own eval timeout / websocket drop arrives in the same
+        // {error} envelope as a page-script throw — it says nothing about the
+        // script, so report a transport timeout and let the chain fail open.
+        console.warn(
+          `  ⏱  ${source.label} CDP eval transport failed (not a broken script): ${e.message}`,
+        );
+        return { articles: [], status: "cdp-timeout" };
+      }
       console.warn(`  🚨 ${source.label} extraction script broken (no retry, #308): ${e.message}`);
       return { articles: [], status: "script-error" };
     }
@@ -822,20 +837,21 @@ export function unconfiguredSource(source) {
  * live run.
  *
  * @param {{name: string}} source
- * @param {{unconfigured?: boolean, count?: number, zeroReason?: string, probe?: object}} [outcome]
- * @returns {{name: string, count: number, zeroReason?: string, probe?: object}|null}
+ * @param {{unconfigured?: boolean, count?: number, zeroReason?: string, probe?: object, recheck?: boolean}} [outcome]
+ * @returns {{name: string, count: number, zeroReason?: string, probe?: object, recheck?: boolean}|null}
  */
 export function healthEntryForSource(source, outcome = {}) {
   if (outcome.unconfigured) return null;
   // #1693: a local service that could not start says nothing about the
   // source's selectors — same ruling as `unconfigured`, different cause.
   if (outcome.zeroReason === "service-unavailable") return null;
-  const { count = 0, zeroReason, probe } = outcome;
+  const { count = 0, zeroReason, probe, recheck } = outcome;
   return {
     name: source.name,
     count,
     ...(zeroReason ? { zeroReason } : {}),
     ...(probe ? { probe } : {}),
+    ...(recheck ? { recheck: true } : {}),
   };
 }
 
@@ -1498,6 +1514,10 @@ async function main() {
   const probeCache = new Map();
 
   for (const source of sources) {
+    // #1876: this iteration is the source's one recheck attempt after the
+    // quarantine window — a zero result must refresh quarantinedAt so the next
+    // recheck waits another QUARANTINE_RECHECK_DAYS instead of firing every run.
+    let supervisedRecheck = false;
     // #1663: keyed source with no key — its API layer cannot run, so this
     // source's outcome is a configuration gap, not a zero result. The
     // fallback chain still runs (a site/CDP layer may deliver); the health
@@ -1545,6 +1565,8 @@ async function main() {
           count: 0,
           zeroReason: "dead-url-recheck",
           probe: recheck.probe,
+          // #1876: failed recheck restarts the QUARANTINE_RECHECK_DAYS window
+          recheck: true,
         });
         continue;
       }
@@ -1563,6 +1585,7 @@ async function main() {
         // real result clears the quarantine via updateSourceHealth, another
         // zero keeps it. Releasing preemptively would hand every such source a
         // free streak reset each cycle.
+        supervisedRecheck = true;
         console.log(
           `🔓 ${source.name} cannot be judged by the bare probe (${recheck.verdict.detail}) — running one supervised attempt; a result clears the quarantine, another zero keeps it`,
         );
@@ -1634,6 +1657,7 @@ async function main() {
         count: feedArticles.length,
         zeroReason,
         probe: probeEvent?.probe,
+        recheck: supervisedRecheck,
       });
       if (healthEntry) healthRunEntries.push(healthEntry);
       if (isResearchMode) {

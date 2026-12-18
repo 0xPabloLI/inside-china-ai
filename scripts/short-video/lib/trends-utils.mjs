@@ -955,12 +955,44 @@ export function cleanTitle(title) {
 
 // ─── #63: dedupByUrl ───
 
+// WeChat article URLs carry their identity in the query string
+// (`/s?__biz=...&mid=...&idx=...&sn=...`). The default canonicalizeUrl strips
+// the query, which collapses every WeChat article from every feed onto
+// `https://mp.weixin.qq.com/s` — URL dedup then keeps one survivor and drops
+// the rest (#1833/#1835: 12 WeChat feeds fetched, 1 ref left). For this host
+// only the four identity params are the canonical key, so tracking copies of
+// one article still collapse while two different articles stay distinct.
+const WECHAT_ARTICLE_HOST = "mp.weixin.qq.com";
+const WECHAT_IDENTITY_PARAMS = ["__biz", "mid", "idx", "sn"];
+
+function canonicalDedupUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.hostname.toLowerCase() === WECHAT_ARTICLE_HOST) {
+      const identity = new URLSearchParams();
+      for (const key of WECHAT_IDENTITY_PARAMS) {
+        if (parsed.searchParams.has(key)) identity.set(key, parsed.searchParams.get(key));
+      }
+      if (identity.toString()) {
+        return `https://${WECHAT_ARTICLE_HOST}${parsed.pathname}?${identity.toString()}`;
+      }
+      // `/s/<token>` short links carry the identity in the path — fall through
+      // to the shared canonicalizer (which keeps the path).
+    }
+  } catch {
+    // not an absolute URL — canonicalizeUrl handles the raw value
+  }
+  return canonicalizeUrl(rawUrl);
+}
+
 /**
  * Deduplicate articles by canonical URL.
  *
  * Uses `canonicalizeUrl()` from url-normalizer.mjs (VDL #75) to normalize
  * URLs before comparison. Articles with empty/undefined URLs are kept
- * (not deduped against each other).
+ * (not deduped against each other). WeChat article URLs (`mp.weixin.qq.com`)
+ * keep their identity query params — without them every article collapses
+ * onto `/s` (#1833/#1835).
  *
  * When multiple articles share the same canonical URL, only the first
  * one is kept. The `source` field is NOT merged — URL dedup is exact
@@ -975,7 +1007,7 @@ export function dedupByUrl(articles) {
   const result = [];
 
   for (const article of articles) {
-    const canonical = canonicalizeUrl(article.url);
+    const canonical = canonicalDedupUrl(article.url);
 
     // Empty canonical URL — keep article, don't add to seen set
     if (!canonical) {

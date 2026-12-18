@@ -358,6 +358,94 @@ describe("quarantine marking", () => {
     expect(isQuarantined(null, 9999)).toEqual({ quarantined: false, recheckDue: false });
     expect(isQuarantined({ quarantined: false }, 9999).quarantined).toBe(false);
   });
+
+  // #1876: a failed recheck used to leave quarantinedAt at the original date,
+  // so recheckDue stayed true on every following run (weibo_hot was retried
+  // 30 runs straight, each one burning the API backoff).
+  it("refreshes quarantinedAt when a dead-url-recheck probe fails again (#1876)", () => {
+    const quarantinedAt = 1000;
+    const dueAt = quarantinedAt + QUARANTINE_RECHECK_DAYS * DAY_MS;
+    const prevLog = {
+      version: 1,
+      sources: {
+        weibo_hot: {
+          quarantined: true,
+          quarantinedAt,
+          quarantineReason: "dead-url",
+          consecutiveZeroRuns: QUARANTINE_THRESHOLD,
+          lastZeroAt: quarantinedAt,
+          lastOkAt: null,
+        },
+      },
+    };
+    const now = dueAt + 5000;
+    const log = updateSourceHealth(
+      prevLog,
+      [{ name: "weibo_hot", count: 0, zeroReason: "dead-url-recheck", recheck: true }],
+      { now },
+    );
+    const rec = log.sources.weibo_hot;
+    expect(rec.quarantined).toBe(true);
+    expect(rec.quarantinedAt).toBe(now);
+    expect(rec.quarantineReason).toBe("dead-url");
+    expect(rec.lastZeroReason).toBe("dead-url-recheck");
+    expect(isQuarantined(rec, now + 1000).recheckDue).toBe(false);
+    expect(isQuarantined(rec, now + QUARANTINE_RECHECK_DAYS * DAY_MS).recheckDue).toBe(true);
+  });
+
+  it("refreshes quarantinedAt when a supervised recheck attempt still zeroes (#1876)", () => {
+    const quarantinedAt = 1000;
+    const prevLog = {
+      version: 1,
+      sources: {
+        weibo_hot: {
+          quarantined: true,
+          quarantinedAt,
+          quarantineReason: "zero-results",
+          consecutiveZeroRuns: QUARANTINE_THRESHOLD,
+          lastZeroAt: quarantinedAt,
+          lastOkAt: null,
+        },
+      },
+    };
+    const now = quarantinedAt + QUARANTINE_RECHECK_DAYS * DAY_MS + 5000;
+    const log = updateSourceHealth(
+      prevLog,
+      [{ name: "weibo_hot", count: 0, zeroReason: "zero-results", recheck: true }],
+      { now },
+    );
+    expect(log.sources.weibo_hot.quarantinedAt).toBe(now);
+    expect(isQuarantined(log.sources.weibo_hot, now + 1000).recheckDue).toBe(false);
+  });
+
+  it("clears the quarantine when a supervised recheck attempt delivers (#1876)", () => {
+    const quarantinedAt = 1000;
+    const prevLog = {
+      version: 1,
+      sources: {
+        weibo_hot: { quarantined: true, quarantinedAt, quarantineReason: "zero-results" },
+      },
+    };
+    const now = quarantinedAt + QUARANTINE_RECHECK_DAYS * DAY_MS + 5000;
+    const log = updateSourceHealth(prevLog, [{ name: "weibo_hot", count: 4, recheck: true }], {
+      now,
+    });
+    expect(log.sources.weibo_hot.quarantined).toBeFalsy();
+    expect(log.sources.weibo_hot.quarantinedAt).toBeUndefined();
+  });
+
+  it("does not quarantine a released source on its first zero after a passed probe (#1876)", () => {
+    // clearQuarantine() resets the streak; a recheck:true entry folded right
+    // after must not re-quarantine it in the same run.
+    const prevLog = { version: 1, sources: { ithome: { consecutiveZeroRuns: 0 } } };
+    const log = updateSourceHealth(
+      prevLog,
+      [{ name: "ithome", count: 0, zeroReason: "zero-results", recheck: true }],
+      { now: 9000 },
+    );
+    expect(log.sources.ithome.quarantined).toBeFalsy();
+    expect(log.sources.ithome.consecutiveZeroRuns).toBe(1);
+  });
 });
 
 // ─── #285: quarantine recheck planning ───

@@ -1144,6 +1144,41 @@ describe("dedupByUrl", () => {
     expect(result).toHaveLength(2);
   });
 
+  it("keeps distinct WeChat articles whose identity lives in the query (#1833/#1835)", () => {
+    const articles = [
+      {
+        title: "微信文章 A",
+        source: "wechat2rss_geekpark",
+        url: "https://mp.weixin.qq.com/s?__biz=MTMwNDMwODQ0MQ==&mid=2653119363&idx=1&sn=aaa111",
+      },
+      {
+        title: "微信文章 B",
+        source: "wechat2rss_qbitai",
+        url: "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2650999999&idx=1&sn=bbb222",
+      },
+    ];
+    const result = dedupByUrl(articles);
+    expect(result).toHaveLength(2);
+    expect(result.map((a) => a.source)).toEqual(["wechat2rss_geekpark", "wechat2rss_qbitai"]);
+  });
+
+  it("still collapses the same WeChat article with tracking params", () => {
+    const articles = [
+      {
+        title: "微信文章 A",
+        source: "wechat2rss_qbitai",
+        url: "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2650999999&idx=1&sn=bbb222&scene=21#wechat_redirect",
+      },
+      {
+        title: "微信文章 A",
+        source: "wechat2rss_qbitai",
+        url: "https://mp.weixin.qq.com/s?__biz=MzA3MzI4MjgzMw==&mid=2650999999&idx=1&sn=bbb222&chksm=deadbeef",
+      },
+    ];
+    const result = dedupByUrl(articles);
+    expect(result).toHaveLength(1);
+  });
+
   it("returns deduped array usable by downstream consumers (S12+S13)", () => {
     // Simulates the pipeline: dedupByUrl → filterChinaAI → classifyTopic → deduplicateTopics
     const articles = [

@@ -199,6 +199,30 @@ describe("healthEntryForSource", () => {
     });
   });
 
+  it("carries the recheck flag only when the run spent a recheck window (#1876)", () => {
+    expect(
+      healthEntryForSource(
+        { name: "weibo_hot" },
+        { count: 0, zeroReason: "zero-results", recheck: true },
+      ),
+    ).toEqual({
+      name: "weibo_hot",
+      count: 0,
+      zeroReason: "zero-results",
+      recheck: true,
+    });
+    expect(
+      healthEntryForSource(
+        { name: "weibo_hot" },
+        { count: 0, zeroReason: "zero-results", recheck: false },
+      ),
+    ).toEqual({
+      name: "weibo_hot",
+      count: 0,
+      zeroReason: "zero-results",
+    });
+  });
+
   it("leaves an existing zero streak untouched", () => {
     let log = updateSourceHealth(null, [{ name: "gnews", count: 0 }], { now: 1000 });
     log = updateSourceHealth(

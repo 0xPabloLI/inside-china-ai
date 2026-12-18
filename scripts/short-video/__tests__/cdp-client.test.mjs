@@ -47,6 +47,7 @@ import {
   ensureCdpProxy,
   CDP_BASE,
   ScriptError,
+  isCdpTransportError,
 } from "../lib/cdp-client.mjs";
 
 // #89 P0: the per-domain rate limiter is unit-tested separately
@@ -357,6 +358,27 @@ describe("evalInTab", () => {
     const err = await evalInTab("tab_123", "return {}").catch((e) => e);
     expect(err).toBeInstanceOf(ScriptError);
     expect(err.message).toContain("Invalid regular expression flags");
+    expect(err.transient).toBe(false);
+  });
+
+  it("marks a proxy eval timeout as a transient ScriptError, not a broken script", async () => {
+    // cdp-proxy answers a timed-out sendCDP with HTTP 500 {error:"CDP 命令超时: Runtime.evaluate"}
+    // — same envelope as a page-script throw, but the script is not at fault.
+    global.fetch.mockResolvedValue(mockFetchResponse({ error: "CDP 命令超时: Runtime.evaluate" }));
+
+    const err = await evalInTab("tab_123", "return []").catch((e) => e);
+    expect(err).toBeInstanceOf(ScriptError);
+    expect(err.transient).toBe(true);
+    expect(err.message).toContain("CDP 命令超时");
+  });
+
+  it("classifies only proxy transport errors as transient", () => {
+    expect(isCdpTransportError("CDP 命令超时: Runtime.evaluate")).toBe(true);
+    expect(isCdpTransportError("WebSocket 未连接")).toBe(true);
+    expect(isCdpTransportError("连接失败")).toBe(true);
+    expect(isCdpTransportError("ReferenceError: foo is not defined")).toBe(false);
+    expect(isCdpTransportError("")).toBe(false);
+    expect(isCdpTransportError(undefined)).toBe(false);
   });
 });
 
