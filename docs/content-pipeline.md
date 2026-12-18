@@ -810,7 +810,7 @@ node scripts/short-video/main.mjs                    # TTS → Remotion 渲染 �
 
 > **BGM 不在 Stage 4 自动添加**。视频先以纯 VO 产出，BGM 在 Stage 5 HITL 确认后通过 `mix-bgm.mjs` 独立混入。
 
-> **每轮交付必开**（用户裁决，2026-10-14）：一轮修改做完、把新版本交回用户时 `open <新 mp4 路径>`，HITL 检查点同样如此。一轮里中间过程重渲几次不用打开，用户要的是「这一轮改完了，看这个」——交付时只给路径等于让用户自己去 output 目录翻版本。
+> **每轮交付走飞书**（用户裁决，2026-12-18；取代 2026-10-14「每轮交付必开」）：一轮修改做完、把新版本交回用户时，成片与 caption 卡由 `feishu-deliver.mjs` 直接发到飞书群（见 Stage 5「成片交付」），HITL 检查点同样如此——每轮 verify PASS 都会自动发送并撤回该 slug 上一版，一轮里的中间重渲也一样。用户就在飞书里看片，不要在本机 `open` 视频文件。
 
 视频制作的技术细节（TTS 引擎、渲染参数、文件位置）见 `docs/video-production-runbook.md`。
 
@@ -867,7 +867,7 @@ node scripts/short-video/verify-video.mjs --tiktok  # 全量合规检查 = MRL-3
 MRL-3 通过后，Agent **暂停**，执行以下步骤：
 
 1. **输出 MRL-3 报告**（verify-video.mjs 合规报告 + 内容补充检查结果）
-2. **输出视频文件路径，并打开该文件**（同 Stage 4「每轮交付必开」）——用户不必自己去翻 output 目录
+2. **确认成片已交付到飞书**（同 Stage 4「每轮交付走飞书」）——`feishu-deliver.mjs` 已把视频与 caption 卡发到飞书群；被跳过或发送失败时，先核对跳过原因与 `FEISHU_CHAT_ID` / `FEISHU_DELIVERY` 配置（`off` 或缺 chat id 时脚本 exit 0 但不发送），再按 Stage 5「成片交付」的手动重发命令补发。不在本机打开视频文件
 3. **输出文章 draft 预览**（文章 markdown 全文）
 4. **输出场景概览表**
 5. **提示用户审阅要点**：实际观看视频检查整体观感、TTS 语音、字幕、视觉动画、Hook/CTA、有无渲染问题、文章内容准确性、脚本叙事合理性
