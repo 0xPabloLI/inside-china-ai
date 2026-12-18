@@ -10,6 +10,7 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
+    "@mediabunny/prores": "1.66.8",
     "@remotion/cli": "4.0.549",
     "@remotion/effects": "4.0.549",
     "@remotion/layout-utils": "4.0.549",

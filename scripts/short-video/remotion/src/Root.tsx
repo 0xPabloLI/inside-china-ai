@@ -1,4 +1,5 @@
 import { Composition, registerRoot } from "remotion";
+import { registerProresDecoder } from "@mediabunny/prores";
 import { ShortVideo } from "./ShortVideo";
 import type { ShortVideoProps } from "./types";
 // Import from the single source of truth in lib/timeline.mjs
@@ -44,4 +45,10 @@ export const RemotionRoot: React.FC = () => {
   );
 };
 
+// WebCodecs has no ProRes decoder; @remotion/media's <Video> refuses a ProRes
+// 4444 clip (a Blender alpha asset, #1852) with "Cannot decode … Apple ProRes …
+// registerProresDecoder() from \"@mediabunny/prores\"" unless the WASM decoder
+// is registered by the entry module before registerRoot(). Registering once
+// here covers every render that enters through Root.tsx.
+registerProresDecoder();
 registerRoot(RemotionRoot);
