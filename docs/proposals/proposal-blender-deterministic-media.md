@@ -101,7 +101,7 @@ Step 1.6（`lib/final-media-gate.mjs`）是硬门：依赖媒体的版式没有 
 - **渲染机不可知**：同一脚本在 M2 Pro 与 Intel i7 上差 12 倍，后者还要 16 小时。必须在 plan 里记录渲染机型号与预估耗时。
 - **GPU 争用**：1080p 渲染占满统一内存，与 T2V、TTS 不能并行。用户已确认可串行排队。
 - **许可**：`mcp-for-blender` 是 GPL-3.0，不 vendor 进仓库；通过命令行调用 Blender 不构成衍生作品（见下节）。
-- **片型腐化**：模板是代码，产品换代/构图改了没人更新就会过期。每个模板需要 owner 与最后验证日期。
+- **片型腐化**：模板是代码，产品换代/构图改了没人更新就会过期。每个模板需要 owner 与最后验证日期；外观漂移自 2026-12-18 起由 `scripts/short-video/__tests__/blender-golden.test.mjs` 的 golden 帧对比守住。
 - **未验证**：TRELLIS（MIT，活跃）在 32GB M2 Pro 上的速度与质量未测。（Remotion 侧 alpha 已于 2026-12-18 smoke，结论见 §9 第 4 条。）
 
 ## 8. GPL-3.0 边界（回答"有什么不能用"）
@@ -115,9 +115,11 @@ Step 1.6（`lib/final-media-gate.mjs`）是硬门：依赖媒体的版式没有 
 ## 9. Next Steps
 
 1. ~~triage 本篇，确认是否接受 `"blender"` 作为 `mediaStrategy` 的一个取值~~ — **已接受（2026-12-14）**；
-2. 落两个模板：`text_sting`（中文文字 + alpha）、`product_turntable`（模板已存在，需固定分辨率/时长契约）；
+2. ~~落两个模板：`text_sting`（中文文字 + alpha）、`product_turntable`（模板已存在，需固定分辨率/时长契约）~~ — **已落（2026-12-18）**：`text_sting` 的默认值收进 skill 的 `templates/text_sting.json`（1080×1920 / 32 spp / alpha / gold / Hiragino Sans GB），`scripts/short-video/lib/blender/render.mjs` 的 still 分支读它当默认、`blender` 块仍可逐项覆盖（skill 无该文件时回落到旧的内置默认 1080x1920 / 32 / 无字体）；`product_turntable.json` 自带 1080×1920 / 24 fps / 6 s / 64 spp，`blender.fps` 与模板不符直接拒绝。**渲染期自检**：`scripts/short-video/__tests__/blender-golden.test.mjs` 用真 Blender 各渲一帧（text_sting 540×960 / 16 spp；product_turntable 走模板的 `--mode preview` 540×960 / 32 spp），与 `scripts/short-video/__tests__/fixtures/blender-golden/` 下两张 golden 帧逐通道比对（同机重复渲染最大差 1/255；阈值 mean |Δ| < 0.25、max ≤ 8；负对照把模板 `lens` 85→86 → mean 1.935 转红），无 Blender / skill 的机器（含 CI）自动 skip，`BLENDER_GOLDEN_UPDATE=1` 刷新 golden；
 3. ~~自动渲染档：`blender.template` → 探测后调用 skill 渲染并落盘 `blender.asset`~~ — **CLI 已落（2026-12-15）**：`scripts/short-video/render-blender.mjs` 按 `blender` 块生成命令并执行（`text_sting` → 单帧 PNG，其余模板 → 帧序列 + ffmpeg 编码），`--dry-run` 只打印命令，已存在的文件不加 `--force` 不动。**仍未接入媒体轨**：渲染需要 Metal/GPU、Blender ≥ 4.2 与中文字体，CI 都没有，所以它是一条人工档，1.5e 依旧只负责挂已存在的文件；
 4. ~~透明 WebM 另行排查，暂以 PNG 序列交付；Remotion 侧 alpha 的 smoke test 仍未做。~~ — **三条透明通道全部验过（2026-12-18，M2 Pro，Remotion / `@remotion/media` 4.0.547 实测、4.0.549 复跑一致；生产入口 `scripts/short-video/remotion/src/Root.tsx` 走 `ShortVideo` composition 的单场景 `mode: "fullscreen"`）**：透明 PNG（540×960 RGBA）走 `<Img>` 透出底层（探针：角点 = 底色，不透明处与原图像素一致 ±2；零依赖）；ProRes 4444 `.mov`（`prores_ks -profile:v 4444 -pix_fmt yuva444p10le` → `yuva444p12le`，alphaextract 0–255）走 `<Video>` 默认报错 `Cannot decode …: it is encoded with Apple ProRes, which WebCodecs does not support natively … registerProresDecoder() from "@mediabunny/prores"`，现已在 `scripts/short-video/remotion/package.json` 加 `@mediabunny/prores` 1.66.8 并在 `scripts/short-video/remotion/src/Root.tsx` 的 `registerRoot()` 前调用 `registerProresDecoder()`——注册后能解且 alpha 保留（同一采样点 = 底色，不透明处 = 原图值），去掉注册即复现报错；透明 WebM（VP9）：由 RGBA PNG 序列 `ffmpeg -framerate 24 -i f_%04d.png -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 -b:v 0 -crf 30 out.webm` 产出（ffprobe 的 `pix_fmt` 仍显示 `yuv420p` 是容器读法，实际 `alpha_mode=1`、alphaextract 0–255），`<Video>` 原生可解、alpha 保留。**透明素材交给 Remotion**：静帧 / 文字贴片给 PNG；动画给 WebM（零依赖）或 ProRes 4444（解码器已注册）。生产入口实测（fullscreen 单场景，底色 `COLOR.canvas` `#0a0a14`）：ProRes / WebM / PNG 三种同一帧角点都是 `[10,10,20]`、不透明处 = 原图文字值（[206,193,168] / [207,193,168] / [207,193,170]）。注意：自带 `registerRoot()` 的 fixture 入口不会继承 `Root.tsx` 的注册。
+
+5. ~~blenderwright 的 `list_assets` / `place_asset` 资产库~~ — **已实测（2026-12-18）**：本机 `list_asset_libraries` 只列出两个库——`Essentials`（Blender 自带，84 个资产全部是 `NODE_GROUP`，`asset_type:"OBJECT"` 为空）与 `User Library`（`~/Documents/Blender/Assets`，目录不存在，`list_assets` 返回空）。`place_asset` 可用（把 Essentials 的 `Array` node group append 进场景，返回 `items: {"Array": "Array"}`），但本机没有产品模型类资产库，进不了片型——产线仍以脚本化几何为准。
 
 ## 10. References
 

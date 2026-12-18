@@ -85,6 +85,77 @@ describe("planSceneRender — still", () => {
   });
 });
 
+describe("planSceneRender — still template defaults", () => {
+  const scene = (block) => ({ id: 3, mediaStrategy: "blender", blender: block });
+  const stillTemplate = (skillDir, json) =>
+    writeFileSync(join(skillDir, "templates/text_sting.json"), JSON.stringify(json));
+
+  it("reads resolution / samples / font / style from templates/text_sting.json", () => {
+    const skillDir = skillFixture();
+    stillTemplate(skillDir, {
+      name: "text_sting",
+      kind: "still",
+      resolution: [1080, 1920],
+      samples: 24,
+      alpha: true,
+      style: "gold",
+      font: "/fonts/test.ttc",
+    });
+    const { plan } = planSceneRender(
+      scene({ asset: "assets/blender/sting.png", template: "text_sting", text: "开源第一" }),
+      { contentDir: content(), skillDir },
+    );
+    const args = plan.steps[0].args;
+    expect(args[args.indexOf("--res") + 1]).toBe("1080x1920");
+    expect(args[args.indexOf("--samples") + 1]).toBe("24");
+    expect(args[args.indexOf("--font") + 1]).toBe("/fonts/test.ttc");
+    expect(args[args.indexOf("--style") + 1]).toBe("gold");
+    expect(args).not.toContain("--opaque");
+  });
+
+  it("lets the declaration override the template defaults", () => {
+    const skillDir = skillFixture();
+    stillTemplate(skillDir, { resolution: [1080, 1920], samples: 24, font: "/fonts/test.ttc" });
+    const { plan } = planSceneRender(
+      scene({
+        asset: "assets/blender/sting.png",
+        template: "text_sting",
+        text: "x",
+        resolution: "540x960",
+        samples: 48,
+        font: "/fonts/override.ttc",
+      }),
+      { contentDir: content(), skillDir },
+    );
+    const args = plan.steps[0].args;
+    expect(args[args.indexOf("--res") + 1]).toBe("540x960");
+    expect(args[args.indexOf("--samples") + 1]).toBe("48");
+    expect(args[args.indexOf("--font") + 1]).toBe("/fonts/override.ttc");
+  });
+
+  it("passes --opaque only when the template says alpha is off", () => {
+    const skillDir = skillFixture();
+    stillTemplate(skillDir, { resolution: [540, 960], samples: 16, alpha: false });
+    const { plan } = planSceneRender(
+      scene({ asset: "assets/blender/sting.png", template: "text_sting", text: "x" }),
+      { contentDir: content(), skillDir },
+    );
+    expect(plan.steps[0].args).toContain("--opaque");
+  });
+
+  it("keeps the old built-in defaults when the skill ships no text_sting.json", () => {
+    const { plan } = planSceneRender(
+      scene({ asset: "assets/blender/sting.png", template: "text_sting", text: "x" }),
+      { contentDir: content(), skillDir: skillFixture() },
+    );
+    const args = plan.steps[0].args;
+    expect(args[args.indexOf("--res") + 1]).toBe("1080x1920");
+    expect(args[args.indexOf("--samples") + 1]).toBe("32");
+    expect(args).not.toContain("--font");
+    expect(args).not.toContain("--style");
+  });
+});
+
 describe("planSceneRender — clip", () => {
   const scene = (block) => ({ id: 7, mediaStrategy: "blender", blender: block });
 

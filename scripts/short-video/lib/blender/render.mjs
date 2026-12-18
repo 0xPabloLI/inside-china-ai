@@ -65,6 +65,33 @@ export function renderKindFor(template) {
   return template === "text_sting" ? "still" : "clip";
 }
 
+/** A template's `[w, h]` (or "WxH") as the builder's `--res` value. */
+function resolutionArg(value) {
+  if (Array.isArray(value) && value.length === 2 && value.every((n) => Number(n) > 0)) {
+    return `${Math.round(value[0])}x${Math.round(value[1])}`;
+  }
+  if (typeof value === "string" && /^\d+x\d+$/i.test(value.trim())) {
+    return value.trim().toLowerCase();
+  }
+  return null;
+}
+
+/**
+ * Defaults of a still template (`templates/<name>.json`) when the skill ships
+ * one. Before `text_sting.json` existed the still branch carried its own
+ * literals, so a skill without the file still renders with the same fallbacks.
+ */
+function readStillTemplate(skillDir, template) {
+  const p = join(skillDir, "templates", `${template}.json`);
+  if (!existsSync(p)) return null;
+  try {
+    const json = JSON.parse(readFileSync(p, "utf8"));
+    return json && typeof json === "object" ? json : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Turn one scene declaration into a render plan.
  *
@@ -92,7 +119,13 @@ export function planSceneRender(scene, opts = {}) {
     if (!text) return { error: "missing `blender.text` — the still template renders a string" };
     const ext = extname(asset).toLowerCase();
     if (ext !== ".png") return { error: `text_sting writes PNG; asset is "${ext}"` };
-    const samples = block.samples ?? 32;
+    // Like a clip template, `templates/text_sting.json` owns the defaults.
+    const defaults = readStillTemplate(skillDir, template) ?? {};
+    const samples = block.samples ?? (Number(defaults.samples) > 0 ? Number(defaults.samples) : 32);
+    const stillRes = res ?? resolutionArg(defaults.resolution) ?? "1080x1920";
+    const font = block.font ?? (typeof defaults.font === "string" ? defaults.font : null);
+    const style = typeof defaults.style === "string" ? defaults.style : null;
+    const opaque = defaults.alpha === false;
     return {
       plan: {
         sceneId: scene.id,
@@ -117,10 +150,12 @@ export function planSceneRender(scene, opts = {}) {
               "--out",
               framesDir,
               "--res",
-              res ?? "1080x1920",
+              stillRes,
               "--samples",
               String(samples),
-              ...(block.font ? ["--font", block.font] : []),
+              ...(font ? ["--font", font] : []),
+              ...(style ? ["--style", style] : []),
+              ...(opaque ? ["--opaque"] : []),
             ],
           },
           // The builder writes `f_0001.png`; the declaration names the final file.

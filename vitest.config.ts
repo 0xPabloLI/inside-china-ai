@@ -44,6 +44,7 @@ const CI_SKIPPED_SUITES = ["scripts/short-video/__tests__/research/**"];
 // removing one.
 const CI_SKIPPED_MACHINE_BOUND = [
   "scripts/short-video/__tests__/audio-diagnostics.test.mjs", // full-build ffmpeg behaviors
+  "scripts/short-video/__tests__/blender-golden.test.mjs", // Blender.app + local skill; skips itself when absent
   "scripts/short-video/__tests__/avatar-card-render.test.mjs", // npx remotion still; runs in `pixel-render` (#1087)
   "scripts/short-video/__tests__/finalize-render.test.mjs", // real-ffmpeg integration asserts runner-specific output
   "scripts/short-video/__tests__/fixed-collision-render.test.mjs", // npx remotion still; runs in `pixel-render` (#1561)
