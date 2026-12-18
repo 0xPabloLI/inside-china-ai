@@ -1,6 +1,6 @@
 # 计算硬件路由：MLX → MPS → Cloud GPU
 
-> **调研日期**：2026-08-13（2026-09-06 更新：加入 MLX 本地优先级 + TTS 硬件路由；2026-12-08 更新：加入 ZeroGPU 短任务档与实测，见 §0 与「Hugging Face ZeroGPU 详细分析」；2026-12-17 更新：补记 SpiderAI / SpiderPool，无免费额度、仅作付费候选项）
+> **调研日期**：2026-08-13（2026-09-06 更新：加入 MLX 本地优先级 + TTS 硬件路由；2026-12-08 更新：加入 ZeroGPU 短任务档与实测，见 §0 与「Hugging Face ZeroGPU 详细分析」；2026-12-17 更新：补记 SpiderAI / SpiderPool，无免费额度、仅作付费候选项；2026-12-18 更新：SpiderAI 已充值，可用 RTX 5090 32GB）
 > **下游票**：#1828
 > **目标**：为 M2 Pro 32GB 上的 AI 推理（TTS、数字人、视频生成）选择成本最低的硬件路径
 > **核心结论**：**MLX 本地优先**（免费 + 最快）→ MPS 本地备选 → **ZeroGPU 当日短任务**（≤60s，5 min/天，过期作废）→ Kaggle 免费 GPU（批量/长任务）→ Modal/AutoDL 付费。绝不在未试本地/Kaggle 的情况下直接用付费云 GPU；ZeroGPU 只用于短任务，不替代 Kaggle 的 30h/周。
@@ -663,11 +663,11 @@ GTX 1080 是 2016 年 Pascal 架构（算力 6.1），8GB GDDR5X：
 | **Colab CLI** | T4 (14.6GB)                  | L4 / A100 / H100      | 12 GB (免费) / 32 GB (Pro) / 52 GB (Pro+) | `colab run --gpu T4`                                        | **T4**（免费）/ L4（Pro）/ A100（Pro+） |
 | **Colab CDP** | T4 (14.6GB)                  | L4 / A100             | 同 Colab                                  | 浏览器 Settings → Accelerator                               | T4                                      |
 | **AutoDL**    | —                            | RTX 3090/4090/A800 等 | 按实例（通常 40-100+ GB）                 | 手动租用                                                    | RTX 4090 (24GB)                         |
-| **SpiderAI (SpiderPool)** | —                 | RTX 5090 32GB（$0.60/GPU/h） | —                                  | 手动租用（USDT 充值）                                      | —（需先充值，未纳入路由）               |
+| **SpiderAI (SpiderPool)** | —                 | RTX 5090 32GB（$0.60/GPU/h） | —                                  | 手动租用（USDT 充值）                                      | 付费候选项（2026-12-18 已充值）          |
 
 > ⚠️ **Kaggle P100 退役公告**（2026-08-18 发现）：Kaggle 将于 **2026 年 9 月 15 日** 退役 P100，届时 P100 自动切换到 T4 x2。之后 Kaggle 只有 T4 x2 和 TPU 可选。详见 [Sunsetting P100 announcement](https://www.kaggle.com/discussions/product-announcements/735239)。
 
-> **SpiderAI / SpiderPool（2026-12-17 注册实测）**：**无免费额度**——新账号 Balance / Credit 均为 $0.00，无注册赠送或优惠券；充值仅 USDT 链上（ERC20 / BEP20 / TRC20，最低 1 USDT）。控制台在架 GPU 实测仅见 RTX 5090 32GB，$0.60/GPU/h；账号上限 8 卡 / 3 实例。账号余额 0、未充值，**不纳入 fallback 路由**，仅作付费候选项；需先充值才能起实例。
+> **SpiderAI / SpiderPool（2026-12-17 注册，2026-12-18 已充值）**：**无免费额度**——新账号 Balance / Credit 均为 $0.00，无注册赠送或优惠券；充值仅 USDT 链上（ERC20 / BEP20 / TRC20，最低 1 USDT）。控制台在架 GPU 实测仅见 RTX 5090 32GB，$0.60/GPU/h；账号上限 8 卡 / 3 实例。2026-12-18 已充值、钱包有可用余额，可直接租 RTX 5090；仍**不纳入 fallback 路由**，作按需付费候选项。
 
 ### 资源优先级（2026-09-05 更新）
 
@@ -688,7 +688,7 @@ GTX 1080 是 2016 年 Pascal 架构（算力 6.1），8GB GDDR5X：
 
 > Cloud Studio 和 Saturn Cloud 已从 GPU pool 移除（Cloud Studio 无免费 GPU；Saturn Cloud 无免费 GPU 且 markup 50%）。详见下方
 > **ModelScope NVIDIA GPU**（36h 一次性）已从主列表移除，因 T4 需求走 Kaggle 更可持续；ModelScope AMD GPU 保留因 192GB 显存独特价值。
-> **SpiderAI / SpiderPool** 不列入主列表：2026-12-17 注册实测无免费额度（Balance / Credit 均为 $0，充值仅 USDT 链上），仅记在上方「可用 GPU 完整清单」作付费候选项。
+> **SpiderAI / SpiderPool** 不列入主列表：2026-12-17 注册实测无免费额度（充值仅 USDT 链上），2026-12-18 已充值，仅记在上方「可用 GPU 完整清单」作付费候选项。
 
 ### Backup 资源（一次性额度，不纳入生产路由）
 
