@@ -71,6 +71,10 @@
 | ajaxhe/xiaolvs-skills                        | 其他（小红书/公众号）     | ✅              | 📋 待评估(安全⚠️)    | ⭐ 双确认点（许可待核）                                     |
 | JimLiu/baoyu-skills (post-to-wechat)         | 其他（公众号发布）        | ✅              | 📖 参考              | ⭐⭐ 官方 `newspic` 字段口径                                |
 | 16Miku/wechat-auto-publishing                | 其他（公众号发布）        | ✅              | 📖 参考              | ⭐ 草稿+通知默认（无 LICENSE）                              |
+| phone-harness                                | 真机自动化（iPhone Mirroring） | ✅ 本地         | 📋 待评估(安全未审)  | ⭐⭐⭐ 最像手搓流程，含 SKILL.md                            |
+| mirroir-mcp                                  | 真机自动化（MCP）         | ✅ 本地         | 📋 待评估(安全未审)  | ⭐⭐⭐ 45 tools + skill 回放                            |
+| iphone-control                               | 真机自动化（bash CLI）    | ✅ 本地         | 📋 待评估(安全未审)  | ⭐⭐ 轻量，read-all.sh 扫列表                          |
+| iphone-mirror-mcp                            | 真机自动化（MCP）         | ✅ 本地         | 📋 待评估(安全未审)  | ⭐⭐ 需 cliclick 才能点按                               |
 | `qoder-checkin`                              | 账号维护（签到）          | ✅ 本地         | ⏸ 已停用            | ⭐ 凭据失效，已移出每日任务                                  |
 | `handwriting`                                | 字体生成                  | ✅ 本地         | ✅ 本机              | ⭐ 备用                                                   |
 | `Douyin_TikTok_Download_API`                 | 素材下载                  | ✅ 本地         | ✅ 本机              | ⭐ 备用                                                   |
@@ -277,6 +281,16 @@
 - **安全审计**：未审计（不安装、不进管线；如本地跑 demo，需先审查其后端对 API key 的使用范围）
 - **调查日期**：2026-08-30
 - **状态**：❌ 不推荐（NC 许可 + 维护趋停滞 + 问题域不匹配），仅作分镜 prompt 结构参考
+
+### iPhone Mirroring 轻量真机自动化 — 4 个候选工具（未审计，待评估）
+
+- **工具**：phone-harness / mirroir-mcp / iphone-control / iphone-mirror-mcp（工具画像见《候选 Skills（通用）》同名条目）
+- **本项目用例**：真机 App 发布、读取手机端活动页、扫三屏话题、发布后回读；不进入自动化链路，不替代 #1183 的长期选型
+- **实测记录**：`docs/research/iphone-mirroring-tools-eval-2026-12.md`（2026-12-07 调研期手动试用；详见 #1183）
+- **本机安装**：`iphone-control/`、`iphone-mirror-mcp/` 见《本机工具统一目录》
+- **安全审计**：未审计（候选，不进入自动化链路；安装前按《评估流程》走审计）
+- **调查日期**：2026-12-07
+- **状态**：📋 待评估（仅工具级初测，未锁组合）
 
 ---
 
@@ -550,7 +564,7 @@ React 前端性能审查              → vercel-labs/agent-skills（待安装�
 | `XHS-Downloader/` | 小红书笔记下载 | Python | 无 git |
 | `social-auto-upload/` | 多平台自动发布 CLI（视频号 / B站 / 抖音等） | `.venv/bin/sau` | 2026-12-08 从 `code/` 迁入；venv 已重建；`publish_*.sh` 的 `SAU_BIN` 已改新路径 |
 
-说明：发布脚本 `publish_channels.sh` 与 `publish_bili.sh` 已指向 `~/tools/social-auto-upload/.venv/bin/sau`，迁移后 `sau --help` 可执行。本机安装只作人工盯屏时的手工兜底，项目层《social-auto-upload — 多平台自动发布》仍记为不采用，两处不矛盾。
+说明：发布脚本 `publish_channels.sh` 与 `publish_bili.sh` 已指向 `~/tools/social-auto-upload/.venv/bin/sau`，迁移后 `sau --help` 可执行。本机安装只作人工盯屏时的手工兜底，项目层《social-auto-upload — 多平台自动发布》仍记为不采用，两处不矛盾。`iphone-control/` 与 `iphone-mirror-mcp/` 是 2026-12-07 调研期手动试用拷贝，未通过安全审计、不进入自动化链路；候选画像与试用结果见《iPhone Mirroring 轻量真机自动化 — 4 个候选工具（未审计，待评估）》。
 
 ## 已集成工具（通用）
 
@@ -1042,6 +1056,62 @@ firecrawl parse ./report.pdf -Q "DeepSeek 的估值是多少？"    # 问答模�
 - **安全审计**：未审计（候选，未安装；安装前按本文件「评估流程」走 skills.sh + SkillSpector + Agent 语义审查）
 - **调查日期**：2026-12-10
 - **状态**：📋 待评估（安全未审）
+
+### phone-harness — 真机 iPhone / Android 自动化 CLI + Agent Skill ⭐⭐⭐
+
+- **分类**：真机自动化（iPhone Mirroring / adb / 云手机）
+- **费用**：免费（MIT；本地使用不收费；Phone Harness Cloud 托管机另计）
+- **仓库**：`https://github.com/phone-harness/phone-harness`
+- **做什么**：把 iPhone Mirroring 窗口变成可编程接口：截图 + Vision OCR + HID 级 CGEvents，支持 tap / swipe / scroll / type / open_app / wait / 滚动收集；同一套 helper 也驱动 Android adb 和云手机
+- **本项目用例**：真机 App 发布、读取手机端活动页、扫三屏话题、发布后回读；适合把「手搓 AXRaise + CGEvent」固化成脚本
+- **用法**：`uv tool install --python 3.12 phone-harness` → `phone-harness doctor` → `phone-harness skill` 注册/阅读 SKILL.md
+- **何时用**：需要跨 iPhone/Android 的统一真机操作接口，且希望有现成的等待、滚动、OCR、重连封装
+- **何时不用**：只需要一次性截图/点击；或当前 macOS 版本的 Vision OCR 与其 pyobjc 依赖不兼容
+- **安全审计**：未审计（候选，未安装；安装前按本文件「评估流程」走 skills.sh + SkillSpector + Agent 语义审查）
+- **调查日期**：2026-12-07
+- **状态**：📋 待评估（安全未审；2026-12-07 手动试用：修掉 macOS 27 OCR 参数问题后 doctor 全绿，screen() 26 个文字框）
+
+### mirroir-mcp — 真机 iPhone 的 MCP server + Skill 回放 ⭐⭐⭐
+
+- **分类**：真机自动化（MCP / iPhone Mirroring）
+- **费用**：免费（Apache-2.0；本地 MCP 不收费；不依赖付费云）
+- **仓库**：`https://github.com/jfarcand/mirroir-mcp`
+- **做什么**：45 个 MCP 工具，tap / type / swipe / 读屏 / 监听；`generate_skill` 把一次操作写成 `SKILL.md`，`mirroir test` 无 LLM 回放；自带 OCR、暂停/重连、只读默认与权限限制
+- **本项目用例**：真机发布流程的「一次探索 → skill → 回放」；比手搓脚本更适合需要稳定复跑的多步任务
+- **用法**：`npx -y mirroir-mcp doctor`；MCP 客户端注册 `npx -y mirroir-mcp`；Skills 文档见仓库
+- **何时用**：需要 MCP 接入、可回放 skill、长期维护的自动化
+- **何时不用**：不想引入 MCP 客户端/服务进程；只需要轻量 CLI
+- **安全审计**：未审计（候选，未安装；安装前按本文件「评估流程」走 skills.sh + SkillSpector + Agent 语义审查）
+- **调查日期**：2026-12-07
+- **状态**：📋 待评估（安全未审；2026-12-07 手动试用：doctor 11 passed / 1 warned，OCR 27 boxes）
+
+### iphone-control — 轻量 bash CLI（iPhone Mirroring）⭐⭐
+
+- **分类**：真机自动化（bash / iPhone Mirroring）
+- **费用**：免费（见仓库 LICENSE；无第三方二进制依赖）
+- **仓库**：`https://github.com/lucid-fabrics/iphone-control`
+- **做什么**：`find / screenshot / tap / swipe / type / home / app-switcher / spotlight / open-app / status / map-apps / registry-*`；`read-all.sh` 独立脚本把滚动列表拼成去重文本；`mcp-server/` 提供 `read_screen(all)`
+- **本项目用例**：快速扫手机端活动页/三屏话题、截图存档、按文本点击；比 MCP 轻，适合一次性脚本
+- **用法**：clone 后 `./iphone-control.sh find` / `screenshot`；扫滚动长列表用 `./read-all.sh`；MCP 包装在 `mcp-server/`
+- **何时用**：想要最短路径的 shell 调用；需要扫长列表时用 `read-all.sh` 或 MCP `read_screen(all)`
+- **何时不用**：需要跨设备/云手机、复杂等待与重连；或需要可回放的 skill 体系
+- **安全审计**：未审计（本机已有安装但未审计；安装位置见《本机工具统一目录》；安装前按本文件「评估流程」走 skills.sh + SkillSpector + Agent 语义审查）
+- **调查日期**：2026-12-07
+- **状态**：📋 待评估（安全未审；2026-12-07 手动试用：find / screenshot / read-all.sh 跑通，24 行跨 3 页）
+
+### iphone-mirror-mcp — iPhone Mirroring 的 MCP server（Swift helper）⭐⭐
+
+- **分类**：真机自动化（MCP / iPhone Mirroring）
+- **费用**：免费（见仓库 LICENSE；本地使用）
+- **仓库**：`https://github.com/NooryA/iphone-mirror-mcp`
+- **做什么**：MCP server + Swift `mirror-ctl`，提供 screenshot / read_screen / tap / swipe / type_text / open_app / doctor；用 normalized 坐标和 OCR，支持多显示器
+- **本项目用例**：需要 MCP 但不想用 mirroir 的完整框架时的轻量替代；读屏/点击原语齐全
+- **用法**：本地 clone 后 `uv sync` → `./scripts/build-native.sh` → `./dist/mirror-ctl doctor`；MCP 客户端以 stdio 指向克隆目录内 run.sh 的绝对路径（位于克隆目录的 scripts/ 下），克隆固定到已验证的 0.3.0 提交 `c24e972d`，审计前不接入、不跟踪可变 main
+- **何时用**：想要 Swift 原生截图/输入、MCP 接口、较少依赖
+- **何时不用**：没有 `cliclick`（点击/滚动/输入会被禁用）；或需要 skill 回放体系
+- **安全审计**：未审计（本机已有安装但未审计；安装位置见《本机工具统一目录》；安装前按本文件「评估流程」走 skills.sh + SkillSpector + Agent 语义审查）
+- **调查日期**：2026-12-07
+- **状态**：📋 待评估（安全未审；2026-12-07 手动试用：screenshot / ocr 跑通，缺 cliclick 输入禁用）
 
 ## 视频 Skill 储备（awesome-claude-video-skills）
 
