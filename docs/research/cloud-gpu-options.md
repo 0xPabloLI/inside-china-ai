@@ -1,9 +1,9 @@
 # 计算硬件路由：MLX → MPS → Cloud GPU
 
-> **调研日期**：2026-08-13（2026-09-06 更新：加入 MLX 本地优先级 + TTS 硬件路由；2026-12-08 更新：加入 ZeroGPU 短任务档与实测，见 §0 与「Hugging Face ZeroGPU 详细分析」；2026-12-17 更新：补记 SpiderAI / SpiderPool，无免费额度、仅作付费候选项；2026-12-18 更新：SpiderAI 已充值，可用 RTX 5090 32GB）
+> **调研日期**：2026-08-13（2026-09-06 更新：加入 MLX 本地优先级 + TTS 硬件路由；2026-12-08 更新：加入 ZeroGPU 短任务档与实测，见 §0 与「Hugging Face ZeroGPU 详细分析」；2026-12-17 更新：补记 SpiderAI / SpiderPool，无免费额度；2026-12-18 更新：SpiderAI 已充值，可用 RTX 5090 32GB，列为付费兜底）
 > **下游票**：#1828
 > **目标**：为 M2 Pro 32GB 上的 AI 推理（TTS、数字人、视频生成）选择成本最低的硬件路径
-> **核心结论**：**MLX 本地优先**（免费 + 最快）→ MPS 本地备选 → **ZeroGPU 当日短任务**（≤60s，5 min/天，过期作废）→ Kaggle 免费 GPU（批量/长任务）→ Modal/AutoDL 付费。绝不在未试本地/Kaggle 的情况下直接用付费云 GPU；ZeroGPU 只用于短任务，不替代 Kaggle 的 30h/周。
+> **核心结论**：**MLX 本地优先**（免费 + 最快）→ MPS 本地备选 → **ZeroGPU 当日短任务**（≤60s，5 min/天，过期作废）→ Kaggle 免费 GPU（批量/长任务）→ Modal/AutoDL 付费（SpiderAI 仅作付费兜底）。绝不在未试本地/Kaggle 的情况下直接用付费云 GPU；ZeroGPU 只用于短任务，不替代 Kaggle 的 30h/周。
 
 ---
 
@@ -27,7 +27,8 @@
 │   └─ Wan2.1: InfiniteTalk (FSDP 双 T4)
 ├─ 5. Modal/AutoDL 付费？ → 按需租用
 │   ├─ Modal T4 ($30/月包干) → L4 → A100
-│   └─ AutoDL RTX 4090 (¥1.88/h) → A800 (¥4.98/h)
+│   ├─ AutoDL RTX 4090 (¥1.88/h) → A800 (¥4.98/h)
+│   └─ 付费兜底: SpiderAI RTX 5090 32GB ($0.60/GPU/h, USDT 余额；仅当前面都不可用)
 └─ 6. 不可跑（需 CUDA 12+ / >80GB VRAM）
     └─ AutoDL A800-80GB 或 Colab Pro+ A100
 ```
@@ -663,13 +664,13 @@ GTX 1080 是 2016 年 Pascal 架构（算力 6.1），8GB GDDR5X：
 | **Colab CLI** | T4 (14.6GB)                  | L4 / A100 / H100      | 12 GB (免费) / 32 GB (Pro) / 52 GB (Pro+) | `colab run --gpu T4`                                        | **T4**（免费）/ L4（Pro）/ A100（Pro+） |
 | **Colab CDP** | T4 (14.6GB)                  | L4 / A100             | 同 Colab                                  | 浏览器 Settings → Accelerator                               | T4                                      |
 | **AutoDL**    | —                            | RTX 3090/4090/A800 等 | 按实例（通常 40-100+ GB）                 | 手动租用                                                    | RTX 4090 (24GB)                         |
-| **SpiderAI (SpiderPool)** | —                 | RTX 5090 32GB（$0.60/GPU/h） | —                                  | 手动租用（USDT 充值）                                      | 付费候选项（2026-12-18 已充值）          |
+| **SpiderAI (SpiderPool)** | —                 | RTX 5090 32GB（$0.60/GPU/h） | —                                  | 手动租用（USDT 充值）                                      | 付费兜底（2026-12-18 已充值）            |
 
 > ⚠️ **Kaggle P100 退役公告**（2026-08-18 发现）：Kaggle 将于 **2026 年 9 月 15 日** 退役 P100，届时 P100 自动切换到 T4 x2。之后 Kaggle 只有 T4 x2 和 TPU 可选。详见 [Sunsetting P100 announcement](https://www.kaggle.com/discussions/product-announcements/735239)。
 
-> **SpiderAI / SpiderPool（2026-12-17 注册，2026-12-18 已充值）**：**无免费额度**——新账号 Balance / Credit 均为 $0.00，无注册赠送或优惠券；充值仅 USDT 链上（ERC20 / BEP20 / TRC20，最低 1 USDT）。控制台在架 GPU 实测仅见 RTX 5090 32GB，$0.60/GPU/h；账号上限 8 卡 / 3 实例。2026-12-18 已充值、钱包有可用余额，可直接租 RTX 5090；仍**不纳入 fallback 路由**，作按需付费候选项。
+> **SpiderAI / SpiderPool（2026-12-17 注册，2026-12-18 已充值）**：**无免费额度**——新账号 Balance / Credit 均为 $0.00，无注册赠送或优惠券；充值仅 USDT 链上（ERC20 / BEP20 / TRC20，最低 1 USDT）。控制台在架 GPU 实测仅见 RTX 5090 32GB，$0.60/GPU/h；账号上限 8 卡 / 3 实例。2026-12-18 已充值、钱包有可用余额；在架仅 RTX 5090 32GB 一种卡且无空闲卡时租不到，**列为付费兜底**（排在 AutoDL 之后，见下方资源优先级表）。
 
-### 资源优先级（2026-09-05 更新）
+### 资源优先级（2026-09-05 更新；2026-12-18 补 SpiderAI 付费兜底）
 
 > **用户指定顺序**（2026-09-07 更新）：Kaggle → AtomGit → Modal → **AMD Radeon Cloud** → ModelScope → 付费平台。理由：Kaggle/AtomGit 额度周期性刷新最可持续；Modal 余额少需省用；**AMD Radeon Cloud credits 可通过开发者活动重复获取**（优于 ModelScope 100h 一次性）；付费平台最后。
 
@@ -685,10 +686,11 @@ GTX 1080 是 2016 年 Pascal 架构（算力 6.1），8GB GDDR5X：
 | 6️⃣     | **Colab CLI (T4)**     | `colab run --gpu T4 script.py`                         | T4 14.6GB        | 不固定，空闲90min                              | 一键运行单脚本          |
 | 7️⃣     | **Lightning AI (L4)**  | Studio + SSH                                           | L4 22.5GB (bf16) | ~8h/月                                         | 16GB 不够时（付费后）   |
 | 8️⃣     | **AutoDL$              | 手动租用                                               | RTX 4090 24GB    | ¥1.88/h                                        | 长时间或 >22.5GB 时     |
+| 9️⃣     | **SpiderAI (SpiderPool)$** | ai.spiderpool.com → Find GPUs 手动租用            | RTX 5090 32GB    | —（USDT 充值，$0.60/GPU/h）                    | 付费兜底（仅当前序都不可用才可租用；在架仅此一种卡，需 32GB 显存且有空闲卡才租得到） |
 
 > Cloud Studio 和 Saturn Cloud 已从 GPU pool 移除（Cloud Studio 无免费 GPU；Saturn Cloud 无免费 GPU 且 markup 50%）。详见下方
 > **ModelScope NVIDIA GPU**（36h 一次性）已从主列表移除，因 T4 需求走 Kaggle 更可持续；ModelScope AMD GPU 保留因 192GB 显存独特价值。
-> **SpiderAI / SpiderPool** 不列入主列表：2026-12-17 注册实测无免费额度（充值仅 USDT 链上），2026-12-18 已充值，仅记在上方「可用 GPU 完整清单」作付费候选项。
+> **SpiderAI / SpiderPool**（9️⃣ 付费兜底，仅排在此表最后）：2026-12-17 注册实测无免费额度（充值仅 USDT 链上），2026-12-18 已充值；仅 RTX 5090 32GB 一种卡，无空闲卡时租不到。
 
 ### Backup 资源（一次性额度，不纳入生产路由）
 
@@ -1077,6 +1079,7 @@ Issue #179 测试 3 个远程 TTS 引擎时直接上 Modal A100-40GB ($2.10/h)�
 5. ModelScope AMD GPU 192GB（100h 一次性）   ← 192GB 大显存一次性验证
 6. Modal L4/A10G/A100（付费，从便宜档开始）  ← 以上都不够时
 7. AutoDL RTX 4090（¥1.88/h）               ← 长时间或付费备选
+8. SpiderAI RTX 5090 32GB（$0.60/GPU/h）     ← 付费兜底（仅排最后）
 ```
 
 **判断标准**：先估算模型显存（参数量 × 2 bytes for fp16 / × 4 for fp32 + 生成缓冲），≤16GB 走 Kaggle；单条 ≤60s 的试听先走 ZeroGPU（§0 第 3 档）；16-64GB 且非 CUDA 优先 AtomGit NPU。
