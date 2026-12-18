@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { main, runStep } from "../render-blender.mjs";
@@ -228,6 +228,69 @@ describe("main", () => {
     expect(code).toBe(1);
     expect(errors.join("\n")).toContain("scene 5");
     expect(errors.join("\n")).toContain("blender.text");
+  });
+
+  it("creates the asset directory before the encoder runs (fresh pack)", async () => {
+    const skillDir = skillFixture();
+    const { root } = pack([
+      {
+        id: 3,
+        mediaStrategy: "blender",
+        blender: { asset: "assets/blender/clip.mp4", template: "product_turntable" },
+      },
+    ]);
+    // A real ffmpeg would fail with exit 254 if the directory were missing, so
+    // record whether it exists at the moment the encoder is invoked.
+    const encoderSawDir = [];
+    const code = await main(
+      ["--content", "pack", "--skill-dir", skillDir, "--blender", "/fake/blender"],
+      {
+        root,
+        log: () => {},
+        error: () => {},
+        run: (step) => {
+          if (step.cmd !== "ffmpeg") return;
+          encoderSawDir.push(existsSync(dirname(step.args.at(-1))));
+        },
+      },
+    );
+    expect(code).toBe(0);
+    expect(encoderSawDir).toEqual([true]);
+  });
+
+  it("reports a directory-creation failure per scene and still renders the next", async () => {
+    const skillDir = skillFixture();
+    const { root, contentDir } = pack([
+      {
+        id: 3,
+        mediaStrategy: "blender",
+        blender: { asset: "assets/blender/clip.mp4", template: "product_turntable" },
+      },
+      {
+        id: 4,
+        mediaStrategy: "blender",
+        blender: { asset: "assets/other/clip.mp4", template: "product_turntable" },
+      },
+    ]);
+    // A file where the asset directory has to go makes mkdirSync throw ENOTDIR.
+    mkdirSync(join(contentDir, "assets"), { recursive: true });
+    writeFileSync(join(contentDir, "assets/blender"), "not a directory");
+    const encoded = [];
+    const errors = [];
+    const code = await main(
+      ["--content", "pack", "--skill-dir", skillDir, "--blender", "/fake/blender"],
+      {
+        root,
+        log: () => {},
+        error: (l) => errors.push(l),
+        run: (step) => {
+          if (step.cmd === "ffmpeg") encoded.push(step.args.at(-1));
+        },
+      },
+    );
+    expect(code).toBe(1);
+    expect(errors.join("\n")).toContain("scene 3");
+    expect(encoded).toEqual([join(contentDir, "assets/other/clip.mp4")]);
   });
 
   it("says nothing needs doing when every asset is present", async () => {

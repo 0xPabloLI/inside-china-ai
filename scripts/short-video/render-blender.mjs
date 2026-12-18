@@ -160,6 +160,20 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
   for (const plan of plans) {
     log(`\n▶ scene ${plan.sceneId} — ${plan.template} (${plan.kind}) → ${plan.asset}`);
     let ok = true;
+    // ffmpeg writes the clip straight to `blender.asset`, so the directory has
+    // to exist before the encoder runs: on a fresh pack it does not, and
+    // ffmpeg says "No such file or directory" (exit 254) only after all 144
+    // frames rendered. The still's `move` step creates its own parent.
+    // Same per-scene catch as a failed step: a path segment occupied by a file
+    // (ENOTDIR) has to be one named error, not an unhandled rejection that
+    // silently skips every later scene.
+    try {
+      if (!args.dryRun) mkdirSync(dirname(plan.absAsset), { recursive: true });
+    } catch (err) {
+      error(`❌ scene ${plan.sceneId}: ${err.message}`);
+      failed += 1;
+      continue;
+    }
     for (const step of plan.steps) {
       const shown =
         blender && step.cmd === "blender"
