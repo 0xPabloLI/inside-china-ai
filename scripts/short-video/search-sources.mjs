@@ -47,6 +47,9 @@
  *
  * --include-paid: enable sources that consume paid API credits (ScrapeCreators, etc.)
  *                 Skipped by default to preserve free quota.
+ * --no-issue-sync: skip the post-run GitHub issue sync for source degradations
+ *                 (attribution loss / quarantined sources). Enabled by default
+ *                 in --trend; env TREND_ISSUE_SYNC=0 also disables it.
  *
  * Requires: Chrome Remote Debugging enabled + CDP proxy at localhost:3456
  *           (international/MCP sources work without CDP via mcp-search-bridge)
@@ -107,6 +110,11 @@ import {
   isQuarantined,
   clearQuarantine,
 } from "./lib/source-health.mjs";
+import {
+  detectTrendSourceIssues,
+  isTrendSourceFindingResolved,
+  syncTrendSourceIssues,
+} from "./lib/source-issue-sync.mjs";
 import {
   deriveChannels,
   classifyChannelRisk,
@@ -182,6 +190,7 @@ const RESEARCH_OUTPUT_PATH = join(OUTPUT_DIR, "research-results.json");
 const CONTENT_DIR = join(__dirname, "content");
 const USED_TOPICS_PATH = join(OUTPUT_DIR, "used-topics.json");
 const PUBLISHED_RECORD_PATH = join(OUTPUT_DIR, "pending-analysis.json");
+const TREND_ISSUE_SYNC_STATE_PATH = join(OUTPUT_DIR, "trend-issue-sync.json");
 
 const PAGE_LOAD_WAIT_MS = 3000;
 
@@ -1408,6 +1417,17 @@ export function buildDiscoveryOutput(articles, failedSources, options) {
 
 // ─── Main ───
 
+/** Count articles per source — funnel evidence for trend source-issue sync. */
+function countArticlesBySource(articles) {
+  const counts = {};
+  for (const article of articles ?? []) {
+    const source = article?.source;
+    if (!source) continue;
+    counts[source] = (counts[source] ?? 0) + 1;
+  }
+  return counts;
+}
+
 async function main() {
   const mode = isResearchMode ? "research" : "trend";
   console.log(`📡 China AI News Source Search — ${mode} mode`);
@@ -1483,6 +1503,9 @@ async function main() {
 
   // Collect from selected sources
   const allArticles = [];
+  // Per-source pre-dedup article counts for trend source-issue detection
+  // (attribution-loss evidence, lib/source-issue-sync.mjs).
+  const collectedBySource = {};
   const failedSources = []; // { name, reason } — issue #97 real failure reasons
   const resultsBySource = {}; // For research mode
 
@@ -1623,6 +1646,7 @@ async function main() {
         }
       }
       const articles = filterRecentTrackedArticles(collectedArticles, source.tracking);
+      collectedBySource[source.name] = articles.length;
       if (
         recordCollectedArticles(searchCache, {
           source: source.name,
@@ -1730,7 +1754,14 @@ async function main() {
 
   // #63: URL-level dedup — eliminate cross-source URL redundancy
   const beforeDedup = allArticles.length;
+  // Pre-URL-dedup China-filter pass per source: attribution-loss detection
+  // (lib/source-issue-sync.mjs) compares this with the final sourceStats, so
+  // a source whose articles all disappear in URL dedup is still caught.
+  const preDedupChinaPassBySource = isResearchMode
+    ? {}
+    : countArticlesBySource(filterChinaAI(allArticles));
   const dedupedArticles = dedupByUrl(allArticles);
+  const urlKeptBySource = isResearchMode ? {} : countArticlesBySource(dedupedArticles);
   allArticles.length = 0;
   allArticles.push(...dedupedArticles);
   const removedCount = beforeDedup - allArticles.length;
@@ -1876,6 +1907,48 @@ async function main() {
       if (topics.length > 3) {
         console.log(`     ... and ${topics.length - 3} more`);
       }
+    }
+  }
+
+  // Auto-file/update GitHub issues for source degradations (2026-12-18):
+  // attribution loss (sources that pass the China filter but contribute 0
+  // refs) and quarantined sources. Enabled by default in trend mode;
+  // --no-issue-sync or TREND_ISSUE_SYNC=0 opts out. Fail-open: a gh failure
+  // must never abort trend discovery.
+  if (!hasFlag("no-issue-sync") && process.env.TREND_ISSUE_SYNC !== "0") {
+    try {
+      const findings = detectTrendSourceIssues({
+        perSource: Object.fromEntries(
+          Object.entries(collectedBySource).map(([name, collected]) => [
+            name,
+            { collected, chinaPass: preDedupChinaPassBySource[name] ?? 0 },
+          ]),
+        ),
+        urlKeptBySource,
+        sourceStats: output.sourceStats,
+        healthLog,
+        zeroResultSources,
+        scrapedAt: output.scrapedAt,
+      });
+      const syncSummary = syncTrendSourceIssues({
+        findings,
+        statePath: TREND_ISSUE_SYNC_STATE_PATH,
+        isResolved: (entry) =>
+          isTrendSourceFindingResolved(entry, {
+            sourceStats: output.sourceStats,
+            healthLog,
+            collectedBySource,
+          }),
+      });
+      const actions =
+        syncSummary.created.length + syncSummary.commented.length + syncSummary.recovered.length;
+      if (actions === 0 && syncSummary.failed.length === 0) {
+        console.log(
+          `\n🎫 Source issue sync: no new actions (${findings.length} current finding(s))`,
+        );
+      }
+    } catch (error) {
+      console.warn(`⚠️  Source issue sync skipped: ${error.message}`);
     }
   }
 }

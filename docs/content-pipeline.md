@@ -30,6 +30,8 @@
 
 **入口 3（无输入）**：`search-sources --trend` → Agent 从 `trending-topics.json` 选话题 → 走入口 2 路线
 
+> **源退化自动建票（2026-12-18）**：trend 运行写出 `trending-topics.json` 后自动检测并同步两类源退化到 GitHub issue——① 归因丢失：某源在 URL 去重前有 ≥3 条通过 `filterChinaAI` 但最终 `sourceStats` 0 条 ref（多个源合并成一张 `[trend] 源归因丢失` 票）；② 隔离源：`source-health.json` 中 `quarantined: true` 的源（按源建 `[trend] <source> 连续 N 轮零结果，已隔离` 票，`pool:*` 除外）。已存在 open 的 `[trend] ...` 票则评论刷新证据而非重开；状态存 `output/trend-issue-sync.json`，同一发现持续时不重复评论，恢复时补恢复评论；`--no-issue-sync` 或 `TREND_ISSUE_SYNC=0` 关闭。`gh` 不可用时 fail-open，不中断 trend。
+
 > **选题报告（#203 + videoFit）**：选话题前先按 `docs/trend-selection-dedup-scoring.md` 的去重、0-10 评分与按类阈值过滤；达到阈值的 topic 再标 `videoFit`（0-5，**按可获取的人物/企业/产品/数据等实体素材潜力计分**，官方 demo/产品页/发布会/人物照/图表/本地实体库都算，不要求已落盘）及 §4 要求的 `assetReady`/`assetEvidence`/`format`/`hook`，并输出 **News-first**（0-10 分降序，同分看 videoFit）和 **Video-ready**（videoFit 降序；入选为 videoFit≥3 且 assetReady=0，表示可备料）两条列表，写到 `scripts/short-video/output/topic-selection.md`。`videoFit` 不折进 0-10 分；生产库存分用 `lib/video-fit.mjs --content <slug>` 复核，判据见该文档 §4/§4.1；`videoFit ≤3` 且证据含官方产品页时必须先跑该文档 §4.2 的页内动态探针（`official-media-probe.mjs`），探到动态才重打分并落 `videofit-rescore-*.md` 审计。
 
 > **Evidence 模块**：`scripts/short-video/lib/research/`（schemas、validators、workspace、brief-builder、claim-auditor、scene-claims）保留但不接入管线。`search-sources.mjs --content-id <slug> --research-run-id <id>` 输出 `discovery.json`。非阻塞审计可通过 `research-pipeline.mjs --audit-only` 手动触发（Issue #61）。
