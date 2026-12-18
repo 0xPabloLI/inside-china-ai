@@ -17,7 +17,7 @@
 
 ### Duration
 
-**DEFAULT: 30-60 seconds.** This is the cross-platform sweet spot — one cut works on YouTube Shorts, TikTok, and Instagram Reels. Only override with an explicit reason from the user. Never exceed 90s (Reels' hard limit).
+**DEFAULT: 30–40s** (user decision 2026-12-03); a single-point news item may use the **20–28s short news cut** (user decision 2026-12-18, #1879); a 45–70s long cut needs `scenePlan.reason`. Never exceed 70s (TikTok cap, `verify-video --tiktok`). Tier table, exact `scenePlan` declarations and writing gates: `docs/content-pipeline.md` → 旁白语速预算；evidence: `docs/research/short-form-video-length-tiers-2026-12.md`.
 
 ### Hook-First Design
 
