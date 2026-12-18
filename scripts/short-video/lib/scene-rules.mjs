@@ -1227,8 +1227,9 @@ export function checkScenePlanJustification(meta, opts = {}) {
   const planWords = Number.isFinite(plan.maxVoiceoverWords) ? plan.maxVoiceoverWords : null;
   const longBySec = planSec !== null && planSec > THRESHOLDS.defaultTargetDurationSec;
   const longByWords = planWords !== null && planWords > THRESHOLDS.maxVoiceoverWords;
+  let rows;
   if (!longBySec && !longByWords) {
-    return [
+    rows = [
       {
         level: "pass",
         category: "Duration",
@@ -1236,33 +1237,51 @@ export function checkScenePlanJustification(meta, opts = {}) {
         detail: `within the short default (≤${THRESHOLDS.defaultTargetDurationSec}s / ≤${THRESHOLDS.maxVoiceoverWords} words)`,
       },
     ];
+  } else {
+    const what = [
+      planSec !== null ? `${planSec}s` : null,
+      planWords !== null ? `${planWords} words` : null,
+    ]
+      .filter(Boolean)
+      .join(" / ");
+    const reason = typeof plan.reason === "string" ? plan.reason.trim() : "";
+    rows =
+      reason.length >= 8
+        ? [
+            {
+              level: "pass",
+              category: "Duration",
+              check: "Short-form default (30–40s)",
+              detail: `long plan ${what} — ${reason}`,
+            },
+          ]
+        : [
+            {
+              level: opts.longForm ? "warn" : "fail",
+              category: "Duration",
+              check: "Short-form default (30–40s)",
+              detail: `scenePlan declares ${what} without scenePlan.reason`,
+              fix: `Cut to the 30–40s default (≤${THRESHOLDS.maxVoiceoverWords} words, ≤${THRESHOLDS.maxScenes} scenes), or keep the long plan and add one sentence meta.scenePlan.reason`,
+            },
+          ];
   }
-  const what = [
-    planSec !== null ? `${planSec}s` : null,
-    planWords !== null ? `${planWords} words` : null,
-  ]
-    .filter(Boolean)
-    .join(" / ");
-  const reason = typeof plan.reason === "string" ? plan.reason.trim() : "";
-  if (reason.length >= 8) {
-    return [
-      {
-        level: "pass",
-        category: "Duration",
-        check: "Short-form default (30–40s)",
-        detail: `long plan ${what} — ${reason}`,
-      },
-    ];
-  }
-  return [
-    {
-      level: opts.longForm ? "warn" : "fail",
+  // A scenePlan is a gate range, not a quota (#1879): minScenes === maxScenes
+  // pins the cut to one scene count — the habit that fixed the 2026-12 packs
+  // at 6 scenes / 40–49s and left no <30s cut in the library. Warn, do not
+  // fail: those packs stay re-auditable, while new ones are told to let the
+  // story spine pick the count from a range.
+  const planMinScenes = Number.isFinite(plan.minScenes) ? plan.minScenes : null;
+  const planMaxScenes = Number.isFinite(plan.maxScenes) ? plan.maxScenes : null;
+  if (planMinScenes !== null && planMaxScenes !== null && planMinScenes === planMaxScenes) {
+    rows.push({
+      level: "warn",
       category: "Duration",
-      check: "Short-form default (30–40s)",
-      detail: `scenePlan declares ${what} without scenePlan.reason`,
-      fix: `Cut to the 30–40s default (≤${THRESHOLDS.maxVoiceoverWords} words, ≤${THRESHOLDS.maxScenes} scenes), or keep the long plan and add one sentence meta.scenePlan.reason`,
-    },
-  ];
+      check: "Scene count plan is a range",
+      detail: `scenePlan locks the cut at ${planMinScenes} scenes (minScenes = maxScenes)`,
+      fix: "Declare a range instead of a single count (single-point brief: 3–4; default: 3–6) and let the story spine pick the scene count",
+    });
+  }
+  return rows;
 }
 
 /** Every voiceover line should be sayable in one breath (<=25 words per sentence) */

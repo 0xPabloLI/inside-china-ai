@@ -56,6 +56,8 @@ Agent 在 Content Pipeline 的 Stage 3 中写或改 scene-data 时按此文档�
 | T-Tell | Tell      | 收尾   | CTA：具体、回扣 Hook                                             |
 
 > 时间列按 60s 片长给出参考比例；实际时长默认按 30–40s 短版缩放（用户裁决 2026-12-03），不填充到 60 秒；45–70s 的长版必须在 `meta.scenePlan` 写 `maxDurationSec` + `reason`，超过 70 秒拆集。S 段的 0-5s 是 **VO 目标带**——实测 VO 可在 4.1–6.6s（成片 clip 另加 0.5s 录制缓冲）；T 段起点跟着 hook VO 结束走，不按表内秒数硬切。
+>
+> **单点快讯短档（2026-12-18，#1879）**：只讲一个结果 + 一个证据 + 一个 takeaway 的新闻，走 **20–28s / 3–4 场 / 50–70 词**（`scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 }`）。这一档只保留 **S（hook）→ A/R（1–2 个事实场）→ T-Tell（CTA）**；不单设 Tease 或 Pattern Interrupt 场。S.T.A.R.T. 五段在这档里是角色标签，不要求五段各占一场。
 
 ### AI Outline 消费映射表
 
@@ -73,9 +75,9 @@ Agent 在 Content Pipeline 的 Stage 3 中写或改 scene-data 时按此文档�
 
 Title 和 Hashtags 直接取用（经过品牌一致性检查后）。默认（未 opt-in）时 Agent 自行按 S.T.A.R.T. 设计。
 
-### Scene 模板（10-12 个 scene）
+### Scene 模板（60s 长版 10-12 个 scene；默认短版取 4–6 场；单点快讯短档取 3–4 场）
 
-以 S.T.A.R.T. 5 段为骨架。每个 scene 填写 `narrativeRole`（声明 S.T.A.R.T. 角色）和 `retentionMechanism`（声明留存机制）。留存机制只在特定 scene 叠加。
+以 S.T.A.R.T. 5 段为骨架。每个 scene 填写 `narrativeRole`（声明 S.T.A.R.T. 角色）和 `retentionMechanism`（声明留存机制）。留存机制只在特定 scene 叠加。默认 30–40s 短版与 20–28s 单点快讯短档不照抄这 10–12 个场次，按故事脊线取需要的场。
 
 **字段说明**：
 

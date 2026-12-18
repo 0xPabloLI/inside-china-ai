@@ -838,6 +838,152 @@ describe("checkScenePlanJustification", () => {
     const results = checkScenePlanJustification({ createdAt: "2026-12-02", scenePlan: longPlan });
     expect(results).toEqual([]);
   });
+
+  // #1879: a scenePlan is a gate range, not a quota. Locking minScenes === maxScenes
+  // is how the 2026-12 packs froze every cut at 6 scenes / 40–49s.
+  it("warns when scenePlan locks the cut at one scene count", () => {
+    const results = checkScenePlanJustification({
+      createdAt: "2026-12-17",
+      scenePlan: {
+        minScenes: 6,
+        maxScenes: 6,
+        maxVoiceoverWords: 108,
+        maxDurationSec: 48,
+        reason: "Six scenes cover the story; the script is 102 words.",
+      },
+    });
+    expect(results[0].level).toBe("pass");
+    const lock = results.find((r) => r.check === "Scene count plan is a range");
+    expect(lock).toBeDefined();
+    expect(lock.level).toBe("warn");
+    expect(lock.detail).toContain("6 scenes");
+    expect(lock.fix).toMatch(/range/i);
+  });
+
+  it("does not warn for an open scene range", () => {
+    const results = checkScenePlanJustification({
+      createdAt: "2026-12-18",
+      scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 },
+    });
+    expect(results.some((r) => r.check === "Scene count plan is a range")).toBe(false);
+  });
+
+  it("keeps the lock warning off packages created before 2026-12-03", () => {
+    const results = checkScenePlanJustification({
+      createdAt: "2026-12-02",
+      scenePlan: { minScenes: 6, maxScenes: 6 },
+    });
+    expect(results).toEqual([]);
+  });
+});
+
+// ── short single-point news tier (#1879) ──
+
+describe("short single-point news tier (#1879)", () => {
+  // A 3–4 scene, ≤70-word, ≤28s cut. Same plan shape the docs now give for a
+  // single-fact breaking-news item.
+  const shortMeta = {
+    createdAt: "2026-12-18",
+    // DeepSeek is a brand, not an acronym — the all-caps hook text ("DEEPSEEK
+    // PAUSED") needs this normal-case mention to clear the acronym gate.
+    keyEntities: { companies: ["DeepSeek"] },
+    scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 },
+  };
+  const shortHook = {
+    id: 1,
+    name: "hook",
+    visualType: "hook",
+    layout: "hero-center",
+    arcRole: "establisher",
+    textPlacement: "full-card",
+    voiceover:
+      "A leaked memo reveals DeepSeek paused its 1.4 billion dollar China AI round, Bloomberg reports.",
+    texts: { hookText: "DEEPSEEK PAUSED", revealText: "$1.4B ROUND" },
+    media: {
+      type: "image",
+      path: "assets/bg.jpg",
+      fit: "cover",
+      source: "test",
+      onScreenLanguage: "none",
+      textKind: "product",
+    },
+  };
+  const shortData = {
+    id: 2,
+    name: "data",
+    visualType: "data",
+    layout: "hero-center",
+    arcRole: "peak",
+    voiceover:
+      "Bloomberg reported China AI spending hit 47 billion in 2024, and DeepSeek confirmed the round was paused.",
+    texts: { stat: "$47B" },
+  };
+  const shortCta = {
+    id: 3,
+    name: "cta",
+    visualType: "cta",
+    layout: "hero-center",
+    arcRole: "release",
+    voiceover: "Follow for more China AI news that matters.",
+    texts: {
+      brand: "CHINA AI NEWS",
+      tagline: "DAILY CHINA AI BRIEFING",
+      action: "FOLLOW FOR MORE",
+    },
+  };
+
+  it("a 3-scene sub-30s pack clears every scene-data gate", () => {
+    const scenes = [shortHook, shortData, shortCta];
+    const words = scenes.reduce((n, s) => n + s.voiceover.trim().split(/\s+/).length, 0);
+    expect(words).toBeLessThanOrEqual(70);
+    const res = runAllSceneDataChecks(scenes, null, { meta: shortMeta });
+    expect(res.fail.map((r) => `${r.check}: ${r.detail}`)).toEqual([]);
+  });
+
+  it("a 4-scene sub-30s pack clears every scene-data gate", () => {
+    const context = {
+      id: 2,
+      name: "context",
+      visualType: "narrative",
+      layout: "media-bottom-bar",
+      arcRole: "initial",
+      textPlacement: "outside-media",
+      voiceover: "Bloomberg reported China AI spending hit 47 billion in 2024.",
+      texts: { company: "CHINA AI", action: "SPENDING HIT $47B", result: "IN 2024" },
+      media: {
+        type: "image",
+        path: "assets/context.jpg",
+        fit: "contain",
+        source: "test",
+        onScreenLanguage: "none",
+        textKind: "product",
+      },
+    };
+    const scenes = [shortHook, context, { ...shortData, id: 3 }, { ...shortCta, id: 4 }];
+    const words = scenes.reduce((n, s) => n + s.voiceover.trim().split(/\s+/).length, 0);
+    expect(words).toBeLessThanOrEqual(70);
+    const res = runAllSceneDataChecks(scenes, null, {
+      meta: shortMeta,
+      // Peak midpoint (5.5+5+3.5)/22 = 63.6% — inside the 35–65% arc band.
+      sceneDurations: [
+        { sceneId: 1, duration: 5.5 },
+        { sceneId: 2, duration: 5 },
+        { sceneId: 3, duration: 7 },
+        { sceneId: 4, duration: 4.5 },
+      ],
+    });
+    expect(res.fail.map((r) => `${r.check}: ${r.detail}`)).toEqual([]);
+  });
+
+  it("enforces the plan's 70-word ceiling for the short tier", () => {
+    const bloated = [
+      shortHook,
+      { ...shortData, voiceover: shortData.voiceover + " " + Array(40).fill("word").join(" ") },
+      shortCta,
+    ];
+    const res = runAllSceneDataChecks(bloated, null, { meta: shortMeta });
+    expect(res.fail.map((r) => r.check)).toContain("Total voiceover words (≤70)");
+  });
 });
 
 // ── runAllSceneDataChecks aggregation (guard strictness) ──

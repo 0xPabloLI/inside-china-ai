@@ -44,9 +44,10 @@ export const meta = {
   // Optional: only when a motion clip cannot open scene 1-2 (#1542).
   // hookVisualPriorityReason: "The demo reveals the payoff; the hook uses its key frame.",
   // Optional: the default is a 30–40s cut (3-6 scenes / 100 words / 40s).
-  // Declare scenePlan only to make a shorter breaking-news cut, or to go
+  // Declare scenePlan only for a single-point short news cut (20–28s) or to go
   // longer — a plan above 40s / 100 words must include a one-sentence reason.
-  // scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 80, maxDurationSec: 35 },
+  // A range is a gate, not a quota: never set minScenes === maxScenes (WARN).
+  // scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 }, // single-point news
   // scenePlan: { minScenes: 5, maxScenes: 7, maxVoiceoverWords: 140, maxDurationSec: 60, reason: "Three-party deal needs a second data beat." },
   // For series:
   // seriesId: "my-series",
