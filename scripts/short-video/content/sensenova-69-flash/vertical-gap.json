@@ -1,0 +1,11 @@
+{
+  "status": "accepted-gap",
+  "reason": "The SenseTime SenseNova 6.9 Flash launch page (https://www.sensetime.com/cn/news/sensenova-6-9-flash-launch-20261214-1902) publishes only 16:9 official demo videos (1920x1080, and one 1280x720); no native vertical official clip or vertical still was published for the launch. The cut uses the official 16:9 clips full-width with contain, without cropping the demos.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-17",
+  "searched": [
+    "https://www.sensetime.com/cn/news/sensenova-6-9-flash-launch-20261214-1902",
+    "https://platform.sensenova.cn/docs",
+    "Official SenseTime launch page video list (11 mp4 files, all 16:9)"
+  ]
+}

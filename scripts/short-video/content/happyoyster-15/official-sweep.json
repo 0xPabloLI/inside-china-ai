@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "happyoyster-15",
+  "sweptAt": "2026-12-18",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://www.happyoyster.cn/gallery",
+      "result": "motion-available",
+      "note": "official-media-probe (static+bundles, 2026-12-18) fetched 12/12 JS chunks and found 5 official demo mp4s on cloud.video.taobao.com: jaguar 0:54, sunkenReef 1:38, sceneSwitch 1:39, eventInstructions 0:14, porcelainDawn 0:52; 5 bound in scenes (scene 1 eventInstructions, scene 2 jaguar, scene 3 sceneSwitch, scene 4 sunkenReef, scene 5 porcelainDawn). Earlier blocked note (2026-12-17) was a static-HTML-only false negative."
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/",
+      "result": "no-coverage",
+      "note": "No official HappyOyster YouTube channel or launch film found in search (checked 2026-12-17)"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://m.weibo.cn/detail/5376441450758570",
+      "result": "blocked",
+      "note": "Weibo launch posts carry a video player; m.weibo.cn returned Sina Visitor System to logged-out requests and the CDP page exposed no mp4/m3u8 source, so no downloadable clip in this pass"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.qbitai.com/2026/12/517377.html",
+      "result": "stills-only",
+      "note": "Quantum Bit article carries the official launch card, 5 demo stills and a GIF demo; no downloadable mp4"
+    }
+  ],
+  "conclusion": "motion-available"
+}

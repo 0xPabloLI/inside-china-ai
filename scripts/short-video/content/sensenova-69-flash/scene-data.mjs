@@ -1,0 +1,197 @@
+// SenseTime SenseNova 6.9 Flash. The spine is one model, three proofs, one number:
+// the official Louvre growth film opens, the Blender-built embodied training
+// ground shows editable 3D worlds, the Code2Video short shows generated video,
+// the API price chart is the data peak, the claims card carries the benchmark
+// and domestic-chip figures, and the CTA closes. All motion clips are cut from
+// the official SenseTime launch page, captured 2026-12-17.
+
+export const scenes = [
+  {
+    id: 1,
+    name: "hook",
+    visualType: "hook",
+    layout: "media-led",
+    hookFamily: "result-first",
+    arcRole: "establisher",
+    narrativeRole: "S",
+    retentionMechanism: "curiosity-gap",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "video",
+      path: "assets/louvre-growth.mp4",
+      source:
+        "SenseTime official launch page: SenseNova 6.9 Flash with Blender, 《卢浮宫》 architectural growth demo, official SenseTime site, captured 2026-12-17",
+      sourceUrl: "https://www.sensetime.com/cn/news/sensenova-6-9-flash-launch-20261214-1902",
+      sourceLang: "zh",
+      onScreenLanguage: "none",
+      textKind: "none",
+      fit: "contain",
+      fullWidth: true,
+      fill: "flat",
+      animation: "none",
+      audioMode: "silent-by-design",
+      videoStartOffsetMs: 0,
+    },
+    voiceover:
+      "SenseTime's new 6.9 Flash builds the Louvre from an empty field.",
+    texts: {
+      badge: "CHINA AI · SENSENOVA 6.9",
+      subject: "TEXT TO 3D",
+      bigNumber: "6.9",
+    },
+  },
+  {
+    id: 2,
+    name: "blender-3d",
+    visualType: "narrative",
+    layout: "media-first",
+    arcRole: "initial",
+    narrativeRole: "T",
+    retentionMechanism: "open-loop",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "video",
+      path: "assets/embodied-training.mp4",
+      source:
+        "SenseTime official launch page: SenseNova 6.9 Flash with Blender, 《具身虚拟训练场》 demo, official SenseTime site, captured 2026-12-17",
+      sourceUrl: "https://www.sensetime.com/cn/news/sensenova-6-9-flash-launch-20261214-1902",
+      sourceLang: "zh",
+      onScreenLanguage: "none",
+      textKind: "none",
+      fit: "contain",
+      fill: "flat",
+      animation: "none",
+      audioMode: "silent-by-design",
+      videoStartOffsetMs: 0,
+    },
+    voiceover:
+      "Paired with Blender, it turns text into editable 3D worlds, including robot training grounds.",
+    texts: {
+      company: "SENSENOVA 6.9 FLASH",
+      result: "TEXT TO 3D",
+    },
+  },
+  {
+    id: 3,
+    name: "code2video",
+    visualType: "narrative",
+    layout: "media-first",
+    arcRole: "initial",
+    narrativeRole: "A",
+    retentionMechanism: "pattern-interrupt",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "video",
+      path: "assets/pelican-fish.mp4",
+      source:
+        "SenseTime official launch page: SenseNova 6.9 Flash Code2Video short 《鹈鹕和小鱼》, official SenseTime site, captured 2026-12-17",
+      sourceUrl: "https://www.sensetime.com/cn/news/sensenova-6-9-flash-launch-20261214-1902",
+      sourceLang: "zh",
+      onScreenLanguage: "none",
+      textKind: "none",
+      fit: "contain",
+      fill: "flat",
+      animation: "none",
+      audioMode: "silent-by-design",
+      videoStartOffsetMs: 0,
+    },
+    voiceover:
+      "It also writes code to make video, like this short of a pelican chasing a fish.",
+    texts: {
+      company: "CODE2VIDEO",
+      result: "CODE TO VIDEO",
+    },
+  },
+  {
+    id: 4,
+    name: "price",
+    visualType: "data",
+    layout: "chart",
+    arcRole: "peak",
+    narrativeRole: "A",
+    retentionMechanism: "data",
+    mediaStrategy: "asset",
+    media: null,
+    voiceover:
+      "SenseTime said the API costs 15 cents per million input tokens, and 60 cents for output.",
+    texts: {
+      label: "API PRICE / 1M TOKENS",
+      subtext: "CACHE HIT $0.015/M · DEC 14",
+      source: "SENSETIME PRICING · DEC 14 2026",
+    },
+    info: {
+      relationship: "magnitude",
+      chart: "column",
+      data: [
+        { label: "INPUT", value: 0.15 },
+        { label: "OUTPUT", value: 0.6 },
+      ],
+      unit: "/M",
+      prefix: "$",
+      decimals: 2,
+      baseline: 0,
+      sort: "none",
+      highlight: "OUTPUT",
+    },
+  },
+  {
+    id: 5,
+    name: "claims",
+    visualType: "narrative",
+    layout: "stacked-cards",
+    arcRole: "initial",
+    narrativeRole: "R",
+    retentionMechanism: "loop-closure",
+    media: null,
+    voiceover:
+      "SenseTime said it leads every model under one trillion parameters on three agent benchmarks. Three Chinese chips already serve it, targeting 80% of inference by the first half of 2027.",
+    texts: {
+      badge: "AGENT BENCHMARKS",
+      company: "SENSETIME SAID",
+      action: "LEADS SUB-1T MODELS",
+      context: "3 CHINA CHIPS SERVING",
+      result: "80% BY 2027",
+      source: "SENSETIME · DEC 14 2026",
+    },
+  },
+  {
+    id: 6,
+    name: "cta",
+    visualType: "cta",
+    layout: "hero-center",
+    arcRole: "release",
+    narrativeRole: "T-Tell",
+    retentionMechanism: "loop-closure",
+    media: null,
+    voiceover: "Follow China AI News for what ships next.",
+    texts: {
+      brand: "CHINA AI NEWS",
+      brandHighlight: "AI",
+      tagline: "15 CENTS PER 1M TOKENS",
+      action: "FOLLOW FOR MORE",
+      topic: "SENSENOVA 6.9 · DEC 2026",
+    },
+  },
+];
+
+export const metadata = {
+  title: "SenseTime SenseNova 6.9 Flash: The Louvre, 3D Worlds and Video for 15 Cents",
+  videoFit: 5,
+  format: "demo-led",
+  description:
+    "SenseTime's new 6.9 Flash builds the Louvre from an empty field.\n\nThe company says it leads sub-1T models on agent benchmarks. API: $0.15 per million input tokens.\nFollow for more China AI news.",
+  commentHook: "Would you trust a model to build a landmark from an empty field?",
+  trendingChecked: true,
+  sources: [
+    "https://www.sensetime.com/cn/news/sensenova-6-9-flash-launch-20261214-1902",
+    "https://www.qbitai.com/2026/12/517454.html",
+    "http://finance.sina.cn/2026-12-15/detail-inkefhin7386284.d.html",
+    "https://platform.sensenova.cn/docs",
+  ],
+};

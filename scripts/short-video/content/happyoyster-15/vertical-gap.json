@@ -1,0 +1,12 @@
+{
+  "status": "accepted-gap",
+  "reason": "No vertical-aspect source exists for HappyOyster 1.5: the five official gallery clips (found in the public JS bundle on 2026-12-18) and the official stills are all 16:9. The re-cut pack uses four of the official clips in contain bands with blur fill on the 9:16 canvas; the 9:16 canvas supplies the copy band.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-17",
+  "searched": [
+    "https://www.happyoyster.cn/gallery",
+    "https://www.happyoyster.com/",
+    "https://www.qbitai.com/2026/12/517377.html",
+    "https://m.weibo.cn/detail/5376441450758570"
+  ]
+}

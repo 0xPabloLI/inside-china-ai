@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "fii-china-ai-investment",
+  "sweptAt": "2026-12-17",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://fii-institute.org/press/global-investment-rises-33-despite-fewer-deals-fii-institutes-capital-in-motion-index-reveals/",
+      "result": "no-coverage",
+      "note": "FII Institute press release for the Capital in Motion Index is text only; no film for this index release"
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/",
+      "result": "no-coverage",
+      "note": "No official video about the Capital in Motion Index China numbers found (checked 2026-12-17)"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://weibo.com/",
+      "result": "no-coverage",
+      "note": "No official Chinese social account for the index; coverage is media reposts of the SCMP story"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.scmp.com/tech/tech-trends/article/3378322/chinas-ai-investment-quadruples-2026-overtakes-finance-top-sector-capital",
+      "result": "stills-only",
+      "note": "SCMP story carries one infographic still (upscaled 2x) and a photo; no video"
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "nvidia-paused-chips",
+  "sweptAt": "2026-12-17",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://nvidianews.nvidia.com/",
+      "result": "no-coverage",
+      "note": "NVIDIA newsroom/blog: no official release on the Dec 15 pause; Reuters and TechCrunch both say Nvidia did not respond to requests for comment"
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/@NVIDIA",
+      "result": "no-coverage",
+      "note": "NVIDIA official YouTube: no video about the Dec 15 China shipment pause (checked 2026-12-17)"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://weibo.com/nvidia",
+      "result": "no-coverage",
+      "note": "NVIDIA official Weibo: no post about the pause"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://nvidianews.nvidia.com/multimedia",
+      "result": "stills-only",
+      "note": "NVIDIA multimedia: product renders and data-center stills only (HGX H100, Eos), no event footage for this report"
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}

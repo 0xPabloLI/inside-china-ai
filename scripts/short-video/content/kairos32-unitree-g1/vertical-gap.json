@@ -1,0 +1,11 @@
+{
+  "status": "accepted-gap",
+  "reason": "The official Kairos 3.2 project page and GitHub README expose only 16:9 MP4 rollouts and 16:9 posters. No native vertical official clip or vertical still was published for this release. The cut uses the official 16:9 rollouts full-width with contain, without cropping the robot action.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-13",
+  "searched": [
+    "https://kairos-agi.github.io/kairos32_website/",
+    "https://github.com/kairos-agi/kairos32",
+    "Official project page gallery and posters"
+  ]
+}

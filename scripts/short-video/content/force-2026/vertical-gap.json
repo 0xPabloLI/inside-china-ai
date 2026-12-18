@@ -1,0 +1,11 @@
+{
+  "status": "accepted-gap",
+  "reason": "The FORCE 2026 official event replay page (https://www.volcengine.com/live/event/force-2612) publishes only 16:9 main-forum and exhibition-tour replays; no native vertical official clip or vertical still was published for the event. The cut uses the official 16:9 replay clips full-width with contain, without cropping the stage or demos.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-17",
+  "searched": [
+    "https://www.volcengine.com/live/event/force-2612",
+    "https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh",
+    "Official FORCE replay page, replays list and live cards"
+  ]
+}

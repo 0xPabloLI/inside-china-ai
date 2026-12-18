@@ -1,0 +1,12 @@
+{
+  "status": "accepted-gap",
+  "reason": "The official Unitree RobotSkills project page (https://hengguo-boop.github.io/unitree_robotskills.github.io/, linked from the official unitreerobotics/unitree_robotskills README) publishes only 16:9 official demo videos (1920x1080). No native vertical official clip or vertical still was found in the repo, the project page or the README. The cut uses the official 16:9 clips full-width with contain (the chess and sandwich clips are cropped only to remove the bottom agent-terminal band), without cropping the robot action.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-17",
+  "searched": [
+    "https://github.com/unitreerobotics/unitree_robotskills",
+    "https://hengguo-boop.github.io/unitree_robotskills.github.io/",
+    "https://api.github.com/repos/hengguo-boop/unitree_robotskills.github.io/contents/assets?ref=main (17 demo mp4 files, all 16:9)",
+    "https://www.youtube.com/watch?v=-fgTYV2K5ZQ (full demo link from README; not reachable from this network)"
+  ]
+}
