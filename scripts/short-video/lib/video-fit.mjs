@@ -9,13 +9,14 @@
 // clips actually used in scenes.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
-import { dirname, extname, join } from "node:path";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mediaRoleOf } from "./media-role.mjs";
 import { evaluateHookMotion } from "./motion-score.mjs";
 import { isCtaScene } from "./scene-kind.mjs";
 
 const VIDEO_FIT_POLICY_DATE = "2026-11-20";
+const UNUSED_MOTION_POLICY_DATE = "2026-12-18";
 const VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".webm", ".m4v"]);
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
 const MIN_VIDEO_WIDTH = 640;
@@ -170,6 +171,44 @@ function sceneHasMedia(scene) {
   return Boolean(scene?.media?.path && scene?.media?.type);
 }
 
+function sameAssetRef(scenePath, assetPath) {
+  const normalize = (value) =>
+    String(value ?? "")
+      .replace(/\\/g, "/")
+      .replace(/^\.?\//, "");
+  const sceneRef = normalize(scenePath);
+  const assetRef = normalize(assetPath);
+  if (!sceneRef || !assetRef) return false;
+  return (
+    sceneRef === assetRef ||
+    assetRef.endsWith(`/${sceneRef}`) ||
+    basename(sceneRef) === basename(assetRef)
+  );
+}
+
+/**
+ * Match the curated motion inventory against the video paths bound in scenes.
+ * A clip is bound when any scene plays it; unused clips are returned by
+ * basename so gate details and `video-fit.mjs --content` read the same names.
+ */
+export function motionClipBinding(inventory = {}, scenes = []) {
+  const videoRefs = new Set(
+    (scenes ?? [])
+      .filter((scene) => scene?.media?.type === "video" && scene?.media?.path)
+      .map((scene) => scene.media.path),
+  );
+  const videos = inventory.videos ?? [];
+  const bound = videos.filter((video) =>
+    [...videoRefs].some((ref) => sameAssetRef(ref, video.path)),
+  );
+  const boundSet = new Set(bound);
+  const unused = videos.filter((video) => !boundSet.has(video));
+  return {
+    boundMotionClipCount: bound.length,
+    unusedMotionClips: unused.map((video) => basename(String(video.path))).sort(),
+  };
+}
+
 function isHook(scene, index) {
   return scene?.visualType === "hook" || index === 0;
 }
@@ -201,6 +240,8 @@ export function evaluateVideoFit({
   const claimed = Number.isInteger(meta.videoFit) ? meta.videoFit : null;
   const policyDate = String(meta.createdAt ?? "");
   const requiresDeclaration = policyDate >= VIDEO_FIT_POLICY_DATE;
+  const unusedMotionGated = policyDate >= UNUSED_MOTION_POLICY_DATE;
+  const binding = motionClipBinding(inventory, scenes);
   const rows = [];
 
   if (claimed === null) {
@@ -241,6 +282,47 @@ export function evaluateVideoFit({
       check: "videoFit claim ≤ measured inventory",
       detail: `declared ${claimed}, but the assets only support ${actual}`,
       fix: "Declare the measured score, or acquire the missing motion/stills before claiming a higher fit.",
+    });
+  }
+
+  {
+    const stillScenes = (scenes ?? []).filter(
+      (scene) =>
+        !isCtaScene(scene) && scene?.media?.type === "image" && Boolean(scene?.media?.path),
+    );
+    const unused = binding.unusedMotionClips;
+    let level = "pass";
+    let detail = "";
+    let fix = "";
+    if (!unusedMotionGated) {
+      detail = `legacy package — unused-motion gate starts ${UNUSED_MOTION_POLICY_DATE}`;
+    } else if (unused.length === 0) {
+      detail = `${binding.boundMotionClipCount} motion clip(s) bound; no asset clip left unused`;
+    } else if (stillScenes.length === 0) {
+      detail = `unused motion clip(s): ${unused.join(", ")}; no non-CTA still scenes`;
+    } else {
+      const unexplained = stillScenes.filter(
+        (scene) => !String(scene.stillInsteadOfVideoReason ?? "").trim(),
+      );
+      if (unexplained.length === 0) {
+        detail =
+          `unused motion clip(s): ${unused.join(", ")}; still scene(s) ` +
+          `${stillScenes.map((scene) => scene.id ?? "?").join(", ")} declare stillInsteadOfVideoReason`;
+      } else {
+        level = "fail";
+        detail =
+          `unused motion clip(s): ${unused.join(", ")}; unexplained non-CTA still scene(s): ` +
+          unexplained.map((scene) => `scene ${scene.id ?? "?"} (${scene.media.path})`).join(", ");
+        fix =
+          "Bind an unused clip to the still scene, or set scene.stillInsteadOfVideoReason " +
+          "explaining the evidence the still carries that motion cannot (chart, data, screenshot detail).";
+      }
+    }
+    rows.push({
+      level,
+      check: "no unused motion clips beside non-CTA stills",
+      detail,
+      fix,
     });
   }
 
@@ -309,7 +391,15 @@ export function evaluateVideoFit({
     });
   }
 
-  return { actual, assetReady, claimed, measured, rows };
+  return {
+    actual,
+    assetReady,
+    claimed,
+    measured,
+    boundMotionClipCount: binding.boundMotionClipCount,
+    unusedMotionClips: binding.unusedMotionClips,
+    rows,
+  };
 }
 
 export function checkVideoFit({ scenes, meta, contentDirAbs, motionScores = {} }) {
@@ -325,15 +415,28 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     process.exit(2);
   }
   const here = dirname(fileURLToPath(import.meta.url));
-  const assetsDir = join(here, "..", "content", content, "assets");
+  const contentDir = resolve(here, "..", "content", content);
+  const assetsDir = join(contentDir, "assets");
   const inventory = scanAssetInventory(assetsDir);
   const measured = scoreVideoFit(inventory);
+  const sceneDataPath = join(contentDir, "scene-data.mjs");
+  let scenes = [];
+  if (existsSync(sceneDataPath)) {
+    try {
+      const mod = await import(pathToFileURL(sceneDataPath).href);
+      scenes = mod.scenes ?? [];
+    } catch {
+      scenes = [];
+    }
+  }
+  const binding = motionClipBinding(inventory, scenes);
   console.log(
     JSON.stringify(
       {
         content,
         assetsDir,
         ...measured,
+        ...binding,
         assetFit: measured.score,
         assetReady: assetReadyFromInventory(inventory),
       },

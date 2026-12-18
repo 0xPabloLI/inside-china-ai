@@ -75,6 +75,7 @@ Before writing scene-data, review this checklist. Every item here will be verifi
 - [ ] **Measure the label with its real letter spacing**: `numberLabel` at 48px with `letterSpacing: 3px` can measure single-line at default spacing and still wrap in render. Measure the actual styled string, not the plain text.
 - [ ] **Subject visibility** (soft check): Can viewers tell WHO this video is about within the first 3 seconds? If the hook text doesn't mention the company name, ensure the company logo + name are large enough (≥60px, white or brand color — not muted gray) to be readable at thumbnail scale
 - [ ] **Motion-first ordering**: If the package binds any motion clip, its first appearance is in scene 1–2 and no still precedes it; or `meta.hookVisualPriorityReason` / `meta.assetOrderReason` explains why it cannot open (#1542, #1621)
+- [ ] **Bind every usable motion clip before a still (2026-12-18, FAIL)**: when `assets/` has an unbound motion clip and a non-CTA scene uses an image, bind the clip or set `scene.stillInsteadOfVideoReason` to the evidence the still carries that motion cannot (chart, data, screenshot/UI detail); `checkVideoFit` fails preflight otherwise. `video-fit.mjs --content <slug>` reports `boundMotionClipCount` / `unusedMotionClips`; rule: `docs/content-pipeline.md` Stage 8d-3
 
 **SEO Keywords**:
 
@@ -169,7 +170,7 @@ Full fill-in-the-blank templates (P1a-P6b): `docs/research/tiktok-hook-patterns-
 
 **Hook-first design**: The first 1 second must be visually striking — bold text, breaking news badge, or large number on screen. The first 3 seconds determine 70% of completion rate; the hook segment itself targets 4.5–5s (`docs/content-pipeline.md` → hook 时长口径). Do not waste the openers on logos or slow fades.
 
-**Motion-first + asset order (#1542, #1621)**: when a pack binds both motion and stills, the moving picture opens the film. The first media scene uses the clip (full, or a 0.5–1.5s teaser when the full cut is too long), no still precedes it, and stills follow as support. Same-claim video evidence beats a still. If the clip cannot open (spoiler / fact mismatch / rights), declare `meta.assetOrderReason` or the legacy `meta.hookVisualPriorityReason`; `checkHookVisualPriority` and `checkAssetOrderPriority` report this as editorial advice only. A pack with no usable video is not forced to move stills and owes no reason.
+**Motion-first + asset order (#1542, #1621)**: when a pack binds both motion and stills, the moving picture opens the film. The first media scene uses the clip (full, or a 0.5–1.5s teaser when the full cut is too long), no still precedes it, and stills follow as support. Same-claim video evidence beats a still. If the clip cannot open (spoiler / fact mismatch / rights), declare `meta.assetOrderReason` or the legacy `meta.hookVisualPriorityReason`; `checkHookVisualPriority` and `checkAssetOrderPriority` report this as editorial advice only. A pack with no usable video is not forced to move stills and owes no reason. Ordering stays advisory; the 2026-12-18 unused-motion gate in the Step 2 checklist is a hard preflight FAIL (`docs/content-pipeline.md` Stage 8d-3).
 
 #### News-spine mode: policy and enforcement stories
 

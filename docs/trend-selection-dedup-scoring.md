@@ -118,6 +118,7 @@ node scripts/short-video/lib/video-fit.mjs --content <slug>   # 打印实测 ass
 - `assetReady` 由实测 `assetFit ≥2` 得出（至少 3 张可用静图，或 1 段 ≥3s 动态 + 2 张静图）；`assetReady=0` 时不能进入渲染。
 - `meta.videoFit` 仍保留为**生产库存分**字段（历史兼容，等价于 `assetFit`），不表示选题潜力。声明高于实测即 preflight FAIL；`2026-11-20` 及之后创建的包没有 `meta.videoFit` 直接 FAIL。
 - `assetFit ≥3` 要求：非 CTA 场次媒体覆盖 ≥60%（图片或视频均可）。`assetFit ≥4` 还要求：hook 有可渲染的 evidence media（`mediaRole:"evidence"`；只有 path 不够，background/card 在 hook 里不渲染，首帧仍是文字）、场景里实际用到 ≥1 段（5 分要求 ≥2 段）动态素材。素材躺在 `assets/` 但没绑进 scene，不算交付。
+- 未绑定动态素材硬门禁（2026-12-18）：`assets/` 里还有未绑定视频、而某个非 CTA 场次用静图时，`checkVideoFit` 直接 FAIL；该静图须写 `scene.stillInsteadOfVideoReason` 说明视频不承载的证据（图表 / 数据 / 截图细节 / 界面细节）。CLI 输出 `boundMotionClipCount` / `unusedMotionClips`；完整规则见 `docs/content-pipeline.md` Stage 8d-3。
 - 开场视觉优先级（#1542）：包内只要绑定了 motion clip，第一段必须出现在 scene 1-2；若第一段视频只在 scene 3+，`checkHookVisualPriority` 只报 editorial WARN。例外写 `meta.hookVisualPriorityReason`（剧透/事实不匹配/版权或原声限制），完整 demo 只在装不下时长时留后段。
 - 素材排序（#1621，2026-11-29）：视频优先于图片、在内容通顺前提下尽量前移；第一个媒体场景优先用动态素材。存在可用视频却在更晚 scene 才首现时，`checkAssetOrderPriority` 只报 editorial WARN 并列出 image-before-video 场次；例外写 `meta.assetOrderReason`，无视频素材的纯数据/纯文字包不判。
 
@@ -188,3 +189,4 @@ Agent 在选话题的回复里贴出两张表，并给出文件路径。
 | 2026-11-16 | videoFit  | 新增 0-5 标注与同分调序                                               | 官方 demo 类选题在同等新闻价值下优先；不改 0-10 阈值                                                                                     |
 | 2026-11-20 | videoFit  | 改为素材库存硬分 + preflight 门禁                                     | 两条已发布视频 3/2 张静图、0 段视频却自称 video fit；改为按落盘素材数量/时长计分，声明高于实测即 FAIL                                    |
 | 2026-11-21 | videoFit  | 选题阶段改为“可获取实体素材潜力分”；新增 `assetReady`/`assetFit` 分层 | 旧口径只认已落盘文件，导致所有新 topic 都是 0、Video-ready 永远为空；选题需要先判断“能不能找到人物/企业/产品/图表素材”，生产再按库存复核 |
+| 2026-12-18 | videoFit  | 新增未绑定动态素材硬门禁                                            | HappyOyster 1.5 的 scene 2 用猫静图而 `jaguar.mp4` 未绑定；scene 1 已有视频，排序 advisory 放行。改为 `checkVideoFit` 对未绑定视频 + 非 CTA 静图 FAIL，静图须写 `stillInsteadOfVideoReason` |

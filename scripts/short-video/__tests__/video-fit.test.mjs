@@ -220,3 +220,105 @@ test("a declared reason clears the videoFit motion warning", () => {
   const hookRow = result.rows.find((row) => row.check.includes("most dynamic"));
   expect(hookRow.level).toBe("pass");
 });
+
+// 2026-12-18 HappyOyster layout: scene 2 kept a cat still while assets/jaguar.mp4
+// sat unbound. Motion-first scoring passed because one clip already opened.
+const happyoysterInventory = {
+  videos: [
+    clip("assets/event-instructions.mp4", 8),
+    clip("assets/scene-switch.mp4", 12),
+    clip("assets/sunken-reef.mp4", 12),
+    clip("assets/porcelain-dawn.mp4", 12),
+    clip("assets/jaguar.mp4", 12),
+  ],
+  images: [
+    still("assets/1.png"),
+    still("assets/2.png"),
+    still("assets/3.png"),
+    still("assets/4.png"),
+    still("assets/5.png"),
+  ],
+};
+const happyoysterScenes = (scene2Media) => [
+  scene(1, "hook", { path: "assets/event-instructions.mp4" }, "evidence"),
+  scene(2, "narrative", scene2Media),
+  scene(3, "narrative", { path: "assets/scene-switch.mp4" }),
+  scene(4, "narrative", { path: "assets/sunken-reef.mp4" }),
+  scene(5, "narrative", { path: "assets/porcelain-dawn.mp4" }),
+  scene(6, "cta"),
+];
+const unusedClipRow = (result) =>
+  result.rows.find((row) => row.check.includes("unused motion clips"));
+
+test("an unused motion clip with an unexplained non-CTA still fails", () => {
+  const result = evaluateVideoFit({
+    inventory: happyoysterInventory,
+    meta: { createdAt: "2026-12-18", videoFit: 5 },
+    scenes: happyoysterScenes({ path: "assets/cat-text.png", type: "image" }),
+  });
+  expect(result.boundMotionClipCount).toBe(4);
+  expect(result.unusedMotionClips).toEqual(["jaguar.mp4"]);
+  const row = unusedClipRow(result);
+  expect(row.level).toBe("fail");
+  expect(row.detail).toContain("jaguar.mp4");
+  expect(row.detail).toContain("scene 2");
+});
+
+test("binding the unused clip to the still scene clears the gate", () => {
+  const result = evaluateVideoFit({
+    inventory: happyoysterInventory,
+    meta: { createdAt: "2026-12-18", videoFit: 5 },
+    scenes: happyoysterScenes({ path: "assets/jaguar.mp4", type: "video" }),
+  });
+  expect(result.boundMotionClipCount).toBe(5);
+  expect(result.unusedMotionClips).toEqual([]);
+  expect(unusedClipRow(result).level).toBe("pass");
+});
+
+test("a still that carries evidence motion cannot explain passes with stillInsteadOfVideoReason", () => {
+  const scenes = happyoysterScenes({ path: "assets/cat-text.png", type: "image" });
+  scenes[1] = {
+    ...scenes[1],
+    stillInsteadOfVideoReason: "The benchmark chart plots numbers no camera footage carries.",
+  };
+  const result = evaluateVideoFit({
+    inventory: happyoysterInventory,
+    meta: { createdAt: "2026-12-18", videoFit: 5 },
+    scenes,
+  });
+  expect(result.unusedMotionClips).toEqual(["jaguar.mp4"]);
+  expect(unusedClipRow(result).level).toBe("pass");
+  expect(unusedClipRow(result).detail).toContain("stillInsteadOfVideoReason");
+});
+
+test("the unused motion clip gate starts on the 2026-12-18 policy date", () => {
+  const result = evaluateVideoFit({
+    inventory: happyoysterInventory,
+    meta: { createdAt: "2026-12-17", videoFit: 5 },
+    scenes: happyoysterScenes({ path: "assets/cat-text.png", type: "image" }),
+  });
+  expect(unusedClipRow(result).level).toBe("pass");
+});
+
+test("absolute asset inventory paths match relative scene media paths", () => {
+  const result = evaluateVideoFit({
+    inventory: {
+      videos: [clip("/tmp/pack/assets/a.mp4", 8), clip("/tmp/pack/assets/b.mp4", 8)],
+      images: [
+        still("/tmp/pack/assets/1.png"),
+        still("/tmp/pack/assets/2.png"),
+        still("/tmp/pack/assets/3.png"),
+        still("/tmp/pack/assets/4.png"),
+      ],
+    },
+    meta: { createdAt: "2026-12-18", videoFit: 5 },
+    scenes: [
+      scene(1, "hook", { path: "assets/a.mp4" }, "evidence"),
+      scene(2, "narrative", { path: "assets/b.mp4" }),
+      scene(3, "narrative", { path: "assets/1.png", type: "image" }),
+      scene(4, "cta"),
+    ],
+  });
+  expect(result.boundMotionClipCount).toBe(2);
+  expect(result.unusedMotionClips).toEqual([]);
+});

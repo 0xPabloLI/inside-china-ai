@@ -512,6 +512,8 @@ hook 之后紧随一张覆盖全部 scene 的预览表。TTS 按 batch 计费—
 
 8d-2. **官方渠道扫描（纯静态图包必须执行，2026-12-14）** — 整包没有 `media.type: "video"` 的 scene 时，先按 `official-site` → `official-youtube` → `official-cn-social` → `press-kit` 四个入口各查一遍，用 `node scripts/short-video/official-sweep.mjs init|record|check --content <dir>` 落 `content/<dir>/official-sweep.json`；`check` 必须 exit 0（preflight 的 `checkOfficialChannelSweep` 是同一份契约）。**不得让 `image_search` / `general_search` 回答「有没有动态」**——它们永远返回静态图，雷鸟 iO+ 就是这样漏掉了发布会直播与 B 站回顾剪辑。官网是 SPA 时先跑 `official-media-probe.mjs --url <页面> --official`（会自动跟 HTML 声明的 script/modulepreload bundle），静态 HTML 0 候选不得写成 `blocked`。规则与文件格式见 `docs/media-asset-management.md` §2「官方渠道扫描优先」。
 
+8d-3. **Motion-first 绑定（2026-12-18 起硬门禁）** — `assets/` 里有可用动态视频时，先把它们绑进非 CTA 场次；静态图只承担视频不承载的证据（图表 / 数据图 / 截图细节 / 界面细节），并在该 scene 写 `stillInsteadOfVideoReason: "<静图独有的信息>"`。`checkVideoFit` 对比库存视频与 scene 绑定：仍有未绑定视频且存在没写理由的非 CTA 静图场次时，preflight 与 render-only 直接 FAIL。理由必须说明静图独有的信息（例如图表数值、文档原文）；「静图里也有控制条或水印」不构成理由，同一画面已有动态视频时静图没有信息增量。排序 advisory `checkAssetOrderPriority` 只看第一段视频是否够早，不检查后续静图；这道门检查整包。`node scripts/short-video/lib/video-fit.mjs --content <slug>` 输出 `boundMotionClipCount` / `unusedMotionClips`；`meta.createdAt < 2026-12-18` 的旧包不追溯。案例：HappyOyster 1.5 的 scene 2 用了带 WASD 控制条的猫截图，而 `assets/jaguar.mp4` 是同样带控制条的动态片段，因 scene 1 已是视频而绕过了排序 advisory。
+
 9. **检查 TikTok Creative Center trending 标签（必须执行）** — 通过 web-access skill 打开 `https://ads.tiktok.com/creative/creativeCenter/trends/hashtag?period=7&region=US`，检查所有类别的 trending 标签。如果发现与视频内容高度相关的 trending 标签，记录到 scene-data 的 `metadata.trendingHashtags` 字段中。`generate-caption.mjs` 会自动将这些标签纳入候选。如果没有相关的 trending 标签（当前常态），在 scene-data 的 metadata 中注明 `trendingChecked: true` 即可。此步骤为**必须执行**（不是可选）。详见 `docs/tiktok/tiktok-best-practices.md` → Hashtag 策略章节。也可用 `node scripts/short-video/snapshot-trending.mjs --keywords "keyword1,keyword2"` 自动执行。
 
    9a. **写 Tag 前跑流量门禁（必须执行，不可静默跳过）** — 顺序固定为「snapshot 检查 → 门禁 → 写标签」，不是并列关系：完成上面的 Creative Center 检查（手动打开页面，或 `snapshot-trending.mjs` 出快照）之后，在把标签定稿写进 `meta.mjs.hashtags`、或交给 `deriveHashtags()` 自动推导之前，必须先跑门禁：
@@ -711,7 +713,7 @@ Hook 是开头的 4.5–5 秒（目标带，见上节「hook 时长口径」）�
 - 全片第一个媒体场景优先用动态素材；若不能用，必须在 `meta.assetOrderReason` 写明原因（spoiler / 事实错位 / 版权 / 动态素材不覆盖该 claim）。
 - 没有可用动态素材的纯数据/纯文字包不强制前移，也不需要写理由（`videoFit = 3` 且无视频素材时静图 hook 合法）。
 
-判定由 `checkAssetOrderPriority` 执行：扫描每个非 CTA 场次的 `media.type` 与 `videoStartOffsetMs`，输出首个媒体场景类型、video 首现 scene 序号与 image-before-video 清单；存在可用视频却在更晚 scene 才首现时给 `move video earlier` 建议。只进 `🧭 Editorial Suggestions`，不进退出码；`meta.assetOrderReason` 或旧的 `meta.hookVisualPriorityReason` 任一可清除。适用增量包，不回溯已发布成片。
+判定由 `checkAssetOrderPriority` 执行：扫描每个非 CTA 场次的 `media.type` 与 `videoStartOffsetMs`，输出首个媒体场景类型、video 首现 scene 序号与 image-before-video 清单；存在可用视频却在更晚 scene 才首现时给 `move video earlier` 建议。只进 `🧭 Editorial Suggestions`，不进退出码；`meta.assetOrderReason` 或旧的 `meta.hookVisualPriorityReason` 任一可清除。适用增量包，不回溯已发布成片。未绑定动态素材而使用静图的整包硬门见 Stage 8d-3。
 
 ### Hook 承诺-画面对账（#1206）
 
