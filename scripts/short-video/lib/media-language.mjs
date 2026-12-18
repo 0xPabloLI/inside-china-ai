@@ -1,20 +1,34 @@
 /**
- * Media language contract (#1712).
+ * Media language contract (#1712, updated 2026-12-18).
  *
  * The page-capture translation path (#1706) only reaches DOM text. A downloaded
- * chart, UI crop, press photo or conference slide carries its language in the
- * pixels, so the renderer cannot translate it and the page-capture receipt
- * cannot see it. This check makes the producer declare what language the
- * picture itself contains, and blocks the two cases that read as a production
- * mistake in an English video:
+ * chart, UI crop, press photo, document page or conference slide carries its
+ * language in the pixels, so the renderer cannot translate it and the
+ * page-capture receipt cannot see it. This check makes the producer declare
+ * what language the picture itself contains.
  *
- *   - Chinese chart / UI: the viewer is asked to read a data surface in a
- *     language the video is not in. There is no documentary excuse; replace it
- *     with the official English source or rebuild the chart in English.
- *   - Chinese slide / event photo without `documentary`: a stage backdrop or
- *     press photo is allowed to stay Chinese, but only as a declared
- *     documentary exception, and the scene must carry English annotation for
- *     the claim and numbers the viewer needs.
+ * English-pack policy (2026-12-18):
+ *
+ *   The test is one question: does the viewer need to READ this Chinese to
+ *   get the information? Text surfaces must be English; product real objects
+ *   keep their Chinese.
+ *
+ *   - Text surfaces (`chart` / `ui` / `slide` / `event-photo`) MUST be
+ *     English. A still (`media.type !== "video"`) with `onScreenLanguage`
+ *     zh / mixed FAILS for every `textKind` except `product`, with no
+ *     documentary exception. Use the official English source, a text-layer
+ *     translated capture (translation.json), or an English rebuild; if none
+ *     is possible, drop the shot.
+ *   - Product real objects (`textKind: "product"`) KEEP their Chinese. A logo,
+ *     silkscreen or nameplate on the product / device / packaging is part of
+ *     the object. A Chinese product still reports a WARN (confirm it is not a
+ *     text surface) and does not fail; keep the whole picture intact and
+ *     never crop or erase the logo. Add an English overlay when the Chinese
+ *     carries a claim the viewer must read.
+ *   - Video footage keeps the #1712 rules: Chinese chart / UI FAILS; a Chinese
+ *     slide / event photo is allowed only as a declared documentary exception
+ *     (`documentary: true` + `documentaryReason`) with English annotation, and
+ *     a Chinese product label in video is a WARN.
  *
  * Legacy scenes that declare none of these fields are left alone. New
  * declarations opt in, and a partial declaration (one half of the pair) is
@@ -96,6 +110,9 @@ export function checkMediaLanguageContract(scenes, { meta = null } = {}) {
     ].some((key) => hasOwn(media, key));
     const hasLanguageField = hasOwn(media, "onScreenLanguage") || hasOwn(media, "textKind");
     const prefix = `Media language contract: Scene ${scene.id}`;
+    // Anything that is not a video clip is a still image for the language
+    // contract (a missing type fails closed as a still).
+    const isStill = media.type !== "video";
 
     if (!declared) {
       if (declarationsRequired) {
@@ -171,7 +188,7 @@ export function checkMediaLanguageContract(scenes, { meta = null } = {}) {
         category: "Media",
         check: `${prefix} documentary is a boolean`,
         detail: `media.documentary must be true or false; got ${shown(media.documentary)} (${typeof media.documentary})`,
-        fix: "Use `documentary: true` only for a slide / event photo that must stay in its original language, or drop the field.",
+        fix: "Use `documentary: true` only for a slide / event photo video that must stay in its original language, or drop the field.",
       });
     }
 
@@ -213,6 +230,16 @@ export function checkMediaLanguageContract(scenes, { meta = null } = {}) {
         check: `${prefix} documentary is limited to slide / event-photo`,
         detail: `documentary:true is not allowed for textKind ${shown(media.textKind)}; charts and UI must use an official English source or be rebuilt in English`,
         fix: "Remove documentary:true and replace the picture, or use textKind slide / event-photo if the picture really is an on-site documentary frame.",
+      });
+    }
+
+    if (media.documentary === true && isStill) {
+      results.push({
+        level: "fail",
+        category: "Media",
+        check: `${prefix} documentary exception is limited to video`,
+        detail: `media.type ${shown(media.type)} cannot carry documentary:true; every static image in an English pack must be English`,
+        fix: "Drop documentary and use an official English source, a text-layer translated capture, or an English rebuild; keep documentary only for a video clip that must stay original.",
       });
     }
 
@@ -278,7 +305,23 @@ export function checkMediaLanguageContract(scenes, { meta = null } = {}) {
     if (!englishPack) continue;
 
     if (media.onScreenLanguage === "zh" || media.onScreenLanguage === "mixed") {
-      if (DATA_TEXT_KINDS.has(media.textKind)) {
+      if (media.textKind === "product") {
+        results.push({
+          level: "warn",
+          category: "Media",
+          check: `${prefix} product real object keeps its Chinese`,
+          detail: `onScreenLanguage ${shown(media.onScreenLanguage)} on a ${isStill ? "still" : "video"} product real-object picture; a logo, silkscreen or device label is part of the product and stays as-is`,
+          fix: "Keep the whole picture intact: do not crop or erase the logo. If the Chinese carries a claim the viewer must read, add an English overlay.",
+        });
+      } else if (isStill) {
+        results.push({
+          level: "fail",
+          category: "Media",
+          check: `${prefix} English pack has no Chinese still text surface`,
+          detail: `onScreenLanguage ${shown(media.onScreenLanguage)} on a still ${shown(media.textKind)} image; text surfaces in an English pack must be English (a product real object uses textKind "product" and stays intact)`,
+          fix: "Use the official English source, a text-layer translated capture (translation.json), or rebuild the graphic in English; if none is possible, drop the shot. Never crop a logo or other real object to dodge this check.",
+        });
+      } else if (DATA_TEXT_KINDS.has(media.textKind)) {
         results.push({
           level: "fail",
           category: "Media",
@@ -304,14 +347,6 @@ export function checkMediaLanguageContract(scenes, { meta = null } = {}) {
             fix: "Add or verify the English lower-third / side panel; translate the numbers the viewer needs, or rebuild the slide as an English summary card.",
           });
         }
-      } else if (media.textKind === "product") {
-        results.push({
-          level: "warn",
-          category: "Media",
-          check: `${prefix} Chinese text on a product picture is intentional`,
-          detail: `onScreenLanguage ${shown(media.onScreenLanguage)} on a product picture; packaging or a device label may be part of the evidence`,
-          fix: "Keep it only if the Chinese label is the product itself; otherwise crop to the product or use a language-neutral official still.",
-        });
       }
     }
 

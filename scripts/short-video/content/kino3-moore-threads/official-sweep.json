@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "kino3-moore-threads",
+  "sweptAt": "2026-12-17",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://www.mthreads.com/product/S5000",
+      "result": "stills-only",
+      "note": "mthreads.com S5000 product page carries the official module renders and spec images only; no film about the Kino 3.0 post-training run"
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/",
+      "result": "no-coverage",
+      "note": "No official video from Moore Threads or Xuanjia about the Kino 3.0 post-training validation (checked 2026-12-17)"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://weibo.com/",
+      "result": "no-coverage",
+      "note": "Coverage is text press releases and stills reposted by media; no official motion clip of the run"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.nxrte.com/zixun/73878.html",
+      "result": "stills-only",
+      "note": "Joint release carried as text with the before/after comparison stills only"
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}

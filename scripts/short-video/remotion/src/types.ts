@@ -129,13 +129,13 @@ export interface MediaField {
    * declaration fails preflight because nothing downstream can use it.
    */
   onScreenLanguage?: "en" | "zh" | "none" | "mixed";
-  /** #1712: the visual surface the language sits on. `chart` / `ui` never qualify for the documentary exception. */
+  /** #1712: the visual surface the language sits on. `chart` / `ui` never qualify for the documentary exception. `product` is a product real object (the product / device / packaging itself, including its logo, silkscreen or nameplate) — Chinese stays and must never be cropped out. */
   textKind?: "ui" | "chart" | "slide" | "event-photo" | "product" | "none";
   /** #1712: language of the source page / asset, before any translation or crop. */
   sourceLang?: "en" | "zh" | "other" | "unknown";
   /** #1712: public URL proving where the asset came from (source ladder audit). */
   sourceUrl?: string;
-  /** #1712: retain an original-language slide / event photo as documentary evidence. Requires `documentaryReason` and English annotation. */
+  /** #1712 (refined 2026-12-18): retain an original-language slide / event-photo VIDEO as documentary evidence. Video only — in English packs every text-surface still (chart / UI / slide / event-photo) must be English; real-world product pictures keep their Chinese logo intact. Requires `documentaryReason` and English annotation. */
   documentary?: boolean;
   /** #1712: why the original-language frame is retained; required when `documentary` is true. */
   documentaryReason?: string;

@@ -1,0 +1,175 @@
+// Unitree parks up to 3.5B yuan of idle IPO proceeds in cash management
+// (Announcement 2026-008, Dec 15 2026; Guancha.cn report Dec 16 2026).
+// Stills-only explainer: the official humanoid render opens the hook, the
+// filing's first page backs the 3.5B / 59% line, allowed products are a
+// stacked card, the 1.45x raise is the peak card, the project table backs
+// the 2-3 year build cycle, then CTA.
+
+export const scenes = [
+  {
+    id: 1,
+    name: "hook",
+    visualType: "hook",
+    layout: "media-led",
+    hookFamily: "result-first",
+    arcRole: "establisher",
+    narrativeRole: "S",
+    retentionMechanism: "curiosity-gap",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "image",
+      path: "assets/unitree-humanoid.jpg",
+      source: "Unitree official site — humanoid robot banner (unitree.com, 3840x2160)",
+      sourceUrl: "https://www.unitree.com/",
+      sourceLang: "en",
+      onScreenLanguage: "none",
+      textKind: "none",
+      fit: "contain",
+      fullWidth: true,
+      cropFocus: { x: 0.5, y: 0.5 },
+      animation: "ken-burns",
+      upscale: false,
+    },
+    voiceover: "Unitree wants to put up to 520 million dollars of its IPO cash into bank deposits.",
+    texts: {
+      badge: "CHINA AI · ROBOTICS",
+      subject: "$520M ON DEPOSIT",
+      bigNumber: "59%",
+    },
+  },
+  {
+    id: 2,
+    name: "the-filing",
+    visualType: "narrative",
+    layout: "media-bottom-bar",
+    arcRole: "initial",
+    narrativeRole: "T",
+    retentionMechanism: "open-loop",
+    mediaStrategy: "asset",
+    mediaRole: "background",
+    textPlacement: "outside-media",
+    media: {
+      type: "image",
+      path: "assets/filing-summary-en.png",
+      source:
+        "English summary card rebuilt from Unitree announcement 2026-008 page 1, figures via Guancha.cn (translation view, 1600x900)",
+      sourceUrl: "https://www.guancha.cn/CaiJing/2026_12_16_912661.shtml",
+      sourceLang: "zh",
+      onScreenLanguage: "en",
+      textKind: "slide",
+      fit: "contain",
+      animation: "ken-burns",
+      upscale: false,
+    },
+    voiceover:
+      "A December 15 filing announced that Unitree will park idle proceeds in principal-protected cash products. That is about 59 percent of its 880 million dollars in net proceeds.",
+    texts: {
+      company: "UNITREE FILING",
+      action: "CASH MANAGEMENT",
+      result: "UP TO $520M",
+    },
+  },
+  {
+    id: 3,
+    name: "allowed-products",
+    visualType: "narrative",
+    layout: "stacked-cards",
+    arcRole: "initial",
+    narrativeRole: "A",
+    retentionMechanism: "curiosity-gap",
+    media: null,
+    voiceover:
+      "The filing lists time deposits, structured deposits and large certificates of deposit, all under twelve months.",
+    texts: {
+      badge: "WHAT IT CAN BUY",
+      company: "ALLOWED PRODUCTS",
+      action: "TIME DEPOSITS",
+      context: "STRUCTURED · CERTIFICATES OF DEPOSIT",
+      result: "12-MONTH MAX",
+      source: "UNITREE FILING · DEC 15 2026",
+    },
+  },
+  {
+    id: 4,
+    name: "how-much-it-raised",
+    visualType: "narrative",
+    layout: "stacked-cards",
+    arcRole: "peak",
+    narrativeRole: "A",
+    retentionMechanism: "curiosity-gap",
+    media: null,
+    voiceover:
+      "Unitree listed in August and raised 910 million dollars, 45 percent more than planned.",
+    texts: {
+      badge: "HOW MUCH IT RAISED",
+      company: "UNITREE · STAR MARKET",
+      action: "$910M RAISED",
+      context: "PLANNED $630M · NET $880M",
+      result: "1.45X THE PLAN",
+      source: "UNITREE FILING · AUG 2026",
+    },
+  },
+  {
+    id: 5,
+    name: "two-to-three-years",
+    visualType: "narrative",
+    layout: "media-bottom-bar",
+    arcRole: "initial",
+    narrativeRole: "R",
+    retentionMechanism: "loop-closure",
+    mediaStrategy: "asset",
+    mediaRole: "background",
+    textPlacement: "outside-media",
+    media: {
+      type: "image",
+      path: "assets/project-table-en.png",
+      source:
+        "English summary table rebuilt from the Unitree announcement 2026-008 four-project table, figures via Guancha.cn (translation view, 1600x900)",
+      sourceUrl: "https://www.guancha.cn/CaiJing/2026_12_16_912661.shtml",
+      sourceLang: "zh",
+      onScreenLanguage: "en",
+      textKind: "slide",
+      fit: "contain",
+      animation: "ken-burns",
+      upscale: false,
+    },
+    voiceover:
+      "Unitree said its four robot projects take two to three years, so the cash is only temporarily idle.",
+    texts: {
+      company: "4 ROBOT PROJECTS",
+      action: "2-3 YEAR BUILD",
+      result: "ONLY IDLE FOR NOW",
+    },
+  },
+  {
+    id: 6,
+    name: "cta",
+    visualType: "cta",
+    layout: "hero-center",
+    arcRole: "release",
+    narrativeRole: "T-Tell",
+    retentionMechanism: "loop-closure",
+    media: null,
+    voiceover: "It's a ceiling, not a spending plan. Follow China AI News for the next filing.",
+    texts: {
+      brand: "CHINA AI NEWS",
+      brandHighlight: "AI",
+      tagline: "A CEILING, NOT A PLAN",
+      action: "FOLLOW FOR MORE",
+      topic: "UNITREE · DEC 2026",
+    },
+  },
+];
+
+export const metadata = {
+  title: "Unitree Puts Up to $520 Million of Its IPO Cash Into Bank Deposits",
+  videoFit: 3,
+  format: "explainer",
+  description:
+    "Unitree will park up to $520 million of idle IPO proceeds in principal-protected cash products.\n\nThat is about 59% of its net raise. The company says the money is only temporarily idle.",
+  commentHook: "Should a just-listed robot company keep this much cash in deposits?",
+  trendingChecked: true,
+  sources: ["https://www.guancha.cn/CaiJing/2026_12_16_912661.shtml", "https://www.unitree.com/"],
+};

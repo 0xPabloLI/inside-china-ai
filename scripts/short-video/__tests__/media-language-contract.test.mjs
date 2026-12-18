@@ -61,42 +61,112 @@ describe("media language contract (#1712)", () => {
 
   it("FAILS a Chinese chart in an English pack, even with documentary:true", () => {
     const results = run({
-      type: "image",
-      path: "assets/chart.png",
+      type: "video",
+      path: "assets/chart.mp4",
       onScreenLanguage: "zh",
       textKind: "chart",
       sourceLang: "zh",
+      sourceUrl: "https://example.com/chart",
       documentary: true,
       documentaryReason: "It is a chart from the article.",
     });
     expect(failures(results).length).toBeGreaterThan(0);
     expect(text(results)).toContain("documentary:true is not allowed");
+    expect(text(results)).toContain("no Chinese chart / UI");
   });
 
-  it("FAILS a Chinese UI crop in an English pack", () => {
+  it("FAILS a Chinese UI video clip in an English pack", () => {
     const results = run({
-      type: "image",
-      path: "assets/ui.jpg",
+      type: "video",
+      path: "assets/ui.mp4",
       onScreenLanguage: "zh",
       textKind: "ui",
     });
     expect(text(results)).toContain("no Chinese chart / UI");
   });
 
-  it("FAILS a Chinese slide without documentary:true", () => {
+  it("FAILS a Chinese slide still image even when declared documentary", () => {
     const results = run({
       type: "image",
       path: "assets/stage.jpg",
+      onScreenLanguage: "zh",
+      textKind: "slide",
+      sourceLang: "zh",
+      sourceUrl: "https://example.com/event",
+      documentary: true,
+      documentaryReason: "On-site backdrop; no official English version.",
+    });
+    expect(text(results)).toContain("no Chinese still text surface");
+    expect(text(results)).toContain("documentary exception is limited to video");
+  });
+
+  it("FAILS a mixed-language event-photo still image", () => {
+    const results = run({
+      type: "image",
+      path: "assets/stage.jpg",
+      onScreenLanguage: "mixed",
+      textKind: "event-photo",
+      sourceLang: "zh",
+      sourceUrl: "https://example.com/event",
+    });
+    expect(text(results)).toContain("no Chinese still text surface");
+  });
+
+  it("WARNs but does not fail a Chinese logo on a product real-object still", () => {
+    const results = run({
+      type: "image",
+      path: "assets/product.jpg",
+      onScreenLanguage: "zh",
+      textKind: "product",
+      sourceLang: "zh",
+      sourceUrl: "https://example.com/product",
+    });
+    expect(failures(results)).toHaveLength(0);
+    expect(warnings(results)).toHaveLength(1);
+    expect(text(results)).toContain("product real object keeps its Chinese");
+    expect(text(results)).toContain("part of the product and stays as-is");
+  });
+
+  it("PASSes an English rebuilt chart still", () => {
+    const results = run({
+      type: "image",
+      path: "assets/chart-en.png",
+      onScreenLanguage: "en",
+      textKind: "chart",
+      sourceLang: "en",
+      sourceUrl: "https://example.com/chart",
+    });
+    expect(failures(results)).toHaveLength(0);
+    expect(warnings(results)).toHaveLength(0);
+  });
+
+  it("WARNs on a Chinese logo in a product real-object video clip", () => {
+    const results = run({
+      type: "video",
+      path: "assets/product.mp4",
+      onScreenLanguage: "zh",
+      textKind: "product",
+      sourceLang: "zh",
+    });
+    expect(failures(results)).toHaveLength(0);
+    expect(warnings(results)).toHaveLength(1);
+    expect(text(results)).toContain("product real object keeps its Chinese");
+  });
+
+  it("FAILS a Chinese slide video without documentary:true", () => {
+    const results = run({
+      type: "video",
+      path: "assets/stage.mp4",
       onScreenLanguage: "zh",
       textKind: "slide",
     });
     expect(text(results)).toContain("declared documentary exception");
   });
 
-  it("WARNs on a Chinese slide retained as documentary with a reason", () => {
+  it("WARNs on a Chinese slide video retained as documentary with a reason", () => {
     const results = run({
-      type: "image",
-      path: "assets/stage.jpg",
+      type: "video",
+      path: "assets/stage.mp4",
       onScreenLanguage: "zh",
       textKind: "slide",
       sourceLang: "zh",
@@ -109,10 +179,10 @@ describe("media language contract (#1712)", () => {
     expect(text(results)).toContain("English overlay");
   });
 
-  it("WARNs on a mixed-language documentary slide", () => {
+  it("WARNs on a mixed-language documentary event-photo video", () => {
     const results = run({
-      type: "image",
-      path: "assets/stage.jpg",
+      type: "video",
+      path: "assets/stage.mp4",
       onScreenLanguage: "mixed",
       textKind: "event-photo",
       sourceLang: "zh",
@@ -126,8 +196,8 @@ describe("media language contract (#1712)", () => {
 
   it("FAILS documentary:true without a reason", () => {
     const results = run({
-      type: "image",
-      path: "assets/stage.jpg",
+      type: "video",
+      path: "assets/stage.mp4",
       onScreenLanguage: "zh",
       textKind: "slide",
       documentary: true,
@@ -137,8 +207,8 @@ describe("media language contract (#1712)", () => {
 
   it("FAILS documentaryReason without documentary:true", () => {
     const results = run({
-      type: "image",
-      path: "assets/stage.jpg",
+      type: "video",
+      path: "assets/stage.mp4",
       onScreenLanguage: "zh",
       textKind: "slide",
       documentaryReason: "A reason without the marker.",

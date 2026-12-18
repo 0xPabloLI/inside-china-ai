@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "unitree-35b-cash",
+  "sweptAt": "2026-12-17",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://www.unitree.com/",
+      "result": "no-coverage",
+      "note": "unitree.com product site carries robot renders and product pages only; the Dec 15 cash-management announcement (2026-008) is an SSE STAR Market filing, not covered on the official site"
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/",
+      "result": "no-coverage",
+      "note": "No official video from Unitree or the exchange about the cash-management filing (checked 2026-12-17)"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://weibo.com/",
+      "result": "no-coverage",
+      "note": "Unitree's Chinese social channels post product videos, not the filing; coverage of the 3.5B announcement is media reposts"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.guancha.cn/CaiJing/2026_12_16_912661.shtml",
+      "result": "stills-only",
+      "note": "Guancha.cn article carries the filing page screenshot and the four-project table only; no video"
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}
