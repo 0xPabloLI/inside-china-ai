@@ -75,7 +75,7 @@ Before writing scene-data, review this checklist. Every item here will be verifi
 - [ ] **Measure the label with its real letter spacing**: `numberLabel` at 48px with `letterSpacing: 3px` can measure single-line at default spacing and still wrap in render. Measure the actual styled string, not the plain text.
 - [ ] **Subject visibility** (soft check): Can viewers tell WHO this video is about within the first 3 seconds? If the hook text doesn't mention the company name, ensure the company logo + name are large enough (≥60px, white or brand color — not muted gray) to be readable at thumbnail scale
 - [ ] **Motion-first ordering**: If the package binds any motion clip, its first appearance is in scene 1–2 and no still precedes it; or `meta.hookVisualPriorityReason` / `meta.assetOrderReason` explains why it cannot open (#1542, #1621)
-- [ ] **Bind every usable motion clip before a still (2026-12-18, FAIL)**: when `assets/` has an unbound motion clip and a non-CTA scene uses an image, bind the clip or set `scene.stillInsteadOfVideoReason` to the evidence the still carries that motion cannot (chart, data, screenshot/UI detail); `checkVideoFit` fails preflight otherwise. `video-fit.mjs --content <slug>` reports `boundMotionClipCount` / `unusedMotionClips`; rule: `docs/content-pipeline.md` Stage 8d-3
+- [ ] **Bind every usable motion clip before a still (2026-12-18, FAIL)**: when `assets/` has an unbound motion clip and a non-CTA scene uses an image, bind the clip or set `scene.stillInsteadOfVideoReason` to the evidence the still carries that motion cannot (chart, data, screenshot/UI detail); `checkVideoFit` fails preflight otherwise. While writing scene-data, run `node scripts/short-video/lib/video-fit.mjs --content <slug> --check` and clear it before leaving this step; rule: `docs/content-pipeline.md` Stage 8d-3
 
 **SEO Keywords**:
 
@@ -259,7 +259,7 @@ SLOT_WIDTH=744 node scripts/short-video/measure-text-width.mjs 'EXTREME TESTING.
 
 A `WRAPS` verdict is only fatal where the container has room for one line. `media-bottom-bar`'s three rows are that case; elsewhere `SLOT_DEFAULTS.maxLines` is 2 and a two-line field is fine (the hook's `source` and the context card's `title` both ship wrapped). Sizes and weights per field are in `SLOT_FIELDS`; the slot width per template is in `MEASURED_MAX_WIDTH` (`lib/text-slots.mjs`).
 
-**Completion criterion**: scene-data.mjs is valid JS, every scene has `id`, `voiceover`, `texts`, total estimated duration lands in the package band (default 30–40s; short news cut 20–28s with its declared `scenePlan`; a longer cut must declare `scenePlan.reason`; ≤70s per part), and every `media-bottom-bar` field measures one line.
+**Completion criterion**: scene-data.mjs is valid JS, every scene has `id`, `voiceover`, `texts`, total estimated duration lands in the package band (default 30–40s; short news cut 20–28s with its declared `scenePlan`; a longer cut must declare `scenePlan.reason`; ≤70s per part), every `media-bottom-bar` field measures one line, and `node scripts/short-video/lib/video-fit.mjs --content <slug> --check` exits 0 (every usable motion clip bound, or each still carries `stillInsteadOfVideoReason`).
 
 #### Media pages: one picture, 1–2 lines
 

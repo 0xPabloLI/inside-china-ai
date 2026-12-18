@@ -410,8 +410,9 @@ export function checkVideoFit({ scenes, meta, contentDirAbs, motionScores = {} }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const contentIndex = process.argv.indexOf("--content");
   const content = contentIndex >= 0 ? process.argv[contentIndex + 1] : null;
+  const check = process.argv.includes("--check");
   if (!content) {
-    console.error("Usage: node scripts/short-video/lib/video-fit.mjs --content <slug>");
+    console.error("Usage: node scripts/short-video/lib/video-fit.mjs --content <slug> [--check]");
     process.exit(2);
   }
   const here = dirname(fileURLToPath(import.meta.url));
@@ -429,7 +430,20 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       scenes = [];
     }
   }
+  const metaPath = join(contentDir, "meta.mjs");
+  let meta = {};
+  if (existsSync(metaPath)) {
+    try {
+      const mod = await import(pathToFileURL(metaPath).href);
+      meta = mod.meta ?? mod.default?.meta ?? mod.default ?? {};
+    } catch {
+      meta = {};
+    }
+  }
   const binding = motionClipBinding(inventory, scenes);
+  const bindingGate = evaluateVideoFit({ inventory, meta, scenes }).rows.find(
+    (row) => row.check === "no unused motion clips beside non-CTA stills",
+  );
   console.log(
     JSON.stringify(
       {
@@ -437,6 +451,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
         assetsDir,
         ...measured,
         ...binding,
+        motionBindingGate: bindingGate ?? null,
         assetFit: measured.score,
         assetReady: assetReadyFromInventory(inventory),
       },
@@ -447,5 +462,14 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   if (inventory.skipped.length > 0) {
     console.log("Skipped:");
     for (const item of inventory.skipped) console.log(`- ${item.path}: ${item.reason}`);
+  }
+  if (check && bindingGate) {
+    if (bindingGate.level === "fail") {
+      console.error(`\n❌ Motion-first binding — ${bindingGate.detail}`);
+      if (bindingGate.fix) console.error(`   ${bindingGate.fix}`);
+      process.exitCode = 1;
+    } else {
+      console.error(`\n✅ Motion-first binding — ${bindingGate.detail}`);
+    }
   }
 }

@@ -300,6 +300,21 @@ test("the unused motion clip gate starts on the 2026-12-18 policy date", () => {
   expect(unusedClipRow(result).level).toBe("pass");
 });
 
+test("each non-CTA still needs its own reason while a motion clip stays unused", () => {
+  const scenes = happyoysterScenes({ path: "assets/cat-text.png", type: "image" });
+  scenes[1] = { ...scenes[1], stillInsteadOfVideoReason: "Benchmark chart data." };
+  scenes[3] = scene(4, "narrative", { path: "assets/second-chart.png", type: "image" });
+  const result = evaluateVideoFit({
+    inventory: happyoysterInventory,
+    meta: { createdAt: "2026-12-18", videoFit: 5 },
+    scenes,
+  });
+  const row = unusedClipRow(result);
+  expect(row.level).toBe("fail");
+  expect(row.detail).toContain("scene 4");
+  expect(row.detail).not.toContain("scene 2");
+});
+
 test("absolute asset inventory paths match relative scene media paths", () => {
   const result = evaluateVideoFit({
     inventory: {
