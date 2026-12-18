@@ -59,6 +59,11 @@ jobs:
           # directly (script-injection hygiene).
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
+          # Read-only job token, used only for the one-shot fetch below. The
+          # checkout keeps persist-credentials: false (submodule test code
+          # runs here), so on a private repo an anonymous fetch fails with
+          # "could not read Username for 'https://github.com'".
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           # Incremental lint gate: a full `eslint .` over the tree is slow,
           # so the gate is a ratchet instead — every file touched by a PR/push
@@ -80,9 +85,10 @@ jobs:
           # push (confirmed in runs 38261215620 / 38261502835, see #447).
           # Fetch BASE explicitly, and fail loudly if it still won't resolve —
           # a gate that scans nothing must never look green.
+          AUTH_HEADER=$(bash .github/scripts/git-auth-header.sh "$GITHUB_TOKEN")
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            git fetch --depth=1 origin "$BASE" ||
-              git fetch --unshallow origin ||
+            git -c http.extraheader="$AUTH_HEADER" fetch --depth=1 origin "$BASE" ||
+              git -c http.extraheader="$AUTH_HEADER" fetch --unshallow origin ||
               echo "::warning::could not fetch BASE $BASE (tried shallow + unshallow)"
           fi
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
@@ -129,6 +135,7 @@ jobs:
         env:
           DOCS_BASE: ${{ github.event.pull_request.base.sha }}
           DOCS_PUSH_BEFORE: ${{ github.event.before }}
+          DOCS_TOKEN: ${{ github.token }}
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             BASE="$DOCS_BASE"
@@ -137,9 +144,10 @@ jobs:
           else
             BASE=$(git rev-parse HEAD^)
           fi
+          DOCS_AUTH=$(bash .github/scripts/git-auth-header.sh "$DOCS_TOKEN")
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            git fetch --depth=1 origin "$BASE" ||
-              git fetch --unshallow origin ||
+            git -c http.extraheader="$DOCS_AUTH" fetch --depth=1 origin "$BASE" ||
+              git -c http.extraheader="$DOCS_AUTH" fetch --unshallow origin ||
               echo "::warning::could not fetch DOCS_BASE $BASE"
           fi
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
@@ -446,6 +454,19 @@ jobs:
         run: python3 .github/scripts/filter-semgrep-fps.py semgrep.sarif
 
       - name: Upload SARIF to GitHub code scanning
+        # Code scanning on a private repository needs GitHub Advanced Security;
+        # since 2026-12-18 this repo is private, so the upload returns
+        # "Resource not accessible by integration". The scan stays the gate;
+        # keep the SARIF as an artifact so the results remain inspectable.
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: semgrep.sarif
+
+      - name: Upload SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+          retention-days: 7
