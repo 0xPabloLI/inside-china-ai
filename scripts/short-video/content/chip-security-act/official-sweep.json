@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "chip-security-act",
+  "sweptAt": "2026-12-17",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://www.nvidia.com/en-us/data-center/h200/",
+      "result": "stills-only",
+      "note": "NVIDIA H200 product page (HTTP 200) carries product stills and spec tables only; no launch film for the H200"
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/",
+      "result": "no-coverage",
+      "note": "No official video from the bill sponsors or Commerce on the Chip Security Act found in search (checked 2026-12-17)"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://weibo.com/",
+      "result": "no-coverage",
+      "note": "Bill sponsors have no official Chinese social account; Weibo coverage is media reposts of the NDAA text"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.ricketts.senate.gov/",
+      "result": "no-coverage",
+      "note": "No press kit or b-roll; Senate press releases are text and PDF only"
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}

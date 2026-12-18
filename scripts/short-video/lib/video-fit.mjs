@@ -191,7 +191,7 @@ function sameAssetRef(scenePath, assetPath) {
  * A clip is bound when any scene plays it; unused clips are returned by
  * basename so gate details and `video-fit.mjs --content` read the same names.
  */
-export function motionClipBinding(inventory = {}, scenes = []) {
+function motionClipBinding(inventory = {}, scenes = []) {
   const videoRefs = new Set(
     (scenes ?? [])
       .filter((scene) => scene?.media?.type === "video" && scene?.media?.path)

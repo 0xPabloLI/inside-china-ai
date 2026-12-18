@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "states-sue-ai-labs",
+  "sweptAt": "2026-12-17",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://www.pacer.uscourts.gov/",
+      "result": "blocked",
+      "note": "Court docket lives behind PACER paywall; the complaint first page is available only via press images (Sina Finance / Weibo)"
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/",
+      "result": "no-coverage",
+      "note": "No video press conference or statement from the four state AG offices on the Dec 16 filing found in search (checked 2026-12-17)"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://weibo.com/",
+      "result": "no-coverage",
+      "note": "Plaintiffs are US state AG offices with no official Chinese social account; Weibo carries media reposts of the complaint page only"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.npr.org/2026/12/16/nx-s1-6080100/state-lawsuits-ai-safety-openai-anthropic",
+      "result": "stills-only",
+      "note": "NPR/CBS coverage carries still illustrations (Getty) and the complaint image only; no b-roll or product film exists"
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}

@@ -1,0 +1,14 @@
+{
+  "status": "accepted-gap",
+  "reason": "The December 15, 2026 Nvidia pause story is covered by text reports with horizontal press photos and official product renders (all 16:9 or wider; the Huang portrait is square). No vertical official image or video was published for this report. The pack uses stills with contain/cover and ken-burns; the 9:16 canvas supplies the copy band.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-17",
+  "searched": [
+    "https://www.reuters.com/world/china/nvidia-halts-china-shipments-ai-chips-that-comply-with-us-export-rules-sources-2026-12-15/",
+    "https://techcrunch.com/2026/12/15/nvidia-reportedly-pauses-ai-chip-shipments-to-china/",
+    "https://www.eet-china.com/mp/a546693.html",
+    "https://m.huxiu.com/ainews/16998.html",
+    "https://nvidianews.nvidia.com/multimedia/data-center-cloud/accelerated-computing-platforms",
+    "https://nvidianews.nvidia.com/bios/jensen-huang"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "huawei-10t-params",
+  "sweptAt": "2026-12-17",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://e.huawei.com/cn/news/2026/solutions/computing/atlas-950-superpod",
+      "result": "stills-only",
+      "note": "Huawei Enterprise news page: Dec 12 Ascend conference not covered with video; Atlas 950 SuperPoD page is text plus still photos (no embedded video)"
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/@Huawei",
+      "result": "no-coverage",
+      "note": "Huawei official YouTube: no upload of the Dec 12, 2026 Ascend Open Source Software Conference keynote (checked 2026-12-17)"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://weibo.com/huawei",
+      "result": "no-coverage",
+      "note": "Huawei official Weibo: no clip of the Zhang Xiwei Dec 12 speech found in public search"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://e.huawei.com/cn/news/2026/solutions/computing/atlas-950-superpod",
+      "result": "stills-only",
+      "note": "Huawei press materials: on-site event photos and product stills only for the Atlas 950 SuperPoD"
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}
