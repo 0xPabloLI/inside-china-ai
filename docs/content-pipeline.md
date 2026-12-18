@@ -813,8 +813,6 @@ node scripts/short-video/main.mjs                    # TTS → Remotion 渲染 �
 
 > **BGM 不在 Stage 4 自动添加**。视频先以纯 VO 产出，BGM 在 Stage 5 HITL 确认后通过 `mix-bgm.mjs` 独立混入。
 
-> **每轮交付走飞书**（用户裁决，2026-12-18；取代 2026-10-14「每轮交付必开」）：一轮修改做完、把新版本交回用户时，成片与 caption 卡由 `feishu-deliver.mjs` 直接发到飞书群（见 Stage 5「成片交付」），HITL 检查点同样如此——每轮 verify PASS 都会自动发送并撤回该 slug 上一版，一轮里的中间重渲也一样。用户就在飞书里看片，不要在本机 `open` 视频文件。
-
 视频制作的技术细节（TTS 引擎、渲染参数、文件位置）见 `docs/video-production-runbook.md`。
 
 > **Tier 3 图片搜索池（#112）**：asset-sourcer 在 Tier 1（stock API）+ Tier 2（CDP 新闻源）**通过 relevance gate 后仍有场景拿不到素材**时触发 Tier 3 开放搜索引擎图片搜索——触发读的是分派结果（`selectTier3Scenes`），不是下载数量（#1361：27 个候选、0 分配曾被数量条件判为「足够」，五家引擎全部 not-run）；只搜未满足场景的 query，每轮最多重试一次（`MAX_TIER3_PASSES`）；成本上限 = 这一次重试 + 只搜缺图场景的关键词，各引擎的配额/容器生命周期不变（`BraveQuotaTracker` 仍是每次 run 的内存计数，跨 run 的月度配额不在代码内强制；SearXNG 容器 park 见 #891）。引擎注册表在 `scripts/short-video/lib/progressive-search.mjs` → `IMAGE_SEARCH_ENGINES`（其中 `brave_image`/`searxng_image` 的 label/凭据/URL/parser 派生自 `source-registry.mjs`，SSOT；pool 只保留传输层：quota、错误吞掉），按序运行：Brave Image（`BRAVE_SEARCH_API_KEY`，无 key 跳过）→ SearXNG Image（localhost:8888，不可用跳过）→ Google Images（CDP `tbm=isch`）→ Bing Images（CDP，`a.iusc` murl 全分辨率）→ DuckDuckGo Images（纯 fetch，vqd token + `i.js` JSON，无 CDP）→ Tavily Images（`TAVILY_API_KEY`，`include_images` 兜底，末位）。引擎间 `Promise.allSettled` 并行、同引擎内关键词串行（防反爬；CDP 域名级限流由 `cdpNewTab` 的 rate-limiter 承担）。结果与 Brave/SearXNG 同管道：preFilter → 去重 → 下载 → 版权未验证标注；新增资产只过增量的 VLM 分析，随后整包重新分派一次。新增引擎改 `IMAGE_SEARCH_ENGINES`，不动 asset-sourcer；调整 `brave_image`/`searxng_image` 的身份/凭据/URL/解析改 `source-registry.mjs`。
@@ -849,7 +847,7 @@ node scripts/short-video/verify-video.mjs --tiktok  # 全量合规检查 = MRL-3
 >
 > **Caption 可读性门（2026-11-25 起）**：新包按首屏/正文硬门校验，旧包按 `createdAt` 豁免、不追溯改已验收 caption。规则、阈值和判定器见 `scripts/short-video/lib/caption-readability.mjs` 与 `docs/tiktok/tiktok-best-practices.md` → Caption 和 Hashtag。
 
-> **成片交付（#1630，2026-12-02 用户裁决）**：同一个 post-render seam 在 verify 全 PASS 后调用 `feishu-deliver.mjs`，把该 run 的**成片视频 + 英文 caption 卡**直接发到 `FEISHU_CHAT_ID` 指定的飞书群（「Inside China AI · 成片交付」）。**不再发两条文本、不再等人工确认**：① 视频消息；② 一张 Card 2.0 英文卡，卡片正文只有一个可复制块，内容是 `caption 原文 + metadata.hashtags`，**caption 与 hashtags 必须在同一块里**，不得拆成独立标签块。`feishu-deliver.mjs` 发送前调用 `assertCaptionCardLayout`：不是 `buildCaptionCard` 产出的单容器结构、hashtags 出现在 copy block 之外、或 copy block 漏掉任一 tag，都直接拒绝发送；2026-12-04 Nvidia 卡把 hashtags 单独放一块，就是这条门禁要拦的回归。新视频与新卡发送成功后，`feishu-deliver.mjs` 读 `output/{pipelineId}/publish/feishu-deliveries.json`，把同一 `pipelineId` 上一版的两条消息自动撤回；发送失败不写 ledger、也不撤回旧版。默认 `FEISHU_DELIVERY=auto`（有 `FEISHU_CHAT_ID` 时）；`FEISHU_DELIVERY=off` 关闭。字幕/标签仍按平台 Profile 校验；`NOTIFY_MODE` / `notify-caption.mjs` 仅保留为旧文本通道，verify 不再调用。手动重发：`node scripts/short-video/feishu-deliver.mjs --content <dir> --run <runId>`；只预览不发：`--dry-run`；强制重发同一 run：`--force`；不撤回旧版：`--no-recall`。投递失败默认只 WARN、不改 verify 的 PASS/FAIL；`FEISHU_DELIVERY_REQUIRED=1` 或 `--require-notify` 时升级为 FAIL。
+> **成片交付（#1630，2026-12-02 用户裁决；2026-12-18 修订：取代 2026-10-14「每轮交付必开」，只走飞书、不在本机 `open` 视频文件）**：同一个 post-render seam 在 verify 全 PASS 后调用 `feishu-deliver.mjs`，把该 run 的**成片视频 + 英文 caption 卡**直接发到 `FEISHU_CHAT_ID` 指定的飞书群（「Inside China AI · 成片交付」）；每轮 verify PASS 都会自动发送并撤回该 slug 上一版（一轮里的中间重渲同样如此），用户就在飞书里看片。**不再发两条文本、不再等人工确认**：① 视频消息；② 一张 Card 2.0 英文卡，卡片正文只有一个可复制块，内容是 `caption 原文 + metadata.hashtags`，**caption 与 hashtags 必须在同一块里**，不得拆成独立标签块。`feishu-deliver.mjs` 发送前调用 `assertCaptionCardLayout`：不是 `buildCaptionCard` 产出的单容器结构、hashtags 出现在 copy block 之外、或 copy block 漏掉任一 tag，都直接拒绝发送；2026-12-04 Nvidia 卡把 hashtags 单独放一块，就是这条门禁要拦的回归。新视频与新卡发送成功后，`feishu-deliver.mjs` 读 `output/{pipelineId}/publish/feishu-deliveries.json`，把同一 `pipelineId` 上一版的两条消息自动撤回；发送失败不写 ledger、也不撤回旧版。默认 `FEISHU_DELIVERY=auto`（有 `FEISHU_CHAT_ID` 时）；`FEISHU_DELIVERY=off` 关闭，`off`（含未设 `FEISHU_CHAT_ID` 时的默认）下脚本打印 skipped 并 exit 0 但不发送——HITL 确认交付前先核对跳过原因与这两个配置。字幕/标签仍按平台 Profile 校验；`NOTIFY_MODE` / `notify-caption.mjs` 仅保留为旧文本通道，verify 不再调用。手动重发：`node scripts/short-video/feishu-deliver.mjs --content <dir> --run <runId>`；只预览不发：`--dry-run`；强制重发同一 run：`--force`；不撤回旧版：`--no-recall`。投递失败默认只 WARN、不改 verify 的 PASS/FAIL；`FEISHU_DELIVERY_REQUIRED=1` 或 `--require-notify` 时升级为 FAIL。
 >
 > **成片字幕像素门禁（#1782）**：`feishu-deliver.mjs` 发送前先跑 `verify-render-subtitles`——每条 cue 在时长内抽 2 帧、裁底部 30% 做 OCR，任一 cue 无文字或归一化相似度 <0.6 即 FAIL；FAIL 时视频与卡片都不发，也不撤回上一版（撤回只在发送成功后执行）。手动运行：`node scripts/short-video/verify-render-subtitles.mjs --video <mp4> [--subtitles <ass|srt>] [--contest-cut]`，报告与 contact sheet 落在成片旁的 `render-subtitles/`。
 >
@@ -870,7 +868,7 @@ node scripts/short-video/verify-video.mjs --tiktok  # 全量合规检查 = MRL-3
 MRL-3 通过后，Agent **暂停**，执行以下步骤：
 
 1. **输出 MRL-3 报告**（verify-video.mjs 合规报告 + 内容补充检查结果）
-2. **确认成片已交付到飞书**（同 Stage 4「每轮交付走飞书」）——`feishu-deliver.mjs` 已把视频与 caption 卡发到飞书群；被跳过或发送失败时，先核对跳过原因与 `FEISHU_CHAT_ID` / `FEISHU_DELIVERY` 配置（`off` 或缺 chat id 时脚本 exit 0 但不发送），再按 Stage 5「成片交付」的手动重发命令补发。不在本机打开视频文件
+2. **确认成片已交付到飞书**（见 Stage 5「成片交付」）——被跳过或发送失败时按该节核对配置并手动重发
 3. **输出文章 draft 预览**（文章 markdown 全文）
 4. **输出场景概览表**
 5. **提示用户审阅要点**：实际观看视频检查整体观感、TTS 语音、字幕、视觉动画、Hook/CTA、有无渲染问题、文章内容准确性、脚本叙事合理性
