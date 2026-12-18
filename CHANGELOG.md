@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.15.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.14.0...tanstack_start_ts-v2.15.0) (2026-12-18)
+
+
+### Features
+
+* **short-video:** add 20–28s single-point news cut tier ([#1879](https://github.com/0xPabloLI/inside-china-ai/issues/1879)) ([#1886](https://github.com/0xPabloLI/inside-china-ai/issues/1886)) ([2c693d1](https://github.com/0xPabloLI/inside-china-ai/commit/2c693d1baff4eee4c823b493d75e86fc204416d8))
+
+
+### Bug Fixes
+
+* **short-video:** create the blender asset directory before encoding ([#1852](https://github.com/0xPabloLI/inside-china-ai/issues/1852)) ([1aa2208](https://github.com/0xPabloLI/inside-china-ai/commit/1aa22085bf81f992cfe59c729096813e695cc7ab))
+* **short-video:** repair trend source attribution and delivery retries ([#1885](https://github.com/0xPabloLI/inside-china-ai/issues/1885)) ([587d105](https://github.com/0xPabloLI/inside-china-ai/commit/587d105f0e7a854e73771eff3026024464acfbcc))
+
 ## [2.14.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.13.1...tanstack_start_ts-v2.14.0) (2026-12-18)
 
 
