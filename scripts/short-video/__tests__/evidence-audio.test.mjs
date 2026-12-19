@@ -3,7 +3,7 @@
  * keep the clip's own sound as a quiet, whole-scene background bed under the
  * narration. A source-mode clip no longer gets a 0–3s window at full level;
  * it gets volume 0.25 (≈ −12 dB) for the whole scene, ducked to 0.5 under
- * narration (≈ −18 dB combined), and back to 0.25 in the gaps.
+ * narration (≈ −18 dB combined); scenes without narration stay at 0.25.
  *
  *   - a declared default (`audioMode: "source"`) materialises that low
  *     background bed, while an authored volume/window is still honoured;
@@ -175,5 +175,12 @@ describe("evidence source audio preflight (#1560, 2026-12-19 ruling)", () => {
   it("passes a source scene that already carries a window", () => {
     const found = rows([videoScene({ volume: 1, audioIn: 0.4, audioOut: 5.4 })]);
     expect(found.map((r) => r.level)).toEqual(["pass"]);
+  });
+
+  it("passes a source scene that opts out of ducking and reports no duck", () => {
+    const found = rows([videoScene({ duckUnderNarration: false })]);
+    expect(found.map((r) => r.level)).toEqual(["pass"]);
+    expect(found[0].detail).toContain("no duck");
+    expect(found[0].detail).not.toContain("duck 0.5");
   });
 });

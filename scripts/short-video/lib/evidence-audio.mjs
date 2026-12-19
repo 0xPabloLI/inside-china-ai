@@ -5,9 +5,9 @@
  * 2026-12-19 user ruling: an evidence clip's own sound is a quiet background
  * bed, not a 0–3s showcase and not a blanket mute. A source-mode clip keeps
  * its track for the whole scene at 25% gain (≈ −12 dB), ducked to 0.5 while
- * narration is present (≈ −18 dB combined) and back to 25% in the gaps. Only
- * clips with no audio track stay silent; `silent-by-design` remains an
- * explicit opt-out, but preflight now warns when a real track is muted.
+ * narration is present (≈ −18 dB combined); scenes without narration stay at
+ * 25%. Only clips with no audio track stay silent; `silent-by-design` remains
+ * an explicit opt-out, but preflight now warns when a real track is muted.
  *
  * `media.volume: 0` is treated as an omitted value, because a zero-gain
  * "source" clip is a contradiction, not a quieter source. An authored positive
@@ -176,10 +176,14 @@ export function checkEvidenceSourceAudio({
       media.audioIn !== undefined || media.audioOut !== undefined
         ? `${media.audioIn ?? 0}s–${media.audioOut ?? "end"}s`
         : "whole scene";
+    const duck =
+      media.duckUnderNarration === false
+        ? "no duck"
+        : `duck ${media.duckLevel ?? `default ${DEFAULT_DUCK_LEVEL}`}`;
     rows.push({
       level: "pass",
       check,
-      detail: `source placed (${window}, volume ${media.volume ?? `default ${DEFAULT_SOURCE_VOLUME}`}, duck ${media.duckLevel ?? `default ${DEFAULT_DUCK_LEVEL}`})`,
+      detail: `source placed (${window}, volume ${media.volume ?? `default ${DEFAULT_SOURCE_VOLUME}`}, ${duck})`,
     });
   }
   return { rows };
