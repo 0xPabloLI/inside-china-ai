@@ -74,7 +74,7 @@ export interface MediaField {
   cropFocus?: { x: number; y: number }; // default undefined → falls back to `focus` enum
   source?: string;
   animation?: "fade" | "ken-burns" | "slide" | "zoom" | "none";
-  volume?: number; // 0-1, default 0.08 (≈ -22dB). Video only; images have no audio.
+  volume?: number; // 0-1, generic default 0.08 (≈ -22dB); evidence videos default to 0.25 via evidence-audio.mjs. Video only; images have no audio.
   /**
    * #1525: scene-relative audio window, seconds. `audioIn` starts the source
    * sound at that scene time; `audioOut` stops it. Both default to the scene
@@ -84,22 +84,24 @@ export interface MediaField {
    */
   audioIn?: number;
   audioOut?: number;
-  /** #1525: seconds of fade at the audio window edges; default 0.25 each. */
+  /** #1525: seconds of fade at the audio window edges; component default 0.25, evidence default 0.3 when a window is authored. */
   audioFadeIn?: number;
   audioFadeOut?: number;
   /**
    * #1525: lower this clip's source audio while the scene has narration.
-   * `duckLevel` is the multiplier (0–1, default 0.25); requires
-   * `duckUnderNarration: true` because silent-by-default is the safer choice.
+   * `duckLevel` is the multiplier (0–1; component fallback 0.25, evidence
+   * default 0.5 materialised by evidence-audio.mjs); requires
+   * `duckUnderNarration: true`.
    */
   duckUnderNarration?: boolean;
   duckLevel?: number;
   /**
-   * #1560: evidence source-audio decision. `"source"` (the default for an
-   * evidence video) keeps the clip's own track — full level, a 0–3s window and
-   * narration ducking are materialised into the render props. `"silent-by-design"`
-   * is the only declaration that keeps the clip muted; it forbids a window and
-   * a positive gain.
+   * #1560, default updated 2026-12-19: evidence source-audio decision.
+   * `"source"` (the default for an evidence video) keeps the clip's own track
+   * as a quiet whole-scene background bed — 25% level, ducked to 0.5 under
+   * narration — unless the author declares a positive volume or a window.
+   * `"silent-by-design"` is the explicit mute; it forbids a window and a
+   * positive gain, and preflight warns when the source has a real track.
    */
   audioMode?: "source" | "silent-by-design";
   /**
