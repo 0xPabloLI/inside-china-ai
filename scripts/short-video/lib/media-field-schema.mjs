@@ -313,9 +313,10 @@ export function checkMediaFieldSchema(scenes) {
     }
 
     // #1560: evidence source audio is a declared default, and silence is an
-    // explicit decision. The renderer materialises `source` into a 0–3s window
-    // at render-props time, so a `silent-by-design` scene that still carries a
-    // window or a positive gain would describe two contradictory cuts.
+    // explicit decision. The renderer materialises `source` into a whole-scene
+    // low background bed (volume 0.25, duck 0.5) at render-props time, so a
+    // `silent-by-design` scene that still carries a window or a positive gain
+    // would describe two contradictory cuts.
     if (media.audioMode !== undefined) {
       if (!EVIDENCE_AUDIO_MODES.includes(media.audioMode)) {
         results.push({

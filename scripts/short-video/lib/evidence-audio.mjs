@@ -2,26 +2,17 @@
  * #1560 — evidence source audio belongs to the content defaults, not to the
  * author's memory.
  *
- * #1525 proved the pipeline can window a clip's own audio and duck it under
- * narration, but every consumer had to spell the whole envelope by hand. The
- * next two packs wrote `volume: 0` on evidence clips that carry AAC tracks,
- * shipped silent, and no gate said a word: `volume` is a legal field, the render
- * honours it, and "the source had sound" was knowledge only a probe has.
+ * 2026-12-19 user ruling: an evidence clip's own sound is a quiet background
+ * bed, not a 0–3s showcase and not a blanket mute. A source-mode clip keeps
+ * its track for the whole scene at 25% gain (≈ −12 dB), ducked to 0.5 while
+ * narration is present (≈ −18 dB combined); scenes without narration stay at
+ * 25%. Only clips with no audio track stay silent; `silent-by-design` remains
+ * an explicit opt-out, but preflight now warns when a real track is muted.
  *
- * This module makes the decision explicit in three places:
- *
- *   1. `audioMode: "source"` is the default for an evidence video. A source
- *      mode clip gets full source level, a 0–3s window at the top of the scene,
- *      and narration ducking — the shape the two hand-written packs (CapCut,
- *      RunningHub) already used. `media.volume: 0` is treated as an omitted
- *      value, because a zero-gain "source" clip is a contradiction, not a
- *      quieter source.
- *   2. `audioMode: "silent-by-design"` is the only way to keep the 0-gain cut.
- *      It strips the window so the props cannot describe an inaudible window.
- *   3. Preflight warns on the legacy shape: a real audio track + `volume: 0`
- *      and no opt-out. The render default will still carry the sound, so the
- *      warning is about the declaration having no effect, not about shipping
- *      silence.
+ * `media.volume: 0` is treated as an omitted value, because a zero-gain
+ * "source" clip is a contradiction, not a quieter source. An authored positive
+ * `volume` and an authored `audioIn` / `audioOut` window are still honoured as
+ * written (a window with only its in-point keeps the rest of the clip).
  *
  * The defaults are applied where the props are built (`render-remotion.mjs`),
  * not inside `MediaBackground`: the component never learns the scene's
@@ -40,20 +31,14 @@ import { probeMedia as realProbeMedia } from "./media-probe.mjs";
 /** The only two decisions an evidence video may declare. */
 export const EVIDENCE_AUDIO_MODES = ["source", "silent-by-design"];
 
-/**
- * Default source window, in seconds.
- *
- * Two seconds was the floor in the ticket; three clears the "at least 2–4s"
- * band with one number a producer can hear, and the scene envelope fades the
- * tail anyway. Longer clips stay one edit away: `audioOut` is still honoured.
- */
-export const DEFAULT_SOURCE_AUDIO_WINDOW_SEC = 3;
+/** Default whole-scene source gain: 25% ≈ −12 dB below the clip's own level. */
+export const DEFAULT_SOURCE_VOLUME = 0.25;
 
-/** Fade length for the default window. Matches the two hand-written packs. */
+/** Fade length used when an authored audio window is present. */
 export const DEFAULT_SOURCE_AUDIO_FADE_SEC = 0.3;
 
-/** Gain while narration is present. Matches the two hand-written packs. */
-export const DEFAULT_DUCK_LEVEL = 0.55;
+/** Narration duck multiplier: 0.5 × 0.25 = 0.125 (≈ −18 dB) while TTS speaks. */
+export const DEFAULT_DUCK_LEVEL = 0.5;
 
 /**
  * Resolve the scene's declared evidence-audio policy.
@@ -104,18 +89,24 @@ export function applyEvidenceAudioDefaults(scene) {
   }
 
   const hasWindow = media.audioIn !== undefined || media.audioOut !== undefined;
-  const baseVolume = typeof media.volume === "number" && media.volume > 0 ? media.volume : 1;
+  const baseVolume =
+    typeof media.volume === "number" && media.volume > 0 ? media.volume : DEFAULT_SOURCE_VOLUME;
+  const duckUnderNarration = media.duckUnderNarration ?? true;
   const next = {
     ...media,
     audioMode: "source",
     volume: baseVolume,
-    audioIn: hasWindow ? (media.audioIn ?? 0) : 0,
-    audioOut: hasWindow ? media.audioOut : DEFAULT_SOURCE_AUDIO_WINDOW_SEC,
-    audioFadeIn: media.audioFadeIn ?? DEFAULT_SOURCE_AUDIO_FADE_SEC,
-    audioFadeOut: media.audioFadeOut ?? DEFAULT_SOURCE_AUDIO_FADE_SEC,
-    duckUnderNarration: media.duckUnderNarration ?? true,
-    duckLevel: media.duckLevel ?? DEFAULT_DUCK_LEVEL,
+    duckUnderNarration,
   };
+  if (duckUnderNarration) {
+    next.duckLevel = media.duckLevel ?? DEFAULT_DUCK_LEVEL;
+  }
+  if (hasWindow) {
+    next.audioIn = media.audioIn ?? 0;
+    next.audioOut = media.audioOut;
+    next.audioFadeIn = media.audioFadeIn ?? DEFAULT_SOURCE_AUDIO_FADE_SEC;
+    next.audioFadeOut = media.audioFadeOut ?? DEFAULT_SOURCE_AUDIO_FADE_SEC;
+  }
   // An authored window with only its in-point keeps the whole rest of the clip;
   // writing `undefined` would survive the spread but read as "no edge" to
   // `resolveMediaAudio`, which is right — this is only about not inventing an
@@ -125,17 +116,17 @@ export function applyEvidenceAudioDefaults(scene) {
 }
 
 /**
- * Preflight findings for evidence videos that carry real audio but declare
- * `volume: 0`.
+ * Preflight findings for evidence videos that carry real audio.
  *
  * The gate is deliberately narrow:
  *   - only evidence videos (see `evidenceAudioPolicy`);
  *   - only when the file is on disk and the probe says an audio stream exists
  *     (a missing file is the final media gate's finding, and a probe failure
  *     is "not measured", never "no audio");
- *   - `silent-by-design` is a decision and passes with its name in the log;
- *   - a source scene that already carries a window passes, because the
- *     declaration agrees with what will render.
+ *   - the 2026-12-19 default expects the source track as a quiet background
+ *     bed, so muting a real track (either `silent-by-design` or `volume: 0`)
+ *     warns with the default values in the fix;
+ *   - a source scene that already carries a window or the default bed passes.
  *
  * @param {object} options
  * @param {Array<object>} options.scenes
@@ -164,9 +155,11 @@ export function checkEvidenceSourceAudio({
     const check = `Scene ${scene.id} evidence source audio`;
     if (policy.mode === "silent-by-design") {
       rows.push({
-        level: "pass",
+        level: "warn",
         check,
-        detail: "silent-by-design declared; the source track is muted on purpose",
+        detail:
+          "silent-by-design declared, but the source has an audio track — the 2026-12-19 default keeps it as a low background bed under the narration",
+        fix: `Drop audioMode (or set "source") to render the whole scene at volume ${DEFAULT_SOURCE_VOLUME}, ducked to ${DEFAULT_DUCK_LEVEL} under narration; keep "silent-by-design" only if the track truly must stay muted.`,
       });
       continue;
     }
@@ -174,19 +167,23 @@ export function checkEvidenceSourceAudio({
       rows.push({
         level: "warn",
         check,
-        detail: `the source has an audio track, but media.volume is 0 — the render default will carry the source at full level, so this declaration has no effect`,
-        fix: 'Drop media.volume (source level and a 0–3s window are the default), or set audioMode: "silent-by-design" if the track must stay muted.',
+        detail: `the source has an audio track, but media.volume is 0 — source mode ignores zero gain and falls back to the default low background bed (volume ${DEFAULT_SOURCE_VOLUME}, ducked to ${DEFAULT_DUCK_LEVEL} under narration)`,
+        fix: 'Drop media.volume to use the default background bed, or set audioMode: "silent-by-design" if the track must stay muted.',
       });
       continue;
     }
     const window =
       media.audioIn !== undefined || media.audioOut !== undefined
         ? `${media.audioIn ?? 0}s–${media.audioOut ?? "end"}s`
-        : "default 0–3s";
+        : "whole scene";
+    const duck =
+      media.duckUnderNarration === false
+        ? "no duck"
+        : `duck ${media.duckLevel ?? `default ${DEFAULT_DUCK_LEVEL}`}`;
     rows.push({
       level: "pass",
       check,
-      detail: `source placed (${window}, volume ${media.volume ?? "default 1"})`,
+      detail: `source placed (${window}, volume ${media.volume ?? `default ${DEFAULT_SOURCE_VOLUME}`}, ${duck})`,
     });
   }
   return { rows };

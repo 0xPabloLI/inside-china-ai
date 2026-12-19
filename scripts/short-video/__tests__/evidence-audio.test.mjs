@@ -1,18 +1,15 @@
 /**
- * #1560 — evidence source audio: the content default, not just the capability.
+ * Evidence source audio defaults — 2026-12-19 user ruling:
+ * keep the clip's own sound as a quiet, whole-scene background bed under the
+ * narration. A source-mode clip no longer gets a 0–3s window at full level;
+ * it gets volume 0.25 (≈ −12 dB) for the whole scene, ducked to 0.5 under
+ * narration (≈ −18 dB combined); scenes without narration stay at 0.25.
  *
- * #1525 shipped the window + duck fields, and the first two packs that used
- * them carried a hand-written window. The next packs wrote `volume: 0` and
- * nothing noticed: their source clips carry AAC tracks, the rendered films are
- * silent in those scenes, and every gate passed. These tests pin the three
- * pieces that close that gap:
- *
- *   - a declared default (`audioMode: "source"`) that materialises a 0–3s
- *     source window, full source level, and narration ducking;
- *   - an explicit opt-out (`audioMode: "silent-by-design"`) that keeps the
- *     0-gain cut and is the only way to stay silent;
- *   - a preflight finding for the legacy `volume: 0` + real audio track case,
- *     which the render default would otherwise override silently.
+ *   - a declared default (`audioMode: "source"`) materialises that low
+ *     background bed, while an authored volume/window is still honoured;
+ *   - an explicit opt-out (`audioMode: "silent-by-design"`) keeps the 0-gain
+ *     cut; preflight now warns when a real audio track is muted either by
+ *     that flag or by `volume: 0`.
  *
  * The probe is injected, so no test touches ffprobe or the network.
  */
@@ -20,7 +17,7 @@ import { describe, it, expect } from "vitest";
 import {
   DEFAULT_DUCK_LEVEL,
   DEFAULT_SOURCE_AUDIO_FADE_SEC,
-  DEFAULT_SOURCE_AUDIO_WINDOW_SEC,
+  DEFAULT_SOURCE_VOLUME,
   applyEvidenceAudioDefaults,
   checkEvidenceSourceAudio,
   evidenceAudioPolicy,
@@ -61,14 +58,19 @@ describe("evidence audio policy (#1560)", () => {
   });
 });
 
-describe("evidence audio defaults (#1560)", () => {
-  it("gives a silent evidence video full source level and a 0–3s window", () => {
+describe("evidence audio defaults — quiet background bed (2026-12-19)", () => {
+  it("pins the default levels: 25% whole-scene level, ducked to 50% under narration", () => {
+    expect(DEFAULT_SOURCE_VOLUME).toBe(0.25);
+    expect(DEFAULT_DUCK_LEVEL).toBe(0.5);
+  });
+
+  it("gives an evidence video the whole-scene low background bed by default", () => {
     const rendered = applyEvidenceAudioDefaults(videoScene({ volume: 0 }));
-    expect(rendered.media.volume).toBe(1);
-    expect(rendered.media.audioIn).toBe(0);
-    expect(rendered.media.audioOut).toBe(DEFAULT_SOURCE_AUDIO_WINDOW_SEC);
-    expect(rendered.media.audioFadeIn).toBe(DEFAULT_SOURCE_AUDIO_FADE_SEC);
-    expect(rendered.media.audioFadeOut).toBe(DEFAULT_SOURCE_AUDIO_FADE_SEC);
+    expect(rendered.media.volume).toBe(DEFAULT_SOURCE_VOLUME);
+    expect(rendered.media.audioIn).toBeUndefined();
+    expect(rendered.media.audioOut).toBeUndefined();
+    expect(rendered.media.audioFadeIn).toBeUndefined();
+    expect(rendered.media.audioFadeOut).toBeUndefined();
     expect(rendered.media.duckUnderNarration).toBe(true);
     expect(rendered.media.duckLevel).toBe(DEFAULT_DUCK_LEVEL);
   });
@@ -83,10 +85,19 @@ describe("evidence audio defaults (#1560)", () => {
     expect(rendered.media.audioFadeIn).toBe(0.1);
     expect(rendered.media.audioFadeOut).toBe(0.2);
     expect(rendered.media.duckUnderNarration).toBe(true);
+    expect(rendered.media.duckLevel).toBe(DEFAULT_DUCK_LEVEL);
   });
 
-  it("keeps source level when the author omitted volume", () => {
-    expect(applyEvidenceAudioDefaults(videoScene({})).media.volume).toBe(1);
+  it("applies the low background level when the author omitted volume", () => {
+    expect(applyEvidenceAudioDefaults(videoScene({})).media.volume).toBe(DEFAULT_SOURCE_VOLUME);
+  });
+
+  it("keeps the rest of the clip and defaults the fades when only audioIn is authored", () => {
+    const rendered = applyEvidenceAudioDefaults(videoScene({ audioIn: 1.2 }));
+    expect(rendered.media.audioIn).toBe(1.2);
+    expect(rendered.media.audioOut).toBeUndefined();
+    expect(rendered.media.audioFadeIn).toBe(DEFAULT_SOURCE_AUDIO_FADE_SEC);
+    expect(rendered.media.audioFadeOut).toBe(DEFAULT_SOURCE_AUDIO_FADE_SEC);
   });
 
   it("hard-mutes a silent-by-design scene and drops any window", () => {
@@ -106,10 +117,11 @@ describe("evidence audio defaults (#1560)", () => {
   it("respects an explicit duck opt-out", () => {
     const rendered = applyEvidenceAudioDefaults(videoScene({ duckUnderNarration: false }));
     expect(rendered.media.duckUnderNarration).toBe(false);
+    expect(rendered.media.duckLevel).toBeUndefined();
   });
 });
 
-describe("evidence source audio preflight (#1560)", () => {
+describe("evidence source audio preflight (#1560, 2026-12-19 ruling)", () => {
   const probeWithAudio = () => ({ hasAudio: true });
   const probeSilent = () => ({ hasAudio: false });
   const rows = (scenes, probe = probeWithAudio) =>
@@ -128,13 +140,26 @@ describe("evidence source audio preflight (#1560)", () => {
     expect(found[0].fix).toContain("silent-by-design");
   });
 
-  it("passes silent-by-design as an explicit decision", () => {
+  it("warns when a real audio track is declared silent-by-design", () => {
     const found = rows([videoScene({ audioMode: "silent-by-design", volume: 0 })]);
+    expect(found).toHaveLength(1);
+    expect(found[0].level).toBe("warn");
+    expect(found[0].detail).toContain("audio track");
+    expect(found[0].fix).toContain("source");
+  });
+
+  it("passes the default source bed as whole scene at the low default level", () => {
+    const found = rows([videoScene({})]);
     expect(found.map((r) => r.level)).toEqual(["pass"]);
+    expect(found[0].detail).toContain("whole scene");
+    expect(found[0].detail).toContain("0.25");
   });
 
   it("says nothing about a source with no audio track", () => {
     expect(rows([videoScene({ volume: 0 })], probeSilent)).toHaveLength(0);
+    expect(
+      rows([videoScene({ audioMode: "silent-by-design", volume: 0 })], probeSilent),
+    ).toHaveLength(0);
   });
 
   it("does not duplicate the final media gate on a missing file", () => {
@@ -150,5 +175,12 @@ describe("evidence source audio preflight (#1560)", () => {
   it("passes a source scene that already carries a window", () => {
     const found = rows([videoScene({ volume: 1, audioIn: 0.4, audioOut: 5.4 })]);
     expect(found.map((r) => r.level)).toEqual(["pass"]);
+  });
+
+  it("passes a source scene that opts out of ducking and reports no duck", () => {
+    const found = rows([videoScene({ duckUnderNarration: false })]);
+    expect(found.map((r) => r.level)).toEqual(["pass"]);
+    expect(found[0].detail).toContain("no duck");
+    expect(found[0].detail).not.toContain("duck 0.5");
   });
 });
