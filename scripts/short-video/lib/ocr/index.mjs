@@ -14,7 +14,12 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { ocrImage } from "../vertical-ocr.mjs";
+
+const OCR_DIR = dirname(fileURLToPath(import.meta.url));
+const VARIANTS_SCRIPT = join(OCR_DIR, "preprocess-variants.py");
 
 function commandExists(command) {
   const result = spawnSync(command, ["--version"], { encoding: "utf8", timeout: 5000 });
@@ -56,6 +61,49 @@ function visionProvider() {
   };
 }
 
+function runTesseract(binary, language, path) {
+  const result = spawnSync(binary, [path, "stdout", "-l", language, "--psm", "6"], {
+    encoding: "utf8",
+    timeout: 60000,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  if (result.status !== 0) {
+    throw new Error(
+      `tesseract OCR failed for ${path}: ${String(result.stderr ?? "").trim() || `exit ${result.status}`}`,
+    );
+  }
+  return String(result.stdout ?? "").trim();
+}
+
+/**
+ * Build deterministic enhancement variants (2x colour, 2x contrast, local
+ * contrast) for every extracted subtitle crop, once per batch. Returns a map
+ * input path -> [variant paths]. Missing Pillow or a preprocessing failure
+ * degrades to the raw frame only; it never bypasses the gate.
+ */
+function buildOcrVariants(paths) {
+  const fallback = new Map(paths.map((path) => [path, []]));
+  if (paths.length === 0) return fallback;
+  const outDir = join(dirname(paths[0]), ".ocr-variants");
+  const result = spawnSync("python3", [VARIANTS_SCRIPT, outDir, ...paths], {
+    encoding: "utf8",
+    timeout: 120000,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  if (result.status !== 0) return fallback;
+  try {
+    const parsed = JSON.parse(String(result.stdout ?? "{}"));
+    return new Map(
+      paths.map((path) => [
+        path,
+        Array.isArray(parsed[path]) ? parsed[path].filter((candidate) => existsSync(candidate)) : [],
+      ]),
+    );
+  } catch {
+    return fallback;
+  }
+}
+
 function tesseractProvider(env = process.env) {
   const binary = resolveTesseract(env);
   if (!binary) return null;
@@ -66,18 +114,23 @@ function tesseractProvider(env = process.env) {
     id: `tesseract:${language}`,
     recognize(paths) {
       const results = new Map();
+      for (const path of paths) results.set(path, runTesseract(binary, language, path));
+      return results;
+    },
+    /**
+     * Return every OCR reading of the frame (raw + enhancement variants).
+     * The caller picks the reading closest to the expected cue; the threshold
+     * and the every-sample rule stay unchanged.
+     */
+    recognizeCandidates(paths) {
+      const variants = buildOcrVariants(paths);
+      const results = new Map();
       for (const path of paths) {
-        const result = spawnSync(binary, [path, "stdout", "-l", language, "--psm", "6"], {
-          encoding: "utf8",
-          timeout: 60000,
-          maxBuffer: 16 * 1024 * 1024,
-        });
-        if (result.status !== 0) {
-          throw new Error(
-            `tesseract OCR failed for ${path}: ${String(result.stderr ?? "").trim() || `exit ${result.status}`}`,
-          );
+        const readings = [runTesseract(binary, language, path)];
+        for (const variant of variants.get(path) ?? []) {
+          readings.push(runTesseract(binary, language, variant));
         }
-        results.set(path, String(result.stdout ?? "").trim());
+        results.set(path, readings);
       }
       return results;
     },

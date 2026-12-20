@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "workbuddy-qwen4-max",
+  "sweptAt": "2026-12-19",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://www.workbuddy.ai/",
+      "result": "stills-only",
+      "note": "Official English WorkBuddy site probed with official-media-probe: 0 playable motion candidates; static feature page and UI screenshots only"
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/results?search_query=Tencent+WorkBuddy+Qwen4-Max",
+      "result": "no-coverage",
+      "note": "No official Tencent WorkBuddy Qwen4-Max launch video found in YouTube search on 2026-12-20"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://www.workbuddy.cn/",
+      "result": "stills-only",
+      "note": "Official WorkBuddy China site is a static product page; no motion asset for the Qwen4-Max integration"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.guancha.cn/CaiJing/2026_12_19_913183.shtml",
+      "result": "stills-only",
+      "note": "Guancha report carries static screenshots and benchmark figures only; no press video"
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}

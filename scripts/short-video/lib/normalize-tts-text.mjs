@@ -609,6 +609,33 @@ const DECIMAL_AMOUNT_RE = /(?<![\d.])(\d{1,3})\.(\d{1,3})(?![\d.]|[A-Za-z])/gu;
  * @param {string} text
  * @returns {string[]} words, empty when the text carries no decimal amount
  */
+/** `27%` / `50%` / `3.5%` — percentages written with a percent sign. */
+const PERCENT_AMOUNT_RE = /(?<![\d.])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,3}))?\s*%/gu;
+
+/**
+ * Spoken words for percentages in an ASR transcript — "27%" yields
+ * ["twenty", "seven", "percent"], "50%" yields ["fifty", "percent"].
+ * whisper.cpp formats spoken percentages with a percent sign, while the
+ * expected spoken track spells them out; CARDINAL_RE intentionally excludes
+ * the digit immediately followed by `%`, so without this mirror a correct
+ * take fails the tail and similarity guards.
+ *
+ * @param {string} text
+ * @returns {string[]} words, empty when the text carries no percentage
+ */
+export function percentSpokenWords(text) {
+  const words = [];
+  for (const match of String(text ?? "").matchAll(PERCENT_AMOUNT_RE)) {
+    const integer = match[1].replace(/,/g, "");
+    const intValue = parseInt(integer, 10);
+    if (!Number.isFinite(intValue)) continue;
+    const spoken = match[2] ? decimalToSpoken(integer, match[2]) : numberToWords(intValue);
+    if (/\d/.test(spoken)) continue;
+    words.push(...spoken.split(" "), "percent");
+  }
+  return words;
+}
+
 export function decimalSpokenWords(text) {
   const words = [];
   for (const match of String(text ?? "").matchAll(DECIMAL_AMOUNT_RE)) {
