@@ -23,7 +23,7 @@ import { probeMedia as realProbeMedia } from "./media-probe.mjs";
 export const MAX_VIDEO_ASSET_BYTES = 300 * 1024 * 1024;
 
 /** Browser-like User-Agent for sites whose CDN refuses bare Node/curl requests. */
-export const VIDEO_ASSET_USER_AGENT =
+const VIDEO_ASSET_USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 /** @param {string} value */
