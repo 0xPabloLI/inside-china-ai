@@ -1,9 +1,9 @@
 # AtomGit AI 平台调研报告
 
-> **调研日期**：2026-09-03
-> **调研方法**：浏览器 CDP 实测 ai.atomgit.com + 官方文档（`/docs/models/billing/`、`/docs/models/model-availability-test/`、`/docs/notebooks/`）+ API 实测（可调用模型逐一调用成功；2026-10-16 复核 8 个）
-> **调研目标**：评估 AtomGit 作为模型来源 / 免费推理 API / 数字人模型测试平台的价值
-> **最终定位**：**备选平台**——模型库托管 ≠ API 可调用；数字人模型全部不可跑；但保留 200 万 Token/月 + 1000 核时/月 NPU 免费额度，万一未来有适配模型可零成本启用
+> **调研日期**：2026-09-03；**2026-12-20 复核更新**（实测 910B4 32GB HBM Notebook；昇腾生态视频/数字人适配清单；Spaces 全量核查；Wan2.1-T2V-1.3B 单卡跑通）
+> **调研方法**：浏览器 CDP 实测 ai.atomgit.com + 官方文档（`/docs/models/billing/`、`/docs/models/model-availability-test/`、`/docs/notebooks/`）+ API 实测（可调用模型逐一调用成功；2026-10-16 复核 8 个）+ 2026-12-20 AtomGit 昇腾生态 API / Spaces API / NPU Notebook 实测
+> **调研目标**：评估 AtomGit 作为模型来源 / 免费推理 API / 数字人与视频模型测试平台的价值
+> **最终定位**：**免费 NPU 测试 / 备选平台**——模型库大部分模型不能通过 API 调用，但 NPU 额度不只是账面数字：2026-12-20 实测 AtomGit Notebook（910B4，32768MB HBM + 16vCPU/64GB RAM）已跑通昇腾适配的 Wan2.1-T2V-1.3B（文生视频，832×480×41 帧，30 步）；2026-09-07 自打补丁跑通 Wan2.2-S2V-14B。昇腾生态已有 Wan2.2 / HunyuanVideo-1.5 / LTX / LatentSync 等适配仓，但 SoulX-FlashHead、EchoMimicV3、MuseTalk 等主流数字人仍无 NPU 版，且翻遍 1779 个 Spaces 暂无可直接在线试用的视频/数字人应用；保留 200 万 Token/月 + 1000 核时/月免费额度
 
 ---
 
@@ -30,7 +30,7 @@ AtomGit AI 是开放原子开源基金会（联合阿里云、CSDN、中电科�
 
 **规模**：160 万开发者、90 亿开源项目数据、模型库约 39,400 个。
 
-**它不是「NPU 专用平台」**：昇腾 NPU 只是它四条产品线里的算力那条（Notebook / Spaces 用 NPU 910B 跑），另外三条——模型库、托管推理 API、编码助手——与 NPU 无关。对我们来说可用的只有「托管推理 API 的 200 万 Token/月」这一条，NPU 算力（1000 核时/月）只是账面上留着、当前没有可跑的模型（§9）。
+**它不是「NPU 专用平台」**：昇腾 NPU 只是它四条产品线里的算力那条（Notebook / Spaces 用 NPU 910B 跑），另外三条——模型库、托管推理 API、编码助手——与 NPU 无关。对我们来说可用的是「托管推理 API 的 200 万 Token/月」+「Notebook/Space 的 1000 核时/月 NPU」。2026-12-20 复核：NPU 算力已实测可跑通适配后的视频模型（§6、§12），但需要选对昇腾适配仓并自己解决依赖，不是开箱即用的托管服务。
 
 ---
 
@@ -40,9 +40,11 @@ AtomGit AI 是开放原子开源基金会（联合阿里云、CSDN、中电科�
 | ---------------- | -------------------- | -------------------------------------------- | ----------------------- |
 | **模型库**       | `/models`            | 浏览/搜索/在线体验 15 种任务类型的模型       | 在线体验消耗 Token      |
 | **昇腾模型平台** | `/serverless-api`    | 包含 CodingPlan + 模型在线体验               | 分开计量                |
-| **Spaces**       | `/space`             | 部署 AI 应用（Gradio/Static），NPU 910B 算力 | 1000 核时/月（免费）    |
-| **Notebook**     | User→我的Notebook    | 在线编程环境（文档称 CPU，实测 NPU 910B）    | 同 1000 核时/月         |
+| **Spaces**       | `/space`             | 部署 AI 应用（Gradio/Static），NPU 910B 算力 | 1000 核时/月（免费，与 Notebook 共享；消耗创建者/所有者的核时） |
+| **Notebook**     | User→我的Notebook    | 在线编程环境（实测 NPU 910B4 32GB HBM；另有 CPU 内存档） | 同 1000 核时/月，按 vCPU 核数×小时计 |
 | **API 密钥**     | `/dashboard/api-key` | OpenAI 兼容推理 API                          | 200 万 Token/月（免费） |
+
+**2026-12-20 复核补充**：Notebook 创建页实际有 3 档规格（4vCPU/8GB、16vCPU/32GB、16vCPU/64GB）和 4 个镜像选项（CANN 9.2.1 Jupyter、CANN 8.5 Jupyter、CANN 8.5 vLLM、CANN 8.5 SGLang）。访问别人的公开 Space 不耗自己的核时，但自己部署 Space 会消耗与 Notebook 共享的 1000 核时/月。`/?tn=model-agent-ascend` 的 Model Agent 是按需启动的容器（实测页面显示“Model Agent 已停止”），不是模型体验 gallery，未启动；官方 Spaces 说明见 `https://docs.atomgit.com/docs/help/home/ai-community/ai-space/`，Notebook 免费规则见 `https://docs.atomgit.com/docs/help/home/ai-community/notebooks/free-usage/`。
 
 ---
 
@@ -53,7 +55,7 @@ AtomGit AI 是开放原子开源基金会（联合阿里云、CSDN、中电科�
 | 维度               | 数值                                      | 周期     | 说明                                         |
 | ------------------ | ----------------------------------------- | -------- | -------------------------------------------- |
 | **免费推理 Token** | **200 万 (2M)**                           | **月度** | 用于在线体验 + API 推理，"已使用 N / 2M"计量 |
-| **免费核时**       | **文档未明确标注总量**（显示"N 核时/月"） | **月度** | Notebook + Space 算力                        |
+| **免费核时**       | **1000 核时 / 月**（2026-12-20 后台显示“0 核时 / 1000 核时额度 0.0%”） | **月度** | Notebook + Space 共享；16vCPU 档 = 16 核时/小时，2h 会话约 32 核时 |
 
 **支持的 15 种 Token 消耗任务类型**（来自后台筛选标签）：
 多模态、自由转换、音频分类、自动语音识别、图文转文本、图像生成图像、图像生成文本、图像生成视频、目标检测、句子相似度、文本生成、文本生成图像、文本转语音、文本生成视频、翻译。
@@ -74,6 +76,8 @@ AtomGit AI 是开放原子开源基金会（联合阿里云、CSDN、中电科�
 | 0.5 核 | 0.5 核时   |
 | 4 核   | 4 核时     |
 | 16 核  | 16 核时    |
+
+**2026-12-20 实测核时**：Wan2.1-T2V-1.3B 全流程 367s（6m07s）@ 16vCPU/64GB RAM = **约 1.63 核时**；其中进程启动/导入 ~21s、T5 在 CPU 上随机初始化 **202s**、加载 T5/VAE/DiT 权重 ~16s、实际 prompt 编码 + 30 步 diffusion + VAE 解码 + 存盘 **127s**（其中 30 步 diffusion 102.6s，3.41s/it）。也就是说**首次冷启动约 2.3 核时花在初始化，真正生成只占 0.56 核时**；Notebook 只要开着就按 16 核×时长计费，用完应尽快停止实例。
 
 ---
 
@@ -137,30 +141,47 @@ print(client.chat.completions.create(
 
 ---
 
-## 6. 硬件：仅 NPU 910B，无 GPU
+## 6. 硬件：仅 NPU 910B，无 GPU（2026-12-20 实测更新）
 
-实测 Space 创建页「算力资源」下拉选项：
+2026-12-20 Notebook 创建页「算力资源」实际三档：
 
-| 选项 | 硬件                                                 |
+| 选项 | 硬件 |
 | ---- | ---------------------------------------------------- |
-| 默认 | `[限时免费] NPU basic · 1 × NPU 910B · 4vCPU · 8GB`  |
-| 高阶 | `[限时免费] NPU basic · 1 × NPU 910B · 16vCPU · ...` |
+| 入门 | `NPU basic · 1 × NPU 910B · 4vCPU · 8GB` |
+| 中档 | `NPU basic · 1 × NPU 910B · 16vCPU · 32GB` |
+| 高阶 | `NPU basic · 1 × NPU 910B · 16vCPU · 64GB`（本次实测档） |
 
-**镜像版本**：`ubuntu22-cann8.5-py311-torch2.8-gradio6.9-v1.0.0`（CANN 8.5）。
+**镜像选项**（2026-12-20 Notebook 创建页）：`ubuntu22-cann9.2.1-python3.11-jupyter:v1.1.0-notebook`、`ubuntu22-cann8.5-python3.11-jupyter:v1.1.0-notebook`、`ubuntu22-cann8.5-python3.11-vllm-jupyter:v1.1.0-notebook`、`ubuntu22-cann8.5-python3.11-sglang-jupyter:v1.1.0-notebook`。
 
-**没有 NVIDIA GPU 选项**。
+**实测环境**（选 `ubuntu22-cann8.5-python3.11-jupyter:v1.1.0-notebook`）：`npu-smi info` 显示 **910B4，HBM 32768MB（约 32GB，基线占用 ~2.9GB）**；cgroup 内存 64GB、CPU quota 16 核；Python 3.11.14、torch 2.9.0+cpu、torch_npu 2.9.0、transformers 4.57.6、modelscope 1.34.0、CANN 路径 `/usr/local/Ascend/cann-8.5.0`。**没有 NVIDIA GPU 选项**。
 
-### NPU 910B vs CUDA GPU 对比
+> **术语更正**：早期记录（2026-09-07）写“NPU 910B 64GB 档”，其中 64GB 指 **CPU cgroup 内存**，不是 HBM；HBM 实测一直是 **31.7GB（32768MB）**。Wan2.2-S2V-14B 的 `max_memory={0:'15GB','cpu':'60GB'}` 正是按这个边界设计的。
 
-| 维度     | NPU 910B                                                      | NVIDIA A100 | RTX 4090     |
+### NPU 910B4 vs CUDA GPU 对比
+
+| 维度     | AtomGit NPU 910B4（2026-12-20 实测）                          | NVIDIA A100 | RTX 4090     |
 | -------- | ------------------------------------------------------------- | ----------- | ------------ |
 | 架构     | 达芬奇 Da Vinci                                               | Ampere      | Ada Lovelace |
-| FP16     | 256-376 TFLOPS                                                | 312 TFLOPS  | ~82 TFLOPS   |
-| 显存     | 64GB HBM2e                                                    | 80GB HBM2e  | 24GB GDDR6X  |
-| 显存带宽 | ~392 GB/s (HBM2e) / 1.2-1.6 TB/s (HBM3e)                      | 2.0 TB/s    | 1008 GB/s    |
-| CUDA     | ❌ 不支持（需 CANN 转换，~90% 算子自动迁移，性能损耗 14-38%） | ✅          | ✅           |
+| FP16     | 平台未给本档标称峰值；实测 1.3B DiT 30 步 3.41s/it、AICore 99% | 312 TFLOPS  | ~82 TFLOPS   |
+| 显存     | **32GB HBM（32768MB，基线占用 ~2.9GB）**                      | 80GB HBM2e  | 24GB GDDR6X  |
+| 显存带宽 | 未实测                                                        | 2.0 TB/s    | 1008 GB/s    |
+| CUDA     | ❌ 不支持（需 CANN 转换；仓库需选昇腾适配版或自行 patch）      | ✅          | ✅           |
 
-**对数字人模型的影响**：LatentSync、Sonic、SadTalker、MuseTalk 等 CUDA 硬编码（xformers / `device="cuda"` / bitsandbytes）的模型**在 NPU 910B 上跑不了**。除非社区做了 Ascend 适配版（实测模型库中未发现这些模型的 NPU 版）。
+**对数字人 / 视频模型的影响（2026-12-20 生态复核）**：原始 CUDA 仓库在 NPU 上仍不可直接运行，但 AtomGit 昇腾生态（`https://atomgit.com/channels/ascend-ecosystem`，channel_id `6a55a84dcbe9c05bd87c4c6f`；全景页 `https://atomgit.com/ascend-model-ecosystem` 当时显示模型总数 14,000、已适配 2,700、已验证 435、Spaces 1,010）已有可检索的 NPU 适配仓。视频/数字人相关适配情况：
+
+| 仓库 / 适配条目 | 类型 | 平台要求（README 声明） | 在免费 910B4 32GB 档的可运行性 |
+| --------------- | ---- | ----------------------- | ------------------------------- |
+| `gcw_coj3XaOd/Wan2.1-T2V-1.3B` | 文生视频 1.3B | 单卡 Ascend910，纯 PyTorch/diffusers，CANN≥8.0，torch 2.9.0 / torch_npu 2.9.0（无 flash_attn，走 SDPA） | ✅ **2026-12-20 实测跑通**（详见 §12） |
+| `Ascend-SACT/Wan2.2` | 视频生成（TI2V-5B / T2V-A14B / I2V-A14B） | TI2V-5B 单卡 + MindIE-SD Docker 镜像；14B 需 8 卡 | TI2V-5B 有望在免费档试，**本轮未实测**；14B 免费单卡不可行 |
+| `Ascend-SACT/HunyuanVideo-1.5` | 视频生成 8.3B | MindIE，README 称至少 1 卡 | **本轮未实测**，单卡 32GB 是否够用未确认 |
+| `Ascend-SACT/LTX-2` | 视频生成 19B | 补丁仓上游面向 A3/CANN8.5 或 910B2C/CANN9.0 | 与免费 910B4+CANN8.5 不匹配，**未实测** |
+| `Ascend-SACT/LTX-2.3-2.5-NPU` | 视频生成（LTX-2.3/2.5） | A3 四卡 | 免费档不可行 |
+| 社区 LTX-Video 2B（`DR_Tony/LTX-Video`、`qionner/LTX-Video`、`fbybl/ltx-video`、`weasonlee/ltx-video`） | 视频生成 2B | 社区报告多为 2×Ascend910 或 torch2.10/CANN8.5.1；`qionner` 称 512×512×33 帧@30 步≈4.5s | **本轮未实测**，单卡 910B4 兼容性待确认 |
+| `Atomgit-Ascend/Wan2.1-T2V-14B` | 文生视频 14B | MindIE，2 卡 | 免费单卡不可行 |
+| `Ascend-SACT/MiniMax-H3-*` | 视频生成系列（图像/文生/首帧/参考视频） | 一般多卡 | 免费单卡未验证 |
+| `Ascend-SACT/LatentSync` | 数字人唇同步 | 官方 Docker 面向 Atlas 800T A2 910B2/910B4 64G、CANN 8.1.RC1、Python 3.10.17、torch 2.5.1 / torch_npu 2.5.1 | **有官方适配但本轮未跑通/未实测**：当前 Notebook 是 CANN 8.5 + torch 2.9，且 README 权重/镜像 tar 为 LFS 指针，不是开箱即用 |
+
+**未发现 NPU 适配的主流数字人框架**：SoulX-FlashHead、EchoMimicV3、MuseTalk、LivePortrait、SadTalker、Sonic 均未在昇腾生态检索结果中找到适配仓；`Ascend-SACT/MultiTalk` 是语音交互，不是数字人唇同步。也就是说数字人方向目前只有 `LatentSync` 一条可继续验证的线；视频生成方向适配明显更丰富，轻量档 Wan2.1-T2V-1.3B 已验证可用。
 
 ---
 
@@ -185,6 +206,9 @@ print(client.chat.completions.create(
 
 - API 可调用模型 ≪ 模型库模型（8 vs 39,454）
 - 大量 GLM-5.3-Flash、MiniMax-H3、LTX-2.5、OpenMOSS 等**模型库有但 API 不可直接调用**
+
+> 2026-12-20 补充：MiniMax-H3 / LTX 系列虽然在 API 短名单外，但昇腾生态中已能看到对应的 NPU 适配仓（`Ascend-SACT/MiniMax-H3-*`、`Ascend-SACT/LTX-2*`），只是多为多卡/A3 级别，不能据此认为免费 910B4 单卡可跑；API 不可调用仍是事实。
+
 - 可调用模型无一是数字人唇同步模型
 
 | 代表模型                                 | 类型                     | 参数量 |
@@ -258,10 +282,8 @@ print(client.chat.completions.create(
 |                                | **局限**：200 万 Token/月对大模型用量偏少，性价比不如本地小模型；       |
 |                                | TTS/ASR/文生图任务类型在后台筛选中存在，但**对应模型不在当前            |
 |                                | API 可调用列表内**，实际不可通过 API 使用。                             |
-| **作为数字人模型测试平台？**   | ❌ 不可用。NPU 910B 无法运行 CUDA 硬编码的 LatentSync/Sonic/            |
-|                                | SadTalker/MuseTalk/EchoMimicV3/LongCat-VA/InfiniteTalk。                |
-|                                | MiniMax-H3/LTX-2.5 虽在模型库但不在 API 可调用模型内，                  |
-|                                | 且无 NPU 适配版可下载到 Notebook 运行。                                 |
+| **作为视频模型测试平台？**     | ✅ 有限可用。2026-12-20 单卡 910B4 32GB 实测跑通 Wan2.1-T2V-1.3B（6m07s/条，其中真正生成 127s ≈ 0.56 核时；含冷启动 1.63 核时）；Wan2.2-S2V-14B 已用自打补丁跑通。生态还有 Wan2.2 TI2V-5B、HunyuanVideo-1.5、LTX-Video 2B 等适配仓可继续验证。 |
+| **作为数字人模型测试平台？**   | ⚠️ 部分可用但链路未打通：官方有 `Ascend-SACT/LatentSync`（Docker 要求 CANN 8.1 + torch 2.5.1，当前免费 Notebook 8.5 + torch 2.9，未实测跑通）；SoulX-FlashHead/Sonic/SadTalker/MuseTalk/EchoMimicV3/LivePortrait 仍未发现 NPU 适配。Spaces 中也暂无可直接点开试用的数字人/视频应用。 |
 | **作为编码助手？**             | ✅ CodingPlan 可作为 Claude Code 替代品，按 5h 滚动窗口发               |
 |                                | 额度，模型受限（qwen3.8/mimo/deepseek-v4-flash/GLM-5.2）。              |
 
@@ -276,7 +298,50 @@ print(client.chat.completions.create(
 | 本地小模型（Qwen 系列 LLM/VL） | ⚠️ 理论可，但**无必要** | 本地跑免费无限制；AtomGit 200 万 Token/月偏紧且接入需额外 auth 处理 |
 | ASR（Whisper 本地）            | ❌                      | ASR 任务类型存在但对应模型不在 API 列表                             |
 | TTS                            | ❌                      | 同上                                                                |
-| 文生图/视频                    | ❌                      | MiniMax-H3、LTX-2.5 库里有但 API 不可调                             |
-| 数字人唇同步                   | ❌                      | CUDA 硬依赖 + NPU 无适配版                                          |
+| 文生图/视频                    | ⚠️ 仅 NPU Notebook 可跑适配版 | API 仍不可调 MiniMax-H3/LTX-2.5；但 Notebook 已实测 Wan2.1-T2V-1.3B 跑通，另有 Wan2.2 / HunyuanVideo-1.5 / LTX 适配仓；不是开箱即用的 API 替代 |
+| 数字人唇同步                   | ⚠️ 仅有官方 LatentSync 适配仓 | 需 CANN 8.1 + torch 2.5.1 Docker 环境，免费 910B4 当前镜像未验证跑通；SoulX-FlashHead/EchoMimicV3/MuseTalk 等仍无 NPU 版 |
 
-**最终结论**：AtomGit 对我们当前 pipeline **没有直接替代价值**。定位为**备选平台**：200 万 Token/月 + 1000 核时/月 NPU 免费额度保留，若未来出现（a）NPU 适配的数字人模型或（b）ASR/TTS 模型进入 API 列表，可零成本启用。
+**最终结论（2026-12-20 更新）**：AtomGit 对我们当前 pipeline **不是直接替代品，但已从“账面额度”变成可用的免费 NPU 验证平台**：
+- **可用**：1000 核时/月 NPU Notebook 已验证可跑昇腾适配的视频模型（Wan2.1-T2V-1.3B 单卡 910B4 成功；Wan2.2-S2V-14B 自打补丁成功），适合做低成本适配/验证或 GPU 排队时的备用渲染。
+- **不可用/待验证**：没有可点击即用的视频或数字人 Spaces；API 短名单仍只有文本/多模态模型，没有视频/TTS/ASR/数字人；主流数字人模型除 LatentSync 外仍无 NPU 适配。
+- **使用建议**：优先在 Notebook 上跑“单卡 910B4 32GB 可承载”的轻量适配仓（如 Wan2.1-T2V-1.3B、Wan2.2 TI2V-5B），注意冷启动耗时与 Notebook 连续计时；正式产线仍以本地 MLX / Kaggle / 付费 GPU 兜底为主。
+
+---
+
+## 12. 2026-12-20 NPU 实测记录：Wan2.1-T2V-1.3B（单卡 910B4）
+
+**配置**：AtomGit Notebook，`NPU basic · 1 × NPU 910B · 16vCPU · 64GB`，镜像 `ubuntu22-cann8.5-python3.11-jupyter:v1.1.0-notebook`；CANN 8.5，torch 2.9.0+cpu，torch_npu 2.9.0，Python 3.11.14；实测 HBM 32768MB，空闲基线 ~2.9GB。
+
+**模型与依赖**：
+- 适配仓：`https://gitcode.com/gcw_coj3XaOd/Wan2.1-T2V-1.3B.git`（README 声明 CANN≥8.0、torch 2.9 / torch_npu 2.9，未装 flash_attn，attention 走 SDPA）。
+- 权重：ModelScope `Wan-AI/Wan2.1-T2V-1.3B`，约 17.55GB（T5 10.6GB + DiT 5.68GB + VAE 0.51GB；含 `google/umt5-xxl` tokenizer），下载约 8 分钟（30–40MB/s）。
+- 额外安装：`diffusers==0.35.2`、`accelerate`、`opencv-python-headless==4.11.0.86`、`imageio`、`imageio-ffmpeg`、`easydict`、`ftfy`、`dashscope`、`tqdm`，并把 `numpy==1.26.4`、`huggingface_hub==0.36.0` 固定住（默认装出的 numpy 2.x / huggingface_hub 2.x 会与 transformers 4.57.6 冲突；`opencv-python` 非 headless 缺 libGL）。
+
+**实测命令**（关键：**不要**传 `--t5_cpu`，否则 T5 5B 在单核 CPU 上编码 512 token，实测 >9 分钟仍未完成，已中止；改为 T5 放 NPU 后成功）：
+
+```bash
+cd /opt/atomgit/Wan2.1-T2V-1.3B
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+export ASCEND_RT_VISIBLE_DEVICES=0
+python inference.py \
+  --task t2v-1.3B --size 832*480 --frame_num 41 --sample_steps 30 \
+  --ckpt_dir /opt/atomgit/models/Wan-AI/Wan2___1-T2V-1___3B \
+  --offload_model True --sample_shift 8 --sample_guide_scale 6 --base_seed 42 \
+  --prompt "A white ceramic coffee cup on a wooden desk in a bright modern office, morning sunlight streaming through a window, soft shadows, slow camera push-in, shallow depth of field, cinematic, realistic" \
+  --save_file /opt/atomgit/wan13b_832x480_41f_s30_npu.mp4
+```
+
+**结果**：
+- 进程总耗时 **367s（6m07s）**；日志里程碑：12:01:12 开始构建 pipeline → 12:04:34 开始加载 T5 权重（**T5 在 CPU 上随机初始化耗时 202s**）→ 12:04:50 开始生成 → 12:06:57 存盘完成。
+- 真正生成阶段 **127s**：两次 T5 prompt 编码（prompt + 负向提示词，各 pad 到 512 token）+ 30 步 diffusion（**102.6s，3.41s/it**）+ VAE 解码 + H.264 存盘。
+- NPU 内存峰值 **20822MB / 32768MB（约 20.3GB）**；diffusion 阶段 AICore 利用率 99%；含 `_linalg_solve_ex` 回退 CPU 的提示但不影响出片。
+- 产物：`wan13b_832x480_41f_s30_npu.mp4`，**832×480、16fps、41 帧、2.563s、H.264、450KB**；抽帧检查为木桌上白色咖啡杯、晨光斜照桌面、镜头缓推，画面连贯、无花屏（视觉质量对 1.3B 文生视频属正常可用）。
+- 核时：全流程 367s × 16 核 / 3600 = **1.63 核时**；按实际生成 127s 计算约 **0.56 核时/条**（不含冷启动）。
+
+**踩坑与给平台/适配者的反馈**：
+1. **T5 在 CPU 上构造随机权重再加载 checkpoint**：`wan/text2video.py` 在构造 `T5EncoderModel` 时固定传 `device='cpu'`，导致 5B T5 在单核 CPU 上随机初始化耗时 202s（约占总耗时 55%）；建议用 `init_empty_weights`/meta device 或直接在 NPU 上构建后加载权重。
+2. **`--t5_cpu` 反而极慢**：README 默认/常见命令带 `--t5_cpu`，但 512 token pad + 5B T5 在单核 CPU 上 BF16 推理 >9 分钟；910B4 32GB HBM 足够放下 T5+DiT+VAE，去掉 `--t5_cpu` 后 prompt 编码秒级完成。
+3. **依赖版本未锁定**：适配仓未 pin `diffusers` / `huggingface_hub` / `numpy` / `opencv-python`，一键安装容易把 transformers 生态冲坏；建议提供 `requirements-npu.txt` 或 Docker 镜像。
+4. **权重 17.55GB 需每次新会话重新拉取**（除非平台持久化 `/opt/atomgit`）；若能有预置缓存或更小模型（TI2V-5B、LTX-Video 2B）会显著降低验证成本。
+
+**Spaces 核查（2026-12-20）**：全量扫描 `/space` API（`https://web-api.atomgit.com/aihub/api/v1/space/get_page`，当时 total=1779，抓到 1776 条），**没有可直接在线试用的数字人或视频生成 Space**。相关历史 Space 均不可用：`wuyw/CogVideoX-5B-demo`、`wuyw/CogVideoX-2B-Space`、`yuanting0926/stable-video-diffusion-img2vid-xt` 为 `startFail`；`gcw_evKYSeyA/1114`（ComfyUI 生图生视频，Ascend 910B，16c/64Gi）为 `pause`；`guoqiang9/space-VoxCPM2-NPU`（TTS）为 `noStart`；`wuyw/edge_tts_text_to_speech` 为 `sleep`。因此“先看别人做好的 Space 直接试”目前走不通，只能自己在 Notebook 里跑适配仓。
