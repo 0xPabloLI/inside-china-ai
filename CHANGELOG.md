@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v3.0.0...tanstack_start_ts-v3.0.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **short-video:** enforce source-audio gate and probe video downloads ([#10](https://github.com/0xPabloLI/inside-china-ai/issues/10)) ([d89f027](https://github.com/0xPabloLI/inside-china-ai/commit/d89f027df5a0deffbeabd9ade11c19b219f5bd64))
+
 ## [3.0.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v2.15.1...tanstack_start_ts-v3.0.0) (2026-12-19)
 
 
