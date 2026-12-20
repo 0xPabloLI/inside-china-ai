@@ -2,10 +2,10 @@
 
 > **下游票**：无下游：平台调研档案，供人工查阅，无产线消费方
 
-> **调研日期**：2026-09-03；**2026-12-20 复核更新**（实测 910B4 32GB HBM Notebook；昇腾生态视频/数字人适配清单；Spaces 全量核查；Wan2.1-T2V-1.3B 单卡跑通）
+> **调研日期**：2026-09-03；**2026-12-20 复核更新**（实测 910B4 32GB HBM Notebook；昇腾生态视频/数字人适配清单；Spaces 全量核查；Wan2.1-T2V-1.3B 与 LTX-Video 2B 0.9.8 distilled 单卡跑通）
 > **调研方法**：浏览器 CDP 实测 ai.atomgit.com + 官方文档（`/docs/models/billing/`、`/docs/models/model-availability-test/`、`/docs/notebooks/`）+ API 实测（可调用模型逐一调用成功；2026-10-16 复核 8 个）+ 2026-12-20 AtomGit 昇腾生态 API / Spaces API / NPU Notebook 实测
 > **调研目标**：评估 AtomGit 作为模型来源 / 免费推理 API / 数字人与视频模型测试平台的价值
-> **最终定位**：**免费 NPU 测试 / 备选平台**——模型库大部分模型不能通过 API 调用，但 NPU 额度不只是账面数字：2026-12-20 实测 AtomGit Notebook（910B4，32768MB HBM + 16vCPU/64GB RAM）已跑通昇腾适配的 Wan2.1-T2V-1.3B（文生视频，832×480×41 帧，30 步）；2026-09-07 自打补丁跑通 Wan2.2-S2V-14B。昇腾生态已有 Wan2.2 / HunyuanVideo-1.5 / LTX / LatentSync 等适配仓，但 SoulX-FlashHead、EchoMimicV3、MuseTalk 等主流数字人仍无 NPU 版，且翻遍 1779 个 Spaces 暂无可直接在线试用的视频/数字人应用；保留 200 万 Token/月 + 1000 核时/月免费额度
+> **最终定位**：**免费 NPU 测试 / 备选平台**——模型库大部分模型不能通过 API 调用，但 NPU 额度不只是账面数字：2026-12-20 实测 AtomGit Notebook（910B4，32768MB HBM + 16vCPU/64GB RAM）已跑通 Wan2.1-T2V-1.3B（832×480×41 帧、30 步）和 **LTX-Video 2B 0.9.8 distilled（1024×576×49 帧，进程 38.1s/条，峰值 HBM 22.5GB，当前免费档最好已验证视频模型）**；2026-09-07 自打补丁跑通 Wan2.2-S2V-14B。昇腾生态已有 Wan2.2 / HunyuanVideo-1.5 / LTX / LatentSync 等适配仓，但 SoulX-FlashHead、EchoMimicV3、MuseTalk 等主流数字人仍无 NPU 版，且翻遍 1779 个 Spaces 暂无可直接在线试用的视频/数字人应用；保留 200 万 Token/月 + 1000 核时/月免费额度
 
 ---
 
@@ -178,7 +178,7 @@ print(client.chat.completions.create(
 | `Ascend-SACT/HunyuanVideo-1.5` | 视频生成 8.3B | MindIE，README 称至少 1 卡 | **本轮未实测**，单卡 32GB 是否够用未确认 |
 | `Ascend-SACT/LTX-2` | 视频生成 19B | 补丁仓上游面向 A3/CANN8.5 或 910B2C/CANN9.0 | 与免费 910B4+CANN8.5 不匹配，**未实测** |
 | `Ascend-SACT/LTX-2.3-2.5-NPU` | 视频生成（LTX-2.3/2.5） | A3 四卡 | 免费档不可行 |
-| 社区 LTX-Video 2B（`DR_Tony/LTX-Video`、`qionner/LTX-Video`、`fbybl/ltx-video`、`weasonlee/ltx-video`） | 视频生成 2B | 社区报告多为 2×Ascend910 或 torch2.10/CANN8.5.1；`qionner` 称 512×512×33 帧@30 步≈4.5s | **本轮未实测**，单卡 910B4 兼容性待确认 |
+| 社区 LTX-Video 2B（`DR_Tony/LTX-Video`、`qionner/LTX-Video`、`fbybl/ltx-video`、`weasonlee/ltx-video`） | 视频生成 2B | 社区报告多为 2×Ascend910 或 torch2.10/CANN8.5.1；`qionner` 称 512×512×33 帧@30 步≈4.5s | ✅ **2026-12-20 实测跑通**：官方 Lightricks 0.9.8 distilled 多尺度管线单卡 910B4 32GB 可跑，1024×576×49 帧 38.1s/条、峰值 HBM 22.49GB（见 §13）；注意 `weasonlee/ltx-video` 仓的 T5-8bit 反量化有 bug，直接照抄会得到噪声（已修复并验证） |
 | `Atomgit-Ascend/Wan2.1-T2V-14B` | 文生视频 14B | MindIE，2 卡 | 免费单卡不可行 |
 | `Ascend-SACT/MiniMax-H3-*` | 视频生成系列（图像/文生/首帧/参考视频） | 一般多卡 | 免费单卡未验证 |
 | `Ascend-SACT/LatentSync` | 数字人唇同步 | 官方 Docker 面向 Atlas 800T A2 910B2/910B4 64G、CANN 8.1.RC1、Python 3.10.17、torch 2.5.1 / torch_npu 2.5.1 | **有官方适配但本轮未跑通/未实测**：当前 Notebook 是 CANN 8.5 + torch 2.9，且 README 权重/镜像 tar 为 LFS 指针，不是开箱即用 |
@@ -284,7 +284,7 @@ print(client.chat.completions.create(
 |                                | **局限**：200 万 Token/月对大模型用量偏少，性价比不如本地小模型；       |
 |                                | TTS/ASR/文生图任务类型在后台筛选中存在，但**对应模型不在当前            |
 |                                | API 可调用列表内**，实际不可通过 API 使用。                             |
-| **作为视频模型测试平台？**     | ✅ 有限可用。2026-12-20 单卡 910B4 32GB 实测跑通 Wan2.1-T2V-1.3B（6m07s/条，其中真正生成 127s ≈ 0.56 核时；含冷启动 1.63 核时）；Wan2.2-S2V-14B 已用自打补丁跑通。生态还有 Wan2.2 TI2V-5B、HunyuanVideo-1.5、LTX-Video 2B 等适配仓可继续验证。 |
+| **作为视频模型测试平台？**     | ✅ 可用（免费档已验证到 2B 级多尺度模型）。2026-12-20 实测：**LTX-Video 2B 0.9.8 distilled**（1024×576×49 帧，进度 7+3 步，进程总耗时 38.1s/条，峰值 HBM 22.49GB，约 0.17 核时/条，当前最好）；Wan2.1-T2V-1.3B（832×480×41 帧 30 步，进程 6m07s、真正生成 127s、20.3GB）；Wan2.2-S2V-14B 自打补丁跑通（数字人）。Wan2.2 TI2V-5B（MindIE Docker）、HunyuanVideo-1.5（8.3B，面向 64GB 档）仍未实测/不适合当前免费档。 |
 | **作为数字人模型测试平台？**   | ⚠️ 部分可用但链路未打通：官方有 `Ascend-SACT/LatentSync`（Docker 要求 CANN 8.1 + torch 2.5.1，当前免费 Notebook 8.5 + torch 2.9，未实测跑通）；SoulX-FlashHead/Sonic/SadTalker/MuseTalk/EchoMimicV3/LivePortrait 仍未发现 NPU 适配。Spaces 中也暂无可直接点开试用的数字人/视频应用。 |
 | **作为编码助手？**             | ✅ CodingPlan 可作为 Claude Code 替代品，按 5h 滚动窗口发               |
 |                                | 额度，模型受限（qwen3.8/mimo/deepseek-v4-flash/GLM-5.2）。              |
@@ -300,13 +300,13 @@ print(client.chat.completions.create(
 | 本地小模型（Qwen 系列 LLM/VL） | ⚠️ 理论可，但**无必要** | 本地跑免费无限制；AtomGit 200 万 Token/月偏紧且接入需额外 auth 处理 |
 | ASR（Whisper 本地）            | ❌                      | ASR 任务类型存在但对应模型不在 API 列表                             |
 | TTS                            | ❌                      | 同上                                                                |
-| 文生图/视频                    | ⚠️ 仅 NPU Notebook 可跑适配版 | API 仍不可调 MiniMax-H3/LTX-2.5；但 Notebook 已实测 Wan2.1-T2V-1.3B 跑通，另有 Wan2.2 / HunyuanVideo-1.5 / LTX 适配仓；不是开箱即用的 API 替代 |
+| 文生图/视频                    | ⚠️ 仅 NPU Notebook 可跑适配版 | API 仍不可调 MiniMax-H3/LTX-2.5；但 Notebook 已实测 Wan2.1-T2V-1.3B 与 **LTX-Video 2B 0.9.8 distilled**（1024×576×49 帧/38.1s/条）跑通；不是开箱即用的 API 替代 |
 | 数字人唇同步                   | ⚠️ 仅有官方 LatentSync 适配仓 | 需 CANN 8.1 + torch 2.5.1 Docker 环境，免费 910B4 当前镜像未验证跑通；SoulX-FlashHead/EchoMimicV3/MuseTalk 等仍无 NPU 版 |
 
 **最终结论（2026-12-20 更新）**：AtomGit 对我们当前 pipeline **不是直接替代品，但已从“账面额度”变成可用的免费 NPU 验证平台**：
-- **可用**：1000 核时/月 NPU Notebook 已验证可跑昇腾适配的视频模型（Wan2.1-T2V-1.3B 单卡 910B4 成功；Wan2.2-S2V-14B 自打补丁成功），适合做低成本适配/验证或 GPU 排队时的备用渲染。
+- **可用**：1000 核时/月 NPU Notebook 已验证可跑视频模型（**LTX-Video 2B 0.9.8 distilled：1024×576×49 帧、38.1s、22.5GB 峰值，当前最好**；Wan2.1-T2V-1.3B 单卡成功）和数字人模型（Wan2.2-S2V-14B 自打补丁成功），适合做低成本适配/验证或 GPU 排队时的备用渲染。
 - **不可用/待验证**：没有可点击即用的视频或数字人 Spaces；API 短名单仍只有文本/多模态模型，没有视频/TTS/ASR/数字人；主流数字人模型除 LatentSync 外仍无 NPU 适配。
-- **使用建议**：优先在 Notebook 上跑“单卡 910B4 32GB 可承载”的轻量适配仓（如 Wan2.1-T2V-1.3B、Wan2.2 TI2V-5B），注意冷启动耗时与 Notebook 连续计时；正式产线仍以本地 MLX / Kaggle / 付费 GPU 兜底为主。
+- **使用建议**：视频生成优先用 **LTX-Video 2B 0.9.8 distilled 官方多尺度管线**（见 §13，免费档当前最好）；数字人仍用 Wan2.2-S2V-14B NPU patch。注意冷启动耗时与 Notebook 连续计时；正式产线仍以本地 MLX / Kaggle / 付费 GPU 兜底为主。
 
 ---
 
@@ -347,3 +347,44 @@ python inference.py \
 4. **权重 17.55GB 需每次新会话重新拉取**（除非平台持久化 `/opt/atomgit`）；若能有预置缓存或更小模型（TI2V-5B、LTX-Video 2B）会显著降低验证成本。
 
 **Spaces 核查（2026-12-20）**：全量扫描 `/space` API（`https://web-api.atomgit.com/aihub/api/v1/space/get_page`，当时 total=1779，抓到 1776 条），**没有可直接在线试用的数字人或视频生成 Space**。相关历史 Space 均不可用：`wuyw/CogVideoX-5B-demo`、`wuyw/CogVideoX-2B-Space`、`yuanting0926/stable-video-diffusion-img2vid-xt` 为 `startFail`；`gcw_evKYSeyA/1114`（ComfyUI 生图生视频，Ascend 910B，16c/64Gi）为 `pause`；`guoqiang9/space-VoxCPM2-NPU`（TTS）为 `noStart`；`wuyw/edge_tts_text_to_speech` 为 `sleep`。因此“先看别人做好的 Space 直接试”目前走不通，只能自己在 Notebook 里跑适配仓。
+
+---
+
+## 13. 2026-12-20 NPU 实测记录：LTX-Video 2B 0.9.8 distilled（免费档当前最好已验证视频模型）
+
+**结论**：官方 Lightricks/LTX-Video 多尺度管线（first pass 7 步 + second pass 3 步 + `ltxv-spatial-upscaler-0.9.8`）在免费 **1×NPU 910B4 / 32GB HBM / 16vCPU / 64GB RAM**（CANN 8.5、torch 2.9.0、torch_npu 2.9.0）跑通，输出真实可用的 1024×576 视频。此前 diffusers `LTXPipeline` 直接加载社区脚本输出的都是噪声，根因是社区仓的 T5-8bit 反量化公式/键位错误，不是模型不可用。
+
+**实测结果（官方 `ltx_video` 管线 + 修正 T5）**：
+
+| 配置 | 输出 | 进程总 wall（含加载权重、T5 编码、两阶段采样、VAE 解码） | 峰值 HBM | 抽帧检查 |
+| --- | --- | --- | --- | --- |
+| 1024×576 × 49 帧，seed 42 | H.264 / 30fps / 1.6s / 171KB | **38.1s** | **22.49GB** | 木桌白瓷杯、窗景与绿植、自然光，画面清晰连贯 |
+| 768×448 × 49 帧，seed 42 | H.264 / 30fps / 1.6s | 39.4s | 19.95GB | 木桌白色带把杯子、皮椅、窗景，可用 |
+| 512×320 × 49 帧，seed 42 | H.264 / 30fps / 1.6s | 32.9s | 18.40GB | 白瓷杯+杯碟窗边，清晰 |
+
+- 采样阶段两段进度：7 步约 **7.5 it/s**（约 0.94s）、3 步约 **5.6 it/s**（约 0.54s），即真正去噪约 1.5s；进程时间主要花在加载 15GB 权重、T5 编码与 VAE 解码/写盘。
+- 输出为**无声视频**（LTX-Video 不含音频轨）；以 1024×576×49 帧计，全进程约 38.1s × 16 核 / 3600 ≈ **0.17 核时/条**（不含 Notebook 空转），比 Wan2.1-T2V-1.3B 的 1.63 核时/条约省 10 倍，且分辨率更高。
+- 抽帧联系表：`ltx098_1024_contact.png`；成片：`ltx098_1024x576_49f.mp4`、`ltx098_768x448_49f.mp4`、`ltx098_512x320_49f.mp4`（临时研究目录 `.tmp-research/`，未入库）。
+
+**权重与依赖（均从 ModelScope 统一下载，40MB/s 级）**：
+- 官方代码：`https://github.com/Lightricks/LTX-Video`（`ltx_video` 包 + `configs/ltxv-2b-0.9.8-distilled.yaml`）。
+- 权重：`Lightricks/LTX-Video` 的 `ltxv-2b-0.9.8-distilled.safetensors`（6.34GB）与 `ltxv-spatial-upscaler-0.9.8.safetensors`（0.51GB）；文本编码器 `Lightricks/T5-XXL-8bit`（5.9GB -> BF16 8.9GB），tokenizer 用同目录 `spiece.model` / `tokenizer_config.json`（日志有 BertTokenizer 类名警告，但 token id 实测正确，不影响）。
+- Python 依赖：`diffusers==0.39.0`、`transformers==4.57.6`、`accelerate==1.16.0`、`safetensors`、`imageio-ffmpeg`、`av`、`einops`、`timm`（均走清华 pip 源）。
+
+**关键修复（复现必看；社区 `weasonlee/ltx-video` 的“PASS”其实是噪声，切勿直接照抄）**：
+1. **调度/管线**：0.9.8 distilled 是多尺度 `from_checkpoint` 采样器，`first_pass` 时间步 `[1.0, 0.9937, 0.9875, 0.9812, 0.9750, 0.9094, 0.7250]`，`second_pass` 时间步 `[0.9094, 0.7250, 0.4219]`，并加载 spatial upscaler；用 diffusers `LTXPipeline` 按 8 步均匀去噪只会得到噪声/马赛克。
+2. **NPU RMSNorm**：官方 Transformer 复用的 diffusers `RMSNorm.forward` 在 `torch_npu` 下调用 `npu_rms_norm(hidden_states, self.weight, ...)`，当 `weight=None` 时报 `Expected a proper Tensor but got None for gamma`；需 monkeypatch：用 float32 手算 `variance = hidden.to(float32).pow(2).mean(-1, keepdim=True)`、`hidden * rsqrt(variance+eps)`，有 weight/bias 再乘/加后转回原 dtype。
+3. **T5-XXL-8bit 反量化（最隐蔽）**：bitsandbytes 权重的 key 是 `...SelfAttention.k.SCB`（不是 `...k.weight.SCB`），且数值为 `weight_int8 * SCB / 127.0`（SCB 是每行 absmax，不是缩放因子）。对照官方全精度 T5 第 1 分片（`model-00001-of-00004.safetensors`）验证：`encoder.block.0.layer.0.SelfAttention.q.weight` 的 std 官方为 `0.006568`，按 `/127` 反量化后为 `0.006567`；若不乘 SCB 或只乘 SCB 不除 127，T5 输出错误导致生成全是噪声。转换后 T5 BF16 约 8.9GB。
+4. **其余 NPU 最小 patch**：`get_device()` 优先返回 `"npu"`；`seed_everything` 补 `torch.npu.manual_seed(seed)`；`pipeline_ltx_video.py` 的 `torch.cuda.empty_cache()` 加 NPU 分支；`T5EncoderModel.from_pretrained(..., torch_dtype=torch.bfloat16)` 避免 fp32 占满内存。
+5. **VAE 验证**：NPU 上 `AutoencoderKLLTXVideo` 对合成图做 encode→decode（bf16/fp32）重建正常，排除了 VAE 解码导致花屏的可能；如需在调试中单独 decode，需传 `temb=torch.tensor([0.0], device='npu')`。
+
+**推荐最佳配置**：1024×576、49 帧（`(frames-1)%8==0`，宽高为 32 的倍数）、seed 42、1024 宽优先；峰值仅 22.5GB < 32GB HBM，留有 ~7GB 余量。更高分辨率（如 1216×704）尚未测，预计峰值接近 26–28GB，注意 32GB 边界。
+
+---
+
+## 14. 开源分享与平台积分/奖励（2026-12-20 核查）
+
+- **常规积分**：AtomGit 成长中心有成长值/积分，完成任务/每日签到/积分任务/项目与 PR、Issue 贡献等可获取；积分可在积分商城兑换虚拟/实物礼品，CodingPlan 可用 2990（Lite）/4990（Pro）积分兑换。来源：`https://docs.atomgit.com/docs/start/usergrowth/`、`https://news.atomgit.com/news/6cb003b293347deabfd053dde67cfbae`、`https://news.atomgit.com/news/7f3c86f3b34176cbebb731f1ce37799c`；具体每日任务与独立仓库是否计分以页面实时规则为准（官方页面含客户端渲染，未逐项登录核对）。
+- **赛事/活动**：Model-Agent 贡献者大赛·第一季总奖金 ¥109,000，页面时间 2026/11/26–12/20；公开报道写 PR 提交截止 12/15、12/16–20 验收/合入（贡献榜规则含 PR 合并 10 分、Bug 标签 5–15 分、标题含 docs/future 5 分、被关闭 Issue 5 分等，单日上限 5 条）；昇腾 Model Agent 产品功能挑战赛总奖金 ¥460,000，PR 提交截止 12/15。今天 12/20 已到第一季验收/公示窗口，报名与 PR 提交大概率已关闭，下一季/新活动需在活动页确认。来源：`https://competitions.atomgit.com/competition`、`http://m.163.com/dy/article/LCM29OVQ0511FQO9.html`、`https://m.sohu.com/a/1106736684_115128/`、`https://hwcomputing.csdn.net/6b0cd9ee40858c2d881ed2d0.html`。
+- **G-Star 与独立仓库**：G-Star 计划偏认证徽章、流量扶持和社区共建，不等同于现金/积分；自己新开独立仓库不会自动折算赛事积分，需按具体活动报名并把适配以 PR/课程投稿/交付物形式提交（如提交到官方 `Ascend-SACT` 适配仓或活动指定入口）。
+- **我们的先例与下一步**：Wan2.2-S2V-14B-NPU 适配已开源分享（AtomGit `gcw_GGihkrEm/Wan2.2-S2V-14B-NPU`、HF `0xpabloli/Wan2.2-S2V-14B-NPU`、ModelScope `pabloli/Wan2.2-S2V-14B-NPU`，并提了 `Wan-Video/Wan2.2#385`）；本轮 LTX-Video 2B 0.9.8 distilled 的 T5 反量化修复 + NPU RMSNorm patch 是新的可分享成果，建议（需另行明确授权后再跨仓操作）给 `Ascend-SACT/LTX-Video` 或 `weasonlee/ltx-video` 提修复 PR/Issue，并按当期活动规则投稿。

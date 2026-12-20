@@ -2,7 +2,7 @@
 
 > **下游票**：无下游：历史模型测试进度档案，供人工查阅，无产线消费方（2026-12-18 隐私清理时补录）
 
-> **最后更新**：2026-12-20（**AtomGit NPU 910B4 32GB HBM 复核 + Wan2.1-T2V-1.3B 文生视频 ✅**：单卡 910B4 832×480×41 帧 30 步 6m07s，峰值 HBM 20.3GB；同时更正“64GB 档”指 CPU 内存、HBM 实为 32768MB/31.7GB；2026-09-07 Wan2.2-S2V-14B NPU 自打补丁 550s/4.8s 段仍有效；Kaggle T4/P100 ❌；Wan2.2-S2V-14B Modal A100-80GB ✅；SoulX-FlashTalk 14B Modal A100-80GB ✅）
+> **最后更新**：2026-12-20（**AtomGit NPU 910B4 32GB HBM 复核 + 视频实测**：**LTX-Video 2B 0.9.8 distilled 1024×576×49 帧 38.1s/条、峰值 HBM 22.49GB（当前免费档最好已验证视频模型）**；Wan2.1-T2V-1.3B 832×480×41 帧 30 步 6m07s/20.3GB；更正“64GB 档”指 CPU 内存、HBM 32768MB/31.7GB；数字人最佳已验证仍为 Wan2.2-S2V-14B NPU 自打补丁 512×704×77 帧 4.8s 段 550s/2.47 核时；官方生态数字人仅 LatentSync 但需 64GB+CANN8.1 Docker 未跑通；Kaggle T4/P100 ❌；Wan2.2-S2V-14B Modal A100-80GB ✅；SoulX-FlashTalk 14B Modal A100-80GB ✅）
 > **设备**：MacBook Pro M2 Pro 32GB, macOS 26.5.1 + **Kaggle T4×2 15GB×2（✅ 已验证）** + **Colab T4 15GB**
 > **配套文档**：`docs/research/digital-human-solutions-m2-pro.md`（模型调研与技术分析）
 > **云 GPU 文档**：`docs/research/cloud-gpu-options.md`、`docs/handoffs/cloud-gpu-kaggle-setup.md`
@@ -1654,8 +1654,9 @@ else:
 - 关键坑：**不要按 README 默认加 `--t5_cpu`**——512 token pad + 5B T5 在单核 CPU 上 >9 分钟未完成；去掉后 T5 放 NPU，prompt 编码秒级完成，32GB HBM 足够（T5+DiT+VAE 峰值 20.3GB）。依赖需 pin：`diffusers==0.35.2`、`huggingface_hub==0.36.0`、`numpy==1.26.4`、`opencv-python-headless==4.11.0.86`（与 transformers 4.57.6 兼容）。
 
 **昇腾生态适配结论（`https://atomgit.com/channels/ascend-ecosystem`）**：
-- **视频生成适配较多**：`Ascend-SACT/Wan2.2`（TI2V-5B 单卡 MindIE-SD Docker；A14B 需 8 卡）、`Ascend-SACT/HunyuanVideo-1.5`（8.3B，MindIE 至少 1 卡，未实测）、`Ascend-SACT/LTX-2`（19B，面向 A3/CANN8.5 或 910B2C/CANN9.0，不适配免费 910B4+CANN8.5）、`Ascend-SACT/LTX-2.3-2.5-NPU`（A3 四卡）、社区 LTX-Video 2B 多个适配仓（多需 2 卡，本轮未实测）、`Atomgit-Ascend/Wan2.1-T2V-14B`（2 卡）、`Ascend-SACT/MiniMax-H3-*`（多卡）。下一梯队值得在免费档试的是 **Wan2.2 TI2V-5B**。
-- **数字人唇同步**：仅发现官方 `Ascend-SACT/LatentSync`（Docker 面向 Atlas 800T A2 910B2/910B4 64G、CANN8.1.RC1、torch 2.5.1，与当前 Notebook CANN8.5+torch2.9 不匹配，本轮未跑通/未实测）；**SoulX-FlashHead、EchoMimicV3、MuseTalk、LivePortrait、SadTalker、Sonic 仍无 NPU 适配**。`Ascend-SACT/MultiTalk` 是语音交互，不是数字人。
+- **视频生成适配较多且已实测出最好项**：**LTX-Video 2B 0.9.8 distilled（官方 Lightricks 多尺度管线，单卡 910B4 32GB）✅ 2026-12-20 实测 1024×576×49 帧 / 38.1s 总进程 / 峰值 HBM 22.49GB / 约 0.17 核时/条，画质与速度均优于 Wan2.1-T2V-1.3B，是当前免费档最好已验证视频模型**（关键修复：T5-XXL-8bit 按 `int8*SCB/127` 反量化且 SCB key 为 `...k.SCB`；NPU 上给 diffusers RMSNorm 加 weight=None 回退；用官方 `configs/ltxv-2b-0.9.8-distilled.yaml` 多尺度 7+3 步而非 diffusers 8 步均匀调度；详见 `atomgit-ai-platform-research.md` §13）。Wan2.1-T2V-1.3B 已实测 832×480×41 帧 367s/20.3GB；`Ascend-SACT/Wan2.2`（TI2V-5B 单卡 README 要求 MindIE-SD Docker 镜像，本轮未实测）、`Ascend-SACT/HunyuanVideo-1.5`（8.3B 面向 64GB 档）、`Ascend-SACT/LTX-2`（19B/A3/CANN9）、`Ascend-SACT/LTX-2.3-2.5-NPU`（A3 四卡）、`Atomgit-Ascend/Wan2.1-T2V-14B`（2 卡）、`Ascend-SACT/MiniMax-H3-*`（多卡）均不适合当前免费档或未实测。社区 `weasonlee/ltx-video` 的“PASS”实际输出噪声（T5 反量化 bug），不可信。
+- **数字人唇同步**：官方生态仅 `Ascend-SACT/LatentSync`（Docker 面向 Atlas 800T A2 910B2/910B4 **64G** HBM、CANN8.1.RC1、torch 2.5.1，与当前 32GB 免费 Notebook/CANN8.5/torch2.9 不匹配，本轮未跑通）；`Ascend-SACT/multitalk-2` 仅空 README/LICENSE，`Ascend-SACT/MultiTalk` 是语音交互不是唇同步；**SoulX-FlashHead、EchoMimicV3、MuseTalk、LivePortrait、SadTalker、Sonic 仍无 NPU 适配**。因此免费 32GB 档已验证能跑通的最佳数字人仍是 **Wan2.2-S2V-14B（自打 10 个 NPU patch，512×704×77 帧、4.8s、550s/2.47 核时、无声需补 ffmpeg）**，无更强的免费单卡数字人模型被验证。
 - **Spaces 没有现成可用 demo**：全量扫描 1779 个 Space（抓到 1776 条），无可用数字人/视频生成应用：CogVideoX-5B/2B、SVD 均 `startFail`，ComfyUI 生图生视频（`gcw_evKYSeyA/1114`）为 `pause`，VoxCPM2-NPU TTS 为 `noStart`。访问别人的 Space 不耗自己核时，但自己部署会耗共享额度；目前只能自己在 Notebook 跑适配仓。
+- **开源分享与积分**：常规可赚 AtomGit 成长中心积分/成长值（签到、任务、PR/Issue/项目贡献，积分商城可换礼品或 CodingPlan 2990/4990）；赛事（Model-Agent 贡献者大赛第一季 ¥109,000、昇腾 Model Agent 挑战赛 ¥460,000）公开报道 PR 截止 12/15，今天 12/20 已进入验收/公示窗口，下一季/新活动需在活动页确认；G-Star 是认证徽章/流量扶持，不等于积分。独立新仓库不会自动折算积分，需报名并往官方适配仓/活动入口提 PR 或课程投稿。我们此前已把 Wan2.2-S2V-14B-NPU 开源到 AtomGit/HF/ModelScope 并提了 `Wan-Video/Wan2.2#385`；本轮 LTX 0.9.8 修复同样适合提给 `Ascend-SACT/LTX-Video` 或 `weasonlee/ltx-video`（跨仓提 PR 需先明确指令）。
 
 完整调研与实测命令见 `docs/research/atomgit-ai-platform-research.md` §6、§12。
