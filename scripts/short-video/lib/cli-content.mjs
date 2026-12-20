@@ -8,7 +8,7 @@
  * available content dirs instead of a raw import stack trace.
  */
 import { existsSync, readdirSync } from "fs";
-import { join, resolve } from "path";
+import { isAbsolute, join } from "path";
 import { containedPath } from "./path-safety.mjs";
 
 /**
@@ -33,11 +33,13 @@ export function parseContentArg(argv) {
  * @returns {string} absolute pack directory
  */
 export function resolveContentPackDir(slug, contentRoot) {
-  const root = resolve(contentRoot);
+  if (!isAbsolute(contentRoot)) {
+    throw new Error(`content root must be absolute, got ${JSON.stringify(contentRoot)}`);
+  }
   try {
-    return containedPath(root, slug);
+    return containedPath(contentRoot, slug);
   } catch {
-    throw new Error(`--content "${slug}" must name a pack inside ${root}`);
+    throw new Error(`--content "${slug}" must name a pack inside ${contentRoot}`);
   }
 }
 
