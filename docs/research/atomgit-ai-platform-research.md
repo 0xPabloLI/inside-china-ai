@@ -1,5 +1,7 @@
 # AtomGit AI 平台调研报告
 
+> **下游票**：无下游：平台调研档案，供人工查阅，无产线消费方
+
 > **调研日期**：2026-09-03；**2026-12-20 复核更新**（实测 910B4 32GB HBM Notebook；昇腾生态视频/数字人适配清单；Spaces 全量核查；Wan2.1-T2V-1.3B 单卡跑通）
 > **调研方法**：浏览器 CDP 实测 ai.atomgit.com + 官方文档（`/docs/models/billing/`、`/docs/models/model-availability-test/`、`/docs/notebooks/`）+ API 实测（可调用模型逐一调用成功；2026-10-16 复核 8 个）+ 2026-12-20 AtomGit 昇腾生态 API / Spaces API / NPU Notebook 实测
 > **调研目标**：评估 AtomGit 作为模型来源 / 免费推理 API / 数字人与视频模型测试平台的价值
