@@ -570,14 +570,22 @@ export function selectStrategy(url, options = {}) {
  * @param {string} url - Direct media URL
  * @param {Object} [opts]
  * @param {typeof fetch} [opts.fetchFn] - injectable fetch (default: global.fetch)
+ * @param {Record<string, string>} [opts.headers] - request headers (e.g. UA/Referer)
+ * @param {AbortSignal} [opts.signal] - abort/timeout signal for the request
+ * @param {number} [opts.maxBytes] - size cap override (default: MAX_FILE_BYTES)
  * @returns {Promise<DownloadResult>}
  */
 export async function downloadDirectHttp(url, opts = {}) {
   const fetchFn = opts.fetchFn || globalThis.fetch;
   const source = "direct";
+  const maxBytes =
+    Number.isFinite(opts.maxBytes) && opts.maxBytes > 0 ? opts.maxBytes : MAX_FILE_BYTES;
 
   try {
-    const resp = await fetchFn(url, opts.headers ? { headers: opts.headers } : undefined);
+    const requestInit = {};
+    if (opts.headers) requestInit.headers = opts.headers;
+    if (opts.signal) requestInit.signal = opts.signal;
+    const resp = await fetchFn(url, Object.keys(requestInit).length ? requestInit : undefined);
     if (!resp.ok) {
       return makeResult({
         status: "failed",
@@ -602,6 +610,7 @@ export async function downloadDirectHttp(url, opts = {}) {
         strategy: ADAPTER_IDS.DIRECT_HTTP,
         source,
         sourceUrl: url,
+        mimeType: contentType,
         reason: "non-media-mime",
       });
     }
@@ -618,7 +627,7 @@ export async function downloadDirectHttp(url, opts = {}) {
         reason: "file-too-small",
       });
     }
-    if (buffer.length > MAX_FILE_BYTES) {
+    if (buffer.length > maxBytes) {
       return makeResult({
         status: "skipped",
         strategy: ADAPTER_IDS.DIRECT_HTTP,
