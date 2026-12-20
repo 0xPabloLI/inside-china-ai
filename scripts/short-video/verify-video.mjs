@@ -636,17 +636,24 @@ if (scenesWithMedia.length > 0) {
 
 // ─── Evidence source audio (#1560) ───
 // The render default keeps an evidence clip's own track; the one shape that
-// still ships silence is `volume: 0` without an opt-out. Only a probe can tell
-// "the source had nothing to keep" from "someone muted a real track", so this
-// check reads the file — a missing file stays the final media gate's finding.
+// actually ships silence is an explicit `silent-by-design` mute. Only a probe
+// can tell "the source had nothing to keep" from "someone muted a real track",
+// so this check reads the file — a missing file stays the final media gate's
+// finding. New packs (createdAt ≥ 2026-12-20) FAIL on a muted real track;
+// legacy packs keep the WARN.
 {
   const { checkEvidenceSourceAudio } = await import("./lib/evidence-audio.mjs");
-  const report = checkEvidenceSourceAudio({ scenes, contentDirAbs: CONTENT_DIR_ABS });
+  const report = checkEvidenceSourceAudio({
+    scenes,
+    contentDirAbs: CONTENT_DIR_ABS,
+    meta,
+  });
   if (report.rows.length > 0) {
     console.log("\n🔊 Evidence Source Audio");
     console.log("─".repeat(50));
     for (const row of report.rows) {
-      if (row.level === "warn") warn("Audio", row.check, row.detail, row.fix);
+      if (row.level === "fail") fail("Audio", row.check, row.detail, row.fix);
+      else if (row.level === "warn") warn("Audio", row.check, row.detail, row.fix);
       else pass("Audio", row.check, row.detail);
     }
   }

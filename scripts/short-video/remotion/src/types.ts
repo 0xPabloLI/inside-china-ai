@@ -101,7 +101,9 @@ export interface MediaField {
    * as a quiet whole-scene background bed — 25% level, ducked to 0.5 under
    * narration — unless the author declares a positive volume or a window.
    * `"silent-by-design"` is the explicit mute; it forbids a window and a
-   * positive gain, and preflight warns when the source has a real track.
+   * positive gain. Preflight FAILS a pack created on/after 2026-12-20 when
+   * the source has a real track (legacy packs WARN; reviewed exceptions go in
+   * `meta.evidenceAudioExemptions`).
    */
   audioMode?: "source" | "silent-by-design";
   /**

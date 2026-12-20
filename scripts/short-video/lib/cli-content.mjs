@@ -8,7 +8,8 @@
  * available content dirs instead of a raw import stack trace.
  */
 import { existsSync, readdirSync } from "fs";
-import { join } from "path";
+import { isAbsolute, join } from "path";
+import { containedPath } from "./path-safety.mjs";
 
 /**
  * @param {string[]} argv - process.argv.slice(2)
@@ -20,6 +21,26 @@ export function parseContentArg(argv) {
   const value = argv[i + 1];
   if (value === undefined || value.startsWith("--")) return { kind: "missing-value" };
   return { kind: "value", value };
+}
+
+/**
+ * Resolve a `--content <slug>` value to its absolute pack directory under a
+ * content root, refusing path escapes. Shared by the capture and asset-fetch
+ * CLIs so both print the same containment error.
+ *
+ * @param {string} slug - pack id relative to the content root (nested ids allowed)
+ * @param {string} contentRoot - absolute content root
+ * @returns {string} absolute pack directory
+ */
+export function resolveContentPackDir(slug, contentRoot) {
+  if (!isAbsolute(contentRoot)) {
+    throw new Error(`content root must be absolute, got ${JSON.stringify(contentRoot)}`);
+  }
+  try {
+    return containedPath(contentRoot, slug);
+  } catch {
+    throw new Error(`--content "${slug}" must name a pack inside ${contentRoot}`);
+  }
 }
 
 /**

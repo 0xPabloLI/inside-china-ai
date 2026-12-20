@@ -1,6 +1,6 @@
 # Media Asset Management
 
-> Status: Active — last updated 2026-12-04
+> Status: Active — last updated 2026-12-20
 > Scope: Where to put image/video/audio files for the short-video pipeline.
 
 ## 1. Where to put new files
@@ -45,6 +45,16 @@ media: { type: "image", path: "assets/hook-cover.png", source: "...", fit: "cove
 | `dh-pilot-qwen4`   | 2             | Same two hand-made diagrams, reused by the digital-human pilot                                                       |
 
 When you add a package whose media a test must read, or whose hand-made asset cannot be re-sourced, force-add exactly those files and add the row here.
+
+### Video asset download: preserve and measure the sound track (2026-12-20)
+
+Manual official video downloads go through `node scripts/short-video/fetch-video-asset.mjs --content <slug> --url <mp4-url> --out assets/<name>.mp4 [--referer <page-url>]` (`--force` overwrites, `--require-audio` exits 1 when no audio stream is confirmed). The helper saves the response bytes unchanged — no ffmpeg re-encode, no `-an` — then probes the saved file and prints `Audio: yes | none | unknown`.
+
+- `Audio: yes` — the source track is present; evidence scenes keep it as the default quiet bed (`volume: 0.25`, ducked to `0.5` under narration).
+- `Audio: none` — the file itself has no audio stream, not that the pipeline muted it. Check the original page, official video account, or YouTube for a version with sound before writing `audioMode: "silent-by-design"`: a `<video muted>` attribute only describes autoplay, not the file (feagine.com's `home-final-1215.mp4` is byte-identical to the landed asset and has only a video stream). Record the `Audio:` result and the URL/date in `docs/refs/source-materials/<slug>-sources.md`.
+- `Audio: unknown` — ffprobe failed or is missing; do not guess a mute decision from it.
+
+The automated download paths (`video-downloaders.mjs`: yt-dlp single-file formats, DirectHttp bytes, Douyin/XHS clip args with `-c:a aac`) already preserve audio when the source has it. Preflight enforces the rule in `lib/evidence-audio.mjs`: for packs created on/after 2026-12-20, a real audio track muted by `silent-by-design` FAILS (legacy packs WARN), unless `meta.evidenceAudioExemptions` carries a reviewed reason; a source with no audio stream gets a PASS row recording that fact.
 
 ### Native vertical pool (#1696 Phase 2C)
 

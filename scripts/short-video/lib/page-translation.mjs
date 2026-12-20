@@ -19,6 +19,7 @@
 import { createHash } from "crypto";
 import { existsSync, readFileSync } from "fs";
 import { containedPath } from "./path-safety.mjs";
+import { isHttpUrl } from "./media-language.mjs";
 
 const TRANSLATION_VERSION = 1;
 
@@ -50,16 +51,6 @@ const normalizeText = (value) => value.replace(/\s+/g, " ").trim();
 const preview = (value, limit = 40) => {
   const oneLine = normalizeText(String(value));
   return oneLine.length <= limit ? oneLine : `${oneLine.slice(0, limit)}…`;
-};
-
-const isHttpUrl = (value) => {
-  if (typeof value !== "string" || value.trim() === "") return false;
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
 };
 
 const requireString = (value, label, fail) => {

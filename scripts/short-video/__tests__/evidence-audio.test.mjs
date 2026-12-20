@@ -8,8 +8,11 @@
  *   - a declared default (`audioMode: "source"`) materialises that low
  *     background bed, while an authored volume/window is still honoured;
  *   - an explicit opt-out (`audioMode: "silent-by-design"`) keeps the 0-gain
- *     cut; preflight now warns when a real audio track is muted either by
- *     that flag or by `volume: 0`.
+ *     cut; preflight FAILS a new pack when a real audio track is muted that
+ *     way (legacy packs keep the WARN; `meta.evidenceAudioExemptions` is the
+ *     reviewed escape hatch), and `volume: 0` still warns;
+ *   - a source file with no audio stream gets a pass row that records the
+ *     fact instead of pretending a mute switch was involved.
  *
  * The probe is injected, so no test touches ffprobe or the network.
  */
@@ -18,8 +21,11 @@ import {
   DEFAULT_DUCK_LEVEL,
   DEFAULT_SOURCE_AUDIO_FADE_SEC,
   DEFAULT_SOURCE_VOLUME,
+  EVIDENCE_AUDIO_ENFORCED_FROM,
   applyEvidenceAudioDefaults,
   checkEvidenceSourceAudio,
+  evidenceAudioEnforced,
+  evidenceAudioExemption,
   evidenceAudioPolicy,
 } from "../lib/evidence-audio.mjs";
 
@@ -124,48 +130,100 @@ describe("evidence audio defaults — quiet background bed (2026-12-19)", () => 
 describe("evidence source audio preflight (#1560, 2026-12-19 ruling)", () => {
   const probeWithAudio = () => ({ hasAudio: true });
   const probeSilent = () => ({ hasAudio: false });
-  const rows = (scenes, probe = probeWithAudio) =>
+  const rows = (scenes, probe = probeWithAudio, meta = null) =>
     checkEvidenceSourceAudio({
       scenes,
       contentDirAbs: "/tmp/pack",
+      meta,
       fileExists: () => true,
       probeMedia: probe,
     }).rows;
+  const newPack = { createdAt: "2026-12-20" };
+  const legacyPack = { createdAt: "2026-12-19" };
 
-  it("warns when a real audio track is muted by volume: 0", () => {
-    const found = rows([videoScene({ volume: 0 })]);
+  it("pins the enforcement date and enforces missing createdAt dates", () => {
+    expect(EVIDENCE_AUDIO_ENFORCED_FROM).toBe("2026-12-20");
+    expect(evidenceAudioEnforced(newPack)).toBe(true);
+    expect(evidenceAudioEnforced(legacyPack)).toBe(false);
+    expect(evidenceAudioEnforced(null)).toBe(true);
+  });
+
+  it("warns when a real audio track is muted by volume: 0 (renderer falls back to 0.25)", () => {
+    const found = rows([videoScene({ volume: 0 })], probeWithAudio, newPack);
     expect(found).toHaveLength(1);
     expect(found[0].level).toBe("warn");
     expect(found[0].detail).toContain("audio track");
     expect(found[0].fix).toContain("silent-by-design");
   });
 
-  it("warns when a real audio track is declared silent-by-design", () => {
-    const found = rows([videoScene({ audioMode: "silent-by-design", volume: 0 })]);
+  it("fails a new pack when a real audio track is declared silent-by-design", () => {
+    const found = rows(
+      [videoScene({ audioMode: "silent-by-design", volume: 0 })],
+      probeWithAudio,
+      newPack,
+    );
     expect(found).toHaveLength(1);
-    expect(found[0].level).toBe("warn");
+    expect(found[0].level).toBe("fail");
     expect(found[0].detail).toContain("audio track");
     expect(found[0].fix).toContain("source");
+    expect(found[0].fix).toContain("evidenceAudioExemptions");
+  });
+
+  it("keeps the legacy warn for packs created before the enforcement date", () => {
+    const found = rows(
+      [videoScene({ audioMode: "silent-by-design", volume: 0 })],
+      probeWithAudio,
+      legacyPack,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0].level).toBe("warn");
+  });
+
+  it("passes a reviewed mute exemption on a new pack with the reason recorded", () => {
+    const meta = {
+      ...newPack,
+      evidenceAudioExemptions: { 3: "source dialogue is under NDA clearance" },
+    };
+    const found = rows(
+      [videoScene({ audioMode: "silent-by-design", volume: 0 })],
+      probeWithAudio,
+      meta,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0].level).toBe("pass");
+    expect(found[0].detail).toContain("explicit exemption");
+    expect(found[0].detail).toContain("NDA clearance");
+    expect(evidenceAudioExemption(meta, 3)).toBe("source dialogue is under NDA clearance");
+    expect(evidenceAudioExemption(meta, 4)).toBeNull();
   });
 
   it("passes the default source bed as whole scene at the low default level", () => {
-    const found = rows([videoScene({})]);
+    const found = rows([videoScene({})], probeWithAudio, newPack);
     expect(found.map((r) => r.level)).toEqual(["pass"]);
     expect(found[0].detail).toContain("whole scene");
     expect(found[0].detail).toContain("0.25");
   });
 
-  it("says nothing about a source with no audio track", () => {
-    expect(rows([videoScene({ volume: 0 })], probeSilent)).toHaveLength(0);
-    expect(
-      rows([videoScene({ audioMode: "silent-by-design", volume: 0 })], probeSilent),
-    ).toHaveLength(0);
+  it("records a source with no audio stream as a pass instead of a mute finding", () => {
+    const found = rows([videoScene({ volume: 0 })], probeSilent, newPack);
+    expect(found).toHaveLength(1);
+    expect(found[0].level).toBe("pass");
+    expect(found[0].detail).toContain("no audio stream");
+    const silentDeclared = rows(
+      [videoScene({ audioMode: "silent-by-design", volume: 0 })],
+      probeSilent,
+      newPack,
+    );
+    expect(silentDeclared).toHaveLength(1);
+    expect(silentDeclared[0].level).toBe("pass");
+    expect(silentDeclared[0].detail).toContain("no audio stream");
   });
 
   it("does not duplicate the final media gate on a missing file", () => {
     const found = checkEvidenceSourceAudio({
       scenes: [videoScene({ volume: 0 })],
       contentDirAbs: "/tmp/pack",
+      meta: newPack,
       fileExists: () => false,
       probeMedia: probeWithAudio,
     }).rows;
@@ -173,12 +231,16 @@ describe("evidence source audio preflight (#1560, 2026-12-19 ruling)", () => {
   });
 
   it("passes a source scene that already carries a window", () => {
-    const found = rows([videoScene({ volume: 1, audioIn: 0.4, audioOut: 5.4 })]);
+    const found = rows(
+      [videoScene({ volume: 1, audioIn: 0.4, audioOut: 5.4 })],
+      probeWithAudio,
+      newPack,
+    );
     expect(found.map((r) => r.level)).toEqual(["pass"]);
   });
 
   it("passes a source scene that opts out of ducking and reports no duck", () => {
-    const found = rows([videoScene({ duckUnderNarration: false })]);
+    const found = rows([videoScene({ duckUnderNarration: false })], probeWithAudio, newPack);
     expect(found.map((r) => r.level)).toEqual(["pass"]);
     expect(found[0].detail).toContain("no duck");
     expect(found[0].detail).not.toContain("duck 0.5");

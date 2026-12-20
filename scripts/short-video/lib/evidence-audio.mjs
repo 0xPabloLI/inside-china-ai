@@ -7,7 +7,10 @@
  * its track for the whole scene at 25% gain (≈ −12 dB), ducked to 0.5 while
  * narration is present (≈ −18 dB combined); scenes without narration stay at
  * 25%. Only clips with no audio track stay silent; `silent-by-design` remains
- * an explicit opt-out, but preflight now warns when a real track is muted.
+ * an explicit opt-out, but from 2026-12-20 preflight FAILS a new pack when a
+ * real track is muted (older packs keep the WARN so shipped packs can still
+ * be re-run), unless the mute is a reviewed `meta.evidenceAudioExemptions`
+ * entry. A source with no audio stream passes with that fact recorded.
  *
  * `media.volume: 0` is treated as an omitted value, because a zero-gain
  * "source" clip is a contradiction, not a quieter source. An authored positive
@@ -39,6 +42,36 @@ export const DEFAULT_SOURCE_AUDIO_FADE_SEC = 0.3;
 
 /** Narration duck multiplier: 0.5 × 0.25 = 0.125 (≈ −18 dB) while TTS speaks. */
 export const DEFAULT_DUCK_LEVEL = 0.5;
+
+/** Packs created on/after this date fail preflight when a real track is muted. */
+export const EVIDENCE_AUDIO_ENFORCED_FROM = "2026-12-20";
+
+/**
+ * Whether the pack is new enough for the 2026-12-19 ruling to be a hard gate.
+ * Packs without `meta.createdAt` are treated like every other dated gate in
+ * this repo: enforced, so a missing date cannot silence the check.
+ *
+ * @param {object|null} meta
+ * @returns {boolean}
+ */
+export function evidenceAudioEnforced(meta) {
+  const createdAt = typeof meta?.createdAt === "string" ? meta.createdAt.slice(0, 10) : "";
+  return !createdAt || createdAt >= EVIDENCE_AUDIO_ENFORCED_FROM;
+}
+
+/**
+ * Read a reviewed mute exception from `meta.evidenceAudioExemptions`.
+ *
+ * @param {object|null} meta
+ * @param {number|string} sceneId
+ * @returns {string|null}
+ */
+export function evidenceAudioExemption(meta, sceneId) {
+  const exemptions = meta?.evidenceAudioExemptions;
+  if (!exemptions || typeof exemptions !== "object" || Array.isArray(exemptions)) return null;
+  const raw = exemptions[sceneId] ?? exemptions[String(sceneId)];
+  return typeof raw === "string" && raw.trim() ? raw.trim() : null;
+}
 
 /**
  * Resolve the scene's declared evidence-audio policy.
@@ -124,13 +157,18 @@ export function applyEvidenceAudioDefaults(scene) {
  *     (a missing file is the final media gate's finding, and a probe failure
  *     is "not measured", never "no audio");
  *   - the 2026-12-19 default expects the source track as a quiet background
- *     bed, so muting a real track (either `silent-by-design` or `volume: 0`)
- *     warns with the default values in the fix;
- *   - a source scene that already carries a window or the default bed passes.
+ *     bed, so muting a real track warns with the default values in the fix;
+ *     for packs created on/after 2026-12-20 the `silent-by-design` mute is a
+ *     FAIL, with a reviewed `meta.evidenceAudioExemptions` escape hatch;
+ *   - `volume: 0` in source mode still only warns, because the renderer
+ *     materialises the default 0.25 gain instead of shipping silence;
+ *   - a source with no audio stream passes with that fact recorded, and a
+ *     source scene that already carries a window or the default bed passes.
  *
  * @param {object} options
  * @param {Array<object>} options.scenes
  * @param {string} options.contentDirAbs - absolute pack directory
+ * @param {object|null} [options.meta] - pack meta (for createdAt + exemptions)
  * @param {(abs: string) => {hasAudio?: boolean}|null} [options.probeMedia]
  * @param {(abs: string) => boolean} [options.fileExists]
  * @returns {{rows: Array<{level: string, check: string, detail: string, fix?: string}>}}
@@ -138,10 +176,12 @@ export function applyEvidenceAudioDefaults(scene) {
 export function checkEvidenceSourceAudio({
   scenes,
   contentDirAbs,
+  meta = null,
   probeMedia = realProbeMedia,
   fileExists = existsSync,
 }) {
   const rows = [];
+  const enforce = evidenceAudioEnforced(meta);
   for (const scene of scenes ?? []) {
     const policy = evidenceAudioPolicy(scene);
     if (!policy.applies || !policy.valid) continue;
@@ -150,16 +190,33 @@ export function checkEvidenceSourceAudio({
     const abs = mediaAbsolutePath(media.path, contentDirAbs);
     if (!fileExists(abs)) continue;
     const probe = probeMedia(abs);
-    if (!probe?.hasAudio) continue;
+    if (!probe) continue;
 
     const check = `Scene ${scene.id} evidence source audio`;
-    if (policy.mode === "silent-by-design") {
+    if (!probe.hasAudio) {
       rows.push({
-        level: "warn",
+        level: "pass",
+        check,
+        detail: "no audio stream in the source — stays silent by source, not by a mute switch",
+      });
+      continue;
+    }
+    if (policy.mode === "silent-by-design") {
+      const exemption = evidenceAudioExemption(meta, scene.id);
+      if (exemption) {
+        rows.push({
+          level: "pass",
+          check,
+          detail: `real audio track muted — explicit exemption: ${exemption}`,
+        });
+        continue;
+      }
+      rows.push({
+        level: enforce ? "fail" : "warn",
         check,
         detail:
           "silent-by-design declared, but the source has an audio track — the 2026-12-19 default keeps it as a low background bed under the narration",
-        fix: `Drop audioMode (or set "source") to render the whole scene at volume ${DEFAULT_SOURCE_VOLUME}, ducked to ${DEFAULT_DUCK_LEVEL} under narration; keep "silent-by-design" only if the track truly must stay muted.`,
+        fix: `Drop audioMode (or set "source") to render the whole scene at volume ${DEFAULT_SOURCE_VOLUME}, ducked to ${DEFAULT_DUCK_LEVEL} under narration; if the track truly must stay muted, add ${JSON.stringify(String(scene.id))}: "<reason>" to meta.evidenceAudioExemptions (reviewed exception).`,
       });
       continue;
     }

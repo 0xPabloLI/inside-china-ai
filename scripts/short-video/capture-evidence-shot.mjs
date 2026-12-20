@@ -45,6 +45,7 @@ import {
 } from "./lib/media-integrity.mjs";
 import { readTranslationDocument, translationFingerprint } from "./lib/page-translation.mjs";
 import { containedPath } from "./lib/path-safety.mjs";
+import { resolveContentPackDir } from "./lib/cli-content.mjs";
 
 const BASE_DIR = dirname(fileURLToPath(import.meta.url));
 const CONTENT_ROOT = join(BASE_DIR, "content");
@@ -131,12 +132,7 @@ async function loadScenes(contentDirAbs) {
 }
 
 export function resolveContentDir(slug) {
-  const root = resolve(CONTENT_ROOT);
-  try {
-    return containedPath(root, slug);
-  } catch {
-    throw new Error(`--content "${slug}" must name a pack inside ${root}`);
-  }
+  return resolveContentPackDir(slug, CONTENT_ROOT);
 }
 
 const uncoveredLine = (scene) =>
