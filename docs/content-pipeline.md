@@ -578,6 +578,17 @@ hook 之后紧随一张覆盖全部 scene 的预览表。TTS 按 batch 计费—
 
 `checkSceneCount` / `checkVoiceoverWordCount` / `checkScenePlanJustification` / `verify-video --tiktok` 都先读 `meta.scenePlan`，没有再回落全局（新包 100 词 / 3–6 场；2026-12-03 前的包 175 词 / 3–10 场）。场景数仍由故事脊线决定，不按场数凑数。4 场短档需声明 `arcRole`（`auditNarrativeArc` 仅对 ≥4 场生效，peak 中位要落 35–65%）；3 场不受该审计约束。
 
+**内容形态时长判断（2026-12-22 用户裁决，适用于 2026-12-23 起新建的包）**：不要再因为默认档是 30–40s 就习惯性写 5 场 / 100 词 / 40s；建包时先按内容形态选档，并在 `meta.mjs` 写明 `lengthDecision: { tier, reason }`：
+
+| 内容形态判断 | tier | 体量 | `scenePlan` |
+| --- | --- | --- | --- |
+| **单点快讯**：一个结果 + 一个证据 + 一个 takeaway；用一句话能说清且不丢关键事实；画面通常是一段官方 demo 或一张核心图表 | `single-point` | 20–28s，3–4 场，50–70 词 | `{ minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 }` |
+| **默认短版**：有两个或以上独立信息节点（发布 + 多组基准/多项能力/价格；时间线；对比） | `standard` | 30–40s，3–6 场，≤100 词 | 不声明，或 `{ maxDurationSec: 40, maxVoiceoverWords: 100, maxScenes: 6 }` |
+| **长版**：确需 45–70s，必须说明理由 | `long` | 45–70s | `{ maxDurationSec: 60, maxVoiceoverWords: 140, reason: "…" }` |
+
+- **先假设单点，讲不下再升级**：如果一条新闻的主体就是「某模型/产品发布 + 一个核心数字/演示」，按 `single-point` 写 50–70 词、3–4 场；只有证据本身需要第二组数字、第二机制或时间线时才升 `standard`。`reason` 用一句话写清内容形态（例如「One benchmark result + one demo + one takeaway fit in a 50–70 word brief」/「Launch plus three benchmarks and a pricing beat are separate beats」）。
+- **preflight 硬门禁**：`verify-video --pre` 的 `Length tier decision` 检查对 `createdAt ≥ 2026-12-23` 的包要求 `meta.lengthDecision` 存在、`tier` 合法、`reason` 非空，且与 `scenePlan` 一致：`single-point` 必须声明 3–4 场 / ≤70 词 / ≤28s 的短档，否则 FAIL；`standard` 的 `scenePlan` 不得超过 40s/100 词/6 场；`single-point` 写成 40s 默认档会被要求二选一（改成短档，或按多节点内容改判 `standard`）。2026-12-22 及以前的包不追溯、不要求补字段。
+
 **词密度预算（Stage 3 拦截，#252）**：行业高 WPM 靠写稿密度而非 TTS 拉速（1.2× 上限），在写稿阶段拦截比生成后重抽省远程 GPU 耗时。EN 场景自检公式：`词数 / 预估秒数`（预估秒数按该场景画面时长）。**基线预估 > 2.9 词/秒（≈175 WPM）→ 拦截并删减冗余词后再过 MRL-2**；**目标仍为 2.4-2.5 词/秒（#786 不改）**。**速度带 ≠ 密度预算**：2.9 词/秒是「写稿上限」（超过即要求删词），165 WPM 是「成片声学目标」（由停顿裁剪 + 倍率补差实现）；写稿目标**不随**声学目标一起上移——把两者同时推高会双重挤压理解资源（Rodero 2016：速度越高、可承载的信息密度必须越低），且本票没有「快则减速」支路，写密了只能越界（详见 `docs/research/speech-density-pacing-2026-10.md` 与 #786 的实测：现有文案密度下三包已落在 172-175 WPM）。理由：场景基线密度差异大（实测 127-214 WPM）时，任何静态倍率都必然把高基线场景推出上限——预算在源头抹平基线差异，残余交给 TTS 闭环。
 
 **TTS 补差机制（#252 反馈闭环 + #786 停顿杠杆，代码层已落地，写稿无需配置）**：#235 静态分流（EN hook 1.0 / EN 其余 1.2）已**取消**——它使 narrative 实测快于 hook（ant-lingbot-world-13b：hook 157 vs 228/257 WPM，#246 能量倒挂）。现行机制分两步，顺序不可颠倒：

@@ -180,6 +180,16 @@ node scripts/short-video/videofit-rescore.mjs --input /tmp/videofit-topics.json 
 
 Agent 在选话题的回复里贴出两张表，并给出文件路径。
 
+## 5. 进入生产：按内容形态选时长档位（2026-12-22 用户裁决）
+
+Trend 直接生产建包时，先判断内容形态，再决定时长档位并把判断写进 `meta.lengthDecision`（`createdAt ≥ 2026-12-23` 的包由 `verify-video --pre` 的 `Length tier decision` 硬门禁检查）：
+
+- **单点快讯 → `single-point`（20–28s）**：一个结果 + 一个证据 + 一个 takeaway，一句话能说清且不丢关键事实；通常是一段官方 demo 或一张核心图表。写 3–4 场、50–70 词，声明 `scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 }`。
+- **默认短版 → `standard`（30–40s）**：有两个或以上独立信息节点（发布 + 多组基准/多项能力/价格；时间线；对比）。写 3–6 场、≤100 词。
+- **长版 → `long`（45–70s）**：确需更长，声明 `scenePlan.reason`。
+
+`meta.lengthDecision = { tier: "single-point" | "standard" | "long", reason: "一句话说明内容形态" }`。先假设单点短档，讲不下再升标准档；不允许不判断就直接落 5 场 / 100 词 / 40s。已经建包或交付的内容（含 2026-12-22 当日）不追溯。
+
 ## 调参记录
 
 | 日期       | 类型      | 变更                                                                  | 理由                                                                                                                                     |

@@ -9,6 +9,7 @@ import {
   isSearxngAutoStartEnabled,
   buildToolPath,
   ensureSearxng,
+  ensureColima,
   parkSearxng,
 } from "../searxng/lifecycle.mjs";
 
@@ -251,5 +252,75 @@ describe("buildToolPath", () => {
 
   it("ignores empty segments", () => {
     expect(buildToolPath("::/usr/bin::")).not.toContain("::");
+  });
+});
+
+describe("ensureColima — on-demand VM start (2026-12-22)", () => {
+  const originalAutoStart = process.env.SEARXNG_AUTO_START;
+  process.env.SEARXNG_AUTO_START = "1";
+  afterAll(() => {
+    if (originalAutoStart === undefined) delete process.env.SEARXNG_AUTO_START;
+    else process.env.SEARXNG_AUTO_START = originalAutoStart;
+  });
+
+  it("returns ok without starting when the VM is already running", async () => {
+    let started = 0;
+    const result = await ensureColima({
+      quiet: true,
+      platform: "darwin",
+      deps: {
+        colimaRunning: async () => true,
+        startColima: async () => { started += 1; },
+        docker: async () => ({ stdout: "", stderr: "" }),
+      },
+    });
+    expect(result).toEqual({ ok: true, started: false });
+    expect(started).toBe(0);
+  });
+
+  it("starts Colima and waits for Docker before reporting ready", async () => {
+    const calls = [];
+    let dockerCalls = 0;
+    const result = await ensureColima({
+      quiet: true,
+      platform: "darwin",
+      deps: {
+        colimaRunning: async () => false,
+        startColima: async (opts) => { calls.push(["start", opts.timeout]); },
+        docker: async (args) => {
+          dockerCalls += 1;
+          if (dockerCalls === 1) throw new Error("daemon not ready");
+          calls.push(["docker", args[0]]);
+          return { stdout: "ok", stderr: "" };
+        },
+        sleep: async () => {},
+        now: (() => { let t = 0; return () => (t += 10_000); })(),
+      },
+    });
+    expect(result).toEqual({ ok: true, started: true });
+    expect(calls[0][0]).toBe("start");
+    expect(calls.at(-1)).toEqual(["docker", "info"]);
+  });
+
+  it("reports colima-start-failed instead of pretending the service is down", async () => {
+    const result = await ensureColima({
+      quiet: true,
+      platform: "darwin",
+      deps: {
+        colimaRunning: async () => false,
+        startColima: async () => { throw new Error("boom"); },
+        docker: async () => ({ stdout: "", stderr: "" }),
+      },
+    });
+    expect(result.ok).toBe(false);
+    expect(result.reason).toBe("colima-start-failed");
+  });
+
+  it("is a benign no-op on non-macOS and when auto-start is disabled", async () => {
+    expect(await ensureColima({ quiet: true, platform: "linux" })).toEqual({
+      ok: false,
+      skipped: true,
+      reason: "not-macos",
+    });
   });
 });

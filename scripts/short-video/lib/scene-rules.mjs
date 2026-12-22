@@ -1284,6 +1284,119 @@ export function checkScenePlanJustification(meta, opts = {}) {
   return rows;
 }
 
+/**
+ * Content-shape length decision (2026-12-22 user ruling). Every new package
+ * must decide which tier the story itself calls for instead of drifting into
+ * the 30–40s default by habit:
+ *   - single-point: one result + one evidence + one takeaway → 20–28s short cut
+ *     (3–4 scenes, ≤70 VO words, maxDurationSec 28);
+ *   - standard: two or more independent beats (a launch plus several benchmarks,
+ *     a timeline, a comparison) → 30–40s default;
+ *   - long: genuinely needs 45–70s, with a reason.
+ * The decision and its one-sentence reason live in `meta.lengthDecision`.
+ * Packs created before 2026-12-23 are grandfathered (already delivered work is
+ * not retro-failed); missing createdAt is treated as legacy here so test
+ * fixtures and old packs keep their old result.
+ */
+export const LENGTH_DECISION_ENFORCED_FROM = "2026-12-23";
+export const LENGTH_DECISION_TIERS = ["single-point", "standard", "long"];
+
+export function lengthDecisionEnforced(meta) {
+  const createdAt = typeof meta?.createdAt === "string" ? meta.createdAt.slice(0, 10) : "";
+  return Boolean(createdAt) && createdAt >= LENGTH_DECISION_ENFORCED_FROM;
+}
+
+export function checkLengthDecision(meta, opts = {}) {
+  if (!lengthDecisionEnforced(meta)) return [];
+  const decision = meta?.lengthDecision;
+  const fail = (detail, fix) => [
+    {
+      level: opts.longForm ? "warn" : "fail",
+      category: "Duration",
+      check: "Length tier decision",
+      detail,
+      fix,
+    },
+  ];
+  if (!decision || typeof decision !== "object" || Array.isArray(decision)) {
+    return fail(
+      "meta.lengthDecision is missing — the cut length was not chosen from the story shape",
+      'Add meta.lengthDecision: { tier: "single-point" | "standard" | "long", reason: "one sentence on the content shape" }',
+    );
+  }
+  const tier = decision.tier;
+  const reason = typeof decision.reason === "string" ? decision.reason.trim() : "";
+  if (!LENGTH_DECISION_TIERS.includes(tier)) {
+    return fail(
+      `meta.lengthDecision.tier is ${JSON.stringify(tier)} — expected one of ${LENGTH_DECISION_TIERS.join(", ")}`,
+      'Set tier to "single-point" (one result + one evidence + one takeaway), "standard" (multiple beats), or "long" (requires reason)',
+    );
+  }
+  if (reason.length < 8) {
+    return fail(
+      `meta.lengthDecision.reason is missing or too short for tier "${tier}"`,
+      "Write one sentence explaining why the story's content shape fits this tier",
+    );
+  }
+  const plan = meta?.scenePlan ?? {};
+  if (tier === "single-point") {
+    const maxSec = Number.isFinite(plan.maxDurationSec) ? plan.maxDurationSec : null;
+    const maxWords = Number.isFinite(plan.maxVoiceoverWords) ? plan.maxVoiceoverWords : null;
+    const minScenes = Number.isFinite(plan.minScenes) ? plan.minScenes : null;
+    const maxScenes = Number.isFinite(plan.maxScenes) ? plan.maxScenes : null;
+    const fitsShortCut =
+      maxSec !== null &&
+      maxSec <= 28 &&
+      maxWords !== null &&
+      maxWords <= 70 &&
+      maxScenes !== null &&
+      maxScenes <= 4 &&
+      minScenes !== null &&
+      minScenes >= 3;
+    if (!fitsShortCut) {
+      return fail(
+        "lengthDecision.tier is single-point, but scenePlan is not the 20–28s short cut (3–4 scenes / ≤70 words / ≤28s)",
+        "Set scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 } and write the 50–70 word short script, or reclassify the tier as standard if the story has multiple beats",
+      );
+    }
+    return [
+      {
+        level: "pass",
+        category: "Duration",
+        check: "Length tier decision",
+        detail: `single-point short cut (≤28s / ≤70 words / 3–4 scenes) — ${reason}`,
+      },
+    ];
+  }
+  if (tier === "standard") {
+    const overSec = Number.isFinite(plan.maxDurationSec) && plan.maxDurationSec > 40;
+    const overWords = Number.isFinite(plan.maxVoiceoverWords) && plan.maxVoiceoverWords > 100;
+    const overScenes = Number.isFinite(plan.maxScenes) && plan.maxScenes > 6;
+    if (overSec || overWords || overScenes) {
+      return fail(
+        "lengthDecision.tier is standard, but scenePlan exceeds the 30–40s default (≤40s / ≤100 words / ≤6 scenes)",
+        'Use the standard scenePlan (maxDurationSec 40, maxVoiceoverWords 100, maxScenes 6) or reclassify tier as "long" with scenePlan.reason',
+      );
+    }
+    return [
+      {
+        level: "pass",
+        category: "Duration",
+        check: "Length tier decision",
+        detail: `standard 30–40s cut — ${reason}`,
+      },
+    ];
+  }
+  return [
+    {
+      level: "pass",
+      category: "Duration",
+      check: "Length tier decision",
+      detail: `long cut — ${reason}`,
+    },
+  ];
+}
+
 /** Every voiceover line should be sayable in one breath (<=25 words per sentence) */
 export function checkOneBreath(scenes) {
   const longLines = [];
@@ -4544,6 +4657,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
   const gateChecks = [
     ...checkSceneCount(scenes, opts),
     ...checkScenePlanJustification(meta, opts),
+    ...checkLengthDecision(meta, opts),
     ...checkHookVisualType(scenes),
     ...checkHookContract(scenes),
     ...checkCTAVisualType(scenes),
