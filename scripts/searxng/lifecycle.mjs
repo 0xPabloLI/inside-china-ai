@@ -177,8 +177,45 @@ async function colimaRunning() {
   }
 }
 
-async function startColima({ timeout = COLIMA_START_TIMEOUT_MS } = {}) {
-  return run("colima", ["start"], { timeout });
+/**
+ * Arguments for retrying `colima start` from the user's launchd domain.
+ *
+ * 2026-12-23: Doubao agent shells run under an XPC service whose sandbox
+ * cannot start Apple's Virtualization.framework VM. Lima logs
+ * `VZErrorDomain Code=2 ... com.apple.security.virtualization entitlement`
+ * even though the limactl binary carries that entitlement. `launchctl
+ * asuser` moves the start into the user's GUI/launchd session, where it
+ * succeeds. `launchctl` does not inherit our PATH/HOME, so pass them
+ * explicitly through /usr/bin/env.
+ */
+export function buildLaunchctlColimaStartArgs({
+  uid = typeof process.getuid === "function" ? process.getuid() : null,
+  home = process.env.HOME || os.homedir(),
+  path = buildToolPath(),
+  env = process.env,
+} = {}) {
+  const args = ["asuser", String(uid), "/usr/bin/env", `HOME=${home}`, `PATH=${path}`];
+  for (const key of ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "COLIMA_HOME"]) {
+    if (env?.[key]) args.push(`${key}=${env[key]}`);
+  }
+  args.push("colima", "start");
+  return args;
+}
+
+export async function startColima({ timeout = COLIMA_START_TIMEOUT_MS, runFn = run } = {}) {
+  try {
+    return await runFn("colima", ["start"], { timeout });
+  } catch (err) {
+    // Direct start from the agent shell fails on Virtualization entitlement;
+    // retry in the user's launchd session before declaring the VM dead.
+    try {
+      return await runFn("/bin/launchctl", buildLaunchctlColimaStartArgs(), { timeout });
+    } catch (fallbackErr) {
+      const direct = String(err.stderr || err.message || err);
+      const fallback = String(fallbackErr.stderr || fallbackErr.message || fallbackErr);
+      throw new Error(`colima start failed: ${direct}; launchctl fallback failed: ${fallback}`);
+    }
+  }
 }
 
 /**

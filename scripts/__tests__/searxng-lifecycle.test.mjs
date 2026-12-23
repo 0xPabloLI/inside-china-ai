@@ -8,6 +8,8 @@ import {
   decidePark,
   isSearxngAutoStartEnabled,
   buildToolPath,
+  buildLaunchctlColimaStartArgs,
+  startColima,
   ensureSearxng,
   ensureColima,
   parkSearxng,
@@ -322,5 +324,53 @@ describe("ensureColima — on-demand VM start (2026-12-22)", () => {
       skipped: true,
       reason: "not-macos",
     });
+  });
+});
+
+describe("startColima launchctl fallback (2026-12-23)", () => {
+  it("builds a launchd-domain colima start with explicit HOME/PATH", () => {
+    const args = buildLaunchctlColimaStartArgs({
+      uid: 501,
+      home: "/Users/pabloli",
+      path: "/opt/homebrew/bin:/usr/bin",
+      env: { HTTPS_PROXY: "http://127.0.0.1:7897" },
+    });
+    expect(args.slice(0, 5)).toEqual([
+      "asuser",
+      "501",
+      "/usr/bin/env",
+      "HOME=/Users/pabloli",
+      "PATH=/opt/homebrew/bin:/usr/bin",
+    ]);
+    expect(args).toContain("HTTPS_PROXY=http://127.0.0.1:7897");
+    expect(args.slice(-2)).toEqual(["colima", "start"]);
+  });
+
+  it("retries through launchctl when direct colima start fails", async () => {
+    const calls = [];
+    const runFn = async (cmd, args) => {
+      calls.push([cmd, args]);
+      if (cmd === "colima") {
+        const err = new Error("error starting vm: exit status 1");
+        err.stderr = "error starting vm: exit status 1";
+        throw err;
+      }
+      return { stdout: "started", stderr: "" };
+    };
+    const result = await startColima({ timeout: 1234, runFn });
+    expect(result.stdout).toBe("started");
+    expect(calls).toHaveLength(2);
+    expect(calls[1][0]).toBe("/bin/launchctl");
+    expect(calls[1][1]).toContain("asuser");
+    expect(calls[1][1].slice(-2)).toEqual(["colima", "start"]);
+  });
+
+  it("surfaces both failures when the launchctl fallback also fails", async () => {
+    const runFn = async (cmd) => {
+      const err = new Error(cmd === "colima" ? "direct boom" : "launchctl boom");
+      err.stderr = err.message;
+      throw err;
+    };
+    await expect(startColima({ runFn })).rejects.toThrow(/direct boom.*launchctl boom/s);
   });
 });
