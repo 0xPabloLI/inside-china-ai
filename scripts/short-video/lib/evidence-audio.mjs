@@ -2,15 +2,19 @@
  * #1560 — evidence source audio belongs to the content defaults, not to the
  * author's memory.
  *
- * 2026-12-19 user ruling: an evidence clip's own sound is a quiet background
- * bed, not a 0–3s showcase and not a blanket mute. A source-mode clip keeps
- * its track for the whole scene at 25% gain (≈ −12 dB), ducked to 0.5 while
- * narration is present (≈ −18 dB combined); scenes without narration stay at
- * 25%. Only clips with no audio track stay silent; `silent-by-design` remains
- * an explicit opt-out, but from 2026-12-20 preflight FAILS a new pack when a
- * real track is muted (older packs keep the WARN so shipped packs can still
- * be re-run), unless the mute is a reviewed `meta.evidenceAudioExemptions`
- * entry. A source with no audio stream passes with that fact recorded.
+ * 2026-12-19 user ruling, refreshed 2026-12-22: an evidence clip's own sound
+ * is a background bed, not a 0–3s showcase and not a blanket mute. A
+ * source-mode clip keeps its track for the whole scene at 40% gain (≈ −8 dB),
+ * ducked to 0.65 while narration is present (≈ 0.26 / −12 dB combined); scenes
+ * without narration stay at 40%. The earlier 0.25/0.5 default (0.125 combined)
+ * and the 0.15 "speech or lyrics" advice went inaudible once the source track
+ * was already quiet, so packs created on/after 2026-12-23 FAIL preflight when
+ * the effective gain is below 0.2 unless the mute is a reviewed
+ * `meta.evidenceAudioExemptions` entry. Only clips with no audio track stay
+ * silent; `silent-by-design` remains an explicit opt-out, but from 2026-12-20
+ * preflight FAILS a new pack when a real track is muted (older packs keep the
+ * WARN so shipped packs can still be re-run). A source with no audio stream
+ * passes with that fact recorded.
  *
  * `media.volume: 0` is treated as an omitted value, because a zero-gain
  * "source" clip is a contradiction, not a quieter source. An authored positive
@@ -34,17 +38,42 @@ import { probeMedia as realProbeMedia } from "./media-probe.mjs";
 /** The only two decisions an evidence video may declare. */
 export const EVIDENCE_AUDIO_MODES = ["source", "silent-by-design"];
 
-/** Default whole-scene source gain: 25% ≈ −12 dB below the clip's own level. */
-export const DEFAULT_SOURCE_VOLUME = 0.25;
+/** Default whole-scene source gain: 40% ≈ −8 dB below the clip's own level. */
+export const DEFAULT_SOURCE_VOLUME = 0.4;
 
 /** Fade length used when an authored audio window is present. */
 export const DEFAULT_SOURCE_AUDIO_FADE_SEC = 0.3;
 
-/** Narration duck multiplier: 0.5 × 0.25 = 0.125 (≈ −18 dB) while TTS speaks. */
-export const DEFAULT_DUCK_LEVEL = 0.5;
+/** Narration duck multiplier: 0.65 × 0.4 = 0.26 (≈ −12 dB) while TTS speaks. */
+export const DEFAULT_DUCK_LEVEL = 0.65;
 
 /** Packs created on/after this date fail preflight when a real track is muted. */
 export const EVIDENCE_AUDIO_ENFORCED_FROM = "2026-12-20";
+
+/**
+ * 2026-12-22 user ruling: the source bed must actually be audible. Gain after
+ * ducking below ~0.2 (≈ −14 dB) disappears under normalized narration on a
+ * phone (the 0.15 × 0.5 = 0.075 packs were reported as silent). New packs must
+ * keep the effective gain at or above this floor; when the source audio is
+ * itself the evidence, prefer a light duck or `duckUnderNarration: false`.
+ */
+export const MIN_AUDIBLE_SOURCE_GAIN = 0.2;
+
+/** Packs created on/after this date fail preflight on an inaudible source bed. */
+export const EVIDENCE_AUDIBLE_ENFORCED_FROM = "2026-12-23";
+
+export function evidenceAudibleEnforced(meta) {
+  const createdAt = typeof meta?.createdAt === "string" ? meta.createdAt.slice(0, 10) : "";
+  return createdAt >= EVIDENCE_AUDIBLE_ENFORCED_FROM;
+}
+
+/** Effective gain after the scene-level narration duck: volume × duckLevel. */
+export function effectiveSourceGain(media) {
+  const base =
+    typeof media?.volume === "number" && media.volume > 0 ? media.volume : DEFAULT_SOURCE_VOLUME;
+  const duck = media?.duckUnderNarration === false ? 1 : (media?.duckLevel ?? DEFAULT_DUCK_LEVEL);
+  return base * duck;
+}
 
 /**
  * Whether the pack is new enough for the 2026-12-19 ruling to be a hard gate.
@@ -237,10 +266,24 @@ export function checkEvidenceSourceAudio({
       media.duckUnderNarration === false
         ? "no duck"
         : `duck ${media.duckLevel ?? `default ${DEFAULT_DUCK_LEVEL}`}`;
+    const effective = effectiveSourceGain(media);
+    if (evidenceAudibleEnforced(meta) && effective < MIN_AUDIBLE_SOURCE_GAIN) {
+      rows.push({
+        level: "fail",
+        check,
+        detail:
+          `source audio is effectively inaudible (volume ${media.volume ?? `default ${DEFAULT_SOURCE_VOLUME}`} × ${duck} = ${effective.toFixed(3)}, below ${MIN_AUDIBLE_SOURCE_GAIN})`,
+        fix:
+          `Raise media.volume to ${DEFAULT_SOURCE_VOLUME} and duckLevel to ${DEFAULT_DUCK_LEVEL} ` +
+          `(effective ${(DEFAULT_SOURCE_VOLUME * DEFAULT_DUCK_LEVEL).toFixed(2)}), or set duckUnderNarration: false ` +
+          `when the source sound is itself evidence; if the track has speech or lyrics, keep the effective gain ≥${MIN_AUDIBLE_SOURCE_GAIN} instead of dropping to 0.15.`,
+      });
+      continue;
+    }
     rows.push({
       level: "pass",
       check,
-      detail: `source placed (${window}, volume ${media.volume ?? `default ${DEFAULT_SOURCE_VOLUME}`}, ${duck})`,
+      detail: `source placed (${window}, volume ${media.volume ?? `default ${DEFAULT_SOURCE_VOLUME}`}, ${duck}, effective ${effective.toFixed(2)})`,
     });
   }
   return { rows };

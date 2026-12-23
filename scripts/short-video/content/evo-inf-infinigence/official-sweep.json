@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "evo-inf-infinigence",
+  "sweptAt": "2026-12-19",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://www.infinigence.com/",
+      "result": "stills-only",
+      "note": "Infinigence official site probed with official-media-probe: 0 playable motion candidates; static pages"
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/results?search_query=Infinigence+EvoInf",
+      "result": "no-coverage",
+      "note": "No official EvoInf launch video found in YouTube search on 2026-12-20"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://github.com/infinigence/EvoInf-EvoKernel",
+      "result": "stills-only",
+      "note": "Official GitHub repo pages are static code and README pages; no motion assets"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.qbitai.com/2026/12/517805.html",
+      "result": "stills-only",
+      "note": "Quantum Bit report carries static benchmark cards only"
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}

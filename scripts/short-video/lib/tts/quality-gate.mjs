@@ -22,6 +22,7 @@ import {
   cardinalSpokenWords,
   currencySpokenWords,
   decimalSpokenWords,
+  percentSpokenWords,
 } from "../normalize-tts-text.mjs";
 import { FAILURE_CLASS, asrOptOutEnabled } from "./failure-class.mjs";
 import { validateInstructSignature } from "./instruct.mjs";
@@ -432,6 +433,11 @@ function buildAsrEvidence(asrTokens, rawText = null, options = {}) {
     // though every word is present. Observed 2026-11-19 on the DeepSeek
     // USD-first rerun (scene 1 68.2%, scene 3 69.6% against the 75% floor).
     for (const w of decimalSpokenWords(rawText)) expanded.add(w);
+    // Heard-side percentage mirror: whisper.cpp writes a spoken percentage as
+    // "27%" / "50%" while the spoken track carries "twenty seven percent".
+    // CARDINAL_RE skips digits followed by `%`, so without this expansion a
+    // correct take loses both the number words and the tail "percent".
+    for (const w of percentSpokenWords(rawText)) expanded.add(w);
   }
 
   // #689: whisper.cpp sometimes splits one brand token into adjacent words

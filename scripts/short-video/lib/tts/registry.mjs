@@ -47,6 +47,7 @@ import {
 import { createCosyVoice3KaggleCudaEngine } from "./cosyvoice3-kaggle-cuda.mjs";
 import { createCosyVoice3ColabCudaEngine } from "./cosyvoice3-colab-cuda.mjs";
 import { createCosyVoice3ModalCudaEngine } from "./cosyvoice3-modal-cuda.mjs";
+import { createCosyVoice3HFZeroGPUEngine } from "./cosyvoice3-hf-zerogpu.mjs";
 import { createCosyVoice3MLXEngine } from "./cosyvoice3-mlx.mjs";
 import { createF5MLXEngine } from "./f5-mlx.mjs";
 
@@ -151,6 +152,7 @@ const ENGINE_FACTORIES = {
   "cosyvoice3-kaggle-cuda": createCosyVoice3KaggleCudaEngine,
   "cosyvoice3-cuda": createCosyVoice3KaggleCudaEngine,
   "cosyvoice3-colab-cuda": createCosyVoice3ColabCudaEngine,
+  "cosyvoice3-hf-zerogpu": createCosyVoice3HFZeroGPUEngine,
   "cosyvoice3-modal-cuda": createCosyVoice3ModalCudaEngine,
   "cosyvoice3-mlx": createCosyVoice3MLXEngine,
   cosyvoice3: createCosyVoice3MLXEngine,
@@ -179,6 +181,7 @@ const ENGINE_FACTORIES = {
 export const PRIORITY = [
   "cosyvoice3-kaggle-cuda",
   "cosyvoice3-colab-cuda",
+  "cosyvoice3-hf-zerogpu",
   "cosyvoice3-modal-cuda",
 ];
 
@@ -189,9 +192,18 @@ export const PRIORITY = [
  * A forced TTS_ENGINE still uses this chain unless TTS_QUEUE_FALLBACK=0.
  */
 const QUEUE_FALLBACKS = {
-  "cosyvoice3-kaggle-cuda": ["cosyvoice3-colab-cuda", "cosyvoice3-modal-cuda"],
-  "cosyvoice3-cuda": ["cosyvoice3-colab-cuda", "cosyvoice3-modal-cuda"],
-  "cosyvoice3-colab-cuda": ["cosyvoice3-modal-cuda"],
+  "cosyvoice3-kaggle-cuda": [
+    "cosyvoice3-colab-cuda",
+    "cosyvoice3-hf-zerogpu",
+    "cosyvoice3-modal-cuda",
+  ],
+  "cosyvoice3-cuda": [
+    "cosyvoice3-colab-cuda",
+    "cosyvoice3-hf-zerogpu",
+    "cosyvoice3-modal-cuda",
+  ],
+  "cosyvoice3-colab-cuda": ["cosyvoice3-hf-zerogpu", "cosyvoice3-modal-cuda"],
+  "cosyvoice3-hf-zerogpu": ["cosyvoice3-modal-cuda"],
 };
 
 /**
@@ -332,8 +344,9 @@ export async function generateTTS(scenes, outputDir, options = {}) {
  * @returns {boolean}
  */
 function isProviderUnavailableError(err) {
+  if (err?.code === "TTS_PROVIDER_UNAVAILABLE") return true;
   const text = `${err?.message ?? ""}\n${err?.stderr ?? ""}`;
-  return /No valid default credentials|application-default login|not authenticated|Authentication required|missing (?:API )?token|modal token new|ENOENT|command not found/i.test(
+  return /No valid default credentials|application-default login|not authenticated|Authentication required|Unauthorized|ColabRequestError|missing (?:API )?token|modal token new|ENOENT|command not found/i.test(
     text,
   );
 }
@@ -365,16 +378,44 @@ export async function generateTTSWithQueueFallback(
   const queueFallbackEnabled = env.TTS_QUEUE_FALLBACK !== "0";
   const fallbackKeys = queueFallbackEnabled ? queueFallbackKeysFor(engine.name) : [];
   let queueError = null;
+  const primaryEngineName = engine.name;
+  const fallbackEngines = new Map();
+  // Probed lazily, only if Kaggle reaches its queue fallback mark (default:
+  // the full 40min queue budget). When no fallback can run, the Kaggle poller
+  // keeps waiting out the remaining queue budget instead of aborting empty.
+  const queueFallbackCheck =
+    fallbackKeys.length > 0
+      ? async () => {
+          for (const key of fallbackKeys) {
+            if (fallbackEngines.has(key)) return true;
+            try {
+              const candidate = factories[key] ? await factories[key]() : null;
+              if (candidate) {
+                fallbackEngines.set(key, candidate);
+                return true;
+              }
+            } catch (err) {
+              console.warn(
+                `  ⚠️ Queue fallback "${key}" probe failed: ${err?.message?.split("\n")[0] ?? err}`,
+              );
+            }
+            console.log(`  ⚠️ Queue fallback "${key}" not available; skipping.`);
+          }
+          return false;
+        }
+      : null;
 
-  for (const key of [engine.name, ...fallbackKeys]) {
-    if (key !== engine.name) {
-      let nextEngine = null;
-      try {
-        nextEngine = factories[key] ? await factories[key]() : null;
-      } catch (err) {
-        console.warn(
-          `  ⚠️ Queue fallback "${key}" probe failed: ${err?.message?.split("\n")[0] ?? err}`,
-        );
+  for (const key of [primaryEngineName, ...fallbackKeys]) {
+    if (key !== primaryEngineName) {
+      let nextEngine = fallbackEngines.get(key) ?? null;
+      if (!nextEngine) {
+        try {
+          nextEngine = factories[key] ? await factories[key]() : null;
+        } catch (err) {
+          console.warn(
+            `  ⚠️ Queue fallback "${key}" probe failed: ${err?.message?.split("\n")[0] ?? err}`,
+          );
+        }
       }
       if (!nextEngine) {
         console.log(`  ⚠️ Queue fallback "${key}" not available; skipping.`);
@@ -392,6 +433,7 @@ export async function generateTTSWithQueueFallback(
       // the wrapper is the only place that knows it, the engine seam does not.
       return await generate(scenes, outputDir, engine, {
         ...options,
+        ...(queueFallbackCheck ? { queueFallbackCheck } : {}),
       });
     } catch (err) {
       const queueTimeout = err?.code === "TTS_QUEUE_TIMEOUT";
@@ -1239,6 +1281,7 @@ export async function generateTTSWithEngine(scenes, outputDir, engine, options =
       onSpan: (name, durationMs) => {
         if (name === "tts-loudness") loudnessMs += durationMs;
       },
+      ...(options.queueFallbackCheck ? { queueFallbackCheck: options.queueFallbackCheck } : {}),
     });
     engineWallMs = nowMs() - engineStartMs;
     const telemetry =

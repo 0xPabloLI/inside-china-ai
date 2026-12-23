@@ -33,6 +33,7 @@ import { resolveInstructForScene } from "./instruct.mjs";
 import { postProcessBatch } from "./post-process.mjs";
 import { resolveSilenceFloorMs } from "./silence-trim.mjs";
 import { assertRiffWaveHeader } from "../audio/wav.mjs";
+import { buildProxyEnv, proxyUrl, resolveLocalProxy } from "../../../lib/proxy-port.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -86,20 +87,83 @@ export function resolveColabBin(deps = {}) {
  * (the cloud VM egress allows Kaggle/Modal/Feishu but not `*.googleapis.com`).
  * Availability must fail closed there: otherwise the CUDA chain selects Colab
  * as its rank-2 link and the run dies at `colab run`, skipping Modal entirely.
+ * On a Mac behind a local proxy, direct DNS is also unavailable; resolve the
+ * active local proxy so the probe tests the same path the CLI will use.
  * Cached per process — the answer cannot change inside one TTS batch.
  */
 let colabReachability = null;
+let colabProxyCache;
+export function colabProxyUrl() {
+  if (colabProxyCache !== undefined) return colabProxyCache;
+  for (const key of ["COSYVOICE3_COLAB_PROXY", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"]) {
+    const value = process.env[key];
+    if (value && value.trim()) {
+      colabProxyCache = value.trim();
+      return colabProxyCache;
+    }
+  }
+  if (process.platform !== "darwin") {
+    colabProxyCache = null;
+    return null;
+  }
+  const resolved = resolveLocalProxy();
+  colabProxyCache = resolved.port ? proxyUrl(resolved.port) : null;
+  return colabProxyCache;
+}
+
+function colabCliEnv() {
+  const proxy = colabProxyUrl();
+  if (!proxy) return undefined;
+  return {
+    ...process.env,
+    ...buildProxyEnv(proxy),
+    ALL_PROXY: proxy,
+    all_proxy: proxy,
+  };
+}
+
 export async function colabReachable(deps = {}) {
   if (process.env.COSYVOICE3_COLAB_SKIP_PROBE === "1") return true;
   const fetchImpl = deps.fetchImpl;
   if (!fetchImpl && colabReachability !== null) return colabReachability;
   let reachable;
   try {
-    const res = await (fetchImpl ?? fetch)("https://colab.research.google.com", {
-      method: "HEAD",
-      signal: AbortSignal.timeout(3000),
-    });
-    reachable = res.status < 500;
+    if (fetchImpl) {
+      const res = await fetchImpl("https://colab.research.google.com", {
+        method: "HEAD",
+        signal: AbortSignal.timeout(3000),
+      });
+      reachable = res.status < 500;
+    } else {
+      const proxy = colabProxyUrl();
+      if (proxy) {
+        const { stdout } = await execFileAsync(
+          "curl",
+          [
+            "-sS",
+            "-I",
+            "-o",
+            "/dev/null",
+            "-w",
+            "%{http_code}",
+            "--max-time",
+            "5",
+            "-x",
+            proxy,
+            "https://colab.research.google.com",
+          ],
+          { timeout: 8000 },
+        );
+        const code = Number.parseInt(String(stdout).trim(), 10);
+        reachable = Number.isFinite(code) && code > 0 && code < 500;
+      } else {
+        const res = await fetch("https://colab.research.google.com", {
+          method: "HEAD",
+          signal: AbortSignal.timeout(3000),
+        });
+        reachable = res.status < 500;
+      }
+    }
   } catch {
     reachable = false;
   }
@@ -239,7 +303,11 @@ export async function createCosyVoice3ColabCudaEngine(deps = {}) {
             String(COLAB_KERNEL_SILENCE_S),
             scriptPath,
           ],
-          { timeout: COLAB_TIMEOUT_MS, maxBuffer: 256 * 1024 * 1024 },
+          {
+            timeout: COLAB_TIMEOUT_MS,
+            maxBuffer: 256 * 1024 * 1024,
+            ...(colabCliEnv() ? { env: colabCliEnv() } : {}),
+          },
         ));
       } catch (e) {
         throw new Error(

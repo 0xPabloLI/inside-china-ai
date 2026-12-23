@@ -1,6 +1,6 @@
 # 计算硬件路由：MLX → MPS → Cloud GPU
 
-> **调研日期**：2026-08-13（2026-09-06 更新：加入 MLX 本地优先级 + TTS 硬件路由；2026-12-08 更新：加入 ZeroGPU 短任务档与实测，见 §0 与「Hugging Face ZeroGPU 详细分析」；2026-12-17 更新：补记 SpiderAI / SpiderPool，无免费额度；2026-12-18 更新：SpiderAI 已充值，可用 RTX 5090 32GB，列为付费兜底）
+> **调研日期**：2026-08-13（2026-09-06 更新：加入 MLX 本地优先级 + TTS 硬件路由；2026-12-08 更新：加入 ZeroGPU 短任务档与实测，见 §0 与「Hugging Face ZeroGPU 详细分析」；2026-12-17 更新：补记 SpiderAI / SpiderPool，无免费额度；2026-12-18 更新：SpiderAI 已充值，可用 RTX 5090 32GB，列为付费兜底；2026-12-23 更新：Lightning AI 账号被封/CLI 410，从路由与 fallback 列表移除；HF ZeroGPU 官方 CosyVoice3 Space 实测可用并接入 TTS fallback 链）
 > **下游票**：#1828
 > **目标**：为 M2 Pro 32GB 上的 AI 推理（TTS、数字人、视频生成）选择成本最低的硬件路径
 > **核心结论**：**MLX 本地优先**（免费 + 最快）→ MPS 本地备选 → **ZeroGPU 当日短任务**（≤60s，5 min/天，过期作废）→ Kaggle 免费 GPU（批量/长任务）→ Modal/AutoDL 付费（SpiderAI 仅作付费兜底）。绝不在未试本地/Kaggle 的情况下直接用付费云 GPU；ZeroGPU 只用于短任务，不替代 Kaggle 的 30h/周。
@@ -684,10 +684,11 @@ GTX 1080 是 2016 年 Pascal 架构（算力 6.1），8GB GDDR5X：
 | 4️⃣     | **AMD Radeon Cloud**   | developer.amd.com.cn/radeon/ → JupyterLab/SSH          | AMD GPU (ROCm)   | credits 可重复获取（开发者活动赚 points→兑换） | ROCm 生态/AMD GPU 验证  |
 | 5️⃣     | **ModelScope AMD GPU** | modelscope.cn → Notebook                               | AMD GPU (192GB)  | 100+0h 一次性                                  | 192GB 大显存一次性验证  |
 | 6️⃣     | **Colab CLI (T4)**     | `colab run --gpu T4 script.py`                         | T4 14.6GB        | 不固定，空闲90min                              | 一键运行单脚本          |
-| 7️⃣     | **Lightning AI (L4)**  | Studio + SSH                                           | L4 22.5GB (bf16) | ~8h/月                                         | 16GB 不够时（付费后）   |
+| 7️⃣     | **HF ZeroGPU (CosyVoice3 Space)** | `gradio_client` → `FunAudioLLM/Fun-CosyVoice3-0.5B` | RTX Pro 6000 Blackwell (zero-a10g) | Free 5 min/天（24h 重置，单次 ≤60s） | TTS 兜底（zero-shot，单场景 ≤200 字符） |
 | 8️⃣     | **AutoDL$              | 手动租用                                               | RTX 4090 24GB    | ¥1.88/h                                        | 长时间或 >22.5GB 时     |
 | 9️⃣     | **SpiderAI (SpiderPool)$** | ai.spiderpool.com → Find GPUs 手动租用            | RTX 5090 32GB    | —（USDT 充值，$0.60/GPU/h）                    | 付费兜底（仅当前序都不可用才可租用；在架仅此一种卡，需 32GB 显存且有空闲卡才租得到） |
 
+> **Lightning AI 已移除**：账号被封，CLI `studio/job list` 返回 HTTP 410（2026-12-23 复核），不再作为可用资源。
 > Cloud Studio 和 Saturn Cloud 已从 GPU pool 移除（Cloud Studio 无免费 GPU；Saturn Cloud 无免费 GPU 且 markup 50%）。详见下方
 > **ModelScope NVIDIA GPU**（36h 一次性）已从主列表移除，因 T4 需求走 Kaggle 更可持续；ModelScope AMD GPU 保留因 192GB 显存独特价值。
 > **SpiderAI / SpiderPool**（9️⃣ 付费兜底，仅排在此表最后）：2026-12-17 注册实测无免费额度（充值仅 USDT 链上），2026-12-18 已充值；仅 RTX 5090 32GB 一种卡，无空闲卡时租不到。
@@ -728,9 +729,8 @@ GTX 1080 是 2016 年 Pascal 架构（算力 6.1），8GB GDDR5X：
 
 1. **首选 Kaggle T4 x2**：`kernel-metadata.json` 设 `"machine_shape": "NvidiaTeslaT4"` → push → 轮询 `kaggle kernels status`
 2. **Kaggle T4 失败/排队太长** → fallback 到 Colab CLI：`colab run --gpu T4 script.py`
-3. **Colab 失败/超时** → Modal：`modal run script.py`（$30/月额度，冷启动慢但稳定，186GB RAM 适合 NF4 量化）
-4. **T4 15GB 不够** → Lightning AI L4 22.5GB（~8h/月，bf16）
-5. **L4 也不够/需要长时间** → AutoDL RTX 4090 24GB（付费，¥1.88/h）
+3. **Colab 失败/超时** → HF ZeroGPU 官方 `FunAudioLLM/Fun-CosyVoice3-0.5B` Space（zero-shot，7.6s prompt clip，单场景 ≤200 字符，Free 5 min/天；`TTS_PROVIDER_UNAVAILABLE` 时继续前进）→ Modal：`modal run script.py`（$30/月额度，冷启动慢但稳定，186GB RAM 适合 NF4 量化）
+4. **T4 15GB 不够/需要长时间** → AutoDL RTX 4090 24GB（付费，¥1.88/h）
 
 ### Kaggle 多 Test Case 最佳实践（2026-08-18 确立）
 
@@ -841,9 +841,10 @@ GPU count: 2
 | ------------------------ | --------------- | ------------- | -------------------- | ----------------------------------------------- | ------------------------- | ------------------------------------------------------ |
 | **Kaggle** ✅ 已用       | T4×2 / P100     | 15GB×2 / 16GB | **每周刷新**（周六） | 30h/周                                          | 12h/session, 1 kernel     | 官方文档 [1]                                           |
 | **Colab 免费版** ✅ 已用 | T4（不保证）    | 15GB          | **动态**（不固定）   | 不固定                                          | 冷却期 + 90min 空闲       | 官方 FAQ [2]                                           |
-| **Lightning AI**         | T4/L4/A10G/L40S | 15-48GB       | **月度刷新**         | 15 credits/月 (~22h T4)                         | 4h studio 重启, 不累计    | 官方 + SaaSworthy + aicreditmart [3]                   |
 | **Hugging Face ZeroGPU** | RTX Pro 6000 Blackwell（动态） | 48GB（large）/ 96GB（xlarge） | **首次使用后 24h**   | Free 5 min/天；PRO 40 min/天（可续）            | 单次默认 60s；第三方 Space | 官方文档 [4] + 本地 4 任务实测（见下）                  |
 | **Modal**                | T4              | 15GB          | **月度刷新**         | $30/月（纯 GPU ~50h，含 Memory 后实际 ~20-30h） | serverless 函数，冷启动慢 | Token 验证 ✅ + GPU T4 测试通过 ✅ + 官方定价页验证 ✅ |
+
+> **Lightning AI 已移除（2026-12-23）**：账号被封，CLI 返回 HTTP 410，不再计入定期免费 GPU 平台。
 
 ### 一次性的免费 GPU（❌ 对我们没有意义）
 
@@ -900,10 +901,9 @@ GPU count: 2
 | 1️⃣     | **Kaggle T4×2**         | T4 15GB×2            | 30h/周                              | 自动化批量推理（默认）                                   |
 | 2️⃣     | **Colab 免费 T4**       | T4 15GB              | 不固定                              | 一键运行单脚本                                           |
 | 3️⃣     | **Modal T4**            | T4 15GB              | $30/月（含 186GB RAM 实际 ~20-30h） | serverless 函数推理（冷启动慢，186GB RAM 适合 NF4 量化） |
-| ~~4️⃣~~ | ~~**Lightning AI L4**~~ | ~~L4 22.5GB (bf16)~~ | ~~8h/月~~                           | ❌ 账号被封                                              |
-| 5️⃣     | **AutoDL 4090**         | RTX 4090 24GB        | ¥1.88/h                             | 长时间或 >22.5GB 时                                      |
+| 4️⃣     | **AutoDL 4090**         | RTX 4090 24GB        | ¥1.88/h                             | 长时间或 >22.5GB 时                                      |
 
-> **关于多 Kaggle 账号 fallback pool**：技术上可行（维护多组 API key，轮询空闲账号），但 Kaggle TOS 禁止一人多账号，有封号风险。**更安全的替代方案是加入 Lightning AI 作为第二平台**——不同平台不违反 TOS，且 Lightning AI 的 L4 (22.5GB, bf16) 正好弥补 Kaggle T4 (15GB, 无 bf16) 的不足。
+> **关于多 Kaggle 账号 fallback pool**：技术上可行（维护多组 API key，轮询空闲账号），但 Kaggle TOS 禁止一人多账号，有封号风险。**更安全的替代方案是用不同平台的免费资源作 fallback**（Colab CLI、HF ZeroGPU 官方 CosyVoice3 Space、Modal）——不同平台不违反 TOS。Lightning AI 已因账号被封移除（2026-12-23）。
 
 ---
 

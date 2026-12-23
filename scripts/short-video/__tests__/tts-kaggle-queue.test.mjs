@@ -19,7 +19,12 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { classifyKernelStatus, pollKernelStatus } from "../lib/tts/cosyvoice3-kaggle-cuda.mjs";
+import {
+  classifyKernelStatus,
+  pollKernelStatus,
+  KAGGLE_QUEUE_FALLBACK_MS,
+  KAGGLE_QUEUE_TIMEOUT_MS,
+} from "../lib/tts/cosyvoice3-kaggle-cuda.mjs";
 
 /** Build mock deps: a script of `kaggle kernels status` outputs on a fake clock. */
 function makeMockDeps(outputs, { interval = 1000 } = {}) {
@@ -97,6 +102,11 @@ describe("pollKernelStatus — phase tracking", () => {
 });
 
 describe("pollKernelStatus — queue timeout is separate from run timeout", () => {
+  it("defaults the fallback mark to the full 40min queue budget (no 8min early switch)", () => {
+    expect(KAGGLE_QUEUE_TIMEOUT_MS).toBe(2400000);
+    expect(KAGGLE_QUEUE_FALLBACK_MS).toBe(KAGGLE_QUEUE_TIMEOUT_MS);
+  });
+
   it("fails closed with manual-decision error when queued past the queue budget", async () => {
     const queued = "k queued: position 1";
     const { deps } = makeMockDeps(Array(20).fill(queued));
@@ -121,6 +131,28 @@ describe("pollKernelStatus — queue timeout is separate from run timeout", () =
     expect(caught?.code).toBe("TTS_QUEUE_TIMEOUT");
     expect(caught?.retryable).toBe(true);
     expect(caught?.message).toMatch(/Queue fallback is enabled/);
+  });
+
+  it("keeps waiting to the full queue budget when no CUDA fallback is available", async () => {
+    const outputs = Array(7).fill("k queued: position 1").concat(["k complete: done"]);
+    const { deps, logs } = makeMockDeps(outputs);
+    let checks = 0;
+    const result = await pollKernelStatus(
+      "u/k",
+      {
+        queueTimeoutMs: 60000,
+        queueFallbackMs: 3000,
+        pollIntervalMs: 1000,
+        queueFallbackCheck: async () => {
+          checks += 1;
+          return false;
+        },
+      },
+      deps,
+    );
+    expect(checks).toBe(1);
+    expect(result.queuedMs).toBeGreaterThan(3000);
+    expect(logs.some((l) => l.includes("No CUDA fallback available"))).toBe(true);
   });
 
   it("run timeout only counts RUNNING time, not queue wait", async () => {

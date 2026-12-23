@@ -50,7 +50,7 @@ When you add a package whose media a test must read, or whose hand-made asset ca
 
 Manual official video downloads go through `node scripts/short-video/fetch-video-asset.mjs --content <slug> --url <mp4-url> --out assets/<name>.mp4 [--referer <page-url>]` (`--force` overwrites, `--require-audio` exits 1 when no audio stream is confirmed). The helper saves the response bytes unchanged — no ffmpeg re-encode, no `-an` — then probes the saved file and prints `Audio: yes | none | unknown`.
 
-- `Audio: yes` — the source track is present; evidence scenes keep it as the default quiet bed (`volume: 0.25`, ducked to `0.5` under narration).
+- `Audio: yes` — the source track is present; evidence scenes keep it as the default audible bed (defaults, ducking and the effective-gain floor live in `docs/video-production-runbook.md` → Audio).
 - `Audio: none` — the file itself has no audio stream, not that the pipeline muted it. Check the original page, official video account, or YouTube for a version with sound before writing `audioMode: "silent-by-design"`: a `<video muted>` attribute only describes autoplay, not the file (feagine.com's `home-final-1215.mp4` is byte-identical to the landed asset and has only a video stream). Record the `Audio:` result and the URL/date in `docs/refs/source-materials/<slug>-sources.md`.
 - `Audio: unknown` — ffprobe failed or is missing; do not guess a mute decision from it.
 

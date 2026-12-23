@@ -452,6 +452,22 @@ describe("cardinal integers: heard digits vs spoken-track words", () => {
     expect(set.has("seven")).toBe(false);
   });
 
+  it("expands heard percentages into spoken number words plus percent", () => {
+    const heard = "Internal tests show image to image up 27% and multi-turn consistency up 50%.";
+    const set = buildExpandedAsrTokenSet(tokenize(heard), heard);
+    for (const w of ["twenty", "seven", "percent", "fifty"]) {
+      expect(isWordInAsr(w, set)).toBe(true);
+    }
+  });
+
+  it("expands decimal percentages too", () => {
+    const heard = "accuracy rose 3.5%";
+    const set = buildExpandedAsrTokenSet(tokenize(heard), heard);
+    for (const w of ["three", "point", "five", "percent"]) {
+      expect(isWordInAsr(w, set)).toBe(true);
+    }
+  });
+
   it("keeps the token-only contract when no transcript is supplied", () => {
     // #548 callers pass tokens alone; cardinal expansion needs the raw text.
     const set = buildExpandedAsrTokenSet(tokenize("That clip reached 115,000 views"));

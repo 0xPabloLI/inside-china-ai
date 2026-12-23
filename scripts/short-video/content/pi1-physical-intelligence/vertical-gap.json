@@ -1,0 +1,11 @@
+{
+  "status": "accepted-gap",
+  "reason": "No vertical-aspect source exists for Physical Intelligence pi one: the official preview loop is 1280x720 and the wire-harness demo clip is 818x491, both 16:9. The pack uses them in contained bands on the 9:16 canvas.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-19",
+  "searched": [
+    "https://www.pi.website/blog/pi1",
+    "https://physicalintelligence.company/blog/pi1",
+    "https://www.qbitai.com/2026/12/517636.html"
+  ]
+}
