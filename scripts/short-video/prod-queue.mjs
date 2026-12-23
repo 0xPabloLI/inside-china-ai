@@ -94,9 +94,13 @@ function childEnv() {
     FEISHU_DELIVERY_REQUIRED: "0",
   };
   // Production uses the default CUDA-only cloud chain (Kaggle -> Colab -> Modal).
-  // Never inherit a local F5 force from an old shell.
-  delete env.TTS_ENGINE;
-  delete env.TTS_ALLOW_LOCAL;
+  // Strip inherited local-engine overrides so a stale shell cannot bypass it.
+  for (const key of ["TTS_ENGINE", "TTS_ALLOW_LOCAL"]) {
+    if (env[key] !== undefined) {
+      console.log(`[prod-queue] ignoring inherited ${key} — using the default cloud CUDA chain`);
+    }
+    delete env[key];
+  }
   env.PATH = `/opt/homebrew/bin:/usr/local/bin:${env.PATH || ""}`;
   if (!env.REMOTION_BROWSER_EXECUTABLE) {
     const chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
