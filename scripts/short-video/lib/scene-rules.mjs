@@ -1298,10 +1298,10 @@ export function checkScenePlanJustification(meta, opts = {}) {
  * not retro-failed); missing createdAt is treated as legacy here so test
  * fixtures and old packs keep their old result.
  */
-export const LENGTH_DECISION_ENFORCED_FROM = "2026-12-23";
-export const LENGTH_DECISION_TIERS = ["single-point", "standard", "long"];
+const LENGTH_DECISION_ENFORCED_FROM = "2026-12-23";
+const LENGTH_DECISION_TIERS = ["single-point", "standard", "long"];
 
-export function lengthDecisionEnforced(meta) {
+function lengthDecisionEnforced(meta) {
   const createdAt = typeof meta?.createdAt === "string" ? meta.createdAt.slice(0, 10) : "";
   return Boolean(createdAt) && createdAt >= LENGTH_DECISION_ENFORCED_FROM;
 }

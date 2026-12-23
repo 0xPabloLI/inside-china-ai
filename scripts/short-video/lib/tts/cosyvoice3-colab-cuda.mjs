@@ -93,7 +93,7 @@ export function resolveColabBin(deps = {}) {
  */
 let colabReachability = null;
 let colabProxyCache;
-export function colabProxyUrl() {
+function colabProxyUrl() {
   if (colabProxyCache !== undefined) return colabProxyCache;
   for (const key of [
     "COSYVOICE3_COLAB_PROXY",
