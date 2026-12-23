@@ -24,6 +24,7 @@
 
 import { execFile } from "child_process";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "fs";
+import { homedir } from "os";
 import { join } from "path";
 import { promisify } from "util";
 import { ROOT_DIR } from "./types.mjs";
@@ -36,6 +37,20 @@ const execFileAsync = promisify(execFile);
 const MODAL_SCRIPT = join(ROOT_DIR, "modal", "cosyvoice3_cuda_modal.py");
 const MODAL_TIMEOUT_MS = parseInt(process.env.COSYVOICE3_MODAL_TIMEOUT_MS || "1800000", 10); // 30 min default
 const CV3_REF_AUDIO = join(ROOT_DIR, "voice-samples", "voice-sample-24k.wav");
+
+/** Locate the Modal CLI even when the pipeline PATH omits ~/.video-tts-env/bin. */
+function resolveModalBin() {
+  if (process.env.MODAL_CLI) return process.env.MODAL_CLI;
+  for (const candidate of [
+    join(homedir(), ".video-tts-env", "bin", "modal"),
+    join(homedir(), ".local", "bin", "modal"),
+    "/opt/homebrew/bin/modal",
+    "/usr/local/bin/modal",
+  ]) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return "modal";
+}
 
 // ── Emotion instructions ──
 // #270: the instruct standard (Persona + Accent + Emotion + Pacing, #234) has
@@ -77,7 +92,7 @@ async function isAvailable() {
   if (!existsSync(MODAL_SCRIPT)) return false;
   if (!existsSync(CV3_REF_AUDIO)) return false;
   try {
-    await execFileAsync("modal", ["--version"]);
+    await execFileAsync(resolveModalBin(), ["--version"]);
     return true;
   } catch {
     return false;
@@ -124,7 +139,7 @@ export async function createCosyVoice3ModalCudaEngine() {
       );
 
       const { stdout, stderr } = await execFileAsync(
-        "modal",
+        resolveModalBin(),
         [
           "run",
           MODAL_SCRIPT,

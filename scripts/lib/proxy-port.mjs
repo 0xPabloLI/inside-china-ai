@@ -510,6 +510,14 @@ function main(argv) {
 }
 
 const thisFile = fileURLToPath(import.meta.url);
-if (process.argv[1] && realpathSync(process.argv[1]) === thisFile) {
-  process.exit(main(process.argv.slice(2)));
+if (process.argv[1]) {
+  let entry = null;
+  try {
+    entry = realpathSync(process.argv[1]);
+  } catch {
+    // `node -` / `node -e` has no real script path; importing must still work.
+  }
+  if (entry === thisFile) {
+    process.exit(main(process.argv.slice(2)));
+  }
 }

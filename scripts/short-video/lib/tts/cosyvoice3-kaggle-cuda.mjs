@@ -1887,6 +1887,7 @@ export async function pollKernelStatus(kernelId, opts = {}, deps = {}) {
     runTimeoutMs = KAGGLE_TIMEOUT_MS,
     queueTimeoutMs = KAGGLE_QUEUE_TIMEOUT_MS,
     queueFallbackMs = null,
+    queueFallbackCheck = null,
     pollIntervalMs = KAGGLE_POLL_INTERVAL_MS,
     probeTimeoutMs = KAGGLE_PROBE_TIMEOUT_MS,
     probeFailureBudgetMs = KAGGLE_PROBE_FAILURE_BUDGET_MS,
@@ -1908,10 +1909,11 @@ export async function pollKernelStatus(kernelId, opts = {}, deps = {}) {
   const sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const now = deps.now ?? Date.now;
   const log = deps.log ?? ((msg) => console.log(msg));
-  const queueFallbackEnabled = queueFallbackMs != null && queueFallbackMs > 0;
-  const queueLimitMs = queueFallbackEnabled
+  let queueFallbackEnabled = queueFallbackMs != null && queueFallbackMs > 0;
+  let queueLimitMs = queueFallbackEnabled
     ? Math.min(queueTimeoutMs, queueFallbackMs)
     : queueTimeoutMs;
+  let queueFallbackChecked = false;
 
   let phase = null; // null until the first status lands (so the first poll logs a transition)
   let waitStart = null; // fake-clock time the current QUEUED/UNKNOWN stretch began
@@ -2129,7 +2131,39 @@ export async function pollKernelStatus(kernelId, opts = {}, deps = {}) {
     }
 
     if (waitStart !== null) {
-      const waited = now() - waitStart;
+      let waited = now() - waitStart;
+      if (waited > queueLimitMs && queueFallbackEnabled && !queueFallbackChecked) {
+        queueFallbackChecked = true;
+        let canFallback = true;
+        if (typeof queueFallbackCheck === "function") {
+          try {
+            canFallback = Boolean(await queueFallbackCheck());
+          } catch {
+            canFallback = false;
+          }
+        }
+        if (!canFallback) {
+          queueFallbackEnabled = false;
+          queueLimitMs = queueTimeoutMs;
+          waited = now() - waitStart;
+          if (statusFile) {
+            writeJsonFile(statusFile, {
+              kernelId,
+              phase,
+              status: statusLine,
+              ...snapshot(),
+              probeFailures,
+              probeFailureMs,
+              lastProbeError,
+              updatedAt: new Date(now()).toISOString(),
+            });
+          }
+          log(
+            `  ℹ️ No CUDA fallback available; continuing to wait for Kaggle ` +
+              `(queue budget ${Math.round(queueTimeoutMs / 60000)}min)`,
+          );
+        }
+      }
       if (waited > queueLimitMs) {
         throw await timeoutError("queue", statusLine, waited, 0);
       }
@@ -2656,6 +2690,7 @@ export async function createCosyVoice3KaggleCudaEngine(deps = {}) {
         attributionFile: containedPath(tempDir, "kaggle-queue-attribution.json"),
         attempt,
         queueFallbackMs: process.env.TTS_QUEUE_FALLBACK === "0" ? null : KAGGLE_QUEUE_FALLBACK_MS,
+        queueFallbackCheck: hooks.queueFallbackCheck ?? null,
       };
       let stagedDir = null;
       let liveError = null;

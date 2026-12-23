@@ -30,6 +30,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -101,7 +102,15 @@ function childEnv() {
     }
     delete env[key];
   }
-  env.PATH = `/opt/homebrew/bin:/usr/local/bin:${env.PATH || ""}`;
+  env.PATH = [
+    join(homedir(), ".video-tts-env", "bin"),
+    join(homedir(), ".local", "bin"),
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+    env.PATH || "",
+  ]
+    .filter(Boolean)
+    .join(":");
   if (!env.REMOTION_BROWSER_EXECUTABLE) {
     const chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
     if (existsSync(chrome)) env.REMOTION_BROWSER_EXECUTABLE = chrome;

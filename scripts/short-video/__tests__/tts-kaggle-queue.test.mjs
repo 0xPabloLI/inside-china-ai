@@ -123,6 +123,28 @@ describe("pollKernelStatus — queue timeout is separate from run timeout", () =
     expect(caught?.message).toMatch(/Queue fallback is enabled/);
   });
 
+  it("keeps waiting to the full queue budget when no CUDA fallback is available", async () => {
+    const outputs = Array(7).fill("k queued: position 1").concat(["k complete: done"]);
+    const { deps, logs } = makeMockDeps(outputs);
+    let checks = 0;
+    const result = await pollKernelStatus(
+      "u/k",
+      {
+        queueTimeoutMs: 60000,
+        queueFallbackMs: 3000,
+        pollIntervalMs: 1000,
+        queueFallbackCheck: async () => {
+          checks += 1;
+          return false;
+        },
+      },
+      deps,
+    );
+    expect(checks).toBe(1);
+    expect(result.queuedMs).toBeGreaterThan(3000);
+    expect(logs.some((l) => l.includes("No CUDA fallback available"))).toBe(true);
+  });
+
   it("run timeout only counts RUNNING time, not queue wait", async () => {
     const outputs = ["k queued: p", "k running: now"];
     const { deps } = makeMockDeps(outputs.concat(Array(10).fill("k running: now")));
