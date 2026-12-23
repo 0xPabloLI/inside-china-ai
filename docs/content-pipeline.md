@@ -91,19 +91,7 @@ Stage 0 的「素材集合」不只有全文与媒体 URL。进入 Stage 1 前�
 1. **至少 1 段真实作品片段**：优先获奖片/冠军片，其次入围片、官方预告、展映片段。落到 `content/<slug>/assets/`，`ffprobe` 记时长；没有可剪片段时写 `accepted-gap`，原因必须具体（抓取失败、只有图片、版权不可用），不能静默跳过。
 2. **搜索渠道顺序**：官方活动页/官方视频号 → 抖音、快手、B站、YouTube 的官方或作者账号 → 媒体报道内嵌视频 → 现场素材。抖音分享页用 `yt-dlp` 取源流；图片仍走素材搜索/官方图库。
 3. **归属只写已证实的**：只有官方明确“作品—奖项—团队”对应时才写“冠军/一等奖”。对应关系未确认时写“获奖作品”“入围作品”“参赛预告”，不能把参赛预告说成获奖片，也不能凭剪辑猜团队。
-4. **剪进最前可用的证据位**：包内有动态 Demo 时，Demo 先于舞台照、截图等静图，优先落在第一个媒体场景（hook 可直接用整段或 0.5–1.5s teaser）；完整 Demo 过长时主体留后段，但静态图不得排在它之前；不能用视频开场时在 `meta.assetOrderReason` 写清原因（剧透 / 事实不匹配 / 版权或原声限制）。内容通顺优先，不为了前移切断因果链；不要拿 Demo 当纯背景。保留作者署名/水印时不要裁掉。**原声全程压低当背景声（2026-12-19 用户裁决，取代 2026-11-23 的窗口口径）**：只要外部素材带音轨，就不要再写 `audioMode: "silent-by-design"`；默认整段保留原声并压在旁白下面——`volume: 0.25`（约 −12 dB），旁白在场时 `duckLevel: 0.5`（合成约 −18 dB）；没有旁白音轨的场景保持 0.25。原声含人声台词或唱词时，把 `volume` 再降一档（约 0.15）。只有素材本身没有音轨才静音；确需静音写 `audioMode: "silent-by-design"` 并在 `meta.evidenceAudioExemptions`（`{ "<scene-id>": "<reason>" }`）记录经复核的原因——`meta.createdAt ≥ 2026-12-20` 的新包对「带真实音轨却 silent-by-design」preflight 直接 FAIL，旧包仍 WARN；素材无音轨时 preflight PASS 并标明 `no audio stream in the source`。
-5. **落盘字段**：`media.source` 写清 URL、账号、日期、奖项状态；`videoFit` 只按已落盘、已确认的素材计分，不用“可能获奖”的片段抬分。
-
-**完成标准**：赛事包里能指出“第几场、哪段、来源 URL、奖项状态”；如果只有参赛预告，报告里明确写“参赛预告，非获奖 Demo”。
-
-### Stage 0 比赛类内容：Demo 必选（2026-11-23 用户裁决）
-
-赛事、黑客松、颁奖礼、benchmark contest 这类内容，**获奖/参赛作品 Demo 是必选素材，不是可选装饰**。舞台照只能证明“办过”，Demo 才能证明“做成了什么”。
-
-1. **至少 1 段真实作品片段**：优先获奖片/冠军片，其次入围片、官方预告、展映片段。落到 `content/<slug>/assets/`，`ffprobe` 记时长；没有可剪片段时写 `accepted-gap`，原因必须具体（抓取失败、只有图片、版权不可用），不能静默跳过。
-2. **搜索渠道顺序**：官方活动页/官方视频号 → 抖音、快手、B站、YouTube 的官方或作者账号 → 媒体报道内嵌视频 → 现场素材。抖音分享页用 `yt-dlp` 取源流；图片仍走素材搜索/官方图库。
-3. **归属只写已证实的**：只有官方明确“作品—奖项—团队”对应时才写“冠军/一等奖”。对应关系未确认时写“获奖作品”“入围作品”“参赛预告”，不能把参赛预告说成获奖片，也不能凭剪辑猜团队。
-4. **剪进最前可用的证据位**：包内有动态 Demo 时，Demo 先于舞台照、截图等静图，优先落在第一个媒体场景（hook 可直接用整段或 0.5–1.5s teaser）；完整 Demo 过长时主体留后段，但静态图不得排在它之前；不能用视频开场时在 `meta.assetOrderReason` 写清原因（剧透 / 事实不匹配 / 版权或原声限制）。内容通顺优先，不为了前移切断因果链；不要拿 Demo 当纯背景。保留作者署名/水印时不要裁掉。**原声全程压低当背景声（2026-12-19 用户裁决，取代 2026-11-23 的窗口口径）**：只要外部素材带音轨，就不要再写 `audioMode: "silent-by-design"`；默认整段保留原声并压在旁白下面——`volume: 0.25`（约 −12 dB），旁白在场时 `duckLevel: 0.5`（合成约 −18 dB）；没有旁白音轨的场景保持 0.25。原声含人声台词或唱词时，把 `volume` 再降一档（约 0.15）。只有素材本身没有音轨才静音；确需静音写 `audioMode: "silent-by-design"` 并在 `meta.evidenceAudioExemptions`（`{ "<scene-id>": "<reason>" }`）记录经复核的原因——`meta.createdAt ≥ 2026-12-20` 的新包对「带真实音轨却 silent-by-design」preflight 直接 FAIL，旧包仍 WARN；素材无音轨时 preflight PASS 并标明 `no audio stream in the source`。
+4. **剪进最前可用的证据位**：包内有动态 Demo 时，Demo 先于舞台照、截图等静图，优先落在第一个媒体场景（hook 可直接用整段或 0.5–1.5s teaser）；完整 Demo 过长时主体留后段，但静态图不得排在它之前；不能用视频开场时在 `meta.assetOrderReason` 写清原因（剧透 / 事实不匹配 / 版权或原声限制）。内容通顺优先，不为了前移切断因果链；不要拿 Demo 当纯背景。保留作者署名/水印时不要裁掉。**原声是证据的一部分（2026-12-19 裁决；默认值、duck、台词/唱词处理和有效增益下限见 `docs/video-production-runbook.md` → Audio）**：素材带音轨时整段保留原声作背景床，不再只留 2–4 秒窗口。只有素材本身没有音轨才静音；确需静音写 `audioMode: "silent-by-design"` 并在 `meta.evidenceAudioExemptions`（`{ "<scene-id>": "<reason>" }`）记录经复核的原因——`meta.createdAt ≥ 2026-12-20` 的新包对「带真实音轨却 silent-by-design」preflight 直接 FAIL，旧包仍 WARN；素材无音轨时 preflight PASS 并标明 `no audio stream in the source`。
 5. **落盘字段**：`media.source` 写清 URL、账号、日期、奖项状态；`videoFit` 只按已落盘、已确认的素材计分，不用“可能获奖”的片段抬分。
 
 **完成标准**：赛事包里能指出“第几场、哪段、来源 URL、奖项状态”；如果只有参赛预告，报告里明确写“参赛预告，非获奖 Demo”。
@@ -127,7 +115,7 @@ competitionDemo: {
 1. **源必须是带音轨的完整片**：把完整片留在 `scripts/short-video/output/external-demos/`（或 `content/<slug>/assets/` 的 source 子目录），记录 `ffprobe` 的时长与 audio stream。**禁止**把已裁好的无声 `*-band.mp4` 当作 Demo 源；band 只是背景垫片，不是作品证据。
 2. **先看片，再定切点**：用 `lib/cut-detect.mjs` 的 `detectCuts()`（ffmpeg scene 0.15）拿真实镜头切点，并按 2s 间隔抽帧看 contact sheet。切点只取实测值，不用“感觉差不多”。
 3. **选段规则**：目标 6–8s（门禁硬边界 4–10s），起止落在镜头切点上；第一帧不能是黑场、台标、模糊转场或纯标题卡；段内至少有一个可读主体/作品画面稳定 ≥2s；不要从动作中间切断。音乐视觉选作品画面（例如完整构图、可读文字），电影/预告选人物或叙事镜头，不选只有日历、片头 Logo 的静帧。
-4. **原声是证据的一部分**：源有音轨时，选段内整段保留原声作低声背景（默认 `volume: 0.25`，旁白时 `duckLevel: 0.5`，见上条），不再要求只留 2–4 秒窗口或让旁白让位；原声含人声台词/唱词时把 `volume` 再降一档（约 0.15）。只有素材本身无音轨才静音；确需静音写 `audioMode: "silent-by-design"` 并在 `meta.evidenceAudioExemptions` 写原因——新包（`meta.createdAt ≥ 2026-12-20`）带真实音轨却声明 `silent-by-design` 时 preflight 直接 FAIL，旧包仍 WARN。自 #1560 起，`mediaRole: "evidence"` 的视频默认 `audioMode: "source"`：省略 `volume` 就按整段原声、25% 电平、旁白 duck 0.5 渲染；`verify-video --pre` 对「有音轨却 `volume: 0`」仍给 WARN（source 模式渲染时会回落到 0.25，不会真静音），无音轨的素材给 PASS 并标明 `no audio stream in the source`。
+4. **原声是证据的一部分**：源有音轨时，选段内整段保留原声作背景床；默认值、duck、台词/唱词处理和有效增益下限见 `docs/video-production-runbook.md` → Audio。不再要求只留 2–4 秒窗口。只有素材本身无音轨才静音；确需静音写 `audioMode: "silent-by-design"` 并在 `meta.evidenceAudioExemptions` 写原因——新包（`meta.createdAt ≥ 2026-12-20`）带真实音轨却声明 `silent-by-design` 时 preflight 直接 FAIL，旧包仍 WARN。
 5. **落盘成可检查的切段卡**：`meta.demoRequired: true`，`meta.demoCuts[sceneId]` 记录 `source`、`sourceDurationSec`、`startSec`、`endSec`、`why`（必须写“画面上是什么 + 为什么不是别的段”）、`audio`、`derivedAsset`。`derivedAsset` 必须是 scene 实际播放的文件。
 6. **门禁**：`verify-video --pre` 的 `Demo Cut Provenance` 检查。缺记录、窗口超出源时长、时长不在 4–10s、`audio:"source"` 却 `volume:0`、scene 与 `derivedAsset` 不一致，全部 FAIL；`startSec: 0` 只 WARN，提醒确认片头不是标题/模糊。
 
