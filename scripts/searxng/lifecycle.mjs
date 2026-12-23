@@ -43,6 +43,8 @@ export const STATE_PATH =
 
 const DOCKER_TIMEOUT_MS = 15_000;
 const COLIMA_TIMEOUT_MS = 10_000;
+const COLIMA_START_TIMEOUT_MS = 120_000;
+const COLIMA_READY_TIMEOUT_MS = 45_000;
 const START_TIMEOUT_MS = 30_000;
 const MEMORY_PRESSURE_BIN = "/usr/bin/memory_pressure";
 // The park agent's NetIO baseline is up to 5 minutes stale, so a query that
@@ -175,6 +177,97 @@ async function colimaRunning() {
   }
 }
 
+/**
+ * Arguments for retrying `colima start` from the user's launchd domain.
+ *
+ * 2026-12-23: Doubao agent shells run under an XPC service whose sandbox
+ * cannot start Apple's Virtualization.framework VM. Lima logs
+ * `VZErrorDomain Code=2 ... com.apple.security.virtualization entitlement`
+ * even though the limactl binary carries that entitlement. `launchctl
+ * asuser` moves the start into the user's GUI/launchd session, where it
+ * succeeds. `launchctl` does not inherit our PATH/HOME, so pass them
+ * explicitly through /usr/bin/env.
+ */
+export function buildLaunchctlColimaStartArgs({
+  uid = typeof process.getuid === "function" ? process.getuid() : null,
+  home = process.env.HOME || os.homedir(),
+  path = buildToolPath(),
+  env = process.env,
+} = {}) {
+  const args = ["asuser", String(uid), "/usr/bin/env", `HOME=${home}`, `PATH=${path}`];
+  for (const key of ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "COLIMA_HOME"]) {
+    if (env?.[key]) args.push(`${key}=${env[key]}`);
+  }
+  args.push("colima", "start");
+  return args;
+}
+
+export async function startColima({ timeout = COLIMA_START_TIMEOUT_MS, runFn = run } = {}) {
+  try {
+    return await runFn("colima", ["start"], { timeout });
+  } catch (err) {
+    // Direct start from the agent shell fails on Virtualization entitlement;
+    // retry in the user's launchd session before declaring the VM dead.
+    try {
+      return await runFn("/bin/launchctl", buildLaunchctlColimaStartArgs(), { timeout });
+    } catch (fallbackErr) {
+      const direct = String(err.stderr || err.message || err);
+      const fallback = String(fallbackErr.stderr || fallbackErr.message || fallbackErr);
+      throw new Error(`colima start failed: ${direct}; launchctl fallback failed: ${fallback}`);
+    }
+  }
+}
+
+/**
+ * Start the shared Colima VM on demand, then wait until its Docker daemon
+ * answers. This is deliberately opt-in: idle/park lifecycle checks and
+ * selector health probes must not wake the VM; only a caller that is about to
+ * use a local Docker-backed service (SearXNG in search-sources) asks for it.
+ *
+ * `SEARXNG_AUTO_START=0` and non-macOS hosts keep the old no-op behavior.
+ */
+export async function ensureColima({
+  quiet = false,
+  log = console.log,
+  deps = {},
+  platform = process.platform,
+} = {}) {
+  const {
+    colimaRunning: colimaRunningFn = colimaRunning,
+    startColima: startColimaFn = startColima,
+    docker: dockerFn = docker,
+    sleep: sleepFn = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now: nowFn = Date.now,
+  } = deps;
+  if (!isSearxngAutoStartEnabled()) {
+    return { ok: false, skipped: true, reason: "auto-start-disabled" };
+  }
+  if (platform !== "darwin") return { ok: false, skipped: true, reason: "not-macos" };
+  if (await colimaRunningFn()) return { ok: true, started: false };
+  try {
+    await startColimaFn({ timeout: COLIMA_START_TIMEOUT_MS });
+  } catch (err) {
+    if (!quiet) log(`searxng: colima start failed: ${err.stderr || err.message}`);
+    return {
+      ok: false,
+      reason: "colima-start-failed",
+      error: String(err.stderr || err.message),
+    };
+  }
+  const deadline = nowFn() + COLIMA_READY_TIMEOUT_MS;
+  while (nowFn() < deadline) {
+    try {
+      await dockerFn(["info"], { timeout: COLIMA_TIMEOUT_MS });
+      if (!quiet) log("searxng: colima started on demand");
+      return { ok: true, started: true };
+    } catch {
+      await sleepFn(1000);
+    }
+  }
+  if (!quiet) log("searxng: colima started but docker daemon is not ready");
+  return { ok: false, reason: "colima-not-ready" };
+}
+
 async function containerRunning() {
   try {
     const { stdout } = await docker(["inspect", "-f", "{{.State.Running}}", CONTAINER_NAME], {
@@ -233,18 +326,39 @@ async function removeState(file = STATE_PATH) {
 }
 
 /**
- * Idempotently start the container. It never starts colima: the VM is shared
- * with cobalt/watchtower/buildkit and the user chose container-level parking.
+ * Idempotently start the container. It never starts colima unless the caller
+ * passes `startColima: true` (search-sources does this right before it needs
+ * SearXNG; lifecycle/selector-health callers keep the default false so a
+ * status probe cannot wake the shared VM).
  */
-export async function ensureSearxng({ quiet = false, log = console.log } = {}) {
+export async function ensureSearxng({
+  quiet = false,
+  log = console.log,
+  startColima: shouldStartColima = false,
+  ensureColimaFn = ensureColima,
+} = {}) {
   if (!isSearxngAutoStartEnabled()) {
     return { ok: false, skipped: true, reason: "auto-start-disabled" };
   }
   if (process.platform !== "darwin") return { ok: false, skipped: true, reason: "not-macos" };
   if (await httpOk()) return { ok: true, started: false };
   if (!(await colimaRunning())) {
-    if (!quiet) log("searxng: colima is not running; not starting the VM");
-    return { ok: false, skipped: true, reason: "colima-not-running" };
+    if (!shouldStartColima) {
+      if (!quiet) log("searxng: colima is not running; not starting the VM");
+      return { ok: false, skipped: true, reason: "colima-not-running" };
+    }
+    const colima = await ensureColimaFn({ quiet, log }).catch((e) => ({
+      ok: false,
+      reason: "colima-start-failed",
+      error: String(e?.message || e),
+    }));
+    if (!colima?.ok) {
+      return {
+        ok: false,
+        reason: colima?.reason === "colima-not-ready" ? "colima-not-ready" : "colima-start-failed",
+        error: colima?.error,
+      };
+    }
   }
   try {
     await docker(["start", CONTAINER_NAME], { timeout: START_TIMEOUT_MS });

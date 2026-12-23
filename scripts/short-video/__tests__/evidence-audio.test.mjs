@@ -1,9 +1,10 @@
 /**
- * Evidence source audio defaults — 2026-12-19 user ruling:
- * keep the clip's own sound as a quiet, whole-scene background bed under the
- * narration. A source-mode clip no longer gets a 0–3s window at full level;
- * it gets volume 0.25 (≈ −12 dB) for the whole scene, ducked to 0.5 under
- * narration (≈ −18 dB combined); scenes without narration stay at 0.25.
+ * Evidence source audio defaults — 2026-12-19 user ruling, 2026-12-22 update:
+ * keep the clip's own sound as a whole-scene background bed under the
+ * narration. A source-mode clip gets volume 0.4 (≈ −8 dB) for the whole scene,
+ * ducked to 0.65 under narration (≈ 0.26 / −12 dB combined); scenes without
+ * narration stay at 0.4. Packs created on/after 2026-12-23 fail preflight when
+ * the effective gain is below 0.2 (inaudible).
  *
  *   - a declared default (`audioMode: "source"`) materialises that low
  *     background bed, while an authored volume/window is still honoured;
@@ -21,7 +22,11 @@ import {
   DEFAULT_DUCK_LEVEL,
   DEFAULT_SOURCE_AUDIO_FADE_SEC,
   DEFAULT_SOURCE_VOLUME,
+  EVIDENCE_AUDIBLE_ENFORCED_FROM,
   EVIDENCE_AUDIO_ENFORCED_FROM,
+  MIN_AUDIBLE_SOURCE_GAIN,
+  effectiveSourceGain,
+  evidenceAudibleEnforced,
   applyEvidenceAudioDefaults,
   checkEvidenceSourceAudio,
   evidenceAudioEnforced,
@@ -65,9 +70,10 @@ describe("evidence audio policy (#1560)", () => {
 });
 
 describe("evidence audio defaults — quiet background bed (2026-12-19)", () => {
-  it("pins the default levels: 25% whole-scene level, ducked to 50% under narration", () => {
-    expect(DEFAULT_SOURCE_VOLUME).toBe(0.25);
-    expect(DEFAULT_DUCK_LEVEL).toBe(0.5);
+  it("pins the default levels: 40% whole-scene level, ducked to 65% under narration", () => {
+    expect(DEFAULT_SOURCE_VOLUME).toBe(0.4);
+    expect(DEFAULT_DUCK_LEVEL).toBe(0.65);
+    expect(effectiveSourceGain({})).toBeCloseTo(0.26, 2);
   });
 
   it("gives an evidence video the whole-scene low background bed by default", () => {
@@ -201,7 +207,8 @@ describe("evidence source audio preflight (#1560, 2026-12-19 ruling)", () => {
     const found = rows([videoScene({})], probeWithAudio, newPack);
     expect(found.map((r) => r.level)).toEqual(["pass"]);
     expect(found[0].detail).toContain("whole scene");
-    expect(found[0].detail).toContain("0.25");
+    expect(found[0].detail).toContain("0.4");
+    expect(found[0].detail).toContain("effective 0.26");
   });
 
   it("records a source with no audio stream as a pass instead of a mute finding", () => {
@@ -243,6 +250,51 @@ describe("evidence source audio preflight (#1560, 2026-12-19 ruling)", () => {
     const found = rows([videoScene({ duckUnderNarration: false })], probeWithAudio, newPack);
     expect(found.map((r) => r.level)).toEqual(["pass"]);
     expect(found[0].detail).toContain("no duck");
-    expect(found[0].detail).not.toContain("duck 0.5");
+    expect(found[0].detail).not.toContain("duck 0.65");
+  });
+});
+
+describe("evidence source audio audibility (2026-12-22 ruling)", () => {
+  const probeWithAudio = () => ({ hasAudio: true });
+  const rows = (scenes, meta) =>
+    checkEvidenceSourceAudio({
+      scenes,
+      contentDirAbs: "/tmp/pack",
+      meta,
+      fileExists: () => true,
+      probeMedia: probeWithAudio,
+    }).rows;
+
+  it("pins the audibility floor and enforcement date", () => {
+    expect(MIN_AUDIBLE_SOURCE_GAIN).toBe(0.2);
+    expect(EVIDENCE_AUDIBLE_ENFORCED_FROM).toBe("2026-12-23");
+    expect(evidenceAudibleEnforced({ createdAt: "2026-12-23" })).toBe(true);
+    expect(evidenceAudibleEnforced({ createdAt: "2026-12-22" })).toBe(false);
+    expect(evidenceAudibleEnforced({})).toBe(false);
+  });
+
+  it("fails a new pack when authored volume × duck drops below the audibility floor", () => {
+    const found = rows([videoScene({ volume: 0.15, duckUnderNarration: true, duckLevel: 0.5 })], {
+      createdAt: "2026-12-23",
+    });
+    expect(found).toHaveLength(1);
+    expect(found[0].level).toBe("fail");
+    expect(found[0].detail).toContain("effectively inaudible");
+    expect(found[0].fix).toContain("duckUnderNarration: false");
+  });
+
+  it("grandfathers today's already-delivered packs", () => {
+    const found = rows([videoScene({ volume: 0.15, duckUnderNarration: true, duckLevel: 0.5 })], {
+      createdAt: "2026-12-22",
+    });
+    expect(found[0].level).toBe("pass");
+  });
+
+  it("passes a lightly ducked speech-safe bed at the floor", () => {
+    const found = rows([videoScene({ volume: 0.3, duckUnderNarration: true, duckLevel: 0.7 })], {
+      createdAt: "2026-12-23",
+    });
+    expect(found[0].level).toBe("pass");
+    expect(found[0].detail).toContain("effective 0.21");
   });
 });

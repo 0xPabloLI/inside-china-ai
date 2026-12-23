@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "wbench-long",
+  "sweptAt": "2026-12-19",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://meituan-longcat.github.io/WBench/long/",
+      "result": "motion-available",
+      "note": "Official project page carries static/hero.mp4 640x384 14s silent montage; downloaded and bound as scene 1"
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/results?search_query=WBench-Long+Meituan+LongCat",
+      "result": "no-coverage",
+      "note": "No official WBench-Long launch video found in YouTube search on 2026-12-20"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://mp.weixin.qq.com/s?__biz=MjM5NjQ5MTI5OA==&mid=2651783860&idx=1&sn=015c16330bc1a19fafa36e8174b0a46c",
+      "result": "motion-available",
+      "note": "Meituan Tech WeChat article embeds the WBench-Long promo video; the official project-page hero clip is used"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://github.com/meituan-longcat/WBench",
+      "result": "stills-only",
+      "note": "GitHub repository carries code and static figures; no separate press kit"
+    }
+  ],
+  "conclusion": "motion-available"
+}

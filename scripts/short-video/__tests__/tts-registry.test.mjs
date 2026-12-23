@@ -15,6 +15,10 @@ vi.mock("../lib/tts/cosyvoice3-colab-cuda.mjs", () => ({
   createCosyVoice3ColabCudaEngine: vi.fn(),
 }));
 
+vi.mock("../lib/tts/cosyvoice3-hf-zerogpu.mjs", () => ({
+  createCosyVoice3HFZeroGPUEngine: vi.fn(),
+}));
+
 vi.mock("../lib/tts/cosyvoice3-mlx.mjs", () => ({
   createCosyVoice3MLXEngine: vi.fn(),
 }));
@@ -46,6 +50,7 @@ import {
 import { createCosyVoice3KaggleCudaEngine } from "../lib/tts/cosyvoice3-kaggle-cuda.mjs";
 import { createCosyVoice3ModalCudaEngine } from "../lib/tts/cosyvoice3-modal-cuda.mjs";
 import { createCosyVoice3ColabCudaEngine } from "../lib/tts/cosyvoice3-colab-cuda.mjs";
+import { createCosyVoice3HFZeroGPUEngine } from "../lib/tts/cosyvoice3-hf-zerogpu.mjs";
 import { createCosyVoice3MLXEngine } from "../lib/tts/cosyvoice3-mlx.mjs";
 import { createF5MLXEngine } from "../lib/tts/f5-mlx.mjs";
 
@@ -63,6 +68,7 @@ function resetAllMocks() {
   vi.mocked(createCosyVoice3KaggleCudaEngine).mockResolvedValue(null);
   vi.mocked(createCosyVoice3ModalCudaEngine).mockResolvedValue(null);
   vi.mocked(createCosyVoice3ColabCudaEngine).mockResolvedValue(null);
+  vi.mocked(createCosyVoice3HFZeroGPUEngine).mockResolvedValue(null);
   vi.mocked(createCosyVoice3MLXEngine).mockResolvedValue(null);
   vi.mocked(createF5MLXEngine).mockResolvedValue(null);
 
@@ -437,12 +443,91 @@ describe("TTS queue fallback", () => {
     expect(factories["cosyvoice3-colab-cuda"]).not.toHaveBeenCalled();
   });
 
-  it("maps only CUDA providers as queue fallbacks", () => {
-    expect(queueFallbackKeysFor("cosyvoice3-kaggle-cuda")).toEqual([
+  it("advances past Colab Unauthorized to the next CUDA provider", async () => {
+    const modal = mockEngine("cosyvoice3-modal-cuda");
+    const generate = vi.fn(async (_scenes, _out, engine) => {
+      if (engine.name === "cosyvoice3-kaggle-cuda") throw queueTimeout();
+      if (engine.name === "cosyvoice3-colab-cuda") {
+        throw new Error(
+          "ColabRequestError: Failed to issue request GET https://colab.research.google.com/tun/m/assign: Unauthorized",
+        );
+      }
+      return [{ sceneId: 1, audioPath: "modal.wav" }];
+    });
+    const calls = [];
+    const wrap = (name, engine) => ({
+      ...engine,
+      generate: vi.fn(async (scenes, out) => {
+        calls.push(name);
+        return generate(scenes, out, engine);
+      }),
+    });
+    const kaggle = wrap("cosyvoice3-kaggle-cuda", mockEngine("cosyvoice3-kaggle-cuda"));
+    const result = await generateTTSWithQueueFallback(
+      [],
+      "/tmp/out",
+      kaggle,
+      {},
+      {
+        generate: async (scenes, out, engine) => engine.generate(scenes, out),
+        factories: {
+          "cosyvoice3-colab-cuda": vi.fn(async () =>
+            wrap("cosyvoice3-colab-cuda", mockEngine("cosyvoice3-colab-cuda")),
+          ),
+          "cosyvoice3-hf-zerogpu": vi.fn(async () => null),
+          "cosyvoice3-modal-cuda": vi.fn(async () => wrap("cosyvoice3-modal-cuda", modal)),
+        },
+        env: { TTS_QUEUE_FALLBACK: "1" },
+      },
+    );
+    expect(calls).toEqual([
+      "cosyvoice3-kaggle-cuda",
       "cosyvoice3-colab-cuda",
       "cosyvoice3-modal-cuda",
     ]);
-    expect(queueFallbackKeysFor("cosyvoice3-colab-cuda")).toEqual(["cosyvoice3-modal-cuda"]);
+    expect(result[0].audioPath).toBe("modal.wav");
+  });
+
+  it("falls back from HF ZeroGPU to Modal when the Space is unavailable", async () => {
+    const modal = mockEngine("cosyvoice3-modal-cuda");
+    const generate = vi.fn(async (_scenes, _out, engine) => {
+      if (engine.name === "cosyvoice3-hf-zerogpu") {
+        const err = new Error("HF ZeroGPU Space call failed: quota exceeded");
+        err.code = "TTS_PROVIDER_UNAVAILABLE";
+        throw err;
+      }
+      return [{ sceneId: 1, audioPath: "modal.wav" }];
+    });
+    const calls = [];
+    const result = await generateTTSWithQueueFallback(
+      [],
+      "/tmp/out",
+      mockEngine("cosyvoice3-hf-zerogpu"),
+      {},
+      {
+        generate: async (scenes, out, engine) => {
+          calls.push(engine.name);
+          return generate(scenes, out, engine);
+        },
+        factories: { "cosyvoice3-modal-cuda": vi.fn(async () => modal) },
+        env: { TTS_QUEUE_FALLBACK: "1" },
+      },
+    );
+    expect(calls).toEqual(["cosyvoice3-hf-zerogpu", "cosyvoice3-modal-cuda"]);
+    expect(result[0].audioPath).toBe("modal.wav");
+  });
+
+  it("maps only CUDA providers as queue fallbacks", () => {
+    expect(queueFallbackKeysFor("cosyvoice3-kaggle-cuda")).toEqual([
+      "cosyvoice3-colab-cuda",
+      "cosyvoice3-hf-zerogpu",
+      "cosyvoice3-modal-cuda",
+    ]);
+    expect(queueFallbackKeysFor("cosyvoice3-colab-cuda")).toEqual([
+      "cosyvoice3-hf-zerogpu",
+      "cosyvoice3-modal-cuda",
+    ]);
+    expect(queueFallbackKeysFor("cosyvoice3-hf-zerogpu")).toEqual(["cosyvoice3-modal-cuda"]);
     expect(queueFallbackKeysFor("f5-mlx")).toEqual([]);
   });
 });

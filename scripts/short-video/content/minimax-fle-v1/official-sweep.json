@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "minimax-fle-v1",
+  "sweptAt": "2026-12-19",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://www.minimaxi.com/",
+      "result": "no-coverage",
+      "note": "MiniMax official site carries product pages only; no Finance Last Exam launch video or benchmark page on 2026-12-19"
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/",
+      "result": "no-coverage",
+      "note": "No official MiniMax Finance Last Exam video found on YouTube (checked 2026-12-19)"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://www.qbitai.com/2026/12/517972.html",
+      "result": "stills-only",
+      "note": "Quantum Bit report carries four static benchmark charts; no motion clip"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.tmtpost.com/8245482.html",
+      "result": "stills-only",
+      "note": "TMTPost report and MiniMax release materials are text and static charts only"
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}

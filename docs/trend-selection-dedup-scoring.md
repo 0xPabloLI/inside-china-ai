@@ -180,6 +180,10 @@ node scripts/short-video/videofit-rescore.mjs --input /tmp/videofit-topics.json 
 
 Agent 在选话题的回复里贴出两张表，并给出文件路径。
 
+## 5. 进入生产
+
+建包前按 `docs/content-pipeline.md` → **内容形态时长判断**选档，并把 `meta.lengthDecision` 写入包内；tier 定义、`scenePlan` 体量和 preflight 门禁以该节为准。
+
 ## 调参记录
 
 | 日期       | 类型      | 变更                                                                  | 理由                                                                                                                                     |

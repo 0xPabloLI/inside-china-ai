@@ -400,7 +400,7 @@ function probeVideoShape(videoPath, { ffprobeBin = FFPROBE_BIN } = {}) {
  * @param {object} p
  * @param {ReturnType<typeof planCueSamples>} p.plan
  * @param {Array<{cueIndex: number, sample: number, time: number, path: string}>} p.frames
- * @param {Map<string, string>} p.ocrByPath
+ * @param {Map<string, string | string[]>} p.ocrByPath
  * @param {number} [p.minSimilarity]
  */
 export function evaluateRenderSubtitles({
@@ -416,8 +416,18 @@ export function evaluateRenderSubtitles({
   const cues = (plan ?? []).map((cue) => {
     const samples = cue.samples.map((time, sample) => {
       const frame = frameByCueSample.get(`${cue.index}:${sample}`);
-      const ocr = frame ? (ocrByPath.get(frame.path) ?? "") : "";
-      const { similarity, candidate } = bestTextSimilarity(cue.text, ocr);
+      const stored = frame ? (ocrByPath.get(frame.path) ?? "") : "";
+      const readings = Array.isArray(stored) ? stored : [stored];
+      let best = { similarity: 0, candidate: "" };
+      let ocr = readings[0] ?? "";
+      for (const reading of readings) {
+        const scored = bestTextSimilarity(cue.text, reading);
+        if (scored.similarity > best.similarity) {
+          best = scored;
+          ocr = reading;
+        }
+      }
+      const { similarity, candidate } = best;
       return {
         time,
         frame: frame?.path ?? null,
@@ -491,7 +501,7 @@ function summarizeReport(report) {
  * @param {number} [p.minSimilarity]
  * @param {boolean} [p.contestCut]
  * @param {boolean} [p.keepFrames]
- * @param {{recognize: (paths: string[]) => Map<string, string>, id: string}} [p.ocr]
+ * @param {{recognize: (paths: string[]) => Map<string, string | string[]>, recognizeCandidates?: (paths: string[]) => Map<string, string[]>, id: string}} [p.ocr]
  * @param {object} [p.deps] Test seams: extractFrames / probeShape / buildSheet / ocrProvider
  * @returns {Promise<object>} Report; `ok` is the gate verdict.
  */
@@ -584,8 +594,38 @@ export async function verifyRenderSubtitles({
   }
 
   const frames = extractFrames({ videoPath, plan, outDir: framesDir, cropBottom });
-  const ocrByPath = provider.recognize(frames.map((frame) => frame.path));
-  const evaluation = evaluateRenderSubtitles({ plan, frames, ocrByPath, minSimilarity });
+  const framePaths = frames.map((frame) => frame.path);
+  const rawOcrByPath = provider.recognize(framePaths);
+  let evaluation = evaluateRenderSubtitles({
+    plan,
+    frames,
+    ocrByPath: rawOcrByPath,
+    minSimilarity,
+  });
+  // Only frames whose raw reading misses the threshold are re-read with the
+  // enhancement variants. The raw pass keeps the common case fast; the
+  // threshold and the every-sample rule are unchanged.
+  if (!evaluation.ok && typeof provider.recognizeCandidates === "function") {
+    const failedPaths = [
+      ...new Set(
+        evaluation.cues
+          .filter((cue) => !cue.ok)
+          .flatMap((cue) =>
+            cue.samples.filter((sample) => !sample.ok).map((sample) => sample.frame),
+          )
+          .filter(Boolean),
+      ),
+    ];
+    if (failedPaths.length > 0) {
+      const enhanced = provider.recognizeCandidates(failedPaths);
+      const combined = new Map(rawOcrByPath);
+      for (const [framePath, readings] of enhanced) {
+        const raw = rawOcrByPath.get(framePath) ?? "";
+        combined.set(framePath, Array.isArray(readings) ? [raw, ...readings] : readings);
+      }
+      evaluation = evaluateRenderSubtitles({ plan, frames, ocrByPath: combined, minSimilarity });
+    }
+  }
   const contactSheet = buildSheet({
     frames,
     outPath: join(out, "contact-sheet.jpg"),

@@ -169,6 +169,19 @@ describe("evaluateRenderSubtitles", () => {
     const result = evaluateRenderSubtitles({ plan, frames, ocrByPath: ocr });
     expect(result.cues[1].ok).toBe(false);
   });
+
+  it("picks the best reading when an enhanced OCR variant is supplied", () => {
+    const frames = framesFor(plan);
+    const ocr = new Map(
+      frames.map((frame) => [
+        frame.path,
+        frame.cueIndex === 1 ? ["???", plan[0].text] : plan[frame.cueIndex - 1].text,
+      ]),
+    );
+    const result = evaluateRenderSubtitles({ plan, frames, ocrByPath: ocr });
+    expect(result.ok).toBe(true);
+    expect(result.cues[0].similarity).toBe(1);
+  });
 });
 
 describe("evaluateContestShape", () => {
@@ -259,6 +272,38 @@ describe("verifyRenderSubtitles orchestration", () => {
     });
     expect(report.ok).toBe(false);
     expect(report.reason).toBe("no-cues");
+  });
+
+  it("retries only failed frames with enhanced OCR candidates", async () => {
+    const { videoPath, subtitlesPath, dir } = tempInputs();
+    const deps = fakeDeps((path) => {
+      const cue = Number(/cue-(\d+)-/.exec(path)[1]);
+      return parseSrt(SRT)[cue - 1].text;
+    });
+    const isFailedPath = (path) => /cue-2-1\.png$/.test(path);
+    deps.ocrProvider = () => ({
+      id: "fake-enhanced",
+      recognize: (paths) =>
+        new Map(
+          paths.map((path) => [
+            path,
+            isFailedPath(path) ? "???" : parseSrt(SRT)[Number(/cue-(\d+)-/.exec(path)[1]) - 1].text,
+          ]),
+        ),
+      recognizeCandidates: (paths) => {
+        expect(paths).toHaveLength(1);
+        expect(isFailedPath(paths[0])).toBe(true);
+        return new Map([[paths[0], ["??", parseSrt(SRT)[1].text]]]);
+      },
+    });
+    const report = await verifyRenderSubtitles({
+      videoPath,
+      subtitlesPath,
+      outDir: dir,
+      deps,
+    });
+    expect(report.ok).toBe(true);
+    expect(report.passed).toBe(3);
   });
 
   it("keeps subtitle failures distinct from contest-shape failures", async () => {

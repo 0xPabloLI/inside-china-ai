@@ -54,7 +54,7 @@ const registryImageSource = (name) => ALL_SOURCES.find((s) => s.name === name);
 // mid-run park cannot poison the rest of the run (a failed start is fail-open).
 let searxngEnsurePromise = null;
 function ensureSearxngOnce() {
-  searxngEnsurePromise ??= ensureSearxng({ quiet: true })
+  searxngEnsurePromise ??= ensureSearxng({ quiet: true, startColima: true })
     .catch(() => {})
     .finally(() => {
       searxngEnsurePromise = null;

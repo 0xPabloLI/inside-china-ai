@@ -903,6 +903,8 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
   // #891: ensure right before this source is collected, not only at run start
   // (a long research run can outlive the park window). The SEARXNG_AUTO_START
   // opt-out lives inside ensureSearxng.
+  // 2026-12-22: Colima itself is started on demand here — the one place that
+  // is actually about to use SearXNG — instead of in the idle/park lifecycle.
   // #1693: don't swallow the outcome. A local service that cannot start is an
   // environment state ("service-unavailable"), not a dead selector: skip the
   // source for this run and keep it out of the zero-result streak, otherwise a
@@ -911,7 +913,7 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
   // (auto-start-disabled / not-macos) mean "we did not try" — keep the old
   // fail-open path so a manually managed instance still gets collected.
   if (source?.name === "searxng_search") {
-    const ensured = await ensureSearxngFn({ quiet: true }).catch((e) => ({
+    const ensured = await ensureSearxngFn({ quiet: true, startColima: true }).catch((e) => ({
       ok: false,
       reason: "ensure-threw",
       error: String(e?.message || e),
@@ -1068,7 +1070,7 @@ export async function collectFromSource(source, keyword, recorder = null, deps =
   if (articles.length === 0 && apiSiteFallback?.url) {
     if (apiSiteFallback.lifecycle === "searxng") {
       // #891: a parked container is a park state, not a dead layer.
-      await ensureSearxng({ quiet: true }).catch(() => {});
+      await ensureSearxng({ quiet: true, startColima: true }).catch(() => {});
     }
     console.log(`  🛰  Trying ${apiSiteFallback.site ?? "site:"} fallback for ${source.label}...`);
     const fallbackSource = {

@@ -104,18 +104,18 @@ const KAGGLE_TIMEOUT_MS = parseInt(process.env.COSYVOICE3_KAGGLE_TIMEOUT_MS || "
 // second pipeline's kernel waits in QUEUED while the first finishes
 // (~10-15min). The old single 20min timeout covered queue+run and killed
 // legitimately queued runs. 40min = reviewer-recommended 30-40min upper edge.
-const KAGGLE_QUEUE_TIMEOUT_MS = parseInt(
+export const KAGGLE_QUEUE_TIMEOUT_MS = parseInt(
   process.env.COSYVOICE3_KAGGLE_QUEUE_TIMEOUT_MS || "2400000",
   10,
 ); // 40 min QUEUED/waiting budget
-// Queue fallback budget. A free-tier queue can be hours long (2026-12-05:
-// 4h43m before RUNNING). Waiting the full 40min budget cannot help when the
-// queue is that deep, so the orchestrator gets an early, explicit queue-timeout
-// signal and can try Colab/Modal. Set TTS_QUEUE_FALLBACK=0 (or this to 0) to
-// restore the old wait-the-whole-budget behaviour.
-const KAGGLE_QUEUE_FALLBACK_MS = (() => {
+// Queue fallback budget. Default is the full 40min queue budget: QUEUED time
+// does not consume Kaggle GPU quota, so there is no reason to abandon a queued
+// kernel at 8min. A shorter value is an explicit opt-in early switch; 0 also
+// disables the early switch (the queue timeout itself still hands off to the
+// registry's CUDA fallback chain).
+export const KAGGLE_QUEUE_FALLBACK_MS = (() => {
   const raw = process.env.COSYVOICE3_KAGGLE_QUEUE_FALLBACK_MS;
-  if (raw == null || raw.trim() === "") return 480000;
+  if (raw == null || raw.trim() === "") return KAGGLE_QUEUE_TIMEOUT_MS;
   const value = Number.parseInt(raw, 10);
   if (!Number.isFinite(value) || value < 0 || String(value) !== raw.trim()) {
     throw new Error(
@@ -1851,8 +1851,9 @@ export function formatKernelTimeoutError({
  * No automatic fallback on queue timeout by default (ADR-0019 quality red
  * line): the error hands the decision back to the operator. When
  * `queueFallbackMs` is set (the engine sets it from
- * `COSYVOICE3_KAGGLE_QUEUE_FALLBACK_MS`, default 8min), the same queue timeout
- * carries `code: "TTS_QUEUE_TIMEOUT"` so the registry can try Colab/Modal.
+ * `COSYVOICE3_KAGGLE_QUEUE_FALLBACK_MS`, default 40min = the full queue budget),
+ * the same queue timeout carries `code: "TTS_QUEUE_TIMEOUT"` so the registry can
+ * try Colab / HF ZeroGPU / Modal.
  *
  * Every probe is time-boxed (`probeTimeoutMs`) because the Kaggle CLI has no
  * HTTP timeout of its own — see the constant comment above (#808). A probe
@@ -1887,6 +1888,7 @@ export async function pollKernelStatus(kernelId, opts = {}, deps = {}) {
     runTimeoutMs = KAGGLE_TIMEOUT_MS,
     queueTimeoutMs = KAGGLE_QUEUE_TIMEOUT_MS,
     queueFallbackMs = null,
+    queueFallbackCheck = null,
     pollIntervalMs = KAGGLE_POLL_INTERVAL_MS,
     probeTimeoutMs = KAGGLE_PROBE_TIMEOUT_MS,
     probeFailureBudgetMs = KAGGLE_PROBE_FAILURE_BUDGET_MS,
@@ -1908,10 +1910,11 @@ export async function pollKernelStatus(kernelId, opts = {}, deps = {}) {
   const sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const now = deps.now ?? Date.now;
   const log = deps.log ?? ((msg) => console.log(msg));
-  const queueFallbackEnabled = queueFallbackMs != null && queueFallbackMs > 0;
-  const queueLimitMs = queueFallbackEnabled
+  let queueFallbackEnabled = queueFallbackMs != null && queueFallbackMs > 0;
+  let queueLimitMs = queueFallbackEnabled
     ? Math.min(queueTimeoutMs, queueFallbackMs)
     : queueTimeoutMs;
+  let queueFallbackChecked = false;
 
   let phase = null; // null until the first status lands (so the first poll logs a transition)
   let waitStart = null; // fake-clock time the current QUEUED/UNKNOWN stretch began
@@ -2129,7 +2132,39 @@ export async function pollKernelStatus(kernelId, opts = {}, deps = {}) {
     }
 
     if (waitStart !== null) {
-      const waited = now() - waitStart;
+      let waited = now() - waitStart;
+      if (waited > queueLimitMs && queueFallbackEnabled && !queueFallbackChecked) {
+        queueFallbackChecked = true;
+        let canFallback = true;
+        if (typeof queueFallbackCheck === "function") {
+          try {
+            canFallback = Boolean(await queueFallbackCheck());
+          } catch {
+            canFallback = false;
+          }
+        }
+        if (!canFallback) {
+          queueFallbackEnabled = false;
+          queueLimitMs = queueTimeoutMs;
+          waited = now() - waitStart;
+          if (statusFile) {
+            writeJsonFile(statusFile, {
+              kernelId,
+              phase,
+              status: statusLine,
+              ...snapshot(),
+              probeFailures,
+              probeFailureMs,
+              lastProbeError,
+              updatedAt: new Date(now()).toISOString(),
+            });
+          }
+          log(
+            `  ℹ️ No CUDA fallback available; continuing to wait for Kaggle ` +
+              `(queue budget ${Math.round(queueTimeoutMs / 60000)}min)`,
+          );
+        }
+      }
       if (waited > queueLimitMs) {
         throw await timeoutError("queue", statusLine, waited, 0);
       }
@@ -2656,6 +2691,7 @@ export async function createCosyVoice3KaggleCudaEngine(deps = {}) {
         attributionFile: containedPath(tempDir, "kaggle-queue-attribution.json"),
         attempt,
         queueFallbackMs: process.env.TTS_QUEUE_FALLBACK === "0" ? null : KAGGLE_QUEUE_FALLBACK_MS,
+        queueFallbackCheck: hooks.queueFallbackCheck ?? null,
       };
       let stagedDir = null;
       let liveError = null;

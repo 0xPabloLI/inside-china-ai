@@ -18,6 +18,7 @@ import {
   checkShareWorthyData,
   checkVoiceoverWordCount,
   checkScenePlanJustification,
+  checkLengthDecision,
   checkOneBreath,
   checkSubjectVisibility,
   checkSeriesMeta,
@@ -2897,5 +2898,86 @@ describe("checkInstructCoverage (#270)", () => {
   it("is included in runAllSceneDataChecks results", () => {
     const results = runAllSceneDataChecks([scene({ visualType: "benchmark" })], null);
     expect(results.fail.some((r) => r.check === "Scene 1 TTS instruct style resolves")).toBe(true);
+  });
+});
+
+// ── checkLengthDecision (2026-12-22 content-shape tier decision) ──
+
+describe("checkLengthDecision", () => {
+  const shortPlan = { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 };
+
+  it("emits no row for packs created before the enforcement date", () => {
+    expect(checkLengthDecision({ createdAt: "2026-12-22" })).toEqual([]);
+    expect(checkLengthDecision({})).toEqual([]);
+  });
+
+  it("fails a new pack without a length decision", () => {
+    const rows = checkLengthDecision({ createdAt: "2026-12-23" });
+    expect(rows[0].level).toBe("fail");
+    expect(rows[0].check).toBe("Length tier decision");
+    expect(rows[0].detail).toContain("missing");
+  });
+
+  it("passes a single-point short cut only with the 3–4 scene / 70 word / 28s plan", () => {
+    const rows = checkLengthDecision({
+      createdAt: "2026-12-23",
+      scenePlan: shortPlan,
+      lengthDecision: {
+        tier: "single-point",
+        reason: "One benchmark result, one demo clip, one takeaway fit in a 50–70 word brief.",
+      },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].level).toBe("pass");
+    expect(rows[0].detail).toContain("single-point short cut");
+  });
+
+  it("fails single-point when the scenePlan still allows a 40s default cut", () => {
+    const rows = checkLengthDecision({
+      createdAt: "2026-12-23",
+      scenePlan: { minScenes: 4, maxScenes: 6, maxVoiceoverWords: 100, maxDurationSec: 40 },
+      lengthDecision: { tier: "single-point", reason: "The launch demo is the whole story." },
+    });
+    expect(rows[0].level).toBe("fail");
+    expect(rows[0].fix).toContain("maxDurationSec: 28");
+  });
+
+  it("passes a standard 30–40s cut when the story has multiple beats", () => {
+    const rows = checkLengthDecision({
+      createdAt: "2026-12-23",
+      scenePlan: { minScenes: 4, maxScenes: 6, maxVoiceoverWords: 100, maxDurationSec: 40 },
+      lengthDecision: {
+        tier: "standard",
+        reason: "Launch plus three benchmarks and a pricing beat are separate information nodes.",
+      },
+    });
+    expect(rows[0].level).toBe("pass");
+    expect(rows[0].detail).toContain("standard 30–40s cut");
+  });
+
+  it("fails a standard declaration whose plan exceeds the default band", () => {
+    const rows = checkLengthDecision({
+      createdAt: "2026-12-23",
+      scenePlan: {
+        minScenes: 5,
+        maxScenes: 7,
+        maxVoiceoverWords: 120,
+        maxDurationSec: 55,
+        reason: "Long timeline.",
+      },
+      lengthDecision: { tier: "standard", reason: "It has several beats." },
+    });
+    expect(rows[0].level).toBe("fail");
+    expect(rows[0].fix).toContain("long");
+  });
+
+  it("passes a long cut with a decision reason", () => {
+    const rows = checkLengthDecision({
+      createdAt: "2026-12-23",
+      scenePlan: { maxDurationSec: 60, maxVoiceoverWords: 140, reason: "Full funding timeline." },
+      lengthDecision: { tier: "long", reason: "Three-party funding timeline needs the full arc." },
+    });
+    expect(rows[0].level).toBe("pass");
+    expect(rows[0].detail).toContain("long cut");
   });
 });

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "tencent-hy-image35",
+  "sweptAt": "2026-12-19",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://aistudio.tencent.com/modelSquare/home/list?modelKey=Multimodal",
+      "result": "stills-only",
+      "note": "Tencent AI Studio model square carries static Hy Image 3.5 samples and cards; probe found no official motion clip for 3.5 (older model videos only)"
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/",
+      "result": "no-coverage",
+      "note": "No official Tencent Hy Image 3.5 launch video found on YouTube (checked 2026-12-19)"
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://news.qq.com/rain/a/20261217A076VO00",
+      "result": "stills-only",
+      "note": "Tencent official QQ article carries sample stills only; no motion asset"
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.qbitai.com/2026/12/517675.html",
+      "result": "stills-only",
+      "note": "Quantum Bit report carries static sample images and benchmark numbers only"
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}

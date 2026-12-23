@@ -1,0 +1,12 @@
+{
+  "status": "accepted-gap",
+  "reason": "No vertical-aspect source exists for Feagine Fi-1-Preview: the official homepage brand film is 1920x1080 and the Quantum Bit benchmark chart is 1080x716. The pack uses the homepage film in a contained band on the 9:16 canvas.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-19",
+  "searched": [
+    "https://feagine.com/",
+    "https://feagine.com/api-access",
+    "https://playground.feagine.com/",
+    "https://www.qbitai.com/2026/12/517829.html"
+  ]
+}
