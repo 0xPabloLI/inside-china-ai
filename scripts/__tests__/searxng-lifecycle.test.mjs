@@ -272,7 +272,9 @@ describe("ensureColima — on-demand VM start (2026-12-22)", () => {
       platform: "darwin",
       deps: {
         colimaRunning: async () => true,
-        startColima: async () => { started += 1; },
+        startColima: async () => {
+          started += 1;
+        },
         docker: async () => ({ stdout: "", stderr: "" }),
       },
     });
@@ -288,7 +290,9 @@ describe("ensureColima — on-demand VM start (2026-12-22)", () => {
       platform: "darwin",
       deps: {
         colimaRunning: async () => false,
-        startColima: async (opts) => { calls.push(["start", opts.timeout]); },
+        startColima: async (opts) => {
+          calls.push(["start", opts.timeout]);
+        },
         docker: async (args) => {
           dockerCalls += 1;
           if (dockerCalls === 1) throw new Error("daemon not ready");
@@ -296,7 +300,10 @@ describe("ensureColima — on-demand VM start (2026-12-22)", () => {
           return { stdout: "ok", stderr: "" };
         },
         sleep: async () => {},
-        now: (() => { let t = 0; return () => (t += 10_000); })(),
+        now: (() => {
+          let t = 0;
+          return () => (t += 10_000);
+        })(),
       },
     });
     expect(result).toEqual({ ok: true, started: true });
@@ -310,7 +317,9 @@ describe("ensureColima — on-demand VM start (2026-12-22)", () => {
       platform: "darwin",
       deps: {
         colimaRunning: async () => false,
-        startColima: async () => { throw new Error("boom"); },
+        startColima: async () => {
+          throw new Error("boom");
+        },
         docker: async () => ({ stdout: "", stderr: "" }),
       },
     });

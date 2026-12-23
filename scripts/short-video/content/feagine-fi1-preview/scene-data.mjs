@@ -165,8 +165,5 @@ export const metadata = {
     "Feagine's Fi-1-Preview tops LIBERO-Pro 2.0 at 86.5% and runs one task on one H20 for $0.029.\n\nThe 36B physical vision-language model handles cross-body tasks zero-shot, according to Feagine.",
   commentHook: "Can a 36B robot model win on price as well as benchmark scores?",
   trendingChecked: true,
-  sources: [
-    "https://www.qbitai.com/2026/12/517829.html",
-    "https://feagine.com/",
-  ],
+  sources: ["https://www.qbitai.com/2026/12/517829.html", "https://feagine.com/"],
 };

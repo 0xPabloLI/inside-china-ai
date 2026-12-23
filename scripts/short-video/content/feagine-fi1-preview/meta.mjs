@@ -18,7 +18,8 @@ export const meta = {
     reason:
       "Five scenes cover the 86.5% hook, the 36B zero-shot summary card, the LIBERO-Pro 2.0 bar chart at the peak, the one-H20 cost card, and the CTA; the script is 84 words.",
   },
-  deliveryNotes: "Intentional dark brand cut: the official Feagine home-final.mp4 opens on a dark studio gripper scene and the package uses the established dark China AI News cards; darkness gate waived via VIDEO_ALLOW_DARK_CUT=1 after visual review of the rendered contact sheet.",
+  deliveryNotes:
+    "Intentional dark brand cut: the official Feagine home-final.mp4 opens on a dark studio gripper scene and the package uses the established dark China AI News cards; darkness gate waived via VIDEO_ALLOW_DARK_CUT=1 after visual review of the rendered contact sheet.",
   videoFit: 3,
   videoFitFormat: "explainer",
   assetReady: 1,
@@ -47,5 +48,16 @@ export const meta = {
     "Quantum Bit, 2026-12-17: one NVIDIA H20 averages 52 seconds per task at $0.029 per task; multi-session batching under $0.010 per task; 1,000 tasks cost $29 or under $10 batched; free API after approval and online simulation playground at feagine.com.",
   ],
   hashtags: ["#chinaai", "#robotics", "#feagine", "#ainews"],
-  acronymExemptions: ["FEAGINE", "LIBERO", "VLM", "H20", "NOE", "CLOUDROBO", "LINGBOT", "MOLMOACT", "GROOT", "OPENVLA"],
+  acronymExemptions: [
+    "FEAGINE",
+    "LIBERO",
+    "VLM",
+    "H20",
+    "NOE",
+    "CLOUDROBO",
+    "LINGBOT",
+    "MOLMOACT",
+    "GROOT",
+    "OPENVLA",
+  ],
 };

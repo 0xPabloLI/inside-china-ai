@@ -31,8 +31,7 @@ export const scenes = [
       animation: "ken-burns",
       upscale: false,
     },
-    voiceover:
-      "MiniMax built a finance exam with 40 experts. All eight models missed 40 points.",
+    voiceover: "MiniMax built a finance exam with 40 experts. All eight models missed 40 points.",
     texts: {
       badge: "CHINA AI · FINANCE EXAM",
       subject: "MINIMAX FINANCE EXAM",
@@ -161,8 +160,5 @@ export const metadata = {
     "MiniMax's Finance Last Exam stumps all eight frontier models below 40 points.\n\nGates cut the average score from 49.8 to 27.6. MiniMax M4 leads open models at 18.4.",
   commentHook: "Should finance benchmark scores count before a model clears real hard gates?",
   trendingChecked: true,
-  sources: [
-    "https://www.qbitai.com/2026/12/517972.html",
-    "https://www.tmtpost.com/8245482.html",
-  ],
+  sources: ["https://www.qbitai.com/2026/12/517972.html", "https://www.tmtpost.com/8245482.html"],
 };

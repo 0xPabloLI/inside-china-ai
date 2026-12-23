@@ -95,7 +95,15 @@ let colabReachability = null;
 let colabProxyCache;
 export function colabProxyUrl() {
   if (colabProxyCache !== undefined) return colabProxyCache;
-  for (const key of ["COSYVOICE3_COLAB_PROXY", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"]) {
+  for (const key of [
+    "COSYVOICE3_COLAB_PROXY",
+    "HTTPS_PROXY",
+    "https_proxy",
+    "HTTP_PROXY",
+    "http_proxy",
+    "ALL_PROXY",
+    "all_proxy",
+  ]) {
     const value = process.env[key];
     if (value && value.trim()) {
       colabProxyCache = value.trim();

@@ -131,8 +131,7 @@ export const scenes = [
       animation: "ken-burns",
       upscale: false,
     },
-    voiceover:
-      "The paper reported 30.6 successes per hour, up from 9.9 for the older model.",
+    voiceover: "The paper reported 30.6 successes per hour, up from 9.9 for the older model.",
     texts: {
       company: "30.6 / HOUR",
       action: "THROUGHPUT",
@@ -168,8 +167,5 @@ export const metadata = {
     "Physical Intelligence built pi one on Alibaba's Qwen3 8B and pushed task horizons to 413 seconds.\n\nIts paper reports 30.6 successes per hour, up from 9.9 for pi 0.7.",
   commentHook: "Should American robot labs lean more on open Chinese model backbones?",
   trendingChecked: true,
-  sources: [
-    "https://www.pi.website/blog/pi1",
-    "https://www.qbitai.com/2026/12/517636.html",
-  ],
+  sources: ["https://www.pi.website/blog/pi1", "https://www.qbitai.com/2026/12/517636.html"],
 };

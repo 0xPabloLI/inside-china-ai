@@ -271,8 +271,7 @@ export function checkEvidenceSourceAudio({
       rows.push({
         level: "fail",
         check,
-        detail:
-          `source audio is effectively inaudible (volume ${media.volume ?? `default ${DEFAULT_SOURCE_VOLUME}`} × ${duck} = ${effective.toFixed(3)}, below ${MIN_AUDIBLE_SOURCE_GAIN})`,
+        detail: `source audio is effectively inaudible (volume ${media.volume ?? `default ${DEFAULT_SOURCE_VOLUME}`} × ${duck} = ${effective.toFixed(3)}, below ${MIN_AUDIBLE_SOURCE_GAIN})`,
         fix:
           `Raise media.volume to ${DEFAULT_SOURCE_VOLUME} and duckLevel to ${DEFAULT_DUCK_LEVEL} ` +
           `(effective ${(DEFAULT_SOURCE_VOLUME * DEFAULT_DUCK_LEVEL).toFixed(2)}), or set duckUnderNarration: false ` +

@@ -38,7 +38,13 @@ export const meta = {
   keyEntities: {
     companies: ["minimax"],
     people: [],
-    models: ["minimax-m4", "finance-last-exam", "claude-opus-5.5", "gpt-6.2-astra", "kimi-k3.1-pro"],
+    models: [
+      "minimax-m4",
+      "finance-last-exam",
+      "claude-opus-5.5",
+      "gpt-6.2-astra",
+      "kimi-k3.1-pro",
+    ],
   },
   dataPoints: [
     "Quantum Bit, 2026-12-18: MiniMax Finance Last Exam v1.0 built with about 40 finance experts; five verticals, seven markets, 28 long-horizon tasks, 1,346 expert checks and 89 hard gates; 27 of 28 tasks carry gates.",

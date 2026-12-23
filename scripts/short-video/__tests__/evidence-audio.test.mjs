@@ -274,10 +274,9 @@ describe("evidence source audio audibility (2026-12-22 ruling)", () => {
   });
 
   it("fails a new pack when authored volume × duck drops below the audibility floor", () => {
-    const found = rows(
-      [videoScene({ volume: 0.15, duckUnderNarration: true, duckLevel: 0.5 })],
-      { createdAt: "2026-12-23" },
-    );
+    const found = rows([videoScene({ volume: 0.15, duckUnderNarration: true, duckLevel: 0.5 })], {
+      createdAt: "2026-12-23",
+    });
     expect(found).toHaveLength(1);
     expect(found[0].level).toBe("fail");
     expect(found[0].detail).toContain("effectively inaudible");
@@ -285,18 +284,16 @@ describe("evidence source audio audibility (2026-12-22 ruling)", () => {
   });
 
   it("grandfathers today's already-delivered packs", () => {
-    const found = rows(
-      [videoScene({ volume: 0.15, duckUnderNarration: true, duckLevel: 0.5 })],
-      { createdAt: "2026-12-22" },
-    );
+    const found = rows([videoScene({ volume: 0.15, duckUnderNarration: true, duckLevel: 0.5 })], {
+      createdAt: "2026-12-22",
+    });
     expect(found[0].level).toBe("pass");
   });
 
   it("passes a lightly ducked speech-safe bed at the floor", () => {
-    const found = rows(
-      [videoScene({ volume: 0.3, duckUnderNarration: true, duckLevel: 0.7 })],
-      { createdAt: "2026-12-23" },
-    );
+    const found = rows([videoScene({ volume: 0.3, duckUnderNarration: true, duckLevel: 0.7 })], {
+      createdAt: "2026-12-23",
+    });
     expect(found[0].level).toBe("pass");
     expect(found[0].detail).toContain("effective 0.21");
   });
