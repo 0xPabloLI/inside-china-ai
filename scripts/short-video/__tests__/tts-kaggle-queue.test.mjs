@@ -19,7 +19,12 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { classifyKernelStatus, pollKernelStatus } from "../lib/tts/cosyvoice3-kaggle-cuda.mjs";
+import {
+  classifyKernelStatus,
+  pollKernelStatus,
+  KAGGLE_QUEUE_FALLBACK_MS,
+  KAGGLE_QUEUE_TIMEOUT_MS,
+} from "../lib/tts/cosyvoice3-kaggle-cuda.mjs";
 
 /** Build mock deps: a script of `kaggle kernels status` outputs on a fake clock. */
 function makeMockDeps(outputs, { interval = 1000 } = {}) {
@@ -97,6 +102,11 @@ describe("pollKernelStatus — phase tracking", () => {
 });
 
 describe("pollKernelStatus — queue timeout is separate from run timeout", () => {
+  it("defaults the fallback mark to the full 40min queue budget (no 8min early switch)", () => {
+    expect(KAGGLE_QUEUE_TIMEOUT_MS).toBe(2400000);
+    expect(KAGGLE_QUEUE_FALLBACK_MS).toBe(KAGGLE_QUEUE_TIMEOUT_MS);
+  });
+
   it("fails closed with manual-decision error when queued past the queue budget", async () => {
     const queued = "k queued: position 1";
     const { deps } = makeMockDeps(Array(20).fill(queued));

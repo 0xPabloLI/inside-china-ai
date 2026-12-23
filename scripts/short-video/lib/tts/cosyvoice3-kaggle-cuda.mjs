@@ -104,18 +104,18 @@ const KAGGLE_TIMEOUT_MS = parseInt(process.env.COSYVOICE3_KAGGLE_TIMEOUT_MS || "
 // second pipeline's kernel waits in QUEUED while the first finishes
 // (~10-15min). The old single 20min timeout covered queue+run and killed
 // legitimately queued runs. 40min = reviewer-recommended 30-40min upper edge.
-const KAGGLE_QUEUE_TIMEOUT_MS = parseInt(
+export const KAGGLE_QUEUE_TIMEOUT_MS = parseInt(
   process.env.COSYVOICE3_KAGGLE_QUEUE_TIMEOUT_MS || "2400000",
   10,
 ); // 40 min QUEUED/waiting budget
-// Queue fallback budget. A free-tier queue can be hours long (2026-12-05:
-// 4h43m before RUNNING). Waiting the full 40min budget cannot help when the
-// queue is that deep, so the orchestrator gets an early, explicit queue-timeout
-// signal and can try Colab/Modal. Set TTS_QUEUE_FALLBACK=0 (or this to 0) to
-// restore the old wait-the-whole-budget behaviour.
-const KAGGLE_QUEUE_FALLBACK_MS = (() => {
+// Queue fallback budget. Default is the full 40min queue budget: QUEUED time
+// does not consume Kaggle GPU quota, so there is no reason to abandon a queued
+// kernel at 8min. A shorter value is an explicit opt-in early switch; 0 also
+// disables the early switch (the queue timeout itself still hands off to the
+// registry's CUDA fallback chain).
+export const KAGGLE_QUEUE_FALLBACK_MS = (() => {
   const raw = process.env.COSYVOICE3_KAGGLE_QUEUE_FALLBACK_MS;
-  if (raw == null || raw.trim() === "") return 480000;
+  if (raw == null || raw.trim() === "") return KAGGLE_QUEUE_TIMEOUT_MS;
   const value = Number.parseInt(raw, 10);
   if (!Number.isFinite(value) || value < 0 || String(value) !== raw.trim()) {
     throw new Error(
@@ -1851,8 +1851,9 @@ export function formatKernelTimeoutError({
  * No automatic fallback on queue timeout by default (ADR-0019 quality red
  * line): the error hands the decision back to the operator. When
  * `queueFallbackMs` is set (the engine sets it from
- * `COSYVOICE3_KAGGLE_QUEUE_FALLBACK_MS`, default 8min), the same queue timeout
- * carries `code: "TTS_QUEUE_TIMEOUT"` so the registry can try Colab/Modal.
+ * `COSYVOICE3_KAGGLE_QUEUE_FALLBACK_MS`, default 40min = the full queue budget),
+ * the same queue timeout carries `code: "TTS_QUEUE_TIMEOUT"` so the registry can
+ * try Colab / HF ZeroGPU / Modal.
  *
  * Every probe is time-boxed (`probeTimeoutMs`) because the Kaggle CLI has no
  * HTTP timeout of its own — see the constant comment above (#808). A probe
