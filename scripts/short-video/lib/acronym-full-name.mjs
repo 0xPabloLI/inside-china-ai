@@ -16,6 +16,11 @@
  *     `meta.keyEntities`, the pack's own title / storySpine / dataPoints prose
  *     (a normal-case mention there proves it is a name, not an abbreviation),
  *     `meta.acronymExemptions`, and the shared `ACRONYM_EXEMPTIONS` list.
+ *   - a token declared in `meta.acronymFullNames` (e.g. CNNIC → China Internet
+ *     Network Information Center, whose official expansion does not match the
+ *     initials) is always treated as an acronym: its declared full name must
+ *     appear as a contiguous phrase in the voiceover or on-screen texts, and
+ *     keyEntities / acronymExemptions cannot exempt it.
  *     With no dictionary on the machine the texts scan is skipped and the
  *     result carries a WARN row saying so (voiceover is still scanned).
  *
@@ -319,6 +324,39 @@ function metaExemptionSet(meta) {
   return set;
 }
 
+/** Declared official expansions: acronym -> array of full-name strings. */
+function declaredFullNames(meta) {
+  const map = new Map();
+  const source = meta?.acronymFullNames;
+  if (!isPlainObject(source)) return map;
+  for (const [rawKey, rawValue] of Object.entries(source)) {
+    const key = String(rawKey).replace(/\./g, "").toUpperCase();
+    if (!key) continue;
+    const values = Array.isArray(rawValue) ? rawValue : [rawValue];
+    const expansions = values
+      .filter((value) => typeof value === "string" && value.trim())
+      .map((value) => value.trim());
+    if (expansions.length > 0) map.set(key, expansions);
+  }
+  return map;
+}
+
+/** True when `needle` appears as a contiguous word run inside `haystack`. */
+function containsWordRun(haystack, needle) {
+  if (!needle || needle.length === 0 || needle.length > haystack.length) return false;
+  for (let start = 0; start + needle.length <= haystack.length; start += 1) {
+    let matched = true;
+    for (let offset = 0; offset < needle.length; offset += 1) {
+      if (haystack[start + offset] !== needle[offset]) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return true;
+  }
+  return false;
+}
+
 /**
  * @param {Array<Record<string, any>>} scenes
  * @param {{ meta?: Record<string, any> | null }} [opts]
@@ -335,6 +373,7 @@ export function checkAcronymFullName(scenes, { meta = null } = {}) {
   const dictionary = plainWordSet();
   const exemptions = metaExemptionSet(meta);
   const entities = keyEntityWords(meta);
+  const fullNames = declaredFullNames(meta);
   const names = properNounWords(meta);
 
   // Every viewer-facing string, for the expansion search ("same pack").
@@ -348,7 +387,7 @@ export function checkAcronymFullName(scenes, { meta = null } = {}) {
   const occurrences = new Map(); // token -> [{ sceneId, field }]
   const record = (text, field, sceneId, fromTexts) => {
     for (const token of extractAcronymTokens(text)) {
-      if (exemptToken(token, { exemptions, entities, names, dictionary, fromTexts })) continue;
+      if (exemptToken(token, { exemptions, entities, names, fullNames, dictionary, fromTexts })) continue;
       const list = occurrences.get(token) ?? [];
       if (!list.some((loc) => loc.sceneId === sceneId && loc.field === field)) {
         list.push({ sceneId, field });
@@ -379,9 +418,12 @@ export function checkAcronymFullName(scenes, { meta = null } = {}) {
   const unexplained = [];
   for (const [token, locations] of occurrences) {
     if (hasExpansion(token, packWords)) continue;
+    const declared = fullNames.get(token);
+    if (declared?.some((expansion) => containsWordRun(packWords, initialsWords(expansion)))) continue;
     unexplained.push({
       token,
       where: locations.map((loc) => `scene ${loc.sceneId} ${loc.field}`).join(", "),
+      declared,
     });
   }
 
@@ -418,22 +460,30 @@ export function checkAcronymFullName(scenes, { meta = null } = {}) {
     return rows;
   }
 
-  for (const { token, where } of unexplained) {
+  for (const { token, where, declared } of unexplained) {
+    const declaredLabel = declared?.length
+      ? ` ("${declared.join('" / "')}")`
+      : "";
+    const fix = declared?.length
+      ? `Spell out "${declared[0]}" in the voiceover or on-screen text at or before first mention ` +
+        `(meta.acronymFullNames declares this official expansion), or remove the token from ` +
+        "meta.acronymFullNames if it is a brand or proper name rather than an abbreviation."
+      : `Spell it out at or before first mention, e.g. "Full Name, ${token}" in the voiceover ` +
+        `(or "Full Name (${token})"), or add "${token}" to meta.acronymExemptions if it is a brand ` +
+        "or proper name rather than an abbreviation.";
     rows.push({
       level: "fail",
       category: "Content",
       check: `${CHECK} — ${token}`,
-      detail: `"${token}" appears in ${where} but its full name never appears in the pack's voiceover or on-screen text.`,
-      fix:
-        `Spell it out at or before first mention, e.g. "Full Name, ${token}" in the voiceover ` +
-        `(or "Full Name (${token})"), or add "${token}" to meta.acronymExemptions if it is a brand ` +
-        "or proper name rather than an abbreviation.",
+      detail: `"${token}" appears in ${where} but its full name${declaredLabel} never appears in the pack's voiceover or on-screen text.`,
+      fix,
     });
   }
   return rows;
 }
 
-function exemptToken(token, { exemptions, entities, names, dictionary, fromTexts }) {
+function exemptToken(token, { exemptions, entities, names, fullNames, dictionary, fromTexts }) {
+  if (fullNames?.has(token)) return false;
   if (ACRONYM_EXEMPTIONS.has(token)) return true;
   if (exemptions.has(token)) return true;
   const singular = token.endsWith("S") ? token.slice(0, -1) : "";

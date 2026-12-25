@@ -216,6 +216,44 @@ describe("acronym full-name gate", () => {
     expect(result.fail.some((r) => r.check.includes("Acronyms spelled out"))).toBe(true);
   });
 
+  it("enforces a declared official full name when the initials do not match (CNNIC)", () => {
+    const meta = {
+      ...NEW_PACK,
+      keyEntities: { companies: ["cnnic"] },
+      acronymExemptions: ["CNNIC"],
+      acronymFullNames: { CNNIC: "China Internet Network Information Center" },
+    };
+    const missing = run([scene(1, "More than half of China uses generative AI. CNNIC counts 711 million users.")], meta);
+    const failed = failures(missing);
+    expect(failed).toHaveLength(1);
+    expect(failed[0].detail).toContain("CNNIC");
+    expect(failed[0].detail).toContain("China Internet Network Information Center");
+
+    const explained = run(
+      [
+        scene(
+          1,
+          "More than half of China uses generative AI. The China Internet Network Information Center counts 711 million users.",
+        ),
+        scene(2, "CNNIC also reported total netizens."),
+      ],
+      meta,
+    );
+    expect(failures(explained)).toHaveLength(0);
+  });
+
+  it("still requires the declared expansion to be a full contiguous name", () => {
+    const meta = {
+      ...NEW_PACK,
+      acronymFullNames: { CNNIC: "China Internet Network Information Center" },
+    };
+    const partial = run(
+      [scene(1, "CNNIC counts 711 million users. The information center is in Beijing.")],
+      meta,
+    );
+    expect(failures(partial)).toHaveLength(1);
+  });
+
   it("warns and reports honest coverage when no wordlist exists to scan on-screen texts", () => {
     const saved = process.env.SHORT_VIDEO_ACRONYM_WORDLIST;
     process.env.SHORT_VIDEO_ACRONYM_WORDLIST = join(tempDir, "missing-wordlist.txt");
