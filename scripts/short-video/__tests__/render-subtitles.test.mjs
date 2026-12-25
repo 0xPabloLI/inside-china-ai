@@ -287,9 +287,7 @@ describe("verifyRenderSubtitles orchestration", () => {
         new Map(
           paths.map((path) => [
             path,
-            isFailedPath(path)
-              ? "???"
-              : parseSrt(SRT)[Number(/cue-(\d+)-/.exec(path)[1]) - 1].text,
+            isFailedPath(path) ? "???" : parseSrt(SRT)[Number(/cue-(\d+)-/.exec(path)[1]) - 1].text,
           ]),
         ),
       recognizeCandidates: (paths) => {

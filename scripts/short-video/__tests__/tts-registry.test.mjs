@@ -463,15 +463,23 @@ describe("TTS queue fallback", () => {
       }),
     });
     const kaggle = wrap("cosyvoice3-kaggle-cuda", mockEngine("cosyvoice3-kaggle-cuda"));
-    const result = await generateTTSWithQueueFallback([], "/tmp/out", kaggle, {}, {
-      generate: async (scenes, out, engine) => engine.generate(scenes, out),
-      factories: {
-        "cosyvoice3-colab-cuda": vi.fn(async () => wrap("cosyvoice3-colab-cuda", mockEngine("cosyvoice3-colab-cuda"))),
-        "cosyvoice3-hf-zerogpu": vi.fn(async () => null),
-        "cosyvoice3-modal-cuda": vi.fn(async () => wrap("cosyvoice3-modal-cuda", modal)),
+    const result = await generateTTSWithQueueFallback(
+      [],
+      "/tmp/out",
+      kaggle,
+      {},
+      {
+        generate: async (scenes, out, engine) => engine.generate(scenes, out),
+        factories: {
+          "cosyvoice3-colab-cuda": vi.fn(async () =>
+            wrap("cosyvoice3-colab-cuda", mockEngine("cosyvoice3-colab-cuda")),
+          ),
+          "cosyvoice3-hf-zerogpu": vi.fn(async () => null),
+          "cosyvoice3-modal-cuda": vi.fn(async () => wrap("cosyvoice3-modal-cuda", modal)),
+        },
+        env: { TTS_QUEUE_FALLBACK: "1" },
       },
-      env: { TTS_QUEUE_FALLBACK: "1" },
-    });
+    );
     expect(calls).toEqual([
       "cosyvoice3-kaggle-cuda",
       "cosyvoice3-colab-cuda",

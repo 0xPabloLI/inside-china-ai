@@ -204,8 +204,11 @@ export async function createCosyVoice3HFZeroGPUEngine(deps = {}) {
         );
         if (stdout) console.log(stdout.split("\n").slice(-8).join("\n"));
       } catch (err) {
-        const detail =
-          (err?.stderr || err?.stdout || err?.message || String(err)).trim().split("\n").slice(-3).join(" ");
+        const detail = (err?.stderr || err?.stdout || err?.message || String(err))
+          .trim()
+          .split("\n")
+          .slice(-3)
+          .join(" ");
         throw providerUnavailable(`HF ZeroGPU Space call failed: ${detail.slice(0, 500)}`, err);
       }
 
@@ -217,7 +220,10 @@ export async function createCosyVoice3HFZeroGPUEngine(deps = {}) {
       if (failed.length > 0) {
         throw providerUnavailable(
           `HF ZeroGPU failed for ${failed.length} scene(s): ` +
-            failed.map((f) => `scene-${f.sceneId}: ${f.error}`).join("; ").slice(0, 500),
+            failed
+              .map((f) => `scene-${f.sceneId}: ${f.error}`)
+              .join("; ")
+              .slice(0, 500),
         );
       }
 
@@ -228,7 +234,9 @@ export async function createCosyVoice3HFZeroGPUEngine(deps = {}) {
       for (const seg of summary.segments ?? []) {
         const sceneId = Number(seg.sceneId);
         if (!Number.isInteger(sceneId) || sceneId < 1 || sceneId > 9999) {
-          throw providerUnavailable(`HF ZeroGPU returned an invalid scene id: ${JSON.stringify(seg.sceneId)}`);
+          throw providerUnavailable(
+            `HF ZeroGPU returned an invalid scene id: ${JSON.stringify(seg.sceneId)}`,
+          );
         }
         const sourcePath = join(tempDir, seg.output);
         if (!existsSync(sourcePath)) {

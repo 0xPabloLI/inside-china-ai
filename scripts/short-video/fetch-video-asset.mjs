@@ -22,6 +22,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { containedPath } from "./lib/path-safety.mjs";
+import { resolveContentPackDir } from "./lib/cli-content.mjs";
 import {
   downloadVideoAsset,
   formatAssetProbeSummary,
@@ -75,11 +76,7 @@ export function parseFetchArgs(args) {
 
 /** Resolve a content slug under the content root and refuse escapes. */
 export function resolveContentDir(slug, contentRoot = CONTENT_ROOT) {
-  try {
-    return containedPath(contentRoot, slug);
-  } catch {
-    throw new Error(`--content "${slug}" must name a pack inside ${contentRoot}`);
-  }
+  return resolveContentPackDir(slug, contentRoot);
 }
 
 /** Resolve `--out` inside the pack directory (relative or absolute-inside). */

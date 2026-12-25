@@ -37,7 +37,14 @@ export const meta = {
   topics: ["china-ai", "world-models", "benchmark", "open-source"],
   keyEntities: {
     companies: ["meituan", "fudan-university", "longcat"],
-    people: ["Kaining Ying", "Hengrui Hu", "Siyu Ren", "Fengjiao Chen", "Xuezhi Cao", "Henghui Ding"],
+    people: [
+      "Kaining Ying",
+      "Hengrui Hu",
+      "Siyu Ren",
+      "Fengjiao Chen",
+      "Xuezhi Cao",
+      "Henghui Ding",
+    ],
     models: ["WorldCrafter", "AlayaWorld", "WorldPlay2", "Zing-0.5", "HelixWorld", "Lyra 2.0"],
   },
   dataPoints: [

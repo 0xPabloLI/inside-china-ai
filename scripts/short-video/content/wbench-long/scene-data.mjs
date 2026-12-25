@@ -32,8 +32,7 @@ export const scenes = [
       audioMode: "silent-by-design",
       videoStartOffsetMs: 0,
     },
-    voiceover:
-      "Can a world model still remember the room after you walk through it for an hour?",
+    voiceover: "Can a world model still remember the room after you walk through it for an hour?",
     texts: {
       badge: "CHINA AI · WORLD MODEL TEST",
       subject: "WBENCH-LONG",

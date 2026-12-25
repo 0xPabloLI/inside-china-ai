@@ -173,7 +173,8 @@ export const metadata = {
   format: "demo-led",
   description:
     "Even GPT-6.3 Astra scored just 65.4 out of 100 on Robot Daily Exam.\n\nAlibaba Token Foundry, Tencent and UCAS built a ten-day robot work test. The best Chinese model, Kimi K3.1 Pro, scored 6.6.",
-  commentHook: "Is a ten-day no-reset robot exam the right test for agents, or too hard to be useful?",
+  commentHook:
+    "Is a ten-day no-reset robot exam the right test for agents, or too hard to be useful?",
   trendingChecked: true,
   sources: [
     "https://www.robot-daily-exam.com",

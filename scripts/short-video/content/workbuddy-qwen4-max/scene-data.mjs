@@ -31,8 +31,7 @@ export const scenes = [
       animation: "ken-burns",
       upscale: false,
     },
-    voiceover:
-      "Alibaba's Qwen4-Max just beat Tencent's own model on WorkBuddy's web coding test.",
+    voiceover: "Alibaba's Qwen4-Max just beat Tencent's own model on WorkBuddy's web coding test.",
     texts: {
       badge: "CHINA AI · OFFICE AGENTS",
       subject: "QWEN4-MAX × WORKBUDDY",
@@ -166,8 +165,5 @@ export const metadata = {
     "Alibaba's Qwen4-Max just beat Tencent's own model on WorkBuddy's web coding test.\n\nTencent added Qwen4-Max as a built-in model on December 19, with subscribers first while resources are tight.",
   commentHook: "Will Tencent's own users pick Qwen4-Max over Hunyuan inside WorkBuddy?",
   trendingChecked: true,
-  sources: [
-    "https://www.guancha.cn/CaiJing/2026_12_19_913183.shtml",
-    "https://www.workbuddy.ai/",
-  ],
+  sources: ["https://www.guancha.cn/CaiJing/2026_12_19_913183.shtml", "https://www.workbuddy.ai/"],
 };

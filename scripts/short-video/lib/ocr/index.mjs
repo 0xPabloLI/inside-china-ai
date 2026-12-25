@@ -96,7 +96,9 @@ function buildOcrVariants(paths) {
     return new Map(
       paths.map((path) => [
         path,
-        Array.isArray(parsed[path]) ? parsed[path].filter((candidate) => existsSync(candidate)) : [],
+        Array.isArray(parsed[path])
+          ? parsed[path].filter((candidate) => existsSync(candidate))
+          : [],
       ]),
     );
   } catch {

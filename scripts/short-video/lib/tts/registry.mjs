@@ -197,11 +197,7 @@ const QUEUE_FALLBACKS = {
     "cosyvoice3-hf-zerogpu",
     "cosyvoice3-modal-cuda",
   ],
-  "cosyvoice3-cuda": [
-    "cosyvoice3-colab-cuda",
-    "cosyvoice3-hf-zerogpu",
-    "cosyvoice3-modal-cuda",
-  ],
+  "cosyvoice3-cuda": ["cosyvoice3-colab-cuda", "cosyvoice3-hf-zerogpu", "cosyvoice3-modal-cuda"],
   "cosyvoice3-colab-cuda": ["cosyvoice3-hf-zerogpu", "cosyvoice3-modal-cuda"],
   "cosyvoice3-hf-zerogpu": ["cosyvoice3-modal-cuda"],
 };

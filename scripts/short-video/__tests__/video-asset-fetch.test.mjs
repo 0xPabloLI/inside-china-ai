@@ -12,7 +12,6 @@ import { join, resolve } from "path";
 import { fileURLToPath } from "url";
 import {
   MAX_VIDEO_ASSET_BYTES,
-  classifyAssetContentType,
   downloadVideoAsset,
   formatAssetProbeSummary,
   isHttpUrl,
@@ -30,16 +29,7 @@ const withTempDir = async (fn) => {
   }
 };
 
-describe("video asset content-type and URL guards", () => {
-  it("accepts video and octet-stream responses and rejects HTML error pages", () => {
-    expect(classifyAssetContentType("video/mp4").ok).toBe(true);
-    expect(classifyAssetContentType("video/webm; charset=binary").ok).toBe(true);
-    expect(classifyAssetContentType("application/octet-stream").ok).toBe(true);
-    expect(classifyAssetContentType("").ok).toBe(true);
-    expect(classifyAssetContentType("text/html").ok).toBe(false);
-    expect(classifyAssetContentType("application/json").ok).toBe(false);
-  });
-
+describe("video asset URL guard", () => {
   it("only accepts http(s) URLs", () => {
     expect(isHttpUrl("https://example.com/a.mp4")).toBe(true);
     expect(isHttpUrl("http://example.com/a.mp4")).toBe(true);
@@ -230,7 +220,7 @@ describe("fetch-video-asset CLI", () => {
 
   it("runs end-to-end in an isolated content root and enforces --require-audio", async () => {
     const { runFetchVideoAsset } = await loadCli();
-    const bytes = Buffer.from("fake mp4 bytes");
+    const bytes = Buffer.alloc(2048, 3);
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {

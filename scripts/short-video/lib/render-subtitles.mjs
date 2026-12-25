@@ -596,7 +596,12 @@ export async function verifyRenderSubtitles({
   const frames = extractFrames({ videoPath, plan, outDir: framesDir, cropBottom });
   const framePaths = frames.map((frame) => frame.path);
   const rawOcrByPath = provider.recognize(framePaths);
-  let evaluation = evaluateRenderSubtitles({ plan, frames, ocrByPath: rawOcrByPath, minSimilarity });
+  let evaluation = evaluateRenderSubtitles({
+    plan,
+    frames,
+    ocrByPath: rawOcrByPath,
+    minSimilarity,
+  });
   // Only frames whose raw reading misses the threshold are re-read with the
   // enhancement variants. The raw pass keeps the common case fast; the
   // threshold and the every-sample rule are unchanged.
@@ -605,7 +610,9 @@ export async function verifyRenderSubtitles({
       ...new Set(
         evaluation.cues
           .filter((cue) => !cue.ok)
-          .flatMap((cue) => cue.samples.filter((sample) => !sample.ok).map((sample) => sample.frame))
+          .flatMap((cue) =>
+            cue.samples.filter((sample) => !sample.ok).map((sample) => sample.frame),
+          )
           .filter(Boolean),
       ),
     ];

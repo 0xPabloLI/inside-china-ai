@@ -65,7 +65,7 @@ function nonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function isHttpUrl(value) {
+export function isHttpUrl(value) {
   if (!nonEmptyString(value)) return false;
   try {
     const url = new URL(value);

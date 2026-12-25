@@ -36,7 +36,14 @@ export const meta = {
   },
   topics: ["china-ai", "embodied-ai", "robotics", "benchmarks"],
   keyEntities: {
-    companies: ["alibaba", "tencent", "university-of-chinese-academy-of-sciences", "openai", "moonshot-ai", "deepseek"],
+    companies: [
+      "alibaba",
+      "tencent",
+      "university-of-chinese-academy-of-sciences",
+      "openai",
+      "moonshot-ai",
+      "deepseek",
+    ],
     people: [],
     models: ["gpt-6.2-astra", "gpt-6.2-sol", "kimi-k3.1-pro", "deepseek-v4.1-flash", "qwen4-max"],
   },

@@ -50,7 +50,9 @@ for (let i = 0; i < args.length; i++) {
   } else if (args[i] === "--bgm") {
     bgm = true;
   } else if (args[i] === "--help" || args[i] === "-h") {
-    console.log("Usage: node scripts/short-video/prod-queue.mjs --content <slug> [--content <slug> ...] [--bgm]");
+    console.log(
+      "Usage: node scripts/short-video/prod-queue.mjs --content <slug> [--content <slug> ...] [--bgm]",
+    );
     process.exit(0);
   } else {
     console.error(`Unknown argument: ${args[i]}`);
@@ -63,7 +65,10 @@ if (slugs.length === 0) {
 }
 
 const outputRoot = join(__dirname, "output");
-const queueId = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+const queueId = new Date()
+  .toISOString()
+  .replace(/[-:]/g, "")
+  .replace(/\.\d+Z$/, "Z");
 const statusPath = join(outputRoot, "prod-queue-status.json");
 const state = {
   queueId,
@@ -136,10 +141,10 @@ function isDelivered(slug, runId) {
     const entry = ledger?.deliveries?.[slug];
     return Boolean(
       entry &&
-        entry.runId === runId &&
-        entry.deliveredAt &&
-        Array.isArray(entry.messageIds) &&
-        entry.messageIds.length > 0
+      entry.runId === runId &&
+      entry.deliveredAt &&
+      Array.isArray(entry.messageIds) &&
+      entry.messageIds.length > 0,
     );
   } catch {
     return false;
@@ -201,13 +206,7 @@ for (let i = 0; i < slugs.length; i++) {
   if (mainResult.status === 0 && runId && !isDelivered(slug, runId)) {
     // main.mjs already attempted auto delivery once; retry once per user rule.
     item.feishuRetries = 1;
-    const retryArgs = [
-      join(__dirname, "feishu-deliver.mjs"),
-      "--content",
-      slug,
-      "--run",
-      runId,
-    ];
+    const retryArgs = [join(__dirname, "feishu-deliver.mjs"), "--content", slug, "--run", runId];
     const retry = spawnSync(process.execPath, retryArgs, {
       cwd: ROOT,
       env,
@@ -234,7 +233,7 @@ for (let i = 0; i < slugs.length; i++) {
   state.current = null;
   writeStatus();
   console.log(
-    `[prod-queue ${new Date().toISOString()}] === END ${slug} state=${item.state} run=${runId || "none"} mainExit=${mainResult.status} delivered=${item.delivered} ===`
+    `[prod-queue ${new Date().toISOString()}] === END ${slug} state=${item.state} run=${runId || "none"} mainExit=${mainResult.status} delivered=${item.delivered} ===`,
   );
 }
 
@@ -243,6 +242,6 @@ state.current = null;
 state.finishedAt = new Date().toISOString();
 writeStatus();
 console.log(
-  `[prod-queue ${queueId}] finished status=${state.status} failures=${failures}/${slugs.length}`
+  `[prod-queue ${queueId}] finished status=${state.status} failures=${failures}/${slugs.length}`,
 );
 process.exit(failures === 0 ? 0 : 1);

@@ -162,7 +162,8 @@ export const metadata = {
   format: "explainer",
   description:
     "A new open-source agent claims a 27.1 times average speedup across nine low-level operators.\n\nInfinigence's EvoInf released three agents and adapted four domestic chips on day one.",
-  commentHook: "Can agent-written kernels close the domestic chip software gap faster than human teams?",
+  commentHook:
+    "Can agent-written kernels close the domestic chip software gap faster than human teams?",
   trendingChecked: true,
   sources: [
     "https://www.qbitai.com/2026/12/517805.html",

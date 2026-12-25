@@ -2,7 +2,7 @@
 
 > **下游票**：无下游：历史模型测试进度档案，供人工查阅，无产线消费方（2026-12-18 隐私清理时补录）
 
-> **最后更新**：2026-09-07（**AtomGit NPU 910B 64GB ✅ 成功！** Wan2.2-S2V-14B 在 NPU 910B 上跑通，device_map='auto' + max_memory=15GB + 10 个 patch，5 步推理 9.2 分钟，输出 480×832 40 帧 1.8MB MP4；Kaggle T4/P100 ❌ 不可行；Wan2.2-S2V-14B 亦 ✅ Modal A100-80GB；SoulX-FlashTalk 14B ✅ Modal A100-80GB）
+> **最后更新**：2026-12-20（**AtomGit NPU 910B4 32GB HBM 复核 + 视频实测**：**LTX-Video 2B 0.9.8 distilled 1024×576×49 帧 38.1s/条、峰值 HBM 22.49GB（当前免费档最好已验证视频模型）**；Wan2.1-T2V-1.3B 832×480×41 帧 30 步 6m07s/20.3GB；更正“64GB 档”指 CPU 内存、HBM 32768MB/31.7GB；数字人最佳已验证仍为 Wan2.2-S2V-14B NPU 自打补丁 512×704×77 帧 4.8s 段 550s/2.47 核时；官方生态数字人仅 LatentSync 但需 64GB+CANN8.1 Docker 未跑通；Kaggle T4/P100 ❌；Wan2.2-S2V-14B Modal A100-80GB ✅；SoulX-FlashTalk 14B Modal A100-80GB ✅）
 > **设备**：MacBook Pro M2 Pro 32GB, macOS 26.5.1 + **Kaggle T4×2 15GB×2（✅ 已验证）** + **Colab T4 15GB**
 > **配套文档**：`docs/research/digital-human-solutions-m2-pro.md`（模型调研与技术分析）
 > **云 GPU 文档**：`docs/research/cloud-gpu-options.md`、`docs/handoffs/cloud-gpu-kaggle-setup.md`
@@ -63,7 +63,7 @@
 | 17  | **SoulX-FlashHead (Model_Pro)**    | Wan2.1 DiT 1.3B 基座（未蒸馏）            | 512×512  | 2026-02 | ✅ Kaggle T4                              | ✅ Apache 2.0                                   | ✅ **基座可用**（675.7s/3.08s段；嘴部有动态变化，画质清晰无伪影；验证 LeapTalk 差是1步桥蒸馏造成而非基座）                                                                                 | 2026-09-04 |
 | 18  | **SoulX-FlashHead (Model_Lite)**   | LTX-VAE 轻量基座                          | 512×512  | 2026-02 | ✅ Kaggle T4                              | ✅ Apache 2.0                                   | ✅ **基座可用**（197.5s/3.08s段；嘴部有动态，画质略逊 Pro——稍平滑；实时路线 96 FPS on RTX4090）                                                                                            | 2026-09-04 |
 | 19  | **SoulX-FlashTalk 14B**            | Wan+InfiniteTalk talking body             | 416×720  | 2025-12 | ✅ Modal A100-80GB                        | ✅ Apache 2.0                                   | ✅ **最佳 Talking Body**（350s/5.2s段, $0.20, 手指细节好, 2026-09-04 用户确认）                                                                                                            | 2026-09-04 |
-| 20  | **Wan2.2-S2V-14B**                 | Wan2.2 官方 audio-to-video (talking body) | 704×960  | 2025-08 | ✅ Modal A100-80GB / **AtomGit NPU 910B** | ✅ Apache 2.0                                   | ✅ **已测**（Modal: 3758s/5.4s段 $2.19；**NPU 910B 64GB 档: 550s/4.8s段 ~2.47 核时 免费**, 2026-09-07）                                                                                    | 2026-09-07 |
+| 20  | **Wan2.2-S2V-14B**                 | Wan2.2 官方 audio-to-video (talking body) | 704×960  | 2025-08 | ✅ Modal A100-80GB / **AtomGit NPU 910B** | ✅ Apache 2.0                                   | ✅ **已测**（Modal: 3758s/5.4s段 $2.19；**NPU 910B（16vCPU/64GB RAM 档，HBM 31.7GB）: 550s/4.8s段 ~2.47 核时 免费**, 2026-09-07）                                                                                    | 2026-09-07 |
 
 #### 成本归一化对比（2026-09-07）
 
@@ -140,7 +140,7 @@
 | 优先级 | 模型                 | 类型 | 用途                     | 关键参数                                                                                      | 平台                  | 成本/段          |
 | ------ | -------------------- | ---- | ------------------------ | --------------------------------------------------------------------------------------------- | --------------------- | ---------------- |
 | 1      | SoulX-FlashTalk 14B  | Body | **Talking Body 首选**    | 416×720, `--audio_encode_mode stream`, wav2vec2 monkey-patch, 350s/5.2s段                     | Modal A100-80         | $0.20            |
-| 2      | Wan2.2-S2V-14B (NPU) | Body | **免费 Talking Body**    | 480×832, 5步, `device_map='auto'`+`max_memory={0:'15GB','cpu':'60GB'}`, 10 patch, 550s/4.8s段 | AtomGit NPU 910B 64GB | 免费（2.47核时） |
+| 2      | Wan2.2-S2V-14B (NPU) | Body | **免费 Talking Body**    | 480×832, 5步, `device_map='auto'`+`max_memory={0:'15GB','cpu':'60GB'}`, 10 patch, 550s/4.8s段 | AtomGit NPU 910B（16vCPU/64GB RAM 档，HBM 31.7GB） | 免费（2.47核时） |
 | 3      | SoulX-FlashHead Pro  | Head | 画质优于 Lite 的免费备选 | 512×512, WanVAE（FID 21）, 675.7s/3.08s段                                                     | Kaggle T4             | 免费             |
 | 4      | FeatherTalk          | Head | 极速备选（需训练）       | 1280×720, 200 epochs train ~90min + infer 11s, 144×144 内部处理                               | Modal A100-40         | $0.02            |
 | 5      | LongCat-VA-1.5       | Body | Talking Body 备选        | 480p, bf16+DMD 8步, text/audio CFG=4.0/4.0, 258s/3.2s段                                       | Modal A100-80         | $0.18            |
@@ -153,7 +153,7 @@
 需要 Talking Body（全身/手势）？
 ├─ 是 → 预算付费？
 │   ├─ 是 → SoulX-FlashTalk 14B（$0.20/段，质量最佳，手指细节好）
-│   └─ 否 → Wan2.2-S2V-14B NPU（免费，AtomGit 910B 64GB 档，~2.47 核时/次）
+│   └─ 否 → Wan2.2-S2V-14B NPU（免费，AtomGit 16vCPU/64GB RAM 档，HBM 31.7GB，~2.47 核时/次）
 └─ 否（Talking Head 头肩）→ SoulX-FlashHead Lite（免费，Kaggle T4，197.5s/段）
 ```
 
@@ -1407,7 +1407,7 @@ else:
 
 **Caveat**：SDPA fallback 不支持 varlen padding mask（代码会 warn），可能影响性能/正确性。
 
-**① AtomGit NPU 910B 64GB 档 — ✅ 成功！（2026-09-07 实测确认）**
+**① AtomGit NPU 910B（16vCPU/64GB RAM 档，HBM 31.7GB）— ✅ 成功！（2026-09-07 实测确认）**
 
 - 硬件：910B4，**31.7GB HBM**，**64GB CPU cgroup**（16vCPU/64GB 档），CANN 8.5，PyTorch 2.9 + torch_npu 2.9
 - **关键配置**：`device_map='auto'` + `max_memory={0: '15GB', 'cpu': '60GB'}` + `offload_model=True` + 分阶段加载（T5→释放→diffusion）
@@ -1441,7 +1441,7 @@ else:
 - 适配：不装 flash_attn → SDPA fallback，基本只需装 ROCm 版 PyTorch
 - 预期性能：SDPA 比 flash_attn 慢 ~1.5-2x
 
-**推荐优先级**（2026-09-07 更新）：**AtomGit NPU 64GB 档**（✅ 已验证，~2.47 核时/次，405 次/月）> **AMD Radeon Cloud**（credits 可重复获取）> ModelScope AMD GPU（一次性但 192GB 最简单）> ~~AtomGit NPU 8GB 档~~（❌ cgroup 不足）
+**推荐优先级**（2026-09-07 更新，2026-12-20 术语更正）：**AtomGit NPU 16vCPU/64GB RAM 档（HBM 31.7GB）**（✅ 已验证，~2.47 核时/次，405 次/月）> **AMD Radeon Cloud**（credits 可重复获取）> ModelScope AMD GPU（一次性但 192GB 最简单）> ~~AtomGit NPU 8GB 档~~（❌ cgroup 不足）
 
 ### 📋 SoulX-LiveAct
 
@@ -1640,3 +1640,23 @@ else:
 ## 云 GPU 平台分析（已 offload）
 
 > **双 T4 多 GPU 可行性分析、Kaggle vs Colab 平台对比、Colab Pro vs AutoDL 等价对比、GPU 硬件差异（bf16/VRAM）、免费 GPU 平台深度调研**见 `docs/research/cloud-gpu-options.md` — 从 §"双 T4 多 GPU 可行性分析" 开始到文档末尾。
+
+---
+
+## AtomGit NPU 生态复核与视频模型实测（2026-12-20）
+
+**硬件与额度更正**：AtomGit 免费 Notebook 实测规格为 `1 × NPU 910B4（HBM 32768MB / 31.7GB，基线占用 ~2.9GB）+ 16vCPU + 64GB RAM`；此前所称“64GB 档”是 CPU 内存档位，不是显存。后台显示每月 1000 核时（16vCPU 档=16 核时/小时，2h 会话约 32 核时；Notebook 与 Space 共享）。
+
+**视频模型实测 — Wan2.1-T2V-1.3B ✅**：
+- 适配仓：`gcw_coj3XaOd/Wan2.1-T2V-1.3B`（单卡 Ascend910，纯 PyTorch/diffusers，CANN≥8.0，torch 2.9.0 / torch_npu 2.9.0，无 flash_attn 走 SDPA）。
+- 结果：832×480、41 帧、30 步、seed 42；进程总耗时 **367s（6m07s）**，峰值 HBM **20822MB**，产物 2.563s / 16fps / H.264 / 450KB；抽帧显示木桌白咖啡杯、晨光、镜头缓推，画面连贯可用。
+- 时间拆解：T5 在 CPU 随机初始化 **202s** + 启动/导入/加载 ~37s + 实际生成 **127s**（其中 30 步 diffusion 102.6s，3.41s/it）；全流程约 **1.63 核时**，纯生成约 **0.56 核时/条**。
+- 关键坑：**不要按 README 默认加 `--t5_cpu`**——512 token pad + 5B T5 在单核 CPU 上 >9 分钟未完成；去掉后 T5 放 NPU，prompt 编码秒级完成，32GB HBM 足够（T5+DiT+VAE 峰值 20.3GB）。依赖需 pin：`diffusers==0.35.2`、`huggingface_hub==0.36.0`、`numpy==1.26.4`、`opencv-python-headless==4.11.0.86`（与 transformers 4.57.6 兼容）。
+
+**昇腾生态适配结论（`https://atomgit.com/channels/ascend-ecosystem`）**：
+- **视频生成适配较多且已实测出最好项**：**LTX-Video 2B 0.9.8 distilled（官方 Lightricks 多尺度管线，单卡 910B4 32GB）✅ 2026-12-20 实测 1024×576×49 帧 / 38.1s 总进程 / 峰值 HBM 22.49GB / 约 0.17 核时/条，画质与速度均优于 Wan2.1-T2V-1.3B，是当前免费档最好已验证视频模型**（关键修复：T5-XXL-8bit 按 `int8*SCB/127` 反量化且 SCB key 为 `...k.SCB`；NPU 上给 diffusers RMSNorm 加 weight=None 回退；用官方 `configs/ltxv-2b-0.9.8-distilled.yaml` 多尺度 7+3 步而非 diffusers 8 步均匀调度；详见 `atomgit-ai-platform-research.md` §13）。Wan2.1-T2V-1.3B 已实测 832×480×41 帧 367s/20.3GB；`Ascend-SACT/Wan2.2`（TI2V-5B 单卡 README 要求 MindIE-SD Docker 镜像，本轮未实测）、`Ascend-SACT/HunyuanVideo-1.5`（8.3B 面向 64GB 档）、`Ascend-SACT/LTX-2`（19B/A3/CANN9）、`Ascend-SACT/LTX-2.3-2.5-NPU`（A3 四卡）、`Atomgit-Ascend/Wan2.1-T2V-14B`（2 卡）、`Ascend-SACT/MiniMax-H3-*`（多卡）均不适合当前免费档或未实测。社区 `weasonlee/ltx-video` 的“PASS”实际输出噪声（T5 反量化 bug），不可信。
+- **数字人唇同步**：官方生态仅 `Ascend-SACT/LatentSync`（Docker 面向 Atlas 800T A2 910B2/910B4 **64G** HBM、CANN8.1.RC1、torch 2.5.1，与当前 32GB 免费 Notebook/CANN8.5/torch2.9 不匹配，本轮未跑通）；`Ascend-SACT/multitalk-2` 仅空 README/LICENSE，`Ascend-SACT/MultiTalk` 是语音交互不是唇同步；**SoulX-FlashHead、EchoMimicV3、MuseTalk、LivePortrait、SadTalker、Sonic 仍无 NPU 适配**。因此免费 32GB 档已验证能跑通的最佳数字人仍是 **Wan2.2-S2V-14B（自打 10 个 NPU patch，512×704×77 帧、4.8s、550s/2.47 核时、无声需补 ffmpeg）**，无更强的免费单卡数字人模型被验证。
+- **Spaces 没有现成可用 demo**：全量扫描 1779 个 Space（抓到 1776 条），无可用数字人/视频生成应用：CogVideoX-5B/2B、SVD 均 `startFail`，ComfyUI 生图生视频（`gcw_evKYSeyA/1114`）为 `pause`，VoxCPM2-NPU TTS 为 `noStart`。访问别人的 Space 不耗自己核时，但自己部署会耗共享额度；目前只能自己在 Notebook 跑适配仓。
+- **开源分享与积分**：常规可赚 AtomGit 成长中心积分/成长值（签到、任务、PR/Issue/项目贡献，积分商城可换礼品或 CodingPlan 2990/4990）；赛事（Model-Agent 贡献者大赛第一季 ¥109,000、昇腾 Model Agent 挑战赛 ¥460,000）公开报道 PR 截止 12/15，今天 12/20 已进入验收/公示窗口，下一季/新活动需在活动页确认；G-Star 是认证徽章/流量扶持，不等于积分。独立新仓库不会自动折算积分，需报名并往官方适配仓/活动入口提 PR 或课程投稿。我们此前已把 Wan2.2-S2V-14B-NPU 开源到 AtomGit/HF/ModelScope 并提了 `Wan-Video/Wan2.2#385`；本轮 LTX 0.9.8 修复同样适合提给 `Ascend-SACT/LTX-Video` 或 `weasonlee/ltx-video`（跨仓提 PR 需先明确指令）。
+
+完整调研与实测命令见 `docs/research/atomgit-ai-platform-research.md` §6、§12。
