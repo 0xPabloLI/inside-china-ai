@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "doubao-input-ota",
+  "sweptAt": "2026-12-26",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://shurufa.doubao.com/pc",
+      "result": "stills-only",
+      "note": "The official Doubao Input Method product page publishes product illustrations and a generic background video only; no feature film or OTA demo clip is hosted."
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/",
+      "result": "no-coverage",
+      "note": "No official Doubao Input Method English video for the 2026-12-25 update was found."
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://www.doubao.com/",
+      "result": "no-coverage",
+      "note": "The official Doubao channels document the input method with product screenshots and feature cards; no downloadable motion clip for this OTA was found."
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.qbitai.com/2026/12/519374.html",
+      "result": "stills-only",
+      "note": "QuantumBit's hands-on review embeds UI screenshots and memes; no product video is attached."
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}
