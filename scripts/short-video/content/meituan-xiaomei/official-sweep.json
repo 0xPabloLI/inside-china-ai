@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "meituan-xiaomei",
+  "sweptAt": "2026-12-26",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://www.meituan.com/news/NN26122228200276X",
+      "result": "stills-only",
+      "note": "Meituan's newsroom launch post carries text and one brand card; no product film or animation is embedded."
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/",
+      "result": "no-coverage",
+      "note": "No official Meituan Xiaomei launch film or English product video was found for the 2026-12-21 release."
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://mp.weixin.qq.com/s?__biz=MjM5NjQ5MTI5OA==&mid=2651783925&idx=2&sn=074b8d22b069113985b4b693369e7170",
+      "result": "stills-only",
+      "note": "Meituan's official WeChat article carries launch text and posters; no downloadable motion clip is published."
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://sj.qq.com/appdetail/com.meituan.android.beam",
+      "result": "stills-only",
+      "note": "The Tencent MyApp official listing carries six vertical app screenshots and no promo video."
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}
