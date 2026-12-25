@@ -2,7 +2,7 @@ export const meta = {
   article: "cnnic-ai-adoption-2026-12-23",
   subject: "cnnic-ai-adoption",
   pipelineId: "cnnic-ai-adoption",
-  title: "CNNIC: Half of China Now Uses Generative AI as Users Hit 711 Million",
+  title: "China Internet Network Information Center: Half of China Now Uses Generative AI",
   renderer: "remotion",
   audio: {
     mode: "voice-only",
@@ -50,5 +50,6 @@ export const meta = {
     "CNNIC report via gov.cn, 2026-12-23: 191 million netizens, or 16.9% of netizens, used AI to assist consumption decisions; AI penetration in key industries passed 80%.",
   ],
   hashtags: ["#chinaai", "#ainews", "#aivideo", "#cnnic"],
-  acronymExemptions: ["AI", "CNNIC", "B", "M", "NETIZENS"],
+  acronymFullNames: { CNNIC: "China Internet Network Information Center" },
+  acronymExemptions: ["AI", "B", "M", "NETIZENS"],
 };
