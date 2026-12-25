@@ -1,0 +1,225 @@
+// Westlake ALC01 (Dec 2026). Six-scene standard explainer from the ALC01 vial
+// photo, the Liu Xiaodong lab photos, the six-batch cell figure and the
+// Westlake campus photo: clearance -> therapy -> Qiyuan screening -> training
+// data -> animal caveat -> CTA.
+
+export const scenes = [
+  {
+    id: 1,
+    name: "hook",
+    visualType: "hook",
+    layout: "media-led",
+    hookFamily: "result-first",
+    arcRole: "establisher",
+    narrativeRole: "S",
+    retentionMechanism: "curiosity-gap",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "image",
+      path: "assets/alc01-vial-clean.jpg",
+      source:
+        "ALC01 vial photo published with the Westlake University announcement, 1052x790 after cropping the Chinese caption, captured 2026-12-24",
+      sourceUrl: "https://m.thepaper.cn/newsDetail_forward_34778196",
+      sourceLang: "zh",
+      onScreenLanguage: "en",
+      textKind: "product",
+      fit: "contain",
+      fullWidth: true,
+      fill: "flat",
+      cropFocus: { x: 0.5, y: 0.45 },
+      animation: "ken-burns",
+      upscale: false,
+    },
+    voiceover:
+      "China's Westlake University and Alibaba's DAMO Academy just won FDA trial clearance for a Parkinson's stem cell drug.",
+    texts: {
+      subject: "ALC01",
+      bigNumber: "FDA IND",
+    },
+  },
+  {
+    id: 2,
+    name: "therapy",
+    visualType: "narrative",
+    layout: "media-first",
+    arcRole: "initial",
+    narrativeRole: "T",
+    retentionMechanism: "open-loop",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "image",
+      path: "assets/liu-lab-1.jpg",
+      source:
+        "Liu Xiaodong lab photo published with The Paper report on the ALC01 FDA IND clearance, 1000x677, captured 2026-12-24",
+      sourceUrl: "https://m.thepaper.cn/newsDetail_forward_34778196",
+      sourceLang: "zh",
+      onScreenLanguage: "none",
+      textKind: "none",
+      fit: "contain",
+      fill: "flat",
+      cropFocus: { x: 0.5, y: 0.5 },
+      animation: "ken-burns",
+      upscale: false,
+    },
+    textSafe: {
+      rect: { x: 0, y: 0.45, width: 1, height: 0.3 },
+      source: "manual",
+    },
+    voiceover:
+      "The team said ALC01 uses gene-edited stem cells to grow dopamine-producing neurons for Parkinson's patients.",
+    texts: {
+      company: "CHINA · DAMO",
+      result: "CELL THERAPY",
+    },
+  },
+  {
+    id: 3,
+    name: "qiyuan",
+    visualType: "narrative",
+    layout: "media-first",
+    arcRole: "peak",
+    narrativeRole: "A",
+    retentionMechanism: "data",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "image",
+      path: "assets/liu-lab-2.jpg",
+      source:
+        "Liu Xiaodong lab photo published with The Paper report on the ALC01 FDA IND clearance, 700x474, captured 2026-12-24",
+      sourceUrl: "https://m.thepaper.cn/newsDetail_forward_34778196",
+      sourceLang: "zh",
+      onScreenLanguage: "none",
+      textKind: "none",
+      fit: "contain",
+      fill: "flat",
+      cropFocus: { x: 0.5, y: 0.5 },
+      animation: "ken-burns",
+      upscale: false,
+    },
+    textSafe: {
+      rect: { x: 0, y: 0.45, width: 1, height: 0.3 },
+      source: "manual",
+    },
+    voiceover:
+      "The Qiyuan AI model screened forty billion possible culture paths across twenty days.",
+    texts: {
+      company: "CHINA · QIYUAN",
+      result: "40B+ PATHS",
+    },
+  },
+  {
+    id: 4,
+    name: "training-data",
+    visualType: "narrative",
+    layout: "media-first",
+    arcRole: "initial",
+    narrativeRole: "A",
+    retentionMechanism: "data",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "image",
+      path: "assets/alc01-batches-clean.jpg",
+      source:
+        "ALC01 six-batch immunofluorescence figure from The Paper report, 1052x554 after cropping the Chinese caption, captured 2026-12-24",
+      sourceUrl: "https://m.thepaper.cn/newsDetail_forward_34778196",
+      sourceLang: "en",
+      onScreenLanguage: "en",
+      textKind: "slide",
+      fit: "contain",
+      fill: "flat",
+      cropFocus: { x: 0.5, y: 0.4 },
+      animation: "ken-burns",
+      upscale: false,
+    },
+    textSafe: {
+      rect: { x: 0, y: 0.45, width: 1, height: 0.3 },
+      source: "manual",
+    },
+    voiceover:
+      "Westlake said Qiyuan learned from one thousand four hundred forty-four workflows and over nineteen million cells.",
+    texts: {
+      company: "QIYUAN DATA",
+      result: "1,444 WORKFLOWS",
+    },
+  },
+  {
+    id: 5,
+    name: "animal-caveat",
+    visualType: "narrative",
+    layout: "media-first",
+    arcRole: "initial",
+    narrativeRole: "A",
+    retentionMechanism: "loop-closure",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "image",
+      path: "assets/westlake-campus.jpg",
+      source:
+        "Westlake University Yungu campus aerial photo, 800x524, published with The Paper report, captured 2026-12-24",
+      sourceUrl: "https://m.thepaper.cn/newsDetail_forward_34778196",
+      sourceLang: "zh",
+      onScreenLanguage: "none",
+      textKind: "none",
+      fit: "contain",
+      fill: "flat",
+      cropFocus: { x: 0.5, y: 0.5 },
+      animation: "ken-burns",
+      upscale: false,
+    },
+    textSafe: {
+      rect: { x: 0, y: 0.45, width: 1, height: 0.3 },
+      source: "manual",
+    },
+    voiceover:
+      "In animal tests, animals moved better and grafted cells survived; human safety and efficacy still need trials.",
+    texts: {
+      company: "CHINA · WESTLAKE",
+      result: "HUMAN TRIALS NEXT",
+    },
+  },
+  {
+    id: 6,
+    name: "cta",
+    visualType: "cta",
+    layout: "hero-center",
+    arcRole: "release",
+    narrativeRole: "T-Tell",
+    retentionMechanism: "loop-closure",
+    media: null,
+    voiceover:
+      "FDA clearance allows a trial, not approval. Follow China AI News.",
+    texts: {
+      brand: "CHINA AI NEWS",
+      brandHighlight: "AI",
+      tagline: "ALC01 · PARKINSON CELL THERAPY",
+      action: "FOLLOW FOR MORE",
+      topic: "FDA IND CLEARED",
+    },
+  },
+];
+
+export const metadata = {
+  title: "Westlake ALC01 Parkinson's Cell Therapy Wins FDA Trial Clearance",
+  videoFit: 3,
+  format: "explainer",
+  description:
+    "Westlake and DAMO won FDA IND clearance for ALC01, a Parkinson's stem cell therapy.\n\nQiyuan AI screened 40 billion culture paths; human trials still lie ahead.",
+  commentHook: "Can an AI virtual cell model shorten the long path from stem cell recipe to human trial?",
+  trendingChecked: true,
+  sources: [
+    "https://m.thepaper.cn/newsDetail_forward_34778196",
+    "http://tech.caijing.com.cn/20261223/5198529.shtml",
+    "https://www.jiqizhixin.com/articles/2026-12-23-6",
+    "https://tech.ifeng.com/c/8z5NVq6pjJf",
+  ],
+};
