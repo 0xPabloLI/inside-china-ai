@@ -53,5 +53,5 @@ export const meta = {
     "Official WBench-Long project page: nearly half of 17 models reach their native generation limits within minutes; 6 of 9 hourly continuous models show statistically significant rotation-error rise, and 3 lose turn direction on optical flow.",
   ],
   hashtags: ["#chinaai", "#ai", "#futuretech", "#technews"],
-  acronymExemptions: ["AI"],
+  acronymExemptions: ["AI", "WBENCH"],
 };

@@ -1,0 +1,11 @@
+{
+  "status": "accepted-gap",
+  "reason": "Mureka publishes a 16:9 official API-platform page and landscape hero art only; no vertical-aspect official source was found. The pack uses a contained 16:9 capture of the official V9.6 sample page and official stills on the 9:16 canvas.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-23",
+  "searched": [
+    "https://platform.mureka.ai",
+    "https://www.mureka.ai",
+    "https://www.mureka.cn"
+  ]
+}

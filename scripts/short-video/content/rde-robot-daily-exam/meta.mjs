@@ -54,5 +54,5 @@ export const meta = {
     "Robot Daily Exam official site: one Linux x64 machine with no GPU runs the Harbor tasks; agents write their own perception, navigation and grasping code, and only code and notes persist across days.",
   ],
   hashtags: ["#chinaai", "#robotics", "#embodiedai", "#ainews"],
-  acronymExemptions: ["GPT", "RDE"],
+  acronymExemptions: ["GPT", "RDE", "BENCHMARK"],
 };

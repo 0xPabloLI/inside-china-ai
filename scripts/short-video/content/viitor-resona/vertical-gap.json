@@ -1,0 +1,10 @@
+{
+  "status": "accepted-gap",
+  "reason": "No vertical-aspect official source exists for ViiTor-Resona: ilivedata.com only exposes 1920x1080 demo clips. The pack uses those official 16:9 clips in a contained full-width band on the 9:16 canvas.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-22",
+  "searched": [
+    "https://www.ilivedata.com/news/88",
+    "https://mp.weixin.qq.com/s?__biz=MzI3MTA0MTk1MA==&mid=2652750572&idx=1&sn=faf835b4bf2285546cf55affa7d463ad"
+  ]
+}

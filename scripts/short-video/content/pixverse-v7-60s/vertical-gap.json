@@ -1,0 +1,11 @@
+{
+  "status": "accepted-gap",
+  "reason": "No vertical-aspect official source exists for PixVerse V7: the official aishiai.com launch film is 1920x1080 and the English homepage capture is desktop 1440x900. The pack uses the 16:9 film and stills in a contained band on the 9:16 canvas.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-21",
+  "searched": [
+    "https://aishiai.com/",
+    "https://pixverse.ai/en",
+    "https://www.163.com/dy/article/LE71L8IN0511ABV6.html"
+  ]
+}

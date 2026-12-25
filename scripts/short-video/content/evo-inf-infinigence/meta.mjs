@@ -48,5 +48,5 @@ export const meta = {
     "IDC via Quantum Bit, 2026-12-17: domestic AI chip makers held about 41% of China shipments in 2025 and 63.9% in H1 2026, while Nvidia held about 34% in H1 2026.",
   ],
   hashtags: ["#chinaai", "#ai", "#opensource", "#technews"],
-  acronymExemptions: ["AI", "IDC", "GLM"],
+  acronymExemptions: ["AI", "IDC", "GLM", "BASELINE", "QBITAI"],
 };

@@ -31,7 +31,8 @@ export const scenes = [
       audioMode: "silent-by-design",
       videoStartOffsetMs: 300,
     },
-    voiceover: "Even GPT-6.3 Astra scored just 65.4 out of 100 on Robot Daily Exam.",
+    voiceover:
+      "Even GPT-6.3 Astra scored just 65.4 out of 100 on the Robot Daily Exam benchmark.",
     texts: {
       badge: "CHINA AI · ROBOT BENCHMARK",
       subject: "ROBOT DAILY EXAM",
