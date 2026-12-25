@@ -33,7 +33,7 @@ export const scenes = [
       upscale: false,
     },
     voiceover:
-      "More than half of China now uses generative AI. CNNIC counts seven hundred eleven million users.",
+      "More than half of China now uses generative AI. The China Internet Network Information Center counts seven hundred eleven million users.",
     texts: {
       subject: "CNNIC REPORT",
       bigNumber: "50.6%",
@@ -144,7 +144,7 @@ export const scenes = [
       source: "manual",
     },
     voiceover:
-      "About one hundred ninety-one million netizens, or sixteen point nine percent, use AI to help make shopping decisions.",
+      "About one hundred ninety-one million netizens, sixteen point nine percent, use AI to help shop.",
     texts: {
       company: "CNNIC · CONSUMER AI",
       result: "191M SHOP WITH AI",
@@ -209,11 +209,11 @@ export const scenes = [
 ];
 
 export const metadata = {
-  title: "CNNIC: Half of China Now Uses Generative AI as Users Hit 711 Million",
+  title: "China Internet Network Information Center: Half of China Now Uses Generative AI",
   videoFit: 3,
   format: "explainer",
   description:
-    "CNNIC: 711 million people in China now use generative AI, or 50.6% of the population.\n\n191 million use AI for shopping decisions; 35.7% of AI users are 40 or older.",
+    "China Internet Network Information Center (CNNIC): 711 million people in China now use generative AI, or 50.6% of the population.\n\n191 million use AI for shopping decisions; 35.7% of AI users are 40 or older.",
   commentHook: "What changes when more than half of China's population uses generative AI every year?",
   trendingChecked: true,
   sources: [
