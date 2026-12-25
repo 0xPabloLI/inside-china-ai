@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "cnnic-ai-adoption",
+  "sweptAt": "2026-12-25",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://www.cnnic.cn/",
+      "result": "stills-only",
+      "note": "CNNIC report pages publish the 58th report text, PDF and poster graphics; no playable launch video was found."
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/",
+      "result": "no-coverage",
+      "note": "No official CNNIC English-language video for the 58th report was found."
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://www.xinhuanet.com/",
+      "result": "stills-only",
+      "note": "Xinhua and CCTV accounts carried portrait posters and text cards for the report; no downloadable official motion clip was available."
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7089584.htm",
+      "result": "stills-only",
+      "note": "The gov.cn release and Xinhua article carry report figures and factory photos; no video asset was published."
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}

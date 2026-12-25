@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "westlake-alc01",
+  "sweptAt": "2026-12-25",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://www.westlake.edu.cn/",
+      "result": "stills-only",
+      "note": "Westlake University news pages for the ALC01 FDA IND clearance publish text and still photos; no playable launch film was found."
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/",
+      "result": "no-coverage",
+      "note": "Search for an official Westlake University or DAMO Academy ALC01 video returned no official English-language clip for this clearance."
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://www.alibabagroup.com/",
+      "result": "stills-only",
+      "note": "DAMO Academy and Westlake announcements were carried as text posts with still figures and poster images; no official motion clip was available for download."
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://m.thepaper.cn/newsDetail_forward_34778196",
+      "result": "stills-only",
+      "note": "The Paper report carries the ALC01 vial photo, Liu Xiaodong lab photos, the six-batch immunofluorescence figure and campus stills; no video."
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}
