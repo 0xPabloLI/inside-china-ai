@@ -1,0 +1,228 @@
+// AIVA ME7 (Dec 2026). Six-scene standard cut: the official AIVA ME7 film
+// opens the hook, the interior carries the MEEVO + Doubao AI brain, the
+// open-door still carries the chip pair, official detail footage carries
+// the AI-assisted drag claim, the lounge still carries the 1.1m screen,
+// and the CTA closes on the pre-order deposit and 17-city rollout.
+
+export const scenes = [
+  {
+    id: 1,
+    name: "hook",
+    visualType: "hook",
+    layout: "media-led",
+    hookFamily: "result-first",
+    arcRole: "establisher",
+    narrativeRole: "S",
+    retentionMechanism: "curiosity-gap",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "video",
+      path: "assets/aiva-me7-v1.mp4",
+      source:
+        "AIVA official ME7 page film, 1920x1080, 8.0s, with audio, captured 2026-12-23",
+      sourceUrl: "https://www.aiva.auto/aiva/me7",
+      sourceLang: "zh",
+      onScreenLanguage: "zh",
+      textKind: "product",
+      fit: "contain",
+      fullWidth: true,
+      fill: "flat",
+      animation: "none",
+      audioMode: "source",
+      volume: 0.4,
+      duckUnderNarration: true,
+      duckLevel: 0.65,
+      videoStartOffsetMs: 0,
+    },
+    voiceover:
+      "AIVA, a new Chinese EV brand built on Seres' platform, opened ME7 pre-orders from thirty-five thousand dollars.",
+    texts: {
+      subject: "AIVA ME7",
+      bigNumber: "$35K",
+    },
+  },
+  {
+    id: 2,
+    name: "ai-brain",
+    visualType: "narrative",
+    layout: "media-first",
+    arcRole: "initial",
+    narrativeRole: "T",
+    retentionMechanism: "open-loop",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "image",
+      path: "assets/aiva-interior-dog.jpg",
+      source:
+        "AIVA official ME7 page interior image with cockpit screen, 1920x1080, captured 2026-12-23",
+      sourceUrl: "https://www.aiva.auto/aiva/me7",
+      sourceLang: "zh",
+      onScreenLanguage: "zh",
+      textKind: "product",
+      fit: "contain",
+      fill: "flat",
+      cropFocus: { x: 0.5, y: 0.5 },
+      animation: "ken-burns",
+      upscale: false,
+    },
+    textSafe: {
+      rect: { x: 0, y: 0.45, width: 1, height: 0.3 },
+      source: "manual",
+    },
+    voiceover:
+      "AIVA said the ME7 runs its MEEVO architecture, with a thirty-billion-parameter vision-language model and Doubao's cockpit assistant.",
+    texts: {
+      company: "CHINA AI · AIVA",
+      result: "30B VLM ON BOARD",
+    },
+  },
+  {
+    id: 3,
+    name: "chips",
+    visualType: "narrative",
+    layout: "media-first",
+    arcRole: "initial",
+    narrativeRole: "A",
+    retentionMechanism: "data",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "image",
+      path: "assets/aiva-doors-open.jpg",
+      source:
+        "AIVA official ME7 page image of the silver car with doors open, 1920x1080, captured 2026-12-23",
+      sourceUrl: "https://www.aiva.auto/aiva/me7",
+      sourceLang: "zh",
+      onScreenLanguage: "none",
+      textKind: "none",
+      fit: "contain",
+      fill: "flat",
+      cropFocus: { x: 0.5, y: 0.5 },
+      animation: "ken-burns",
+      upscale: false,
+    },
+    textSafe: {
+      rect: { x: 0, y: 0.45, width: 1, height: 0.3 },
+      source: "manual",
+    },
+    voiceover:
+      "The company said the cockpit uses Qualcomm's Snapdragon 8397, while driver assistance runs on Nvidia's Thor U chip.",
+    texts: {
+      company: "CHINA AI · ME7",
+      result: "8397 + THOR U",
+    },
+  },
+  {
+    id: 4,
+    name: "aero",
+    visualType: "narrative",
+    layout: "media-first",
+    arcRole: "peak",
+    narrativeRole: "A",
+    retentionMechanism: "data",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "video",
+      path: "assets/aiva-design-detail.mp4",
+      source:
+        "AIVA official ME7 page detail clips (tail-light detail + wheel close-up) concatenated, 1920x1080, 13.1s, silent, captured 2026-12-23",
+      sourceUrl: "https://www.aiva.auto/aiva/me7",
+      sourceLang: "zh",
+      onScreenLanguage: "none",
+      textKind: "none",
+      fit: "contain",
+      fill: "flat",
+      animation: "none",
+      audioMode: "silent-by-design",
+      videoStartOffsetMs: 0,
+    },
+    textSafe: {
+      rect: { x: 0, y: 0.45, width: 1, height: 0.3 },
+      source: "manual",
+    },
+    voiceover:
+      "AIVA said Volcengine AI tools helped cut drag to zero point two four two.",
+    texts: {
+      company: "CHINA AI · AIVA",
+      result: "0.242 CD",
+    },
+  },
+  {
+    id: 5,
+    name: "panoramic-screen",
+    visualType: "narrative",
+    layout: "media-first",
+    arcRole: "initial",
+    narrativeRole: "T",
+    retentionMechanism: "data",
+    mediaStrategy: "asset",
+    mediaRole: "evidence",
+    textPlacement: "outside-media",
+    media: {
+      type: "image",
+      path: "assets/aiva-interior-lounge.jpg",
+      source:
+        "AIVA official ME7 page interior lounge image with dashboard screen edge, 1920x1080, captured 2026-12-23",
+      sourceUrl: "https://www.aiva.auto/aiva/me7",
+      sourceLang: "zh",
+      onScreenLanguage: "zh",
+      textKind: "product",
+      fit: "contain",
+      fill: "flat",
+      cropFocus: { x: 0.5, y: 0.5 },
+      animation: "ken-burns",
+      upscale: false,
+    },
+    textSafe: {
+      rect: { x: 0, y: 0.45, width: 1, height: 0.3 },
+      source: "manual",
+    },
+    voiceover:
+      "Inside, a one point one meter panoramic screen spans the dashboard.",
+    texts: {
+      company: "CHINA AI · ME7",
+      result: "1.1M SCREEN",
+    },
+  },
+  {
+    id: 6,
+    name: "cta",
+    visualType: "cta",
+    layout: "hero-center",
+    arcRole: "release",
+    narrativeRole: "T-Tell",
+    retentionMechanism: "loop-closure",
+    media: null,
+    voiceover:
+      "Pre-orders are open now. AIVA said show cars reach seventeen cities this month. Follow China AI News.",
+    texts: {
+      brand: "CHINA AI NEWS",
+      brandHighlight: "AI",
+      tagline: "AIVA ME7 · FROM $35K",
+      action: "FOLLOW FOR MORE",
+      topic: "AI-DEFINED EV · 17 CITIES",
+    },
+  },
+];
+
+export const metadata = {
+  title: "AIVA ME7 Opens Pre-Orders With a 30B On-Board Vision Model",
+  videoFit: 5,
+  format: "demo-led",
+  description:
+    "AIVA opened ME7 pre-orders from $35,000.\n\nAIVA says the SUV runs a 30B on-device vision-language model, Doubao's cockpit assistant, Snapdragon 8397 and Nvidia Thor U.",
+  commentHook: "Can a 30-billion-parameter model on board make a Chinese EV feel like an AI companion?",
+  trendingChecked: true,
+  sources: [
+    "https://www.aiva.auto/aiva/me7",
+    "https://www.autotimes.com.cn/news/202612/43263.html",
+    "https://www.sohu.com/a/1117911941_121954550",
+  ],
+};

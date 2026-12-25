@@ -15,3 +15,10 @@
 import { Config } from "@remotion/cli/config";
 
 Config.setChromiumOpenGlRenderer("angle");
+
+// Local macOS: Remotion's bundled chrome-headless-shell can hang on root
+// component load. An explicit system Chrome override keeps local renders
+// working; CI/VM leaves this unset and keeps the default headless shell.
+if (process.env.REMOTION_BROWSER_EXECUTABLE) {
+  Config.setBrowserExecutable(process.env.REMOTION_BROWSER_EXECUTABLE);
+}

@@ -1,0 +1,11 @@
+{
+  "status": "accepted-gap",
+  "reason": "Kimi's official blog publishes only 16:9 demo clips (storyboards, Kimi Work UI, Blender city, Godot RL stages); no vertical-aspect official source was found. The pack uses those official 16:9 clips in a contained full-width band on the 9:16 canvas.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-23",
+  "searched": [
+    "https://www.kimi.ai/blog/kimi-k3-2-flash",
+    "https://statics.kimi.ai/kimi-blogs/kimi-k3-2-flash/20261221/storyboards-and-motion-graphics/cover.webp",
+    "https://statics.kimi.ai/kimi-blogs/kimi-k3-2-flash/20261221/godot-stages/cover.webp"
+  ]
+}

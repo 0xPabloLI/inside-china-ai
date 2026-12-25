@@ -1,0 +1,10 @@
+{
+  "status": "accepted-gap",
+  "reason": "No vertical-aspect official source exists for Film World Model: filmworldmodel.github.io only exposes 1920x1080 project-page demo films. The pack uses those official 16:9 clips in a contained full-width band on the 9:16 canvas.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-22",
+  "searched": [
+    "https://filmworldmodel.github.io/",
+    "https://mp.weixin.qq.com/s?__biz=MzIwMTE1NjQxMQ==&mid=2247668570&idx=1&sn=b00a80e1c8758dc08671f2a2a9098306"
+  ]
+}

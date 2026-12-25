@@ -1,0 +1,11 @@
+{
+  "status": "accepted-gap",
+  "reason": "Intel's official D270 product page and spec captures are 16:9 only; the official Intel Business YouTube demo returned HTTP 403 so no motion could be downloaded. The pack uses official 16:9 stills and an English chart in a contained band on the 9:16 canvas.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-23",
+  "searched": [
+    "https://www.intel.com/content/www/us/en/products/details/discrete-gpus/data-center-gpu/d-series.html",
+    "https://www.youtube.com/watch?v=STze4AbNCRY",
+    "https://www.intc.com/news-events/press-releases/detail/1783/intel-accelerates-open-infrastructure-for-the-agentic-ai-era"
+  ]
+}

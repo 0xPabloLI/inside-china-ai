@@ -1,0 +1,10 @@
+{
+  "status": "accepted-gap",
+  "reason": "AIVA's official ME7 page publishes only 16:9 stills and 16:9 clips; no vertical-aspect official source was found. The pack uses those official 16:9 assets in a contained full-width band on the 9:16 canvas.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-23",
+  "searched": [
+    "https://www.aiva.auto/aiva/me7",
+    "https://www.aiva.auto/"
+  ]
+}

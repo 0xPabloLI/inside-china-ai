@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "contentId": "intel-crescent-island",
+  "sweptAt": "2026-12-23",
+  "channels": [
+    {
+      "channel": "official-site",
+      "url": "https://www.intel.com/content/www/us/en/products/details/discrete-gpus/data-center-gpu/d-series.html",
+      "result": "stills-only",
+      "note": "Intel GPU D270 official product page has D270 renders, chip renders, a GPU badge and spec stills; no playable video element was found."
+    },
+    {
+      "channel": "official-youtube",
+      "url": "https://www.youtube.com/watch?v=STze4AbNCRY",
+      "result": "blocked",
+      "note": "Official Intel Business video 'Intel GPU D270 & SambaNova: Disaggregated AI inference demo' (110s) exists, but yt-dlp download returned HTTP 403 Forbidden; no video file could be obtained."
+    },
+    {
+      "channel": "official-cn-social",
+      "url": "https://www.intel.cn/",
+      "result": "no-coverage",
+      "note": "Intel China site search and public pages showed no D270 launch replay or official Bilibili/Douyin clip for this product."
+    },
+    {
+      "channel": "press-kit",
+      "url": "https://www.intc.com/news-events/press-releases/detail/1783/intel-accelerates-open-infrastructure-for-the-agentic-ai-era",
+      "result": "stills-only",
+      "note": "Intel Newsroom OCP press release has specs, text and stills; official-media-probe found no playable media on the page."
+    }
+  ],
+  "conclusion": "stills-only-confirmed"
+}

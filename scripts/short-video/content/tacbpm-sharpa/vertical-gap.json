@@ -1,0 +1,10 @@
+{
+  "status": "accepted-gap",
+  "reason": "No vertical-aspect official source exists for TacBPM: tacbpm.github.io only exposes 16:9 and 16:9-class demo clips. The pack uses those official clips in a contained full-width band on the 9:16 canvas.",
+  "approvedBy": "Pablo",
+  "approvedAt": "2026-12-22",
+  "searched": [
+    "https://tacbpm.github.io/",
+    "https://www.sharpa.com/blogs/research/tacbpm-a-tactile-conditioned-behavior-prior-for-dexterous-reorientation"
+  ]
+}
