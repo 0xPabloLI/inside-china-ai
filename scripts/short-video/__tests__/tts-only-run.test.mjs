@@ -168,14 +168,15 @@ describe("tts-only --run", () => {
         }),
       ).rejects.toThrow("kaggle queue timeout");
 
-      // The run id carries the LOCAL calendar day (`r-YYYYMMDDT...`). Pinning
-      // yesterday's literal made this suite red every day after 2026-11-26
-      // without anything in the allocator changing; derive the day here instead.
-      const localDay = (() => {
+      // The run id carries the UTC calendar day (`r-<UTC timestamp>-<hex>`, see
+      // run-history.mjs generateRunId). Deriving the day from local clock fields
+      // made this suite red whenever the local date differs from UTC (e.g. UTC+7
+      // between 00:00 and 07:00); use UTC fields to match the allocator contract.
+      const utcDay = (() => {
         const d = new Date();
-        return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+        return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}`;
       })();
-      expect(allocated).toMatch(new RegExp(`^r-${localDay}T`));
+      expect(allocated).toMatch(new RegExp(`^r-${utcDay}T`));
       markTtsRunFailed({ root, pipelineId: PIPELINE_ID, runId: allocated, code: 1 });
       const entry = readManifest(root, PIPELINE_ID).runs.find((run) => run.runId === allocated);
       expect(entry.status).toBe(RUN_STATUS.FAILED);
