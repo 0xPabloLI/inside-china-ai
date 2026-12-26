@@ -16,9 +16,7 @@
 
 ## Conventions
 
-- **Workflow states**（team `ICA`）：`Backlog`（未排期）→ `Todo`（排期后可开工）→ `In Progress` → `In Review` → `Done`；`Canceled` = 不做，`Duplicate` = 重复。新 issue 默认 `Backlog`。
-- **Labels**（完整说明与类别见 `triage-labels.md`）：`Bug` / `Feature` / `Improvement` 是类别标签；`needs-triage` / `needs-info` / `ready-for-agent` / `ready-for-human` / `dormant` 是状态标签；另有 `video-automation`、`phase-2` / `phase-3` / `phase-5`、`op`、`wayfinder:map`、`comments-unread`。每条已 triage 的 issue 恰好一个类别标签 + 一个状态标签。
-- **Priority**：用 Linear 原生 priority 字段（`Urgent` / `High` / `Medium` / `Low`；未定 = 无 priority），分别对应迁移前的 `P0` / `P1` / `P2` / `P3`。只用于指导 open backlog 的 pick-up 顺序。
+- **Workflow states / Labels / Priority**：完整定义与映射以 `triage-labels.md` 为准（工作流状态、类别/状态标签、Linear 原生 priority 字段）。本文件只补 tracker 侧的事实：新 issue 默认 `Backlog`；每条已 triage 的 issue 恰好一个类别标签 + 一个状态标签；priority 只用于指导 open backlog 的 pick-up 顺序。
 - One issue = one atomic task or bug (scanner batches are the exception — see Scanner & Audit Intake Contract: one deliverable batch, not one atomic task).
 - Link related issues by identifier `ICA-N`（Linear 自动识别成链接）；迁移前的旧 `#N` 仍是 GitHub 号，不要混用。
 - **Check the model-decision history before triaging or claiming a frontier issue**: an issue's premise can be stale — a model/approach named in the body may already have been demoted or superseded by a later user verdict recorded in `docs/research/` tables and inventory lines (2026-09-11 lesson: #221 proposed testing InfiniteTalk on NPU three days after the user confirmed 表情偏僵 → demoted to backup, then SoulX-FlashTalk won best talking body; issue triage and frontier pick both validated environment feasibility but nobody re-checked whether the model line was still wanted — the session worked through preparation before the user caught it). Before starting work on an issue that recommends a specific model/tool, grep `docs/research/` for that name's current verdict (✅ 最佳 / 备选 / ❌ 否决).
@@ -26,7 +24,7 @@
 - **Body states the problem, not the plan**: undecided implementation directions go in an Open Questions section ("decided at implementation time"), and missing prerequisite facts get their own line (e.g. "first probe X at pickup"). Triage only validates the problem and assigns priority; the approach is chosen when the issue is picked up, against evidence gathered then (grilling/spec first if needed). Write-once makes a pre-authored option menu expensive to walk back — it takes a corrective comment (2026-09-12 lesson: #269 opened with a three-option "供 triage 裁决" menu that needed a same-day clarifying comment).
 - **Read the comments before claiming**: an issue's body alone is not its full state — cross-session evidence, delivery records and user decisions accumulate in comments. A comment unread is a decision re-litigated. Read the whole thread (`ListComments` / issue 详情页) before claiming; the body notice (below) says so in every new issue, and migrated bodies carry the same notice from the GitHub era. **Claim = 读完全部评论后，把自己设为 assignee 并把 state 改为 `In Progress`**；并发 session 跳过已有 assignee 的票。GitHub 时代的一步认领脚本 `scripts/claim-issue.sh` 与 CI 自动 `comments-unread` 已停用 —— 没有自动信号时，读评论靠人（见 §Legacy）。
 - Close issues via state → `Done`（commit / PR 里引用 `ICA-N` 会建立关联；不再有 `fixes #N` 自动闭票）。关闭前在 issue 上留交付记录评论；关闭后清掉状态标签（`ready-for-agent` / `needs-triage` / `needs-info` / `ready-for-human` / `dormant`），保留类别标签。不做的票用 `Canceled` + 理由评论（`wontfix` 标签不存在）。
-- **Pickup queries only look at open states** — `ListIssues` 过滤 `Backlog` / `Todo` / `In Progress` / `In Review`（Linear 默认隐藏 Done / Canceled）。Done / Canceled 的票永远不是 pick-up 候选。
+- **Pickup queries only look at open states** — `ListIssues` 过滤仍属 open 的状态（Linear 默认隐藏 Done / Canceled；两者永远不是 pick-up 候选）。
 
 ### Body notice
 
@@ -142,4 +140,4 @@ The final report quotes the record's product-view section instead of restating i
 
 ## Roadmap & execution order
 
-→ **[`docs/issue-roadmap.md`](../issue-roadmap.md)** — 仍按 GitHub 号码（`#N`）记录 open issues 的 Wave / Tier 与依赖；Linear 迁移后尚未重排，`#N` ↔ `ICA-N` 用每条 Linear issue 描述末尾的 `Migrated from GitHub: ...#N` 行对照。在重排之前，Linear 才是 issue 的实时状态源。
+→ **[`docs/issue-roadmap.md`](../issue-roadmap.md)** — 仍按**旧仓库**的 GitHub 号码（`#N`）记录 Wave / Tier 与依赖；Linear 迁来的是新仓库的 51 条 open issue（gh#4–gh#72 → `ICA-1`…`ICA-51`），两套号不是同一套，旧 roadmap 行与 `ICA-N` 目前没有自动对照（按标题/内容比对）。在重排之前，Linear 才是 issue 的实时状态源。
