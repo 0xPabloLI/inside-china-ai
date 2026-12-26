@@ -103,7 +103,7 @@
 
 ### Issue tracker
 
-Issues are tracked in **GitHub Issues**. See `docs/agents/issue-tracker.md`.
+Issues are tracked in **Linear** — team `inside-china-ai` (key `ICA`). The GitHub Issues backlog was migrated to Linear on 2026-12-27 (51 open issues → `ICA-1`…`ICA-51`) and this repo's GitHub Issues tab is disabled (public repo — issue text would be public). `docs/agents/issue-tracker.md` describes the pre-migration GitHub Issues workflow and is legacy until rewritten for Linear.
 
 ### Triage labels
 
