@@ -11,7 +11,7 @@
 | Git | `docs/agents/git-workflow.md` | safety baseline、worktree 纪律、stash 禁令、commit cadence、PR 门禁、Session-Id |
 | Git 应急 | `docs/agents/git-concurrent-recovery.md` | 并发竞态 4 配方（临时 index / 孤儿提交 / blob 恢复 / pathspec 重提） |
 | 建议 | `docs/agents/proposal-review.md` | 建议前的因果依据、影响面、事实双源、新工具准入、模型参数 |
-| 票 | `docs/agents/issue-tracker.md`、`docs/agents/triage-labels.md` | GitHub Issues 后端与 core 契约；category/priority/state/signal 四类 label |
+| 票 | `docs/agents/issue-tracker.md`、`docs/agents/triage-labels.md` | Linear（team `inside-china-ai` / `ICA`）后端与 core 契约；category/state label + 原生 priority + 工作流状态；GitHub 时代机制标 legacy |
 | 领域 | `docs/agents/domain.md` + 根 `CONTEXT.md` + `docs/adr/` | 词汇单一来源、ADR 与代码对标 |
 | 场景 | `docs/conventions/scenario-enumeration-checklist.md`、`scenario-matrix.md` | 9 类边界场景「查什么」+「怎么记」，矩阵行即 TDD 用例 |
 | 事实 | `docs/conventions/fact-verification.md` | 事实双源操作程序、平台事实 |

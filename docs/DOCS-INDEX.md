@@ -113,8 +113,8 @@ Numbered sequence. Current: 0001–0019 (0006 moved to archive).
 | `local-ci.md`                | Local CI — `npm run ci:local` mirrors `.github/workflows/ci.yml` (quality, pixel-render, Semgrep SAST); the merge gate since 2026-12-18 (remote `CI` disabled; `--report` posts the ruleset's three status checks on HEAD); what it covers and what stays GitHub-side                                                                  |
 | `git-concurrent-recovery.md` | 竞态应急配方（git-workflow §9 指向）：临时 index 隔离提交、孤儿提交找回、单文件恢复；含试点收尾复评触发条款                                                                                                                                                                                                 |
 | `proposal-review.md`         | Evidence, impact, external-fact, tool-admission and model-parameter proposal checks                                                                                                                                                                                                                         |
-| `issue-tracker.md`           | GitHub Issues operations, scanner & audit intake contract, and roadmap pointer                                                                                                                                                                                                                              |
-| `triage-labels.md`           | Canonical issue category and state labels                                                                                                                                                                                                                                                                   |
+| `issue-tracker.md`           | Linear issue operations (team `inside-china-ai` / `ICA`), scanner & audit intake contract, legacy GitHub mechanisms, and roadmap pointer                                                                                                                                                                  |
+| `triage-labels.md`           | Canonical Linear issue labels, priority, workflow states and triage flow                                                                                                                                                                                                                                   |
 | `domain.md`                  | Domain context and ADR layout                                                                                                                                                                                                                                                                               |
 
 ### `tiktok/` — TikTok guides
@@ -136,7 +136,7 @@ Numbered sequence. Current: 0001–0019 (0006 moved to archive).
 
 | Document           | Purpose                                                                                                                                                                                                                                                                             |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `issue-roadmap.md` | Open GitHub Issues 的 Wave/Tier 放置与依赖索引（短行式，不缓存状态——状态以 `gh issue list` 为准）；交付叙事权威源是 issue 评论。每次 triage 后更新；历史叙事与已闭票行在 `archive/roadmap-inventory-history-2026-10-22.md`（更早见 `archive/roadmap-tables-archive-2026-09-24.md`） |
+| `issue-roadmap.md` | Open issues 的 Wave/Tier 放置与依赖索引（短行式，不缓存状态——状态以 Linear team `ICA` 的 `ListIssues` 为准；本文件仍按迁移前 GitHub `#N` 号，legacy，见 `agents/issue-tracker.md` §Legacy）；交付叙事权威源是 issue 评论。每次 triage 后更新；历史叙事与已闭票行在 `archive/roadmap-inventory-history-2026-10-22.md`（更早见 `archive/roadmap-tables-archive-2026-09-24.md`） |
 
 ### `handoffs/` — Session handoffs
 
@@ -351,7 +351,7 @@ Deep research reports with citations.
 
 Specs, tickets, and durable review records are **active execution artifacts**, not permanent reference docs. They exist only when the Planning Scale or an explicit user request requires them.
 
-**Terminology (single definition source)**: _issue_ always means a GitHub Issue on this repo's tracker (see `docs/agents/issue-tracker.md`); _ticket_ / _Tickets_ always means an implementation ticket produced by `to-tickets` from a Spec. They are not synonyms — `Roadmap(issue) → Spec → Tickets`. Wayfinder "decision tickets" are child issues on the tracker, not implementation tickets.
+**Terminology (single definition source)**: _issue_ always means a Linear issue in team `inside-china-ai` (key `ICA`; see `docs/agents/issue-tracker.md`); _ticket_ / _Tickets_ always means an implementation ticket produced by `to-tickets` from a Spec. They are not synonyms — `Roadmap(issue) → Spec → Tickets`. Wayfinder "decision tickets" are child issues on the tracker, not implementation tickets.
 
 1. S1 work normally keeps its contract in the current context and does not create standalone Spec/Tickets solely for ceremony.
 2. S2/S3 runs `to-spec` and `to-tickets` by reference. Active artifacts follow the repository's established location for that effort (`docs/`, `docs/specs/`, or a feature-specific ticket directory) and must be listed in this index.
