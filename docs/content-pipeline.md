@@ -545,13 +545,15 @@ hook 之后紧随一张覆盖全部 scene 的预览表。TTS 按 batch 计费—
 
 **默认短版（2026-12-03 用户裁决，覆盖 #263 的「不设档位」）**：新包默认按 **30–40 秒**做。全片时长仍由每个场景的 TTS 实测音频累加（`lib/timeline.mjs`），但**默认目标是短版**：写作门 `checkVoiceoverWordCount` 全片 VO 合计 **>100 词默认 FAIL**（100 = 40s × 2.5 wps），场次默认 **3–6 场**。`meta.scenePlan` 声明超出默认的 `maxDurationSec` / `maxVoiceoverWords` 时，**必须再写一句 `scenePlan.reason`**（这条故事为什么需要 >40s），否则 `checkScenePlanJustification` 直接 FAIL，`--long-form` 降级为 WARN——长版不是禁止，而是必须显式选择并留下理由。
 
-**单点快讯短档（2026-12-18 用户裁决，#1879）**：一句话讲得清的单点快讯（一个结果 + 一个证据 + 一个 takeaway）允许 **20–28 秒**：声明 `scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 }`，3–4 场、50–70 词（依据：`docs/research/short-form-video-length-tiers-2026-12.md`）。没有时长下限（`verify-video --tiktok` 只查 70s 上限）——短档存在的意义是别把单点新闻撑到 40s，而不是把长故事硬压短；需要第二组数字、对比或时间线时留在默认 30–40s。
+**单点快讯短档（2026-12-18 用户裁决，#1879；2026-12-26 词数上限 70→54）**：一句话讲得清的单点快讯（一个结果 + 一个证据 + 一个 takeaway）允许 **20–28 秒**：声明 `scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 54, maxDurationSec: 28 }`，3–4 场、50–54 词（依据：`docs/research/short-form-video-length-tiers-2026-12.md`；实测口播约 2.1 词/秒 + 气口与片尾 ≈2s，28s 装得下约 54 词，65 词实测撑到 33.3s）。`createdAt` 为 2026-12-23…25 的包沿用 70 词上限，不追溯。没有时长下限（`verify-video --tiktok` 只查 70s 上限）——短档存在的意义是别把单点新闻撑到 40s，而不是把长故事硬压短；需要第二组数字、对比或时间线时留在默认 30–40s。
 
 平台上限不变：`verify-video --tiktok` ≤70s PASS / 70–600s WARN 建议拆集 / >600s FAIL（TikTok 10 分钟上传限）。超过 40s 且没有声明 `scenePlan` 的成片，会在 Duration 里多一条 WARN。2026-12-03 之前创建的包沿用 175 词 / 3–10 场旧口径，不被追溯。
 
+**实测时长硬门禁（2026-12-26）**：声明了 `scenePlan.maxDurationSec` 的包（`createdAt ≥ 2026-12-26`）在 `verify-video --tiktok` 里会把成片**实测时长**与它比较，超过即 FAIL `Declared scenePlan ceiling (≤Ns)`（实现：`lib/duration-ceiling.mjs`，修复建议是删场/收紧文案，或带 reason 重新声明上限）。此前 `--pre` 只看声明数字与词数、从不看实测：mureka-v9-6（65 词、声明 ≤28s）实测 33.3s 仍 PASS。更早的包不追溯。
+
 | 版本             | 体量   | 场次 | VO         | 声明                                                                                       |
 | ---------------- | ------ | ---- | ---------- | ------------------------------------------------------------------------------------------ |
-| 单点快讯短档     | 20–28s | 3–4  | 50–70 词   | `{ minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 }`（无需 reason） |
+| 单点快讯短档     | 20–28s | 3–4  | 50–54 词   | `{ minScenes: 3, maxScenes: 4, maxVoiceoverWords: 54, maxDurationSec: 28 }`（无需 reason） |
 | 默认短版（新包） | 30–40s | 3–6  | 80–100 词  | 不声明，或 scenePlan ≤40s / ≤100 词                                                        |
 | 长版（必须说明） | 45–70s | 5–8  | 100–175 词 | `{ maxDurationSec: 60, maxVoiceoverWords: 140, reason: "…" }`                              |
 | 超 70s           | 拆集   | —    | —          | `pt1`/`pt2`，或显式 `--long-form`                                                          |
@@ -560,7 +562,7 @@ hook 之后紧随一张覆盖全部 scene 的预览表。TTS 按 batch 计费—
 
 | 题材形态                 | scenePlan                                                                                                |
 | ------------------------ | -------------------------------------------------------------------------------------------------------- |
-| 单点快讯（一句话讲得清） | `{ minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 }` → 20–28s、3–4 场               |
+| 单点快讯（一句话讲得清） | `{ minScenes: 3, maxScenes: 4, maxVoiceoverWords: 54, maxDurationSec: 28 }` → 20–28s、3–4 场               |
 | 默认短版                 | 不声明 → 3–6 场 / 100 词 / 40s                                                                           |
 | 确需长版（必须 reason）  | `{ minScenes: 5, maxScenes: 8, maxVoiceoverWords: 140, maxDurationSec: 60, reason: "…" }`，超 70s 走拆集 |
 
@@ -570,12 +572,12 @@ hook 之后紧随一张覆盖全部 scene 的预览表。TTS 按 batch 计费—
 
 | 内容形态判断 | tier | 体量 | `scenePlan` |
 | --- | --- | --- | --- |
-| **单点快讯**：一个结果 + 一个证据 + 一个 takeaway；用一句话能说清且不丢关键事实；画面通常是一段官方 demo 或一张核心图表 | `single-point` | 20–28s，3–4 场，50–70 词 | `{ minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 }` |
+| **单点快讯**：一个结果 + 一个证据 + 一个 takeaway；用一句话能说清且不丢关键事实；画面通常是一段官方 demo 或一张核心图表 | `single-point` | 20–28s，3–4 场，50–54 词 | `{ minScenes: 3, maxScenes: 4, maxVoiceoverWords: 54, maxDurationSec: 28 }` |
 | **默认短版**：有两个或以上独立信息节点（发布 + 多组基准/多项能力/价格；时间线；对比） | `standard` | 30–40s，3–6 场，≤100 词 | 不声明，或 `{ maxDurationSec: 40, maxVoiceoverWords: 100, maxScenes: 6 }` |
 | **长版**：确需 45–70s，必须说明理由 | `long` | 45–70s | `{ maxDurationSec: 60, maxVoiceoverWords: 140, reason: "…" }` |
 
-- **先假设单点，讲不下再升级**：如果一条新闻的主体就是「某模型/产品发布 + 一个核心数字/演示」，按 `single-point` 写 50–70 词、3–4 场；只有证据本身需要第二组数字、第二机制或时间线时才升 `standard`。`reason` 用一句话写清内容形态（例如「One benchmark result + one demo + one takeaway fit in a 50–70 word brief」/「Launch plus three benchmarks and a pricing beat are separate beats」）。
-- **preflight 硬门禁**：`verify-video --pre` 的 `Length tier decision` 检查对 `createdAt ≥ 2026-12-23` 的包要求 `meta.lengthDecision` 存在、`tier` 合法、`reason` 非空，且与 `scenePlan` 一致：`single-point` 必须声明 3–4 场 / ≤70 词 / ≤28s 的短档，否则 FAIL；`standard` 的 `scenePlan` 不得超过 40s/100 词/6 场；`single-point` 写成 40s 默认档会被要求二选一（改成短档，或按多节点内容改判 `standard`）。2026-12-22 及以前的包不追溯、不要求补字段。
+- **先假设单点，讲不下再升级**：如果一条新闻的主体就是「某模型/产品发布 + 一个核心数字/演示」，按 `single-point` 写 50–54 词、3–4 场；只有证据本身需要第二组数字、第二机制或时间线时才升 `standard`。`reason` 用一句话写清内容形态（例如「One benchmark result + one demo + one takeaway fit in a 50–54 word brief」/「Launch plus three benchmarks and a pricing beat are separate beats」）。
+- **preflight 硬门禁**：`verify-video --pre` 的 `Length tier decision` 检查对 `createdAt ≥ 2026-12-23` 的包要求 `meta.lengthDecision` 存在、`tier` 合法、`reason` 非空，且与 `scenePlan` 一致：`single-point` 必须声明 3–4 场 / ≤54 词 / ≤28s 的短档（`createdAt` 为 2026-12-23…25 的包仍按 ≤70 词），否则 FAIL；`standard` 的 `scenePlan` 不得超过 40s/100 词/6 场；`single-point` 写成 40s 默认档会被要求二选一（改成短档，或按多节点内容改判 `standard`）。2026-12-22 及以前的包不追溯、不要求补字段。
 
 **词密度预算（Stage 3 拦截，#252）**：行业高 WPM 靠写稿密度而非 TTS 拉速（1.2× 上限），在写稿阶段拦截比生成后重抽省远程 GPU 耗时。EN 场景自检公式：`词数 / 预估秒数`（预估秒数按该场景画面时长）。**基线预估 > 2.9 词/秒（≈175 WPM）→ 拦截并删减冗余词后再过 MRL-2**；**目标仍为 2.4-2.5 词/秒（#786 不改）**。**速度带 ≠ 密度预算**：2.9 词/秒是「写稿上限」（超过即要求删词），165 WPM 是「成片声学目标」（由停顿裁剪 + 倍率补差实现）；写稿目标**不随**声学目标一起上移——把两者同时推高会双重挤压理解资源（Rodero 2016：速度越高、可承载的信息密度必须越低），且本票没有「快则减速」支路，写密了只能越界（详见 `docs/research/speech-density-pacing-2026-10.md` 与 #786 的实测：现有文案密度下三包已落在 172-175 WPM）。理由：场景基线密度差异大（实测 127-214 WPM）时，任何静态倍率都必然把高基线场景推出上限——预算在源头抹平基线差异，残余交给 TTS 闭环。
 
@@ -858,7 +860,7 @@ node scripts/short-video/verify-video.mjs --tiktok  # 全量合规检查 = MRL-3
 
 > **Verify-retry loop**（`lib/verify-retry.mjs`）：Step 6 字幕验证失败后，自动分类失败类型并尝试对应修复。每次修复后重新验证，只接受严格减少 error 数的修复，否则回滚。`--max-retries N`（默认 2）控制重试上限。两类情况**不消耗重试预算**、一次 verify 后直接 fail-closed（#818）：分类不可重试（`unknown` / `audio-sync-skipped` / `subtitle-alignment`，各自带原因入日志），或修复根本没跑成（返回 `success:false` 或抛异常——磁盘未变，复验只会得到同一份报告）。详见 `docs/archive/spec-verify-retry-loop.md`。
 
-**MRL-3 Blockers**（verify-video.mjs 已覆盖）：视频文件有效、**时长默认 30–40s（2026-12-03 用户裁决；单点快讯短档 20–28s，2026-12-18 #1879；超过 40s 且未声明 `scenePlan` 记 WARN，长版必须带 `scenePlan.reason`）、平台上限 ≤70s（超过 70s 只 WARN 建议拆分，>600s FAIL）**、分辨率/码率/编码合规、字幕文件存在且时间轴对齐、无黑屏/空帧、**BGM 与旁白的相对电平**（成品实测，PASS 12–26 dB 低于旁白；本地混过 BGM 的成品若纯 BGM 窗读数 ≤ −50 dBFS 或比值越出 10–32 dB 则 FAIL，期望值来自 `audio/bgm-mix.json` 标记；#950）。
+**MRL-3 Blockers**（verify-video.mjs 已覆盖）：视频文件有效、**时长默认 30–40s（2026-12-03 用户裁决；单点快讯短档 20–28s，2026-12-18 #1879；超过 40s 且未声明 `scenePlan` 记 WARN，长版必须带 `scenePlan.reason`）、平台上限 ≤70s（超过 70s 只 WARN 建议拆分，>600s FAIL）、声明了 `scenePlan.maxDurationSec` 的包实测时长超过该上限即 FAIL（2026-12-26 起，`lib/duration-ceiling.mjs`）**、分辨率/码率/编码合规、字幕文件存在且时间轴对齐、无黑屏/空帧、**BGM 与旁白的相对电平**（成品实测，PASS 12–26 dB 低于旁白；本地混过 BGM 的成品若纯 BGM 窗读数 ≤ −50 dBFS 或比值越出 10–32 dB 则 FAIL，期望值来自 `audio/bgm-mix.json` 标记；#950）。
 
 **MRL-3 内容补充检查**（Agent 手动执行）：
 

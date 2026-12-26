@@ -1289,7 +1289,8 @@ export function checkScenePlanJustification(meta, opts = {}) {
  * must decide which tier the story itself calls for instead of drifting into
  * the 30–40s default by habit:
  *   - single-point: one result + one evidence + one takeaway → 20–28s short cut
- *     (3–4 scenes, ≤70 VO words, maxDurationSec 28);
+ *     (3–4 scenes, ≤54 VO words since 2026-12-26 — ≤70 for 2026-12-23…25 packs,
+ *     maxDurationSec 28);
  *   - standard: two or more independent beats (a launch plus several benchmarks,
  *     a timeline, a comparison) → 30–40s default;
  *   - long: genuinely needs 45–70s, with a reason.
@@ -1300,6 +1301,23 @@ export function checkScenePlanJustification(meta, opts = {}) {
  */
 const LENGTH_DECISION_ENFORCED_FROM = "2026-12-23";
 const LENGTH_DECISION_TIERS = ["single-point", "standard", "long"];
+// 2026-12-26: the single-point brief allowed up to 70 words for its 28s
+// ceiling. Measured takes deliver ~2.1 words/s (0.48s/word) plus breaths and
+// the tail, so 28s holds ≈54 words — mureka-v9-6 (65 words, created
+// 2026-12-23) rendered to 33.3s against its own ≤28s declaration and passed
+// `--pre`, because the word budget was the only number anybody checked. New
+// packs declare ≤54 words; packs created before 2026-12-26 keep the 70-word
+// cap so already delivered work is not retro-failed.
+const SINGLE_POINT_WORD_CAP_ENFORCED_FROM = "2026-12-26";
+const SINGLE_POINT_MAX_WORDS = 54;
+const SINGLE_POINT_MAX_WORDS_LEGACY = 70;
+
+function singlePointWordCap(meta) {
+  const createdAt = typeof meta?.createdAt === "string" ? meta.createdAt.slice(0, 10) : "";
+  return createdAt >= SINGLE_POINT_WORD_CAP_ENFORCED_FROM
+    ? SINGLE_POINT_MAX_WORDS
+    : SINGLE_POINT_MAX_WORDS_LEGACY;
+}
 
 function lengthDecisionEnforced(meta) {
   const createdAt = typeof meta?.createdAt === "string" ? meta.createdAt.slice(0, 10) : "";
@@ -1344,19 +1362,20 @@ export function checkLengthDecision(meta, opts = {}) {
     const maxWords = Number.isFinite(plan.maxVoiceoverWords) ? plan.maxVoiceoverWords : null;
     const minScenes = Number.isFinite(plan.minScenes) ? plan.minScenes : null;
     const maxScenes = Number.isFinite(plan.maxScenes) ? plan.maxScenes : null;
+    const wordCap = singlePointWordCap(meta);
     const fitsShortCut =
       maxSec !== null &&
       maxSec <= 28 &&
       maxWords !== null &&
-      maxWords <= 70 &&
+      maxWords <= wordCap &&
       maxScenes !== null &&
       maxScenes <= 4 &&
       minScenes !== null &&
       minScenes >= 3;
     if (!fitsShortCut) {
       return fail(
-        "lengthDecision.tier is single-point, but scenePlan is not the 20–28s short cut (3–4 scenes / ≤70 words / ≤28s)",
-        "Set scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 } and write the 50–70 word short script, or reclassify the tier as standard if the story has multiple beats",
+        `lengthDecision.tier is single-point, but scenePlan is not the 20–28s short cut (3–4 scenes / ≤${wordCap} words / ≤28s)`,
+        `Set scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: ${wordCap}, maxDurationSec: 28 } and write the 50–${wordCap} word short script, or reclassify the tier as standard if the story has multiple beats`,
       );
     }
     return [
@@ -1364,7 +1383,7 @@ export function checkLengthDecision(meta, opts = {}) {
         level: "pass",
         category: "Duration",
         check: "Length tier decision",
-        detail: `single-point short cut (≤28s / ≤70 words / 3–4 scenes) — ${reason}`,
+        detail: `single-point short cut (≤28s / ≤${wordCap} words / 3–4 scenes) — ${reason}`,
       },
     ];
   }

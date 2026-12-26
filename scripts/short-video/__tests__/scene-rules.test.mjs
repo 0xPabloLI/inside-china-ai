@@ -2932,6 +2932,33 @@ describe("checkLengthDecision", () => {
     expect(rows[0].detail).toContain("single-point short cut");
   });
 
+  it("caps single-point at 54 words for packs created on/after 2026-12-26", () => {
+    const rows = checkLengthDecision({
+      createdAt: "2026-12-26",
+      scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 },
+      lengthDecision: {
+        tier: "single-point",
+        reason: "One benchmark result, one demo clip, one takeaway fit in a short brief.",
+      },
+    });
+    expect(rows[0].level).toBe("fail");
+    expect(rows[0].detail).toContain("≤54 words");
+    expect(rows[0].fix).toContain("maxVoiceoverWords: 54");
+  });
+
+  it("passes a 54-word single-point plan for packs created on/after 2026-12-26", () => {
+    const rows = checkLengthDecision({
+      createdAt: "2026-12-26",
+      scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 54, maxDurationSec: 28 },
+      lengthDecision: {
+        tier: "single-point",
+        reason: "One benchmark result, one demo clip, one takeaway fit in a 50–54 word brief.",
+      },
+    });
+    expect(rows[0].level).toBe("pass");
+    expect(rows[0].detail).toContain("≤54 words");
+  });
+
   it("fails single-point when the scenePlan still allows a 40s default cut", () => {
     const rows = checkLengthDecision({
       createdAt: "2026-12-23",
