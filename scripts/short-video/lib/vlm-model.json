@@ -1,5 +1,5 @@
 {
-  "engine": "qwen3-vl-moe",
+  "engine": "minicpm",
   "engines": {
     "minicpm": {
       "modelId": "~/models/MiniCPM-o-4_5-4bit",
