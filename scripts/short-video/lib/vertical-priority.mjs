@@ -38,7 +38,7 @@ export function verticalPriorityRequired(meta) {
 }
 
 /** Packs before the policy date WARN instead of blocking re-renders. */
-export function verticalPriorityEnforced(meta) {
+function verticalPriorityEnforced(meta) {
   const createdAt = typeof meta?.createdAt === "string" ? meta.createdAt.slice(0, 10) : "";
   return !createdAt || createdAt >= VERTICAL_PRIORITY_ENFORCED_FROM;
 }
@@ -151,7 +151,7 @@ function probeShape(probe, file, type) {
  * @param {(file: string, type: "video"|"image") => ({width:number,height:number}|null)} input.probe
  * @param {boolean} [input.scanAssets=true]
  */
-export function measureVerticalCoverage({ scenes, contentDirAbs, probe, scanAssets = true }) {
+function measureVerticalCoverage({ scenes, contentDirAbs, probe, scanAssets = true }) {
   const candidates = collectCandidates({ scenes, contentDirAbs, scanAssets });
   let verticalVideos = 0;
   let verticalImages = 0;
