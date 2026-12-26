@@ -227,7 +227,7 @@ Grounded after Scene 3: [+ Doubao Work capabilities]
 | **No em-dashes**         | 不用 em/en/double dashes                                      |
 | **No AI vocabulary**     | 不用 leverage, delve, utilize 等                              |
 
-> **缩写首现写全称（2026-12-18 用户裁决）**：voiceover 与 on-screen `texts` 里的全大写缩写必须在同包先给出全称（按首字母匹配，跳过 of / and / the；`U.S.` / `N.R.T.A.` 这类点号写法也算）。US、AI、CEO、IPO 等常识缩写和月份缩写走白名单；品牌名、型号名、地名（如 `RHODE`、`KIMI`）这类不是缩写的全大写字写进 `meta.acronymExemptions`。preflight `Acronyms spelled out on first mention`（`checkAcronymFullName`）对 `createdAt >= 2026-12-18` 的新包 FAIL；旧包不追溯，`meta.acronymFullNameGate: true` 可主动启用。官方英文全称与缩写首字母不一致时（如 CNNIC → China Internet Network Information Center）写 `meta.acronymFullNames` 声明映射；声明后门禁强制全称出现，不能靠 `keyEntities` 或 `acronymExemptions` 跳过。
+> **缩写首现写全称（2026-12-18 用户裁决，2026-12-26 收紧）**：voiceover 与 on-screen `texts` 里的全大写缩写，必须在它**第一次出现的同一场或更早的场次**里给出全称（按首字母匹配，跳过 of / and / the；`U.S.` / `N.R.T.A.` 这类点号写法也算）。US、AI、CEO、IPO 等常识缩写和月份缩写走白名单；品牌名、型号名、地名（如 `RHODE`、`KIMI`）这类不是缩写的全大写字必须显式写进 `meta.acronymExemptions`，`meta.keyEntities` 和正常大小写提及不再自动豁免（此收紧从 2026-12-26 创建的包生效，12/18–12/25 的已交付包保留旧逻辑避免回退失败）。preflight `Acronyms spelled out on first mention`（`checkAcronymFullName`）对 `createdAt >= 2026-12-18` 的新包 FAIL；旧包不追溯，`meta.acronymFullNameGate: true` 可主动启用。官方英文全称与缩写首字母不一致时（如 CNNIC → China Internet Network Information Center）写 `meta.acronymFullNames` 声明映射；声明后门禁强制全称在首现场或更早出现，不能靠 `keyEntities` 或 `acronymExemptions` 跳过。
 
 > scene-rules.mjs 已强制部分规则。此处补足 scene-rules 未覆盖的写作风格。
 

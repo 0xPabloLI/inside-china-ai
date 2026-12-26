@@ -2,10 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ACRONYM_FULL_NAME_SINCE, checkAcronymFullName } from "../lib/acronym-full-name.mjs";
+import { ACRONYM_STRICT_SINCE, checkAcronymFullName } from "../lib/acronym-full-name.mjs";
 import { runAllSceneDataChecks } from "../lib/scene-rules.mjs";
 
-const NEW_PACK = { createdAt: ACRONYM_FULL_NAME_SINCE };
+const NEW_PACK = { createdAt: ACRONYM_STRICT_SINCE };
 const scene = (id, voiceover, texts = {}) => ({ id, voiceover, texts });
 const run = (scenes, meta = NEW_PACK) => checkAcronymFullName(scenes, { meta });
 const failures = (results) => results.filter((r) => r.level === "fail");
@@ -88,12 +88,36 @@ describe("acronym full-name gate", () => {
     expect(summary(results)).toContain("pass");
   });
 
-  it("accepts the full name anywhere in the pack, even a later scene", () => {
+  it("FAILS when the full name only appears after the acronym's first scene", () => {
     const results = run([
       scene(2, "NPR reported that five companies face the suit."),
       scene(5, "National Public Radio said the complaint was filed on Wednesday."),
     ]);
+    const failed = failures(results);
+    expect(failed).toHaveLength(1);
+    expect(failed[0].detail).toContain("NPR");
+    expect(failed[0].detail).toContain("scene 2 voiceover");
+  });
+
+  it("passes when the full name appears in an earlier scene", () => {
+    const results = run([
+      scene(1, "National Public Radio led the report."),
+      scene(2, "NPR reported that five companies face the suit."),
+    ]);
     expect(failures(results)).toHaveLength(0);
+  });
+
+  it("accepts an on-screen expansion in the acronym's first scene", () => {
+    const results = run([
+      scene(2, "The filing names five companies.", {
+        source: "NATIONAL PUBLIC RADIO",
+        badge: "NPR",
+      }),
+    ]);
+    const failed = failures(results);
+    // NATIONAL PUBLIC RADIO is ordinary title-case copy in ALL CAPS; the
+    // all-caps acronym badge still gets its initials matched from the scene.
+    expect(failed).toHaveLength(0);
   });
 
   it("matches expansion initials across joining words (NRTA)", () => {
@@ -152,7 +176,7 @@ describe("acronym full-name gate", () => {
     expect(failures(results)).toHaveLength(0);
   });
 
-  it("does not treat ordinary all-caps display copy or proper names as acronyms", () => {
+  it("does not treat ordinary all-caps display copy as acronyms", () => {
     const results = run(
       [
         scene(2, "Five from the US.", {
@@ -164,16 +188,51 @@ describe("acronym full-name gate", () => {
       {
         ...NEW_PACK,
         storySpine: { phenomenon: "Rhode Island, Kentucky and New Mexico filed the suit." },
+        acronymExemptions: ["RHODE"],
       },
     );
     expect(failures(results)).toHaveLength(0);
   });
 
-  it("treats keyEntities names as names, not acronyms", () => {
-    const results = run([scene(2, "The filing names five companies.", { company: "OPENAI" })], {
+  it("requires an explicit exemption for all-caps proper names instead of accepting keyEntities silently", () => {
+    const blocked = run([scene(2, "The filing names five companies.", { company: "OPENAI" })], {
       ...NEW_PACK,
       keyEntities: { companies: ["openai"] },
     });
+    expect(failures(blocked).map((r) => r.detail)).toEqual([expect.stringContaining("OPENAI")]);
+
+    const allowed = run([scene(2, "The filing names five companies.", { company: "OPENAI" })], {
+      ...NEW_PACK,
+      keyEntities: { companies: ["openai"] },
+      acronymExemptions: ["OPENAI"],
+    });
+    expect(failures(allowed)).toHaveLength(0);
+  });
+
+  it("does not let keyEntities hide an unexplained acronym such as CNNIC", () => {
+    const results = run(
+      [scene(1, "More than half of China uses generative AI. CNNIC counts 711 million users.")],
+      {
+        ...NEW_PACK,
+        keyEntities: { companies: ["cnnic"] },
+      },
+    );
+    const failed = failures(results);
+    expect(failed).toHaveLength(1);
+    expect(failed[0].detail).toContain("CNNIC");
+    expect(failed[0].fix).toContain("acronymFullNames");
+  });
+
+  it("keeps packs created 12/18–12/25 on the earlier lenient path (no retroactive failures)", () => {
+    const legacyGoverned = {
+      ...NEW_PACK,
+      createdAt: "2026-12-19",
+      keyEntities: { companies: ["openai"] },
+    };
+    const results = run(
+      [scene(2, "The filing names five companies.", { company: "OPENAI" })],
+      legacyGoverned,
+    );
     expect(failures(results)).toHaveLength(0);
   });
 
@@ -223,7 +282,10 @@ describe("acronym full-name gate", () => {
       acronymExemptions: ["CNNIC"],
       acronymFullNames: { CNNIC: "China Internet Network Information Center" },
     };
-    const missing = run([scene(1, "More than half of China uses generative AI. CNNIC counts 711 million users.")], meta);
+    const missing = run(
+      [scene(1, "More than half of China uses generative AI. CNNIC counts 711 million users.")],
+      meta,
+    );
     const failed = failures(missing);
     expect(failed).toHaveLength(1);
     expect(failed[0].detail).toContain("CNNIC");

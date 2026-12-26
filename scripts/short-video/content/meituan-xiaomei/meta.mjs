@@ -53,5 +53,5 @@ export const meta = {
     "Meituan newsroom, 2026-12-21: the new Xiaomei app is free on iOS and Android.",
   ],
   hashtags: ["#chinaai", "#ainews", "#aivideo", "#meituan"],
-  acronymExemptions: ["AI", "XIAOMEI", "IPHONE", "IOS", "APP"],
+  acronymExemptions: ["AI", "XIAOMEI", "IPHONE", "IOS", "APP", "MEITUAN"],
 };
