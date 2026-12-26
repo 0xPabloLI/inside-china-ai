@@ -46,7 +46,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 
-export const ACRONYM_FULL_NAME_SINCE = "2026-12-18";
+const ACRONYM_FULL_NAME_SINCE = "2026-12-18";
 // From this date the gate closes two silent bypasses: implicit proper-name
 // exemptions from keyEntities/prose, and expansions that appear only after the
 // acronym's first scene. Packs created 12/18–12/25 keep the earlier semantics
