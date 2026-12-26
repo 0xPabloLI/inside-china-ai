@@ -1,5 +1,30 @@
 # Changelog
 
+## [3.1.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v3.0.1...tanstack_start_ts-v3.1.0) (2026-12-26)
+
+
+### Features
+
+* **short-video:** detached production queue and default cloud TTS rule ([e359e9c](https://github.com/0xPabloLI/inside-china-ai/commit/e359e9c43af71e62a2ab36a3a6867b43b0ab59f7))
+* **short-video:** on-demand Colima, content-shape length tier, audible source audio ([ee26e0f](https://github.com/0xPabloLI/inside-china-ai/commit/ee26e0f817a1f6b5d118eedc142a9d646e3b5bd3))
+* **tts:** wait full Kaggle queue, add HF ZeroGPU fallback, drop Lightning AI ([864f850](https://github.com/0xPabloLI/inside-china-ai/commit/864f8506ef2320a0fb3f4194e85df139d1123502))
+
+
+### Bug Fixes
+
+* **deps:** update minor and patch updates ([#28](https://github.com/0xPabloLI/inside-china-ai/issues/28)) ([1f8ac9e](https://github.com/0xPabloLI/inside-china-ai/commit/1f8ac9e289dc5704ea1ea2343612610c5f1feb1c))
+* **deps:** update typescript to ^7.0.0 ([#73](https://github.com/0xPabloLI/inside-china-ai/issues/73)) ([02f9ef8](https://github.com/0xPabloLI/inside-china-ai/commit/02f9ef8b3c249b8a057b7066bfa5901b9d1915b6))
+* **searxng:** retry colima start in launchd session when agent shell lacks VM entitlement ([9f3316a](https://github.com/0xPabloLI/inside-china-ai/commit/9f3316adc762d9d4e5f699bc424dcc16ccdb3ce1))
+* **short-video:** cap single-point at 54 words and gate measured duration ([#71](https://github.com/0xPabloLI/inside-china-ai/issues/71)) ([6efe44e](https://github.com/0xPabloLI/inside-china-ai/commit/6efe44e9c092bb153bff37e0c11c4f57430015f1))
+* **short-video:** close acronym full-name gate loopholes ([94bc0b5](https://github.com/0xPabloLI/inside-china-ai/commit/94bc0b5cbb957b9dfcf55c01b9241deb8c7fd531))
+* **short-video:** close acronym full-name gate loopholes ([fa2921d](https://github.com/0xPabloLI/inside-china-ai/commit/fa2921d7c284ed8f443c331e74e5c6920f1149f3))
+* **short-video:** enforce declared official acronym expansions ([17fecc7](https://github.com/0xPabloLI/inside-china-ai/commit/17fecc7d75a74cfb9b313d9502e43ef5e807d203))
+* **short-video:** enforce declared official acronym expansions ([ff1e09d](https://github.com/0xPabloLI/inside-china-ai/commit/ff1e09ddd07dfd785e088708102af4ddfac1f007))
+* **short-video:** spell out CNNIC in cnnic-ai-adoption ([1457f67](https://github.com/0xPabloLI/inside-china-ai/commit/1457f67fc54abd687f1d07eb78670fc86b274e4b))
+* **short-video:** spell out CNNIC in cnnic-ai-adoption ([b761766](https://github.com/0xPabloLI/inside-china-ai/commit/b76176656c5628c4aec91e22dd2b00ee20a6ae55))
+* **short-video:** unexport internal ACRONYM_FULL_NAME_SINCE constant ([#29](https://github.com/0xPabloLI/inside-china-ai/issues/29)) ([878b9bc](https://github.com/0xPabloLI/inside-china-ai/commit/878b9bc0c47a05c52b34d87c98e1f3fbfe2e92d5))
+* **tts:** restore Colab proxy and Modal CLI fallback discovery ([62355b6](https://github.com/0xPabloLI/inside-china-ai/commit/62355b6f6ee9b3b1c48a3102b67c2d0184a9a817))
+
 ## [3.0.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v3.0.0...tanstack_start_ts-v3.0.1) (2026-12-20)
 
 
