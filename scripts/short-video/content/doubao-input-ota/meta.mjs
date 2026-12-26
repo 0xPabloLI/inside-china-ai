@@ -52,5 +52,5 @@ export const meta = {
     "QuantumBit, 2026-12-25: iOS adds a no-jump voice mode, the computer version keeps dictation running when switching windows or input fields, and personal vocabulary syncs across iOS, Android, HarmonyOS NEXT, macOS and Windows.",
   ],
   hashtags: ["#chinaai", "#ainews", "#aivideo", "#doubao"],
-  acronymExemptions: ["AI", "DOUBAO", "IOS", "HARMONYOS"],
+  acronymExemptions: ["AI", "DOUBAO", "IOS", "HARMONYOS", "OFFLINE"],
 };

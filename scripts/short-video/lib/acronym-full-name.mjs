@@ -12,15 +12,19 @@
  *     acronym candidate (`OpenAI` is camel-case, so it never matches);
  *   - on-screen `texts` are written in ALL CAPS by house style, so only tokens
  *     that are NOT ordinary English words (OS dictionary + light stemming)
- *     become candidates. Brand / proper names are exempted through
- *     `meta.keyEntities`, the pack's own title / storySpine / dataPoints prose
- *     (a normal-case mention there proves it is a name, not an abbreviation),
- *     `meta.acronymExemptions`, and the shared `ACRONYM_EXEMPTIONS` list.
+ *     become candidates.
+ *   - from `ACRONYM_STRICT_SINCE` (2026-12-26), proper names (brands, models,
+ *     places) are NOT exempt implicitly through `meta.keyEntities` or
+ *     normal-case prose. An all-caps proper name must be listed explicitly in
+ *     `meta.acronymExemptions`; otherwise it is treated as an unexplained
+ *     acronym until the pack gives its full name. Packs created 12/18–12/25
+ *     retain the earlier implicit-exemption path so rerenders do not fail
+ *     retroactively.
  *   - a token declared in `meta.acronymFullNames` (e.g. CNNIC → China Internet
  *     Network Information Center, whose official expansion does not match the
  *     initials) is always treated as an acronym: its declared full name must
- *     appear as a contiguous phrase in the voiceover or on-screen texts, and
- *     keyEntities / acronymExemptions cannot exempt it.
+ *     appear as a contiguous phrase in the scene where the acronym first
+ *     appears or earlier, and keyEntities / acronymExemptions cannot exempt it.
  *     With no dictionary on the machine the texts scan is skipped and the
  *     result carries a WARN row saying so (voiceover is still scanned).
  *
@@ -28,6 +32,8 @@
  * has initials spelling the acronym, skipping short joining words ("of",
  * "and", "the", ...): NRTA matches "National Radio and Television
  * Administration", COPPA matches "Children's Online Privacy Protection Act".
+ * From 2026-12-26 the expansion must appear in the acronym's first scene or an
+ * earlier scene — a full name that only shows up later is too late.
  *
  * Migration: packs created on/after ACRONYM_FULL_NAME_SINCE are governed
  * (FAIL); older packs produce no row at all so re-auditing legacy packs never
@@ -41,6 +47,11 @@
 import { existsSync, readFileSync } from "node:fs";
 
 export const ACRONYM_FULL_NAME_SINCE = "2026-12-18";
+// From this date the gate closes two silent bypasses: implicit proper-name
+// exemptions from keyEntities/prose, and expansions that appear only after the
+// acronym's first scene. Packs created 12/18–12/25 keep the earlier semantics
+// so already-delivered/rerenderable packs do not fail retroactively.
+export const ACRONYM_STRICT_SINCE = "2026-12-26";
 
 const CHECK = "Acronyms spelled out on first mention";
 
@@ -176,10 +187,6 @@ function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function lower(value) {
-  return String(value).toLowerCase();
-}
-
 /**
  * Local plain-word dictionary: an explicit SHORT_VIDEO_ACRONYM_WORDLIST wins
  * (tests use a fixture), otherwise the OS dictionary. Returns null when no
@@ -285,7 +292,7 @@ function hasExpansion(acronym, words) {
   return false;
 }
 
-/** Normal-case mentions in the pack's own prose prove a word is a name. */
+/** Legacy path only (created before ACRONYM_STRICT_SINCE): normal-case prose proves a name. */
 function properNounWords(meta) {
   const prose = [];
   if (typeof meta?.title === "string") prose.push(meta.title);
@@ -301,13 +308,15 @@ function properNounWords(meta) {
   return names;
 }
 
-/** Lowercase words from meta.keyEntities (companies, people, models). */
+/** Legacy path only (created before ACRONYM_STRICT_SINCE): lowercase keyEntities words. */
 function keyEntityWords(meta) {
   const words = new Set();
   for (const value of Object.values(meta?.keyEntities ?? {})) {
     if (!Array.isArray(value)) continue;
     for (const entity of value) {
-      for (const word of lower(entity).split(/[^a-z0-9]+/)) {
+      for (const word of String(entity)
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)) {
         if (word.length >= 2) words.add(word);
       }
     }
@@ -370,58 +379,79 @@ export function checkAcronymFullName(scenes, { meta = null } = {}) {
   if (!governed) return [];
 
   const sceneList = Array.isArray(scenes) ? scenes : [];
+  const strict = Boolean(createdAt) && createdAt >= ACRONYM_STRICT_SINCE;
   const dictionary = plainWordSet();
   const exemptions = metaExemptionSet(meta);
-  const entities = keyEntityWords(meta);
   const fullNames = declaredFullNames(meta);
-  const names = properNounWords(meta);
+  const entities = strict ? new Set() : keyEntityWords(meta);
+  const names = strict ? new Set() : properNounWords(meta);
 
-  // Every viewer-facing string, for the expansion search ("same pack").
-  const packStrings = [];
-  for (const scene of sceneList) {
-    if (typeof scene?.voiceover === "string") packStrings.push(scene.voiceover);
-    packStrings.push(...collectStrings(scene?.texts, []));
-  }
-  const packWords = packStrings.flatMap(initialsWords);
+  // Every viewer-facing string per scene, for an order-aware expansion search.
+  const sceneStrings = sceneList.map((scene) => {
+    const strings = [];
+    if (typeof scene?.voiceover === "string") strings.push(scene.voiceover);
+    strings.push(...collectStrings(scene?.texts, []));
+    return strings;
+  });
+  const allWords = sceneStrings.flat().flatMap(initialsWords);
+  const wordsThroughScene = (lastSceneIndex) =>
+    sceneStrings
+      .slice(0, Math.max(0, lastSceneIndex + 1))
+      .flat()
+      .flatMap(initialsWords);
 
-  const occurrences = new Map(); // token -> [{ sceneId, field }]
-  const record = (text, field, sceneId, fromTexts) => {
+  const occurrences = new Map(); // token -> [{ sceneIndex, sceneId, field }]
+  const record = (text, field, sceneId, sceneIndex, fromTexts) => {
     for (const token of extractAcronymTokens(text)) {
-      if (exemptToken(token, { exemptions, entities, names, fullNames, dictionary, fromTexts })) continue;
+      if (exemptToken(token, { exemptions, entities, names, fullNames, dictionary, fromTexts })) {
+        continue;
+      }
       const list = occurrences.get(token) ?? [];
-      if (!list.some((loc) => loc.sceneId === sceneId && loc.field === field)) {
-        list.push({ sceneId, field });
+      if (!list.some((loc) => loc.sceneIndex === sceneIndex && loc.field === field)) {
+        list.push({ sceneIndex, sceneId, field });
       }
       occurrences.set(token, list);
     }
   };
 
-  for (const scene of sceneList) {
-    if (typeof scene?.voiceover === "string") record(scene.voiceover, "voiceover", scene.id, false);
+  sceneList.forEach((scene, sceneIndex) => {
+    if (typeof scene?.voiceover === "string") {
+      record(scene.voiceover, "voiceover", scene.id, sceneIndex, false);
+    }
     // The texts scan needs a plain-word dictionary to tell house-style ALL CAPS
     // from real acronyms; without one, skip texts instead of flagging every word.
     if (dictionary) {
       if (isPlainObject(scene?.texts)) {
         for (const [key, value] of Object.entries(scene.texts)) {
           for (const string of collectStrings(value, [])) {
-            record(string, `texts.${key}`, scene.id, true);
+            record(string, `texts.${key}`, scene.id, sceneIndex, true);
           }
         }
       } else {
         for (const string of collectStrings(scene?.texts, [])) {
-          record(string, "texts", scene.id, true);
+          record(string, "texts", scene.id, sceneIndex, true);
         }
       }
     }
-  }
+  });
 
   const unexplained = [];
   for (const [token, locations] of occurrences) {
-    if (hasExpansion(token, packWords)) continue;
+    const first = locations.reduce(
+      (earliest, loc) => (loc.sceneIndex < earliest.sceneIndex ? loc : earliest),
+      locations[0],
+    );
+    const wordsForExpansion = strict ? wordsThroughScene(first.sceneIndex) : allWords;
+    if (hasExpansion(token, wordsForExpansion)) continue;
     const declared = fullNames.get(token);
-    if (declared?.some((expansion) => containsWordRun(packWords, initialsWords(expansion)))) continue;
+    if (
+      declared?.some((expansion) => containsWordRun(wordsForExpansion, initialsWords(expansion)))
+    ) {
+      continue;
+    }
     unexplained.push({
       token,
+      firstWhere: `scene ${first.sceneId} ${first.field}`,
       where: locations.map((loc) => `scene ${loc.sceneId} ${loc.field}`).join(", "),
       declared,
     });
@@ -455,27 +485,32 @@ export function checkAcronymFullName(scenes, { meta = null } = {}) {
       detail:
         occurrences.size === 0
           ? `no all-caps acronyms in ${dictionary ? "voiceover or on-screen text" : "voiceover"}${suffix}`
-          : `${occurrences.size} acronym(s) in ${scope}; every one has its full name in the pack${suffix}`,
+          : `${occurrences.size} acronym(s) in ${scope}; every one has its full name by first mention${suffix}`,
     });
     return rows;
   }
 
-  for (const { token, where, declared } of unexplained) {
-    const declaredLabel = declared?.length
-      ? ` ("${declared.join('" / "')}")`
-      : "";
+  for (const { token, firstWhere, where, declared } of unexplained) {
+    const declaredLabel = declared?.length ? ` ("${declared.join('" / "')}")` : "";
     const fix = declared?.length
-      ? `Spell out "${declared[0]}" in the voiceover or on-screen text at or before first mention ` +
+      ? `Spell out "${declared[0]}" in ${firstWhere} or an earlier scene ` +
         `(meta.acronymFullNames declares this official expansion), or remove the token from ` +
         "meta.acronymFullNames if it is a brand or proper name rather than an abbreviation."
-      : `Spell it out at or before first mention, e.g. "Full Name, ${token}" in the voiceover ` +
-        `(or "Full Name (${token})"), or add "${token}" to meta.acronymExemptions if it is a brand ` +
-        "or proper name rather than an abbreviation.";
+      : `Spell it out in ${firstWhere} or an earlier scene, e.g. "Full Name (${token})" in the ` +
+        `voiceover or on-screen text. If the official name's initials do not spell ${token}, ` +
+        `declare { ${token}: "Official Full Name" } in meta.acronymFullNames. If ${token} is a ` +
+        `brand, model, place, or other proper name rather than an abbreviation, add it to ` +
+        "meta.acronymExemptions — keyEntities alone does not exempt it.";
+    const detail = strict
+      ? `"${token}" first appears in ${firstWhere}, but its full name${declaredLabel} ` +
+        `does not appear in that scene or an earlier one (also seen in: ${where}).`
+      : `"${token}" appears in ${where} but its full name${declaredLabel} never appears in the ` +
+        "pack's voiceover or on-screen text.";
     rows.push({
       level: "fail",
       category: "Content",
       check: `${CHECK} — ${token}`,
-      detail: `"${token}" appears in ${where} but its full name${declaredLabel} never appears in the pack's voiceover or on-screen text.`,
+      detail,
       fix,
     });
   }
@@ -493,6 +528,5 @@ function exemptToken(token, { exemptions, entities, names, fullNames, dictionary
   if (entities.has(lowerToken)) return true;
   if (names.has(lowerToken)) return true;
   if (fromTexts && isPlainEnglishWord(token, dictionary)) return true;
-  // plural of a keyEntities / proper name (e.g. "ANTHROPICS"? unlikely) — not needed
   return false;
 }
