@@ -11,16 +11,16 @@
   },
   "dependencies": {
     "@mediabunny/prores": "1.66.8",
-    "@remotion/cli": "4.0.549",
-    "@remotion/effects": "4.0.549",
-    "@remotion/layout-utils": "4.0.549",
-    "@remotion/media": "4.0.549",
-    "@remotion/renderer": "4.0.549",
-    "@remotion/rough-notation": "4.0.549",
-    "@remotion/transitions": "4.0.549",
+    "@remotion/cli": "4.0.551",
+    "@remotion/effects": "4.0.551",
+    "@remotion/layout-utils": "4.0.551",
+    "@remotion/media": "4.0.551",
+    "@remotion/renderer": "4.0.551",
+    "@remotion/rough-notation": "4.0.551",
+    "@remotion/transitions": "4.0.551",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "remotion": "4.0.549"
+    "remotion": "4.0.551"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
@@ -28,7 +28,7 @@
   },
   "overrides": {
     "cross-spawn": "7.1.2",
-    "ws": "8.23.2",
+    "ws": "8.23.4",
     "zod": "^4.6.6"
   }
 }
