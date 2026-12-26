@@ -545,11 +545,11 @@ hook 之后紧随一张覆盖全部 scene 的预览表。TTS 按 batch 计费—
 
 **默认短版（2026-12-03 用户裁决，覆盖 #263 的「不设档位」）**：新包默认按 **30–40 秒**做。全片时长仍由每个场景的 TTS 实测音频累加（`lib/timeline.mjs`），但**默认目标是短版**：写作门 `checkVoiceoverWordCount` 全片 VO 合计 **>100 词默认 FAIL**（100 = 40s × 2.5 wps），场次默认 **3–6 场**。`meta.scenePlan` 声明超出默认的 `maxDurationSec` / `maxVoiceoverWords` 时，**必须再写一句 `scenePlan.reason`**（这条故事为什么需要 >40s），否则 `checkScenePlanJustification` 直接 FAIL，`--long-form` 降级为 WARN——长版不是禁止，而是必须显式选择并留下理由。
 
-**单点快讯短档（2026-12-18 用户裁决，#1879；2026-12-26 词数上限 70→54）**：一句话讲得清的单点快讯（一个结果 + 一个证据 + 一个 takeaway）允许 **20–28 秒**：声明 `scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 54, maxDurationSec: 28 }`，3–4 场、50–54 词（依据：`docs/research/short-form-video-length-tiers-2026-12.md`；实测口播约 2.1 词/秒 + 气口与片尾 ≈2s，28s 装得下约 54 词，65 词实测撑到 33.3s）。`createdAt` 为 2026-12-23…25 的包沿用 70 词上限，不追溯。没有时长下限（`verify-video --tiktok` 只查 70s 上限）——短档存在的意义是别把单点新闻撑到 40s，而不是把长故事硬压短；需要第二组数字、对比或时间线时留在默认 30–40s。
+**单点快讯短档（2026-12-18 用户裁决，#1879；2026-12-26 词数上限 70→54）**：一句话讲得清的单点快讯（一个结果 + 一个证据 + 一个 takeaway）允许 **20–28 秒**：声明 `scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 54, maxDurationSec: 28 }`，3–4 场、50–54 词（依据：`docs/research/short-form-video-length-tiers-2026-12.md`；实测口播约 2.1 词/秒 + 气口与片尾 ≈2s，28s 装得下约 54 词，65 词实测撑到 33.3s）。`createdAt` 为 2026-12-23…25 的包沿用 70 词上限，不追溯。没有时长下限（`verify-video --tiktok` 只查上限：平台 70s + 已声明的 `scenePlan.maxDurationSec` 实测门禁，见下）——短档存在的意义是别把单点新闻撑到 40s，而不是把长故事硬压短；需要第二组数字、对比或时间线时留在默认 30–40s。
 
 平台上限不变：`verify-video --tiktok` ≤70s PASS / 70–600s WARN 建议拆集 / >600s FAIL（TikTok 10 分钟上传限）。超过 40s 且没有声明 `scenePlan` 的成片，会在 Duration 里多一条 WARN。2026-12-03 之前创建的包沿用 175 词 / 3–10 场旧口径，不被追溯。
 
-**实测时长硬门禁（2026-12-26）**：声明了 `scenePlan.maxDurationSec` 的包（`createdAt ≥ 2026-12-26`）在 `verify-video --tiktok` 里会把成片**实测时长**与它比较，超过即 FAIL `Declared scenePlan ceiling (≤Ns)`（实现：`lib/duration-ceiling.mjs`，修复建议是删场/收紧文案，或带 reason 重新声明上限）。此前 `--pre` 只看声明数字与词数、从不看实测：mureka-v9-6（65 词、声明 ≤28s）实测 33.3s 仍 PASS。更早的包不追溯。
+**实测时长硬门禁（2026-12-26）**：声明了 `scenePlan.maxDurationSec` 的包（`createdAt ≥ 2026-12-26`）在 `verify-video --tiktok` 里会把成片**实测时长**与它比较，超过即 FAIL `Declared scenePlan ceiling (≤Ns)`（实现：`lib/duration-ceiling.mjs`，修复建议是删场/收紧文案，或带 reason 重新声明上限）。此前 `--pre` 只看声明数字与词数、从不看实测：mureka-v9-6（65 词、声明 ≤28s）实测 33.3s 仍 PASS。更早的包不追溯。缺 `createdAt` 的未标注包按在范围内处理（fail-closed，与 caption 可读性同惯例）；对照地，`checkLengthDecision`（`lib/scene-rules.mjs`）对无 `createdAt` 的包整段跳过（沿用 70 词旧上限），所以未标注的单点包能过 `--pre` 的词数门禁、却在成片后被实测门禁 FAIL。
 
 | 版本             | 体量   | 场次 | VO         | 声明                                                                                       |
 | ---------------- | ------ | ---- | ---------- | ------------------------------------------------------------------------------------------ |

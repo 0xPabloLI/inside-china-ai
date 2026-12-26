@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import {
   DURATION_CEILING,
@@ -71,5 +72,33 @@ describe("checkDeclaredDurationCeiling", () => {
   it("returns null when the measured duration is unusable", () => {
     expect(checkDeclaredDurationCeiling(singlePoint("2026-12-26"), NaN)).toBeNull();
     expect(checkDeclaredDurationCeiling(singlePoint("2026-12-26"), undefined)).toBeNull();
+  });
+});
+
+describe("verify-video post-render wiring", () => {
+  // Droid review on #71: a lib-level test alone stays green if a merge drops
+  // the call site (same failure mode as the Feishu seam pinned in
+  // notify-caption.test.mjs). Pin the call site inside the post-render block.
+  const source = readFileSync(new URL("../verify-video.mjs", import.meta.url), "utf8");
+
+  it("calls checkDeclaredDurationCeiling(meta, duration) in the post-render Duration block", () => {
+    const postRenderIdx = source.indexOf("if (!preMode) {");
+    const callIdx = source.indexOf("checkDeclaredDurationCeiling(meta, duration)");
+    expect(postRenderIdx).toBeGreaterThan(-1);
+    expect(callIdx).toBeGreaterThan(postRenderIdx);
+    expect(source.indexOf("YouTube Shorts duration")).toBeLessThan(callIdx);
+    expect(source.indexOf('pass("Specs", "Frame rate (23-60fps)"')).toBeGreaterThan(callIdx);
+  });
+
+  it("routes the row through fail() on fail and pass() on pass", () => {
+    const callIdx = source.indexOf("checkDeclaredDurationCeiling(meta, duration)");
+    const block = source.slice(callIdx, callIdx + 600);
+    expect(block).toContain('declaredCeilingRow.level === "fail"');
+    const failIdx = block.indexOf("fail(");
+    const passIdx = block.indexOf("pass(");
+    expect(failIdx).toBeGreaterThan(-1);
+    expect(passIdx).toBeGreaterThan(failIdx);
+    expect(block.slice(failIdx, failIdx + 200)).toContain("declaredCeilingRow.category");
+    expect(block.slice(failIdx, failIdx + 200)).toContain("declaredCeilingRow.fix");
   });
 });
