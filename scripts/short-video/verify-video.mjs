@@ -29,6 +29,7 @@ import { execFileSync } from "child_process";
 import { FFPROBE_BIN } from "./lib/ffmpeg-bins.mjs";
 import { evaluateNearBlackCut, measureNearBlackCut } from "./lib/near-black.mjs";
 import { runAllSceneDataChecks, usesShortFormDefault } from "./lib/scene-rules.mjs";
+import { checkDeclaredDurationCeiling } from "./lib/duration-ceiling.mjs";
 import {
   auditCaptionReadability,
   shouldEnforceCaptionReadability,
@@ -363,6 +364,23 @@ if (!preMode) {
         `${duration.toFixed(1)}s > 180s`,
         "Cut scenes to reduce duration",
       );
+    }
+  }
+
+  // 2026-12-26: a declared scenePlan.maxDurationSec is a ceiling the rendered
+  // cut must actually meet — nothing until now compared the measured mp4 with
+  // the declaration (mureka-v9-6: 65 words, declared ≤28s, rendered 33.3s, PASS).
+  const declaredCeilingRow = checkDeclaredDurationCeiling(meta, duration);
+  if (declaredCeilingRow) {
+    if (declaredCeilingRow.level === "fail") {
+      fail(
+        declaredCeilingRow.category,
+        declaredCeilingRow.check,
+        declaredCeilingRow.detail,
+        declaredCeilingRow.fix,
+      );
+    } else {
+      pass(declaredCeilingRow.category, declaredCeilingRow.check, declaredCeilingRow.detail);
     }
   }
 

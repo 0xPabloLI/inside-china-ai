@@ -57,7 +57,7 @@ Agent 在 Content Pipeline 的 Stage 3 中写或改 scene-data 时按此文档�
 
 > 时间列按 60s 片长给出参考比例；实际时长默认按 30–40s 短版缩放（用户裁决 2026-12-03），不填充到 60 秒；45–70s 的长版必须在 `meta.scenePlan` 写 `maxDurationSec` + `reason`，超过 70 秒拆集。S 段的 0-5s 是 **VO 目标带**——实测 VO 可在 4.1–6.6s（成片 clip 另加 0.5s 录制缓冲）；T 段起点跟着 hook VO 结束走，不按表内秒数硬切。
 >
-> **单点快讯短档（2026-12-18，#1879）**：只讲一个结果 + 一个证据 + 一个 takeaway 的新闻，走 **20–28s / 3–4 场 / 50–70 词**（`scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 70, maxDurationSec: 28 }`）。这一档只保留 **S（hook）→ A/R（1–2 个事实场）→ T-Tell（CTA）**；不单设 Tease 或 Pattern Interrupt 场。S.T.A.R.T. 五段在这档里是角色标签，不要求五段各占一场。
+> **单点快讯短档（2026-12-18，#1879；2026-12-26 词数上限 70→54）**：只讲一个结果 + 一个证据 + 一个 takeaway 的新闻，走 **20–28s / 3–4 场 / 50–54 词**（`scenePlan: { minScenes: 3, maxScenes: 4, maxVoiceoverWords: 54, maxDurationSec: 28 }`）。实测口播约 2.1 词/秒，28s 装得下约 54 词；成片实测超过声明上限会被 `verify-video --tiktok` 直接 FAIL（2026-12-26 起）。这一档只保留 **S（hook）→ A/R（1–2 个事实场）→ T-Tell（CTA）**；不单设 Tease 或 Pattern Interrupt 场。S.T.A.R.T. 五段在这档里是角色标签，不要求五段各占一场。
 
 ### AI Outline 消费映射表
 
