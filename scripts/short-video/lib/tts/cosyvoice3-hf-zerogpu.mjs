@@ -102,13 +102,15 @@ async function isAvailable(deps = {}) {
 
 /**
  * Create the Hugging Face ZeroGPU CosyVoice3 adapter.
- * @param {object} [deps] - test seam (pythonBin / available)
+ * @param {object} [deps] - test seam (pythonBin / available / refText)
  * @returns {Promise<TTSEngine|null>}
  */
 export async function createCosyVoice3HFZeroGPUEngine(deps = {}) {
   if (!(await isAvailable(deps))) return null;
 
-  const promptText = extractFirstPromptSentence(readFileSync(CV3_REF_TEXT, "utf-8"));
+  // `deps.refText` lets tests skip the local, untracked voice-samples transcript file.
+  const refText = deps.refText ?? readFileSync(CV3_REF_TEXT, "utf-8");
+  const promptText = extractFirstPromptSentence(refText);
   if (!promptText || promptText.length > MAX_TEXT_CHARS) {
     throw new Error(
       `HF ZeroGPU prompt text is empty or exceeds ${MAX_TEXT_CHARS} characters (${promptText.length})`,

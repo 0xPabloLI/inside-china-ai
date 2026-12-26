@@ -1,6 +1,8 @@
-# Issue Tracker: GitHub Issues
+# Issue Tracker: GitHub Issues（已迁移至 Linear — 历史文档）
 
-Issues are tracked in **GitHub Issues** on this repo using the `gh` CLI.
+> **2026-12-27：GitHub Issues 已迁移至 Linear。** 51 条 open issue 已导入 Linear team `inside-china-ai`（key `ICA`，`ICA-1`…`ICA-51`）；GitHub 侧全部关闭并留 `Migrated to Linear: ICA-N` 评论，仓库 Issues 开关已关闭。**本文档以下内容为 GitHub Issues 时代的历史规范，未改写之前不适用于 Linear。**
+
+Legacy (below): issues were tracked in **GitHub Issues** on this repo using the `gh` CLI.
 
 **Terminology**: this document uses _issue_ exclusively for a GitHub Issue (a tracker entry). _Ticket_ is reserved for the implementation tickets that `to-tickets` splits from a Spec in the S2 flow — the single definition source is `docs/DOCS-INDEX.md` §Spec/Ticket/Review Lifecycle. The two are not synonyms.
 

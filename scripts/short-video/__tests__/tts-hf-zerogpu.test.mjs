@@ -18,7 +18,11 @@ describe("HF ZeroGPU CosyVoice3 adapter", () => {
   });
 
   it("exposes a zero-shot engine without the custom instruct hook", async () => {
-    const engine = await createCosyVoice3HFZeroGPUEngine({ available: true });
+    const engine = await createCosyVoice3HFZeroGPUEngine({
+      available: true,
+      refText:
+        "In May 2026, DeepSeek founder Liang Wenfeng held a closed-door meeting with the company's investors. He gave a lengthy presentation followed by an extended Q&A session.",
+    });
     expect(engine?.name).toBe("cosyvoice3-hf-zerogpu");
     expect(engine?.instructForScene).toBeUndefined();
     expect(engine?.info).toMatch(/zero-shot 7\.6s clip/);
