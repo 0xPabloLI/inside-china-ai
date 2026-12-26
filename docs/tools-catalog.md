@@ -198,7 +198,7 @@
 - **做什么**：把微信公众号文章转成 RSS。当前实例通过微信读书会话采集，公众号以 `MP_WXS_<biz>` 为 feed id；本仓库的 `wechat_dongchabeating_rss` 源读取 `http://127.0.0.1:8001/feed/MP_WXS_3921736177.xml`。
 - **为什么对本项目有用**：动察Beating 没有公开 feed；这是把它从 Google 转载搜索（滞后、易漏）换成结构化 RSS 的唯一直连路径。12 个 `wechat2rss_*` 公开 feed 仍是主轨，本实例只补这一个账号。
 - **部署**：本机 Docker 容器 `wechat-rss`，端口 `127.0.0.1:8001`，数据目录 `~/wechat-rss/data`（SQLite `db.db` + 微信读书会话 `wx.lic`）。UI 登录凭据在容器环境变量 `USERNAME`/`PASSWORD`；**不要把凭据写入仓库或日志**。
-- **维护**：唯一必须人工的步骤是微信读书扫码续期（手机确认）。会话失效时 UI 要求重新扫码；扫码后跑 `POST /api/v1/wx/weread/collect` 拉最新一篇。其余由 source-health 的零结果/失败 streak 触发告警。
+- **维护**：会话失效续期走可见 Chrome 的「微信登录」，不需要让用户手机扫码。先在宿主机运行 `cd ~/wechat-rss/refresh && ./.venv/bin/python refresh_weread.py`（不带 `--headless`）；在弹出的登录页点击「微信登录」，本机微信已登录时会逐步加载出账号/确认入口，直接点击完成登录即可（Agent 自己操作窗口，不要停下来等用户扫码）。脚本会自动验证并把新 Cookie 写回 `~/wechat-rss/data/wx.lic`；登录后跑 `POST /api/v1/wx/weread/collect` 拉最新一篇。每日 06:00 的 `com.pabloli.weread-cookie-refresh` 只做无头续期，遇 `-2012` 按上述可见窗口流程恢复；Mac 重启后若 8001 无监听，先 `colima start` 拉起 `wechat-rss` 容器。其余由 source-health 的零结果/失败 streak 触发告警。
 - **自动更新**：定时任务对 `MP_WXS_*` feed 会自动切到 `weread_mp` 采集器（`jobs/mps.py`），无需改 `gather.model`；但当前实例还没有建 cron 任务，所以 feed 只在手动 collect 后更新。建议在 UI 建一条 1–2h 的定时任务。
 - **边界**：只读路径；不注入微信客户端、不发消息。微信读书模式只返回**最新一篇**，不提供历史文章；feed 的 `pubDate` 是采集时间，不是原文发布时间。轮询保持低频（1–2 小时一次足够），日请求量上限 <200。
 - **何时用**：`wechat_dongchabeating_rss` 源自动读取；人工验证用 `curl http://127.0.0.1:8001/feed/MP_WXS_3921736177.xml`。
