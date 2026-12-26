@@ -14,7 +14,7 @@
  * Exit codes: 0 answer produced (including needs_discovery / no_usable_clip),
  * 1 coverage requirement failed, 2 bad usage.
  */
-import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -28,6 +28,7 @@ import { DEFAULT_POOL_TTL_DAYS, emptyPool, savePool } from "./lib/vertical-pool.
 import { loadTextPolicy } from "./lib/vertical-text-audit.mjs";
 import { buildTakeoverPlan } from "./lib/vertical-session.mjs";
 import { loadPlatformConfig } from "./lib/vertical-platforms.mjs";
+import { readVerticalGap, verticalPriorityRequired } from "./lib/vertical-priority.mjs";
 import { DEFAULT_REGISTRY_URL, loadRegistry } from "./lib/vertical-sources.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -193,8 +194,8 @@ export async function coverageFor({ content, rootDir, out = console.log, probe =
   const module = await import(`${pathToFileURL(scenePath).href}?t=${Date.now()}`);
   const scenes = Array.isArray(module.scenes) ? module.scenes : [];
   const metadata = module.metadata ?? {};
-  const gapPath = join(contentDir, "vertical-gap.json");
-  const acceptedGap = existsSync(gapPath) ? JSON.parse(readFileSync(gapPath, "utf8")) : null;
+  const gap = readVerticalGap(contentDir);
+  const acceptedGap = gap.accepted ? gap.gap : null;
 
   const scenesWith = [];
   let verticalVideos = 0;
@@ -225,13 +226,14 @@ export async function coverageFor({ content, rootDir, out = console.log, probe =
     });
   }
 
-  const required = Number(metadata.videoFit) >= 4 || metadata.format === "demo-led";
+  const required = verticalPriorityRequired(metadata);
   const satisfied = verticalVideos >= 1 && verticalImages >= 3;
   const result = {
     content,
     required,
     satisfied,
     accepted_gap: acceptedGap,
+    gap_problems: gap.problems,
     verticalVideos,
     verticalImages,
     totalVideos,

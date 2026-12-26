@@ -2,11 +2,11 @@
  * #1560 — evidence source audio belongs to the content defaults, not to the
  * author's memory.
  *
- * 2026-12-19 user ruling, refreshed 2026-12-22: an evidence clip's own sound
- * is a background bed, not a 0–3s showcase and not a blanket mute. A
- * source-mode clip keeps its track for the whole scene at 40% gain (≈ −8 dB),
- * ducked to 0.65 while narration is present (≈ 0.26 / −12 dB combined); scenes
- * without narration stay at 40%. The earlier 0.25/0.5 default (0.125 combined)
+ * 2026-12-19 user ruling, refreshed 2026-12-22 and raised 2026-12-27: an
+ * evidence clip's own sound is a background bed, not a 0–3s showcase and not a
+ * blanket mute. A source-mode clip keeps its track for the whole scene at 50%
+ * gain (≈ −6 dB), ducked to 0.7 while narration is present (≈ 0.35 / −9 dB
+ * combined); scenes without narration stay at 50%. The earlier 0.25/0.5 default (0.125 combined)
  * and the 0.15 "speech or lyrics" advice went inaudible once the source track
  * was already quiet, so packs created on/after 2026-12-23 FAIL preflight when
  * the effective gain is below 0.2 unless the mute is a reviewed
@@ -38,14 +38,14 @@ import { probeMedia as realProbeMedia } from "./media-probe.mjs";
 /** The only two decisions an evidence video may declare. */
 export const EVIDENCE_AUDIO_MODES = ["source", "silent-by-design"];
 
-/** Default whole-scene source gain: 40% ≈ −8 dB below the clip's own level. */
-export const DEFAULT_SOURCE_VOLUME = 0.4;
+/** Default whole-scene source gain: 50% ≈ −6 dB below the clip's own level. */
+export const DEFAULT_SOURCE_VOLUME = 0.5;
 
 /** Fade length used when an authored audio window is present. */
 export const DEFAULT_SOURCE_AUDIO_FADE_SEC = 0.3;
 
-/** Narration duck multiplier: 0.65 × 0.4 = 0.26 (≈ −12 dB) while TTS speaks. */
-export const DEFAULT_DUCK_LEVEL = 0.65;
+/** Narration duck multiplier: 0.7 × 0.5 = 0.35 (≈ −9 dB) while TTS speaks. */
+export const DEFAULT_DUCK_LEVEL = 0.7;
 
 /** Packs created on/after this date fail preflight when a real track is muted. */
 export const EVIDENCE_AUDIO_ENFORCED_FROM = "2026-12-20";

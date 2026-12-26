@@ -699,6 +699,41 @@ if (scenesWithMedia.length > 0) {
   }
 }
 
+// ─── Vertical priority gate (shared: pre-render + post-render, 2026-12-27) ───
+// Video-led packs need native vertical media or a complete approved gap.
+// Pre-render scans assets/ (authored scene media is still null); post-render
+// checks only media bound to resolved scenes so an unused vertical clip cannot
+// pass a horizontal cut.
+{
+  const { checkVerticalPriority } = await import("./lib/vertical-priority.mjs");
+  const report = checkVerticalPriority({
+    scenes,
+    meta,
+    contentDirAbs: CONTENT_DIR_ABS,
+    scanAssets: preMode,
+    probe: (file, type) => {
+      if (type === "image") {
+        const p = probeImageDimensions(file);
+        return p ? { width: p.width, height: p.height } : null;
+      }
+      const p = probeMedia(file);
+      if (!p) return null;
+      return isQuarterTurn(p.rotation || 0)
+        ? { width: p.height, height: p.width }
+        : { width: p.width, height: p.height };
+    },
+  });
+  if (report.applies) {
+    console.log("\n📱 Vertical Priority");
+    console.log("─".repeat(50));
+    for (const row of report.rows) {
+      if (row.level === "pass") pass("Vertical", row.check, row.detail);
+      else if (row.level === "warn") warn("Vertical", row.check, row.detail, row.fix);
+      else fail("Vertical", row.check, row.detail, row.fix);
+    }
+  }
+}
+
 // ─── Official channel sweep (shared: pre-render + post-render) ───
 // A stills-only pack has to prove it looked where official motion lives —
 // vendor site, official YouTube, official Chinese social, press kit — before
