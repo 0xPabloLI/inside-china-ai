@@ -162,21 +162,17 @@ describe("tts-only --run", () => {
           generate: async () => {
             throw new Error("kaggle queue timeout");
           },
+          // Pin the clock: the run id embeds the UTC day and a wall-clock read
+          // made the assertion flaky in any local timezone (and across UTC
+          // midnight). Same pattern as the sibling run above.
+          now: new Date("2026-11-26T03:00:00Z"),
           onRunCreated: (id) => {
             allocated = id;
           },
         }),
       ).rejects.toThrow("kaggle queue timeout");
 
-      // The run id carries the UTC calendar day (`r-<UTC timestamp>-<hex>`, see
-      // run-history.mjs generateRunId). Deriving the day from local clock fields
-      // made this suite red whenever the local date differs from UTC (e.g. UTC+7
-      // between 00:00 and 07:00); use UTC fields to match the allocator contract.
-      const utcDay = (() => {
-        const d = new Date();
-        return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}`;
-      })();
-      expect(allocated).toMatch(new RegExp(`^r-${utcDay}T`));
+      expect(allocated).toMatch(/^r-20261126T/);
       markTtsRunFailed({ root, pipelineId: PIPELINE_ID, runId: allocated, code: 1 });
       const entry = readManifest(root, PIPELINE_ID).runs.find((run) => run.runId === allocated);
       expect(entry.status).toBe(RUN_STATUS.FAILED);
