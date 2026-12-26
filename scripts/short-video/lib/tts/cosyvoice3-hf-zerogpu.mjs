@@ -108,8 +108,9 @@ async function isAvailable(deps = {}) {
 export async function createCosyVoice3HFZeroGPUEngine(deps = {}) {
   if (!(await isAvailable(deps))) return null;
 
-  // `deps.refText` lets tests run without the local (`voice-samples/` is untracked) transcript file.
-  const promptText = extractFirstPromptSentence(deps.refText ?? readFileSync(CV3_REF_TEXT, "utf-8"));
+  // `deps.refText` lets tests skip the local, untracked voice-samples transcript file.
+  const refText = deps.refText ?? readFileSync(CV3_REF_TEXT, "utf-8");
+  const promptText = extractFirstPromptSentence(refText);
   if (!promptText || promptText.length > MAX_TEXT_CHARS) {
     throw new Error(
       `HF ZeroGPU prompt text is empty or exceeds ${MAX_TEXT_CHARS} characters (${promptText.length})`,
