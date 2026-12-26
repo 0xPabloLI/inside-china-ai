@@ -92,11 +92,35 @@ describe("vertical coverage", () => {
     try {
       writeFileSync(
         join(fixture.dir, "vertical-gap.json"),
-        JSON.stringify({ reason: "no official vertical source", acceptedBy: "Pablo" }),
+        JSON.stringify({
+          status: "accepted-gap",
+          reason: "no official vertical source",
+          acceptedBy: "Pablo",
+          searched: ["https://x.com/example/status/1"],
+        }),
       );
       const { code, result } = await run(fixture);
       expect(code).toBe(0);
       expect(result.accepted_gap).toMatchObject({ acceptedBy: "Pablo" });
+    } finally {
+      rmSync(fixture.rootDir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects a vertical-gap.json that only states a reason", async () => {
+    const fixture = packageWith({
+      metadata: { videoFit: 4 },
+      media: [{ type: "video", name: "h1.mp4" }],
+    });
+    try {
+      writeFileSync(
+        join(fixture.dir, "vertical-gap.json"),
+        JSON.stringify({ reason: "no official vertical source", acceptedBy: "Pablo" }),
+      );
+      const { code, result } = await run(fixture);
+      expect(code).toBe(1);
+      expect(result.accepted_gap).toBeNull();
+      expect(result.gap_problems.join(" ")).toContain("searched");
     } finally {
       rmSync(fixture.rootDir, { recursive: true, force: true });
     }

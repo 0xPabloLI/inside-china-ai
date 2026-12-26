@@ -74,7 +74,7 @@ export interface MediaField {
   cropFocus?: { x: number; y: number }; // default undefined → falls back to `focus` enum
   source?: string;
   animation?: "fade" | "ken-burns" | "slide" | "zoom" | "none";
-  volume?: number; // 0-1, generic default 0.08 (≈ -22dB); evidence videos default to 0.25 via evidence-audio.mjs. Video only; images have no audio.
+  volume?: number; // 0-1, generic default 0.08 (≈ -22dB); evidence videos default to 0.5 via evidence-audio.mjs. Video only; images have no audio.
   /**
    * #1525: scene-relative audio window, seconds. `audioIn` starts the source
    * sound at that scene time; `audioOut` stops it. Both default to the scene
@@ -98,8 +98,9 @@ export interface MediaField {
   /**
    * #1560, default updated 2026-12-19: evidence source-audio decision.
    * `"source"` (the default for an evidence video) keeps the clip's own track
-   * as a quiet whole-scene background bed — 25% level, ducked to 0.5 under
-   * narration — unless the author declares a positive volume or a window.
+   * as a whole-scene background bed — 50% level, ducked to 0.7 under
+   * narration (effective 0.35) — unless the author declares a positive volume
+   * or a window.
    * `"silent-by-design"` is the explicit mute; it forbids a window and a
    * positive gain. Preflight FAILS a pack created on/after 2026-12-20 when
    * the source has a real track (legacy packs WARN; reviewed exceptions go in

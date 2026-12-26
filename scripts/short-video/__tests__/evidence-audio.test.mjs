@@ -1,9 +1,9 @@
 /**
  * Evidence source audio defaults — 2026-12-19 user ruling, 2026-12-22 update:
  * keep the clip's own sound as a whole-scene background bed under the
- * narration. A source-mode clip gets volume 0.4 (≈ −8 dB) for the whole scene,
- * ducked to 0.65 under narration (≈ 0.26 / −12 dB combined); scenes without
- * narration stay at 0.4. Packs created on/after 2026-12-23 fail preflight when
+ * narration. A source-mode clip gets volume 0.5 (≈ −6 dB) for the whole scene,
+ * ducked to 0.7 under narration (≈ 0.35 / −9 dB combined); scenes without
+ * narration stay at 0.5. Packs created on/after 2026-12-23 fail preflight when
  * the effective gain is below 0.2 (inaudible).
  *
  *   - a declared default (`audioMode: "source"`) materialises that low
@@ -70,10 +70,10 @@ describe("evidence audio policy (#1560)", () => {
 });
 
 describe("evidence audio defaults — quiet background bed (2026-12-19)", () => {
-  it("pins the default levels: 40% whole-scene level, ducked to 65% under narration", () => {
-    expect(DEFAULT_SOURCE_VOLUME).toBe(0.4);
-    expect(DEFAULT_DUCK_LEVEL).toBe(0.65);
-    expect(effectiveSourceGain({})).toBeCloseTo(0.26, 2);
+  it("pins the default levels: 50% whole-scene level, ducked to 70% under narration", () => {
+    expect(DEFAULT_SOURCE_VOLUME).toBe(0.5);
+    expect(DEFAULT_DUCK_LEVEL).toBe(0.7);
+    expect(effectiveSourceGain({})).toBeCloseTo(0.35, 2);
   });
 
   it("gives an evidence video the whole-scene low background bed by default", () => {
@@ -207,8 +207,8 @@ describe("evidence source audio preflight (#1560, 2026-12-19 ruling)", () => {
     const found = rows([videoScene({})], probeWithAudio, newPack);
     expect(found.map((r) => r.level)).toEqual(["pass"]);
     expect(found[0].detail).toContain("whole scene");
-    expect(found[0].detail).toContain("0.4");
-    expect(found[0].detail).toContain("effective 0.26");
+    expect(found[0].detail).toContain("0.5");
+    expect(found[0].detail).toContain("effective 0.35");
   });
 
   it("records a source with no audio stream as a pass instead of a mute finding", () => {
@@ -250,7 +250,7 @@ describe("evidence source audio preflight (#1560, 2026-12-19 ruling)", () => {
     const found = rows([videoScene({ duckUnderNarration: false })], probeWithAudio, newPack);
     expect(found.map((r) => r.level)).toEqual(["pass"]);
     expect(found[0].detail).toContain("no duck");
-    expect(found[0].detail).not.toContain("duck 0.65");
+    expect(found[0].detail).not.toContain("duck 0.7");
   });
 });
 
