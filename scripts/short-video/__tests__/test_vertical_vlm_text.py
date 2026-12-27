@@ -2,7 +2,7 @@
 
 The worker's model path is a local-only MLX call; these tests exercise the
 JSON contract, the placeholder cleanup and every degraded branch without
-loading Qwen3-VL.
+loading the local VLM.
 """
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def test_parse_payload_rejects_invalid_json():
 
 
 def test_engine_and_default_model_come_from_repo_config():
-    assert worker.engine_name() == "qwen3-vl-moe"
+    assert worker.engine_name() == "minicpm"
     model = worker.default_model()
     assert model
     assert not model.startswith("~")
@@ -100,7 +100,7 @@ def test_main_handles_bad_request_missing_image_and_success(monkeypatch, capsys,
     assert rows[2]["id"] == "ok"
     assert rows[2]["transcription"] == "机器人打工不"
     assert rows[2]["language"] == "zh"
-    assert rows[2]["engine"] == "qwen3-vl-moe"
+    assert rows[2]["engine"] == "minicpm"
 
 
 def test_main_returns_zero_without_requests(monkeypatch, capsys):
