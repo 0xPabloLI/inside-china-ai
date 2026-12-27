@@ -4,7 +4,7 @@
 Reads JSON lines from stdin: {"id": "...", "image": "/abs/path.jpg"}
 Writes one JSON line per request:
 
-  {"id": "...", "ok": true, "engine": "qwen3-vl-moe",
+  {"id": "...", "ok": true, "engine": "minicpm",
    "transcription": "...", "language": "en|zh|mixed|other|none",
    "burned_in_captions": "yes|no", "ad_copy": "yes|no", "raw": "..."}
 

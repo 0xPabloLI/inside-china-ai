@@ -12,7 +12,7 @@
 
 | engine | modelId | videoInput | concurrency |
 | --- | --- | --- | --- |
-| `qwen3-vl-moe`（默认） | `~/models/Qwen3-VL-30B-A3B-Instruct-4bit` | native | 1 |
+| `qwen3-vl-moe`（当时默认；2026-12-27 起默认 `minicpm`） | `~/models/Qwen3-VL-30B-A3B-Instruct-4bit` | native | 1 |
 | `qwen3-vl-thinking` | `~/models/Qwen3-VL-30B-A3B-Thinking-4bit` | native | 1 |
 | `minicpm` | `~/models/MiniCPM-o-4_5-4bit` | frames | 2 |
 

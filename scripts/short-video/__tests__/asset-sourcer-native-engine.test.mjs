@@ -1,7 +1,7 @@
 /**
  * Native-engine integration tests for asset-sourcer (#542 L2 + L3).
  *
- * The configured engine (Qwen3-VL) consumes video files natively, so:
+ * A native-video engine (Qwen3-VL) consumes video files natively, so:
  *   - Phase 2.5 must NOT build the #414 window plan (no window/windows reach
  *     the analyzer) — the plan is a frames-mode device;
  *   - the A1 transcript must reach the analyzer as `opts.transcript`;

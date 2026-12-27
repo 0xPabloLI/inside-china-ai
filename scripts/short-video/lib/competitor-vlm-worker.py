@@ -25,7 +25,9 @@ Protocol (one JSON object per line, both directions):
 
 Runs in the VLM venv (~/.venvs/mlx-vlm), same as vlm_analyzer.py. Engine and
 model id come from lib/vlm-model.json — the single source of truth — so this
-worker can never name a model different from the production one.
+worker can never name a model different from the production one. Video input
+follows that engine's declared ``videoInput`` capability: ``frames`` engines
+get extracted stills, ``native`` engines get the video path.
 """
 
 import json
@@ -53,6 +55,27 @@ def resolve_engine_and_model():
     engine = cfg.get("engine", "qwen3-vl-moe")
     model_id = os.path.expanduser(cfg["engines"][engine]["modelId"])
     return engine, model_id
+
+
+def generate_video_text(model, processor, engine, video_path, prompt_text,
+                        max_tokens):
+    """Run one video breakdown in the engine's declared videoInput mode."""
+    if va.video_input_for(engine) == va.VIDEO_INPUT_FRAMES:
+        frames, _meta = va._extract_minicpm_frames(
+            processor, video_path,
+            fps=va.DEFAULT_UNIFORM_FPS,
+            max_frames=va.DEFAULT_MAX_FRAMES,
+        )
+        if not frames:
+            raise RuntimeError("Frame extraction failed")
+        return va.generate_response(
+            model, processor, engine=engine, image_paths=frames,
+            prompt_text=prompt_text, max_tokens=max_tokens,
+        )
+    return va.generate_response(
+        model, processor, engine=engine, video_path=video_path,
+        prompt_text=prompt_text, max_tokens=max_tokens,
+    )
 
 
 def main():
@@ -92,13 +115,13 @@ def main():
 
         video_id = request.get("id", "")
         try:
-            text = va.generate_response(
+            text = generate_video_text(
                 model,
                 processor,
-                engine=engine,
-                video_path=request["videoPath"],
-                prompt_text=request["prompt"],
-                max_tokens=int(request.get("maxTokens", DEFAULT_MAX_TOKENS)),
+                engine,
+                request["videoPath"],
+                request["prompt"],
+                int(request.get("maxTokens", DEFAULT_MAX_TOKENS)),
             )
             response = {"id": video_id, "text": text}
         except Exception as exc:  # noqa: BLE001 — one bad video must not kill the batch
