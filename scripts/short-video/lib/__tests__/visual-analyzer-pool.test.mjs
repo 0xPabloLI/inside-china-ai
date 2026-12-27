@@ -233,8 +233,8 @@ describe("visual-analyzer worker pool (#189)", () => {
   }, 20000);
 
   // #542: with no env override the pool size comes from the engine
-  // declaration (vlm-model.json), not a hardcoded 2 — two 17GB Qwen instances
-  // OOM the Metal device and silently degrade every analysis.
+  // declaration (vlm-model.json) — MiniCPM declares concurrency 2 while the
+  // larger Qwen engine declares 1 to avoid OOMing the Metal device.
   it("defaults the pool size to the engine's declared concurrency", async () => {
     const cfg = JSON.parse(
       readFileSync(join(import.meta.dirname, "..", "vlm-model.json"), "utf-8"),
@@ -248,7 +248,7 @@ describe("visual-analyzer worker pool (#189)", () => {
     globalThis.__vlmModule = m;
 
     expect(m.getVlmConcurrency()).toBe(cfg.engines[cfg.engine].concurrency);
-    expect(m.getVlmConcurrency()).toBe(1);
+    expect(m.getVlmConcurrency()).toBe(2);
   }, 20000);
 
   it("closeVisualAnalyzer closes all workers and is idempotent", async () => {
