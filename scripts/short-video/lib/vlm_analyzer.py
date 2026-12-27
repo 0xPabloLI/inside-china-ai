@@ -2,8 +2,8 @@
 """
 AI Analyzer — Python subprocess for VLM-powered asset understanding.
 
-Loads the engine declared by vlm-model.json (default Qwen3-VL-30B-A3B;
-MiniCPM-o 4.5 via --engine) through mlx-vlm, listens on stdin for
+Loads the engine declared by vlm-model.json (default MiniCPM-o 4.5;
+Qwen3-VL-30B-A3B via --engine) through mlx-vlm, listens on stdin for
 line-delimited JSON requests, writes JSON responses to stdout.
 
 Actions:

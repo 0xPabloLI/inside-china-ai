@@ -71,7 +71,7 @@ PRECOMPUTED = os.environ.get("VM_PRECOMPUTED")   # JSON: {videoID: {method: [ts,
 OMNI_UNITS = os.environ.get("VM_OMNI_UNITS") == "1"   # 官方规格：帧+逐段音频交织
 ASR_MODE = os.environ.get("VM_ASR_MODE", "block")     # block(默认) | ts | full | after
 VM_ENGINE = os.environ.get("VM_ENGINE", "").strip()   # 引擎覆盖（如 qwen3-vl-moe）
-NATIVE_VIDEO = os.environ.get("VM_NATIVE_VIDEO") == "1"   # 原生视频输入（qwen 引擎），跳过选帧
+NATIVE_VIDEO = os.environ.get("VM_NATIVE_VIDEO") == "1"   # 原生视频输入（自动用 qwen3-vl-moe），跳过选帧
 # 视觉像素预算覆盖。默认 0 = 用模型自带值；给值则把 Qwen3-VL/Omni 的 max_pixels
 # 改到这个数，用于 2×2 因子对照（同一模型在两个预算下、两个模型在同一预算下）。
 VM_MAX_PIXELS = int(os.environ.get("VM_MAX_PIXELS", "0"))
@@ -234,12 +234,21 @@ def main():
     import pyarrow.parquet as pq
     import vlm_analyzer as vlm
 
-    if VM_ENGINE:
+    requested_engine = VM_ENGINE or ("qwen3-vl-moe" if NATIVE_VIDEO else "")
+    if requested_engine:
         # 换引擎做跨模型对比（vlm-model.json 里须有该引擎条目）。
+        # VM_NATIVE_VIDEO=1 需要 native-video 引擎；未显式指定时沿用
+        # qwen3-vl-moe，避免跟随默认引擎切到抽帧引擎后整臂报错。
         vlm.DEFAULT_ENGINE, vlm.MODEL_ID = vlm.resolve_engine(
-            vlm._VLM_CONFIG, requested_engine=VM_ENGINE)
+            vlm._VLM_CONFIG, requested_engine=requested_engine)
         print(f"engine override: {vlm.DEFAULT_ENGINE} ({vlm.MODEL_ID})",
               flush=True)
+    if NATIVE_VIDEO and vlm.video_input_for(vlm.DEFAULT_ENGINE) != vlm.VIDEO_INPUT_NATIVE:
+        raise SystemExit(
+            f"VM_NATIVE_VIDEO=1 requires a native-video engine; "
+            f"{vlm.DEFAULT_ENGINE} has videoInput="
+            f"{vlm.video_input_for(vlm.DEFAULT_ENGINE)}. Use VM_ENGINE=qwen3-vl-moe."
+        )
 
     df = pq.read_table(os.path.join(VM, "test.parquet")).to_pandas()
     subset = pd.read_csv(os.path.join(VM, SUBSET_NAME))

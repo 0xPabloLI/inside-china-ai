@@ -714,9 +714,9 @@ Video analysis timeout: 180s (`RESPONSE_TIMEOUT_MS`).
 
 | 引擎                       | `videoInput` | `concurrency` | 说明                                                                                                                                   |
 | -------------------------- | ------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| **`qwen3-vl-moe`（默认）** | `native`     | 1             | Qwen3-VL-30B-A3B-Instruct-4bit（17GB）。**视频文件直接进模型**，由 mlx-vlm 按处理器的 `fps=2.0 / max_frames=768` 自采样（阈值 384s）。 |
+| **`minicpm`（默认）**      | `frames`     | 2             | MiniCPM-o 4.5 4bit（5GB）。无原生视频支持，调用方抽帧（`extract_frames`）；支持 ASR/音频。                                             |
+| `qwen3-vl-moe`             | `native`     | 1             | Qwen3-VL-30B-A3B-Instruct-4bit（17GB）。显式 `--engine` 选用；**视频文件直接进模型**，由 mlx-vlm 按处理器的 `fps=2.0 / max_frames=768` 自采样（阈值 384s）。 |
 | `qwen3-vl-thinking`        | `native`     | 1             | 同上，推理链版；已裁决不用（短档回退率未知）。                                                                                         |
-| `minicpm`                  | `frames`     | 2             | MiniCPM-o 4.5 4bit（5GB）。无原生视频支持，调用方抽帧（`extract_frames`）。                                                            |
 
 `concurrency` = **这台机器能同时装几个该引擎的实例**，即 VLM 进程池大小
 （`VLM_CONCURRENCY` 环境变量仍可覆盖，用于实验）。它必须跟着引擎走：

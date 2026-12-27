@@ -1,7 +1,8 @@
 # 本地在用模型保护清单
 
 > **不可删除**。清理本地模型前必须核对此清单。
-> 最后更新：2026-10-09（Whisper 四模型盘点；Systran/faster-whisper-large-v3 **已删**，见下）
+> **下游票**：无下游：本地模型保护清单，供清理前人工核对，无产线消费方。
+> 最后更新：2026-12-27（默认 VLM 引擎切至 MiniCPM-o 4.5；Whisper 四模型盘点见下）
 
 ## Whisper 家族盘点（2026-10-09）
 
@@ -38,8 +39,8 @@ ASR 一共四个模型，**各有用途，无冗余**。此前的 `Systran/faste
 
 | 模型 | 用途 | 大小 | 删除后果 |
 |------|------|------|----------|
-| Qwen3-VL-30B-A3B-Instruct-4bit | 现役生产 VLM（`vlm-model.json` 默认引擎，#351 已单源化）+ 备选 1 引擎 | 17GB | VLM 生产与备选断 |
-| MiniCPM-o-4_5-4bit | 方案 C 主引擎（#361 待接入，已全量实测：视觉/ASR/情绪/音视频联合） | 5.7GB | 方案 C 断 |
+| Qwen3-VL-30B-A3B-Instruct-4bit | 备选 VLM 引擎（`vlm-model.json` 显式 `--engine`；默认引擎已切 MiniCPM-o 4.5） | 17GB | 备选 VLM 断 |
+| MiniCPM-o-4_5-4bit | 现役默认 VLM（`vlm-model.json` 默认引擎；视觉/ASR/情绪/音视频联合） | 5.7GB | 生产 VLM 断 |
 
 ## ModelScope 缓存（~/.cache/modelscope/）
 

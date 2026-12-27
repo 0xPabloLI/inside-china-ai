@@ -184,11 +184,14 @@ def test_video_path_empty_frames_raises(monkeypatch, tmp_path):
 
 
 def test_video_path_native_when_no_window(monkeypatch, tmp_path):
-    """Without start_ms/end_ms, video goes through native video path."""
+    """Without start_ms/end_ms, a native-video engine gets the video path."""
     patch_module(monkeypatch)
     vid = tmp_path / "clip.mp4"
     vid.write_text("bytes")
-    raw = run_vlm_inference("m2b", "p", str(vid), is_video=True, prompt_text="P")
+    raw = run_vlm_inference(
+        "m2b", "p", str(vid), is_video=True, prompt_text="P",
+        engine="qwen3-vl-moe",
+    )
     assert raw == "## Description\nfake raw markdown"
     assert len(CALLS.generate) == 1
     _, image_paths, video_path = CALLS.generate[0]
