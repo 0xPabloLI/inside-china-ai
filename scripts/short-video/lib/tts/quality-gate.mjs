@@ -279,6 +279,64 @@ function findNearMissCandidate(name, candidates) {
 }
 
 /**
+ * Consonant skeleton used as the second near-miss tier for protected names.
+ *
+ * ASR often changes a proper name's spelling while preserving its consonants
+ * ("PhysAlign" → "Fisiline", "PhysUniBench" → "Fizzuni Bench", "LIBERO" →
+ * "Libro", "PEAR" → "Pierre"). Those edits sit far beyond the strict
+ * prefix/edit-distance rule above, so a correct take was hard-blocked as
+ * truncated. The skeleton normalizes English spelling variants first and then
+ * keeps consonants only (deduped), with silent `gn` reduced to `n`.
+ */
+function phoneticSkeleton(value) {
+  let word = normalizeName(value);
+  if (!word) return "";
+  word = word
+    .replace(/ph/g, "f")
+    .replace(/ck/g, "k")
+    .replace(/ch/g, "k")
+    .replace(/sh/g, "s")
+    .replace(/th/g, "t")
+    .replace(/wh/g, "w")
+    .replace(/qu/g, "k")
+    .replace(/gn/g, "n")
+    .replace(/x/g, "ks")
+    .replace(/q/g, "k")
+    .replace(/z/g, "s")
+    .replace(/v/g, "f")
+    .replace(/c/g, "k");
+  const units = [];
+  for (const ch of word) {
+    if (!/[a-z]/.test(ch)) continue;
+    if ("aeiouy".includes(ch)) continue;
+    if (units[units.length - 1] === ch) continue;
+    units.push(ch);
+  }
+  return units.join("");
+}
+
+/**
+ * Accept a protected-name phonetic variant without weakening truncation:
+ * strict prefixes ("DeepSee" for "DeepSeek") are rejected here just like the
+ * strict near-miss rule, and the candidate must be a similarly sized token or
+ * join (length delta ≤4) with the same non-empty consonant skeleton.
+ */
+function findPhoneticCandidate(name, candidates) {
+  if (name.length < 4) return null;
+  const target = phoneticSkeleton(name);
+  if (target.length < 2) return null;
+  for (const candidate of candidates) {
+    if (candidate.heard === name) continue;
+    if (Math.abs(candidate.heard.length - name.length) > 4) continue;
+    if (candidate.heard.length < name.length && name.startsWith(candidate.heard)) continue;
+    if (candidate.heard.length < 3) continue;
+    if (phoneticSkeleton(candidate.heard) !== target) continue;
+    return { ...candidate, phonetic: true };
+  }
+  return null;
+}
+
+/**
  * Count ASR units for the similarity denominator (#689): every adjacent 2/3
  * token join that was used as recognition evidence is ONE spoken unit, while
  * every token outside those joins still counts on its own. Extra/hallucinated
@@ -351,7 +409,11 @@ function collectProtectedNames(expectedText, keyEntities) {
   for (const word of words) {
     const camelCase = /[A-Z]/.test(word.slice(1));
     const letterDigit = /\d/.test(word) && /[A-Za-z]/.test(word) && tokenize(word).length === 1;
-    if (!camelCase && !letterDigit) continue;
+    // All-caps benchmarks/acronyms (LIBERO, PEAR) are proper names just like
+    // camelCase brands; without this branch ASR variants ("Libro", "Pierre")
+    // were hard-blocked as truncation instead of rescued as variance.
+    const allCaps = word.length >= 3 && word === word.toUpperCase() && /[A-Z]/.test(word);
+    if (!camelCase && !letterDigit && !allCaps) continue;
     const normalized = normalizeName(word);
     if (normalized) names.add(normalized);
   }
@@ -880,14 +942,16 @@ export async function evaluateSceneTts(scene, audioPath, durationSec, options = 
     const nearMissCandidates = collectNearMissCandidates(asrTokens);
     for (const name of collectProtectedNames(expectedSpokenText, keyEntities)) {
       if (asrTokenSet.has(name)) continue;
-      const hit = findNearMissCandidate(name, nearMissCandidates);
+      const hit =
+        findNearMissCandidate(name, nearMissCandidates) ??
+        findPhoneticCandidate(name, nearMissCandidates);
       if (!hit) continue;
       asrTokenSet.add(name);
       if (hit.width > 1) foldRanges.push({ start: hit.start, width: hit.width });
       // A single-token near-miss still reports its own heard form ("deepseq");
       // a joined one reports the original parts ("deep seq").
       varianceEvents.push(
-        `${RECOGNITION_VARIANCE_PREFIX} [near-miss]: "${name}" heard as "${hit.parts.join(" ")}"`,
+        `${RECOGNITION_VARIANCE_PREFIX} [${hit.phonetic ? "phonetic" : "near-miss"}]: "${name}" heard as "${hit.parts.join(" ")}"`,
       );
     }
     for (const event of new Set(varianceEvents)) warnings.push(event);

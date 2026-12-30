@@ -32,6 +32,14 @@ import {
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
+import {
+  FEISHU_RETRY_DELAYS_MS,
+  MAIN_RETRY_ATTEMPTS,
+  backoffDelayMs,
+  isTransientMainFailure,
+  sleepSync,
+} from "./lib/queue-retry.mjs";
+import { isProxyTokenExpiredError, recordPendingDelivery } from "./lib/pending-deliveries.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(dirname(__dirname));
@@ -70,6 +78,7 @@ const queueId = new Date()
   .replace(/[-:]/g, "")
   .replace(/\.\d+Z$/, "Z");
 const statusPath = join(outputRoot, "prod-queue-status.json");
+const pendingFile = join(outputRoot, "pending-deliveries.json");
 const state = {
   queueId,
   pid: process.pid,
@@ -81,8 +90,11 @@ const state = {
     state: "pending",
     runId: null,
     mainExit: null,
+    mainAttempts: 0,
     delivered: false,
     feishuRetries: 0,
+    deliveryError: null,
+    nextAction: null,
     logPath: null,
     error: null,
   })),
@@ -189,32 +201,70 @@ for (let i = 0; i < slugs.length; i++) {
   writeStatus();
 
   console.log(`\n[prod-queue ${new Date().toISOString()}] === START ${slug} ===`);
-  const logFd = openSync(logPath, "a");
   const mainArgs = [join(__dirname, "main.mjs"), "--content", slug, ...(bgm ? ["--bgm"] : [])];
-  const mainResult = spawnSync(process.execPath, mainArgs, {
-    cwd: ROOT,
-    env,
-    stdio: ["ignore", logFd, logFd],
-  });
-  closeSync(logFd);
-  item.mainExit = mainResult.status;
-  if (mainResult.error) item.error = `main spawn error: ${mainResult.error.message}`;
+  let mainResult = null;
+  for (let attempt = 1; attempt <= MAIN_RETRY_ATTEMPTS; attempt++) {
+    item.mainAttempts = attempt;
+    writeStatus();
+    const logFd = openSync(logPath, "a");
+    mainResult = spawnSync(process.execPath, mainArgs, {
+      cwd: ROOT,
+      env,
+      stdio: ["ignore", logFd, logFd],
+    });
+    closeSync(logFd);
+    item.mainExit = mainResult.status;
+    if (mainResult.error) item.error = `main spawn error: ${mainResult.error.message}`;
+
+    if (mainResult.status === 0) break;
+    const logTail = tailFile(logPath, 24_000) || "";
+    if (attempt < MAIN_RETRY_ATTEMPTS && isTransientMainFailure(logTail)) {
+      const delayMs = backoffDelayMs(attempt);
+      console.log(
+        `[prod-queue] transient main failure ${slug} attempt ${attempt}/${MAIN_RETRY_ATTEMPTS} — retrying in ${delayMs}ms`,
+      );
+      writeStatus();
+      sleepSync(delayMs);
+      continue;
+    }
+    break;
+  }
 
   const runId = latestRunId(slug);
   item.runId = runId;
 
+  let deliveryError = null;
   if (mainResult.status === 0 && runId && !isDelivered(slug, runId)) {
-    // main.mjs already attempted auto delivery once; retry once per user rule.
-    item.feishuRetries = 1;
-    const retryArgs = [join(__dirname, "feishu-deliver.mjs"), "--content", slug, "--run", runId];
-    const retry = spawnSync(process.execPath, retryArgs, {
-      cwd: ROOT,
-      env,
-      encoding: "utf8",
-    });
-    console.log(`[prod-queue] feishu retry ${slug} run=${runId} exit=${retry.status}`);
-    if (retry.stdout) console.log(retry.stdout.trim().split("\n").slice(-4).join("\n"));
-    if (retry.stderr) console.error(retry.stderr.trim().split("\n").slice(-4).join("\n"));
+    // main.mjs already attempted auto delivery once. Retry in the queue with
+    // exponential backoff; a dead proxy token needs a fresh tool-call process
+    // (deliver-pending.mjs), so stop same-env retries and record it instead.
+    for (let retryIndex = 0; retryIndex < FEISHU_RETRY_DELAYS_MS.length; retryIndex++) {
+      const delayMs = FEISHU_RETRY_DELAYS_MS[retryIndex];
+      if (delayMs > 0) sleepSync(delayMs);
+      item.feishuRetries = retryIndex + 1;
+      const retryArgs = [join(__dirname, "feishu-deliver.mjs"), "--content", slug, "--run", runId];
+      const retry = spawnSync(process.execPath, retryArgs, {
+        cwd: ROOT,
+        env,
+        encoding: "utf8",
+      });
+      const retryOutput = `${retry.stderr || ""}\n${retry.stdout || ""}`.trim();
+      console.log(
+        `[prod-queue] feishu retry ${retryIndex + 1}/${FEISHU_RETRY_DELAYS_MS.length} ${slug} run=${runId} exit=${retry.status}`,
+      );
+      if (retryOutput) console.log(retryOutput.split("\n").slice(-4).join("\n"));
+      if (isDelivered(slug, runId)) {
+        deliveryError = null;
+        break;
+      }
+      deliveryError = retryOutput.slice(-1200) || `feishu-deliver exit ${retry.status}`;
+      if (isProxyTokenExpiredError(retryOutput)) {
+        console.log(
+          "[prod-queue] proxy token expired — stopping same-env Feishu retries; recording pending delivery",
+        );
+        break;
+      }
+    }
   }
 
   item.delivered = Boolean(runId && isDelivered(slug, runId));
@@ -223,17 +273,34 @@ for (let i = 0; i < slugs.length; i++) {
     item.error = item.error || tailFile(logPath);
     failures++;
   } else if (runId && !item.delivered) {
-    item.state = "feishu_failed";
-    item.error = "main exited 0 but Feishu ledger has no delivery for latest run after one retry";
+    item.state = "pending_delivery";
+    item.deliveryError =
+      deliveryError || "main exited 0 but Feishu ledger has no delivery for latest run";
+    item.error = item.deliveryError;
+    item.nextAction =
+      "Run `FEISHU_DELIVERY=auto FEISHU_DELIVERY_AS=user FEISHU_DELIVERY_REQUIRED=0 node scripts/short-video/deliver-pending.mjs --content " +
+      slug +
+      " --run " +
+      runId +
+      " --force` in a fresh tool call";
+    recordPendingDelivery(pendingFile, {
+      slug,
+      runId,
+      queueId,
+      logPath,
+      error: item.deliveryError,
+    });
     failures++;
   } else {
     item.state = "done";
     item.error = null;
+    item.deliveryError = null;
+    item.nextAction = null;
   }
   state.current = null;
   writeStatus();
   console.log(
-    `[prod-queue ${new Date().toISOString()}] === END ${slug} state=${item.state} run=${runId || "none"} mainExit=${mainResult.status} delivered=${item.delivered} ===`,
+    `[prod-queue ${new Date().toISOString()}] === END ${slug} state=${item.state} run=${runId || "none"} mainExit=${mainResult.status} mainAttempts=${item.mainAttempts} delivered=${item.delivered} ===`,
   );
 }
 
