@@ -593,7 +593,11 @@ export function currencySpokenWords(text) {
 }
 
 /** `0.05` / `0.39` / `1.5` — decimal amounts, excluding `1.4B` magnitudes. */
-const DECIMAL_AMOUNT_RE = /(?<![\d.])(\d{1,3})\.(\d{1,3})(?![\d.]|[A-Za-z])/gu;
+// A trailing sentence period is punctuation, not another digit group: ASR
+// writes "fell from 41.15 to 24.31." without "%". The old blanket `[.]`
+// lookahead rejected that match, so "three" looked missing at the tail and a
+// correct take hit TTS_ACOUSTIC_HARD_BLOCK (PhysScope scene 5, 2026-12-29).
+const DECIMAL_AMOUNT_RE = /(?<![\d.])(\d{1,3})\.(\d{1,3})(?!\.\d)(?![\dA-Za-z])/gu;
 
 /**
  * Spoken words for decimal amounts in an ASR transcript — "0.05" yields

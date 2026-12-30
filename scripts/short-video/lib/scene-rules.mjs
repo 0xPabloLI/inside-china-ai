@@ -88,6 +88,7 @@ import {
 import { sceneClipFrames } from "./timeline.mjs";
 import { MEDIA_DEPENDENT_LAYOUTS, NO_MEDIA_TYPES } from "./final-media-gate.mjs";
 import { runIndustryFactChecks } from "./industry-facts.mjs";
+import { checkSingleLineSlotFit } from "./single-line-slot-fit.mjs";
 import { checkMediaFieldSchema } from "./media-field-schema.mjs";
 import { checkEventCoverage } from "./event-coverage.mjs";
 import { checkMotionFloorPreflight } from "./motion-floor.mjs";
@@ -4725,6 +4726,7 @@ export function runAllSceneDataChecks(scenes, seriesMeta, opts = {}) {
     ...checkTextPlacement(scenes, meta),
     ...checkTextSafeGeometry(scenes, meta),
     ...checkBarCopyFit(scenes, meta),
+    ...checkSingleLineSlotFit(scenes),
     ...checkMediaLanguageContract(scenes, { meta }),
     ...checkAcronymFullName(scenes, { meta }),
     ...checkMediaFirstContract(scenes),

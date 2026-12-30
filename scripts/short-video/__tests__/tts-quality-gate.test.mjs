@@ -1255,3 +1255,69 @@ describe("#689 brand-word split / near-miss recognition", () => {
     }
   });
 });
+
+// ─── 2026-12-29 Trend production hardening: decimal tail + phonetic names ───
+describe("sentence-final decimals and protected-name phonetic variance", () => {
+  const dir = mkdtempSync(join(tmpdir(), "tts-phonetic-"));
+  const audio = join(dir, "scene.wav");
+  beforeEach(() => writeFileSync(audio, "RIFFdummydata"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  const evaluate = (voiceover, heard, options = {}) =>
+    evaluateSceneTts({ id: 1, voiceover }, audio, Math.max(1.2, tokenize(voiceover).length / 2.2), {
+      transcriber: vi.fn().mockResolvedValue({ ok: true, segments: [{ text: heard }] }),
+      ...options,
+    });
+
+  it("expands a sentence-final decimal followed by a period", () => {
+    const heard = "Without scope checks, accuracy fell from 41.15 to 24.31.";
+    const set = buildExpandedAsrTokenSet(tokenize(heard), heard);
+    for (const word of ["point", "three", "one"]) {
+      expect(isWordInAsr(word, set)).toBe(true);
+    }
+  });
+
+  it("passes a correct sentence-final decimal tail instead of calling it truncated", async () => {
+    const res = await evaluate(
+      "Without scope checks, accuracy fell from forty-one point one five to twenty-four point three one.",
+      "Without scope checks, accuracy fell from 41.15 to 24.31.",
+    );
+    expect(res.passed).toBe(true);
+    expect(res.issues).toEqual([]);
+  });
+
+  it.each([
+    [
+      "The team reported a gain on PhysAlign.",
+      "The team reported a gain on Fisiline.",
+      "physalign",
+      "fisiline",
+    ],
+    [
+      "Gemini improved on PhysUniBench answers.",
+      "Gemini improved on Fizzuni Bench answers.",
+      "physunibench",
+      "fizzuni bench",
+    ],
+    [
+      "The team reported strong results on LIBERO.",
+      "The team reported strong results on Libro.",
+      "libero",
+      "libro",
+    ],
+    ["It used less compute than PEAR.", "It used less compute than Pierre.", "pear", "pierre"],
+  ])("rescues protected-name phonetic variance: %s", async (voiceover, heard, name, heardAs) => {
+    const res = await evaluate(voiceover, heard);
+    expect(res.passed).toBe(true);
+    expect(res.issues).toEqual([]);
+    expect(res.warnings).toContain(
+      `Recognition variance [phonetic]: "${name}" heard as "${heardAs}"`,
+    );
+  });
+
+  it("still fails when a protected name is genuinely truncated", async () => {
+    const res = await evaluate("We tested LIBERO.", "We tested Lib.");
+    expect(res.passed).toBe(false);
+    expect(res.issues.some((i) => i.includes("missing tail word(s) [libero]"))).toBe(true);
+  });
+});
