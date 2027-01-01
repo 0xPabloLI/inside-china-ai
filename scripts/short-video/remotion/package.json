@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@mediabunny/prores": "1.66.8",
-    "@remotion/cli": "4.0.549",
+    "@remotion/cli": "4.0.553",
     "@remotion/effects": "4.0.549",
     "@remotion/layout-utils": "4.0.549",
     "@remotion/media": "4.0.549",
