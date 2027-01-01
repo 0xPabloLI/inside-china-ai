@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.1.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v3.1.0...tanstack_start_ts-v3.1.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **short-video:** codify Trend failure recovery and preflight fit ([#79](https://github.com/0xPabloLI/inside-china-ai/issues/79)) ([b5341c7](https://github.com/0xPabloLI/inside-china-ai/commit/b5341c70f8e27da045a85e9426b33555f8ca8875))
+* **short-video:** sync trend source issues to Linear ([#81](https://github.com/0xPabloLI/inside-china-ai/issues/81)) ([b343068](https://github.com/0xPabloLI/inside-china-ai/commit/b343068eca8646aa7ef43e9897dbe15a80043463))
+
 ## [3.1.0](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v3.0.1...tanstack_start_ts-v3.1.0) (2026-12-27)
 
 
