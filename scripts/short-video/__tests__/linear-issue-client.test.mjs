@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -57,6 +57,19 @@ describe("parseMcpResponseBody", () => {
     expect(() =>
       parseMcpResponseBody('{"jsonrpc":"2.0","id":1,"error":{"message":"boom"}}'),
     ).toThrow("boom");
+  });
+
+  it("joins multi-line SSE data fields into one JSON-RPC message", () => {
+    const raw = [
+      "event: message",
+      'data: {"jsonrpc":"2.0","id":7,',
+      'data: "result":{"structuredContent":{"ok":true}}}',
+      "",
+      "",
+    ].join("\n");
+    expect(parseMcpResponseBody(raw, "text/event-stream")).toEqual({
+      structuredContent: { ok: true },
+    });
   });
 });
 
@@ -117,7 +130,42 @@ describe("loadLinearAccessToken", () => {
       refresh_token: "refresh-2",
       expires_at: 3_601_000,
     });
+    expect(statSync(join(authDir, "test_tokens.json")).mode & 0o777).toBe(0o600);
     expect(calls).toHaveLength(2);
+  });
+
+  it("force-refreshes a still-valid token when requested", async () => {
+    const authDir = tempAuthDir({
+      tokens: {
+        access_token: "still-valid",
+        refresh_token: "refresh-1",
+        expires_in: 3600,
+        expires_at: 10_000_000,
+      },
+    });
+    let tokenCalls = 0;
+    const fetchImpl = async (url) => {
+      if (String(url).endsWith("/.well-known/oauth-authorization-server")) {
+        return new Response(JSON.stringify({ token_endpoint: "https://mcp.linear.app/token" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      tokenCalls += 1;
+      expect(String(url)).toBe("https://mcp.linear.app/token");
+      return new Response(
+        JSON.stringify({
+          access_token: "forced-new",
+          refresh_token: "refresh-2",
+          expires_in: 3600,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    };
+    await expect(
+      loadLinearAccessToken({ authDir, fetchImpl, nowMs: 1_000, forceRefresh: true }),
+    ).resolves.toBe("forced-new");
+    expect(tokenCalls).toBe(1);
   });
 });
 
@@ -232,5 +280,120 @@ describe("createLinearIssueClient", () => {
 
     await expect(client.isIssueOpen("open-uuid")).resolves.toBe(true);
     await expect(client.isIssueOpen("closed-uuid")).resolves.toBe(false);
+  });
+
+  it("refreshes once and retries when MCP returns 401", async () => {
+    const authDir = tempAuthDir({
+      tokens: {
+        access_token: "revoked-token",
+        refresh_token: "refresh-1",
+        expires_in: 3600,
+        expires_at: Date.now() + 3_600_000,
+      },
+    });
+    const authHeaders = [];
+    const fetchImpl = async (url, options = {}) => {
+      const href = String(url);
+      if (href.endsWith("/.well-known/oauth-authorization-server")) {
+        return new Response(JSON.stringify({ token_endpoint: "https://mcp.linear.app/token" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (href === "https://mcp.linear.app/token") {
+        return new Response(
+          JSON.stringify({
+            access_token: "refreshed-token",
+            refresh_token: "refresh-2",
+            expires_in: 3600,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      authHeaders.push(options.headers.Authorization);
+      if (options.headers.Authorization === "Bearer revoked-token") {
+        return new Response("expired", { status: 401 });
+      }
+      const { name } = JSON.parse(options.body).params;
+      if (name === "ListTeams") {
+        return sse({ structuredContent: { teams: [{ id: "team-uuid", key: "ICA" }] } });
+      }
+      return sse({
+        structuredContent: {
+          issues: [{ id: "u1", identifier: "ICA-1", title: "[trend] x", statusType: "backlog" }],
+        },
+      });
+    };
+    const client = createLinearIssueClient({ authDir, fetchImpl, now: () => 1_000 });
+    await expect(client.findOpenIssue("x")).resolves.toMatchObject({ identifier: "ICA-1" });
+    expect(authHeaders).toEqual([
+      "Bearer revoked-token",
+      "Bearer refreshed-token",
+      "Bearer refreshed-token",
+    ]);
+  });
+
+  it("reports isError tool failures and supports content-only JSON results", async () => {
+    const authDir = tempAuthDir({
+      tokens: { access_token: "valid-token", expires_at: 999_999_999_999 },
+    });
+    const errorClient = createLinearIssueClient({
+      authDir,
+      now: () => 1_000,
+      fetchImpl: async () =>
+        sse({ isError: true, content: [{ type: "text", text: "permission denied" }] }),
+    });
+    await expect(errorClient.findOpenIssue("x")).rejects.toThrow("permission denied");
+
+    const contentClient = createLinearIssueClient({
+      authDir,
+      now: () => 1_000,
+      fetchImpl: async (_url, options) => {
+        const { name } = JSON.parse(options.body).params;
+        const payload =
+          name === "ListTeams"
+            ? { teams: [{ id: "team-uuid", key: "ICA" }] }
+            : {
+                issues: [
+                  { id: "u2", identifier: "ICA-2", title: "[trend] x", statusType: "backlog" },
+                ],
+              };
+        return sse({ content: [{ type: "text", text: JSON.stringify(payload) }] });
+      },
+    });
+    await expect(contentClient.findOpenIssue("x")).resolves.toMatchObject({ identifier: "ICA-2" });
+  });
+
+  it("throws when MCP still returns 401 after the forced refresh", async () => {
+    const authDir = tempAuthDir({
+      tokens: {
+        access_token: "revoked-token",
+        refresh_token: "refresh-1",
+        expires_in: 3600,
+        expires_at: Date.now() + 3_600_000,
+      },
+    });
+    const fetchImpl = async (url) => {
+      const href = String(url);
+      if (href.endsWith("/.well-known/oauth-authorization-server")) {
+        return new Response(JSON.stringify({ token_endpoint: "https://mcp.linear.app/token" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (href === "https://mcp.linear.app/token") {
+        return new Response(
+          JSON.stringify({
+            access_token: "refreshed-token",
+            refresh_token: "refresh-2",
+            expires_in: 3600,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response("still unauthorized", { status: 401 });
+    };
+    const client = createLinearIssueClient({ authDir, fetchImpl, now: () => 1_000 });
+    await expect(client.findOpenIssue("x")).rejects.toThrow("Linear MCP HTTP 401");
   });
 });

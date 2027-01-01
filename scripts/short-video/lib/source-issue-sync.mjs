@@ -289,14 +289,16 @@ export async function syncTrendSourceIssues({
         ...(finding.sources ? { sources: finding.sources } : {}),
         lastSeenAt: nowIso,
       };
-      if (!entry.issueId) {
+      if (!entry.issueId && !entry.legacyLookupMissedAt) {
         // Migrate legacy GitHub-era entries to their migrated Linear issue on
-        // next sighting. A lookup failure is reported but keeps the entry
-        // retryable on the next run.
+        // next sighting. A lookup failure is reported and retried next run; an
+        // empty result is remembered so we do not search forever.
         try {
           const existing = await getClient().findOpenIssue(searchToken(finding));
           if (existing?.id && existing?.identifier) {
             updated = entryWithIssue(updated, existing);
+          } else {
+            updated = { ...updated, legacyLookupMissedAt: nowIso };
           }
         } catch (error) {
           summary.failed.push({ key: finding.key, error: error.message });
@@ -312,7 +314,9 @@ export async function syncTrendSourceIssues({
     try {
       const existing = await getClient().findOpenIssue(searchToken(finding));
       if (existing) {
-        if (!existing.id) throw new Error("existing Linear issue has no id");
+        if (!existing.id || !existing.identifier) {
+          throw new Error("existing Linear issue has no id/identifier");
+        }
         await getClient().postComment(existing.id, findingComment(finding, date));
         active[finding.key] = entryWithIssue(
           {
@@ -333,9 +337,6 @@ export async function syncTrendSourceIssues({
           title: finding.title,
           description: finding.body,
         });
-        if (!created?.id || !created?.identifier) {
-          throw new Error("Linear CreateIssue returned no issue id/identifier");
-        }
         active[finding.key] = entryWithIssue(
           {
             kind: finding.kind,
@@ -376,14 +377,24 @@ export async function syncTrendSourceIssues({
     try {
       let target = entry;
       if (!entry.issueId) {
+        if (entry.legacyLookupMissedAt) {
+          warn(
+            `⚠️  trend issue sync recovery skipped for ${key}: legacy GitHub issue has no mapped Linear issue (kept for manual review)`,
+          );
+          continue;
+        }
         // Legacy GitHub-era entry: resolve its Linear migration by title.
         const existing = await getClient().findOpenIssue(searchToken(entry));
         if (existing?.id && existing?.identifier) {
           target = entryWithIssue(entry, existing);
         } else {
-          // No open Linear issue to comment on (closed/not migrated); forget it.
-          delete active[key];
+          // Keep the state entry instead of clearing it silently: a reworded
+          // title must not drop the promised recovery comment without a trace.
+          active[key] = { ...entry, legacyLookupMissedAt: nowIso };
           touched = true;
+          warn(
+            `⚠️  trend issue sync recovery skipped for ${key}: no open Linear issue matched (kept for manual review)`,
+          );
           continue;
         }
       }

@@ -409,7 +409,7 @@ describe("syncTrendSourceIssues", () => {
     expect(state.active).toEqual({});
   });
 
-  it("clears a legacy GitHub-era state entry without commenting when no open Linear issue matches", async () => {
+  it("keeps a legacy GitHub-era entry for manual review when recovery finds no matching Linear issue", async () => {
     const statePath = tempStatePath();
     writeFileSync(
       statePath,
@@ -426,6 +426,107 @@ describe("syncTrendSourceIssues", () => {
       }),
     );
     const linear = fakeLinear();
+    const warnings = [];
+    const summary = await syncTrendSourceIssues({
+      findings: [],
+      statePath,
+      client: linear.client,
+      now: Date.parse("2026-12-31T23:00:00Z"),
+      isResolved: () => true,
+      log: () => {},
+      warn: (w) => warnings.push(w),
+    });
+    expect(summary).toEqual({ created: [], commented: [], recovered: [], failed: [] });
+    expect(linear.calls).toEqual([{ op: "findOpenIssue", token: "reddit_search" }]);
+    expect(warnings.some((w) => w.includes("manual review"))).toBe(true);
+    const state = JSON.parse(readFileSync(statePath, "utf8"));
+    expect(state.active["quarantined:reddit_search"]).toMatchObject({
+      issue: 13,
+      legacyLookupMissedAt: "2026-12-31T23:00:00.000Z",
+    });
+  });
+
+  it("keeps a legacy active entry retryable when lookup throws, then stops searching after a miss", async () => {
+    const statePath = tempStatePath();
+    const finding = attributionFinding();
+    writeFileSync(
+      statePath,
+      JSON.stringify({
+        version: 1,
+        active: {
+          [finding.key]: {
+            issue: 23,
+            kind: "attribution-loss",
+            sources: ["wechat2rss_qbitai"],
+          },
+        },
+      }),
+    );
+    const failing = fakeLinear({
+      findOpenIssue: () => {
+        throw new Error("Linear MCP HTTP 503");
+      },
+    });
+    const first = await syncTrendSourceIssues({
+      findings: [finding],
+      statePath,
+      client: failing.client,
+      now: Date.parse("2026-12-31T23:00:00Z"),
+      log: () => {},
+      warn: () => {},
+    });
+    expect(first.failed).toEqual([{ key: finding.key, error: "Linear MCP HTTP 503" }]);
+    expect(JSON.parse(readFileSync(statePath, "utf8")).active[finding.key].issueId).toBeUndefined();
+
+    const missing = fakeLinear();
+    const second = await syncTrendSourceIssues({
+      findings: [finding],
+      statePath,
+      client: missing.client,
+      now: Date.parse("2027-01-01T00:00:00Z"),
+      log: () => {},
+      warn: () => {},
+    });
+    expect(second.failed).toEqual([]);
+    expect(missing.calls).toEqual([{ op: "findOpenIssue", token: "源归因丢失" }]);
+    expect(JSON.parse(readFileSync(statePath, "utf8")).active[finding.key]).toMatchObject({
+      issue: 23,
+      legacyLookupMissedAt: "2027-01-01T00:00:00.000Z",
+    });
+
+    const quiet = fakeLinear();
+    await syncTrendSourceIssues({
+      findings: [finding],
+      statePath,
+      client: quiet.client,
+      now: Date.parse("2027-01-02T00:00:00Z"),
+      log: () => {},
+      warn: () => {},
+    });
+    expect(quiet.calls).toEqual([]);
+  });
+
+  it("keeps state and reports failure when recovery isIssueOpen throws; accepts missing statePath", async () => {
+    const statePath = tempStatePath();
+    writeFileSync(
+      statePath,
+      JSON.stringify({
+        version: 1,
+        active: {
+          "quarantined:reddit_search": {
+            issue: "ICA-45",
+            issueId: "issue-uuid-45",
+            kind: "quarantined",
+            source: "reddit_search",
+          },
+        },
+      }),
+    );
+    const linear = fakeLinear({
+      isIssueOpen: () => {
+        throw new Error("Linear MCP HTTP 503");
+      },
+    });
     const summary = await syncTrendSourceIssues({
       findings: [],
       statePath,
@@ -434,10 +535,35 @@ describe("syncTrendSourceIssues", () => {
       log: () => {},
       warn: () => {},
     });
-    expect(summary).toEqual({ created: [], commented: [], recovered: [], failed: [] });
-    expect(linear.calls).toEqual([{ op: "findOpenIssue", token: "reddit_search" }]);
-    const state = JSON.parse(readFileSync(statePath, "utf8"));
-    expect(state.active).toEqual({});
+    expect(summary.failed).toEqual([
+      { key: "quarantined:reddit_search", error: "Linear MCP HTTP 503" },
+    ]);
+    expect(
+      JSON.parse(readFileSync(statePath, "utf8")).active["quarantined:reddit_search"],
+    ).toBeDefined();
+
+    await expect(
+      syncTrendSourceIssues({
+        findings: [],
+        client: fakeLinear().client,
+        log: () => {},
+        warn: () => {},
+      }),
+    ).resolves.toEqual({ created: [], commented: [], recovered: [], failed: [] });
+  });
+
+  it("rejects an existing Linear issue without a readable identifier", async () => {
+    const statePath = tempStatePath();
+    const linear = fakeLinear({ openIssue: { id: "issue-uuid-x", identifier: null } });
+    const summary = await syncTrendSourceIssues({
+      findings: [attributionFinding()],
+      statePath,
+      client: linear.client,
+      log: () => {},
+      warn: () => {},
+    });
+    expect(summary.failed[0].error).toContain("no id/identifier");
+    expect(linear.calls.some((c) => c.op === "postComment")).toBe(false);
   });
 
   it("updates a legacy state entry to the Linear issue when the finding is still active", async () => {

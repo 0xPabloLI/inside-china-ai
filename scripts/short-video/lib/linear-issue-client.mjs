@@ -11,7 +11,18 @@
  * Linear MCP connector also uses. Tokens are refreshed through the issuer's
  * OAuth metadata when they are within 60s of expiry. No token is ever logged.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  closeSync,
+  existsSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -23,21 +34,41 @@ const DEFAULT_MCP_URL = "https://mcp.linear.app/mcp";
 const DEFAULT_AUTH_DIR = join(homedir(), ".mcp-auth", "mcp-remote-v1");
 const REQUEST_TIMEOUT_MS = 30_000;
 const TOKEN_REFRESH_SKEW_MS = 60_000;
+const TOKEN_LOCK_TIMEOUT_MS = 10_000;
+const TOKEN_LOCK_STALE_MS = 30_000;
+const TOKEN_LOCK_POLL_MS = 100;
 const CLOSED_STATUS_TYPES = new Set(["completed", "canceled", "duplicate"]);
+const persistedTokenFallback = new Map();
 
 /** Parse a JSON-RPC response from either JSON or MCP SSE (`data: ...`). */
 export function parseMcpResponseBody(raw, contentType = "") {
   const text = String(raw ?? "");
   const messages = [];
   if (contentType.includes("text/event-stream") || /^(?:event|data):/m.test(text)) {
-    for (const line of text.split(/\r?\n/)) {
-      if (!line.startsWith("data:")) continue;
-      const payload = line.slice(5).trim();
-      if (!payload) continue;
+    for (const event of text.split(/\r?\n\r?\n/)) {
+      const data = event
+        .split(/\r?\n/)
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).replace(/^ /, ""));
+      if (data.length === 0) continue;
+      const joined = data.join("\n").trim();
+      if (!joined) continue;
       try {
-        messages.push(JSON.parse(payload));
+        messages.push(JSON.parse(joined));
+        continue;
       } catch {
-        // Ignore non-JSON SSE keepalives.
+        // Fall back to per-line payloads for servers that omit the blank line.
+      }
+      if (data.length > 1) {
+        for (const line of data) {
+          const payload = line.trim();
+          if (!payload) continue;
+          try {
+            messages.push(JSON.parse(payload));
+          } catch {
+            // Ignore non-JSON SSE keepalives.
+          }
+        }
       }
     }
   }
@@ -83,62 +114,151 @@ function findLinearAuth(dir) {
   );
 }
 
-/** Load a valid Linear MCP access token, refreshing OAuth credentials if needed. */
+function writePrivateJsonAtomic(filePath, value) {
+  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+  try {
+    writeFileSync(tmpPath, JSON.stringify(value, null, 2) + "\n", { mode: 0o600 });
+    chmodSync(tmpPath, 0o600);
+    renameSync(tmpPath, filePath);
+  } catch (error) {
+    try {
+      unlinkSync(tmpPath);
+    } catch {
+      // Temp file may never have been created.
+    }
+    throw error;
+  }
+}
+
+async function acquireRefreshLock(lockPath) {
+  const deadline = Date.now() + TOKEN_LOCK_TIMEOUT_MS;
+  for (;;) {
+    try {
+      return openSync(lockPath, "wx", 0o600);
+    } catch (error) {
+      if (error?.code !== "EEXIST") throw error;
+      if (Date.now() >= deadline) {
+        throw new Error("Timed out waiting for the Linear OAuth refresh lock");
+      }
+      try {
+        if (Date.now() - statSync(lockPath).mtimeMs > TOKEN_LOCK_STALE_MS) {
+          unlinkSync(lockPath);
+          continue;
+        }
+      } catch {
+        continue;
+      }
+      await new Promise((resolve) => setTimeout(resolve, TOKEN_LOCK_POLL_MS));
+    }
+  }
+}
+
+function tokenNeedsRefresh(tokens, nowMs) {
+  const expiresAt = Number(tokens?.expires_at ?? 0);
+  return (
+    !tokens?.access_token ||
+    (Number.isFinite(expiresAt) && expiresAt > 0 && expiresAt <= nowMs + TOKEN_REFRESH_SKEW_MS)
+  );
+}
+
+/**
+ * Load a valid Linear MCP access token, refreshing OAuth credentials if needed.
+ * A lock file serializes refreshes across local processes, and a failed cache
+ * write keeps the rotated token in memory for the rest of this process so the
+ * old refresh token is not replayed.
+ */
 export async function loadLinearAccessToken({
   authDir = DEFAULT_AUTH_DIR,
   fetchImpl = fetch,
   nowMs = Date.now(),
   forceRefresh = false,
 } = {}) {
-  const { tokenPath, client, tokens } = findLinearAuth(authDir);
-  const expiresAt = Number(tokens.expires_at ?? 0);
-  const needsRefresh =
-    forceRefresh ||
-    !tokens.access_token ||
-    (Number.isFinite(expiresAt) && expiresAt > 0 && expiresAt <= nowMs + TOKEN_REFRESH_SKEW_MS);
-  if (!needsRefresh) return tokens.access_token;
+  const initial = findLinearAuth(authDir);
+  let { tokenPath, client, tokens } = initial;
+  const fallback = persistedTokenFallback.get(tokenPath);
+  if (fallback?.access_token && Number(fallback.expires_at ?? 0) > Number(tokens.expires_at ?? 0)) {
+    tokens = fallback;
+  }
+  if (!forceRefresh && !tokenNeedsRefresh(tokens, nowMs)) return tokens.access_token;
   if (!tokens.refresh_token) {
     throw new Error("Linear MCP token expired and no refresh_token is cached");
   }
 
-  const metadataRes = await fetchImpl(`${LINEAR_ISSUER}/.well-known/oauth-authorization-server`, {
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (!metadataRes.ok) {
-    throw new Error(`Linear OAuth metadata failed: HTTP ${metadataRes.status}`);
-  }
-  const metadata = await metadataRes.json();
-  const tokenEndpoint = metadata.token_endpoint ?? `${LINEAR_ISSUER}/token`;
-  const params = new URLSearchParams({
-    grant_type: "refresh_token",
-    refresh_token: tokens.refresh_token,
-  });
-  if (client?.client_id) params.set("client_id", client.client_id);
-  const res = await fetchImpl(tokenEndpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-    body: params,
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (!res.ok) {
-    throw new Error(`Linear OAuth token refresh failed: HTTP ${res.status}`);
-  }
-  const refreshed = await res.json();
-  if (!refreshed?.access_token) {
-    throw new Error("Linear OAuth token refresh returned no access_token");
-  }
-  const updated = {
-    ...tokens,
-    ...refreshed,
-    refresh_token: refreshed.refresh_token ?? tokens.refresh_token,
-    expires_at: nowMs + Number(refreshed.expires_in ?? tokens.expires_in ?? 3600) * 1000,
-  };
+  const lockPath = `${tokenPath}.refresh.lock`;
+  const lockFd = await acquireRefreshLock(lockPath);
   try {
-    writeFileSync(tokenPath, JSON.stringify(updated, null, 2) + "\n", { mode: 0o600 });
-  } catch {
-    // Another process may own/rotate the cache; the in-memory token still works.
+    const latest = findLinearAuth(authDir);
+    tokenPath = latest.tokenPath;
+    client = latest.client;
+    let current = latest.tokens;
+    const latestFallback = persistedTokenFallback.get(tokenPath);
+    if (
+      latestFallback?.access_token &&
+      Number(latestFallback.expires_at ?? 0) > Number(current.expires_at ?? 0)
+    ) {
+      current = latestFallback;
+    }
+    if (current.access_token !== initial.tokens.access_token && current.access_token) {
+      return current.access_token;
+    }
+    if (!forceRefresh && !tokenNeedsRefresh(current, nowMs)) return current.access_token;
+    if (!current.refresh_token) {
+      throw new Error("Linear MCP token expired and no refresh_token is cached");
+    }
+
+    const metadataRes = await fetchImpl(`${LINEAR_ISSUER}/.well-known/oauth-authorization-server`, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!metadataRes.ok) {
+      throw new Error(`Linear OAuth metadata failed: HTTP ${metadataRes.status}`);
+    }
+    const metadata = await metadataRes.json();
+    const tokenEndpoint = metadata.token_endpoint ?? `${LINEAR_ISSUER}/token`;
+    const params = new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: current.refresh_token,
+    });
+    if (client?.client_id) params.set("client_id", client.client_id);
+    const res = await fetchImpl(tokenEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+      body: params,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      throw new Error(`Linear OAuth token refresh failed: HTTP ${res.status}`);
+    }
+    const refreshed = await res.json();
+    if (!refreshed?.access_token) {
+      throw new Error("Linear OAuth token refresh returned no access_token");
+    }
+    const updated = {
+      ...current,
+      ...refreshed,
+      refresh_token: refreshed.refresh_token ?? current.refresh_token,
+      expires_at: nowMs + Number(refreshed.expires_in ?? current.expires_in ?? 3600) * 1000,
+    };
+    persistedTokenFallback.set(tokenPath, updated);
+    try {
+      writePrivateJsonAtomic(tokenPath, updated);
+      persistedTokenFallback.delete(tokenPath);
+    } catch {
+      // Keep the in-memory fallback; the next call must not replay the rotated
+      // refresh token against the stale file.
+    }
+    return refreshed.access_token;
+  } finally {
+    try {
+      closeSync(lockFd);
+    } catch {
+      // Already closed.
+    }
+    try {
+      unlinkSync(lockPath);
+    } catch {
+      // Another process may have cleared a stale lock.
+    }
   }
-  return refreshed.access_token;
 }
 
 function normalizeIssue(issue) {
@@ -172,7 +292,7 @@ function isOpenIssue(issue) {
  */
 export function createLinearIssueClient({
   fetchImpl = fetch,
-  mcpUrl = process.env.LINEAR_MCP_URL || DEFAULT_MCP_URL,
+  mcpUrl = DEFAULT_MCP_URL,
   authDir = DEFAULT_AUTH_DIR,
   now = Date.now,
 } = {}) {
@@ -180,9 +300,8 @@ export function createLinearIssueClient({
   let cachedTeamId = null;
 
   async function callTool(name, args) {
-    let token = await loadLinearAccessToken({ authDir, fetchImpl, nowMs: now() });
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await fetchImpl(mcpUrl, {
+    const send = async (token) =>
+      fetchImpl(mcpUrl, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -198,41 +317,41 @@ export function createLinearIssueClient({
         }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
-      if (res.status === 401 && attempt === 0) {
-        token = await loadLinearAccessToken({
-          authDir,
-          fetchImpl,
-          nowMs: now(),
-          forceRefresh: true,
-        });
-        continue;
-      }
-      if (!res.ok) {
-        const detail = (await res.text()).slice(0, 160);
-        throw new Error(`Linear MCP HTTP ${res.status}${detail ? `: ${detail}` : ""}`);
-      }
-      const raw = await res.text();
-      const result = parseMcpResponseBody(raw, res.headers.get("content-type") ?? "");
-      if (result?.isError) {
-        const text = (result.content ?? [])
-          .filter((item) => item?.type === "text" && item.text)
-          .map((item) => item.text)
-          .join("\n");
-        throw new Error(`Linear MCP ${name} failed: ${text || "unknown error"}`);
-      }
-      if (result?.structuredContent !== undefined) return result.structuredContent;
-      const text = (result?.content ?? [])
+    let token = await loadLinearAccessToken({ authDir, fetchImpl, nowMs: now() });
+    let res = await send(token);
+    if (res.status === 401) {
+      token = await loadLinearAccessToken({
+        authDir,
+        fetchImpl,
+        nowMs: now(),
+        forceRefresh: true,
+      });
+      res = await send(token);
+    }
+    if (!res.ok) {
+      const detail = (await res.text()).slice(0, 160);
+      throw new Error(`Linear MCP HTTP ${res.status}${detail ? `: ${detail}` : ""}`);
+    }
+    const raw = await res.text();
+    const result = parseMcpResponseBody(raw, res.headers.get("content-type") ?? "");
+    if (result?.isError) {
+      const text = (result.content ?? [])
         .filter((item) => item?.type === "text" && item.text)
         .map((item) => item.text)
         .join("\n");
-      if (!text) return {};
-      try {
-        return JSON.parse(text);
-      } catch {
-        return { text };
-      }
+      throw new Error(`Linear MCP ${name} failed: ${text || "unknown error"}`);
     }
-    throw new Error(`Linear MCP ${name} failed after token refresh`);
+    if (result?.structuredContent !== undefined) return result.structuredContent;
+    const text = (result?.content ?? [])
+      .filter((item) => item?.type === "text" && item.text)
+      .map((item) => item.text)
+      .join("\n");
+    if (!text) return {};
+    try {
+      return JSON.parse(text);
+    } catch {
+      return { text };
+    }
   }
 
   async function resolveTeamId() {
