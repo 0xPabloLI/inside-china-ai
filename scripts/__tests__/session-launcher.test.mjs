@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { execFileSync, spawnSync } from "child_process";
 import {
   mkdtempSync,
@@ -12,6 +12,12 @@ import {
 } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
+
+// These tests create throwaway repos, commit, push and run the launcher
+// several times per case. The 5 s default is too tight under local CI's
+// coverage instrumentation and 4-worker load; keep the assertions but give
+// the git-heavy fixtures room to finish.
+vi.setConfig({ testTimeout: 30000 });
 
 // session-launcher stop flow (#195): a removed worktree means the session
 // ended — the session branch is deleted when fully merged (`git branch -d`,

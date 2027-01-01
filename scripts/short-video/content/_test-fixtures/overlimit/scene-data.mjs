@@ -27,7 +27,7 @@ const SCENE = (id, word) => ({
   texts:
     id === 1
       ? { hookText: "DEEPSEEK HIT", revealText: "$1.4B MARK" }
-      : { stat: `SCENE ${id}`, subtext: id % 3 === 1 ? "MILESTONE INDEX" : undefined },
+      : { stat: `${id}`, subtext: id % 3 === 1 ? "MILESTONE INDEX" : undefined },
 });
 
 export const scenes = Array.from({ length: 11 }, (_, i) => {

@@ -87,7 +87,9 @@ describe("checkAvatarContract — zero impact (no avatar)", () => {
     // 2026-12-03 (#1737): pass 48 → 49 — narrative-arc completed the same move.
     // 2026-12-05 (#1750 v1.1): pass 49 → 50 — the fixed-bar copy-fit gate
     // reports its pass line on a pack with no narrative media bar.
-    expect(before.pass).toHaveLength(50);
+    // 2026-12-30 (#79): pass 50 → 51 — the single-line slot-fit gate reports
+    // one pack-level pass for the same clean fixture.
+    expect(before.pass).toHaveLength(51);
     expect(before.warn).toHaveLength(0);
     expect(before.pass.map((r) => r.check)).toContain("Template contract (REMOTION_SLOT_MAP)");
   });
