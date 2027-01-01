@@ -15,9 +15,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-export const PENDING_DELIVERY_VERSION = 1;
-export const PENDING_RETRY_BASE_MS = 60_000;
-export const PENDING_RETRY_MAX_MS = 30 * 60_000;
+const PENDING_DELIVERY_VERSION = 1;
+const PENDING_RETRY_BASE_MS = 60_000;
+const PENDING_RETRY_MAX_MS = 30 * 60_000;
 
 /** Whether an error is the death of the long-lived tool-call proxy token. */
 export function isProxyTokenExpiredError(value) {
