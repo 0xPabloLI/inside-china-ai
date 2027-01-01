@@ -1912,11 +1912,12 @@ async function main() {
     }
   }
 
-  // Auto-file/update GitHub issues for source degradations (2026-12-18):
+  // Auto-file/update Linear issues for source degradations (2026-12-18;
+  // tracker migrated from GitHub Issues to Linear on 2026-12-27):
   // attribution loss (sources that pass the China filter but contribute 0
   // refs) and quarantined sources. Enabled by default in trend mode;
-  // --no-issue-sync or TREND_ISSUE_SYNC=0 opts out. Fail-open: a gh failure
-  // must never abort trend discovery.
+  // --no-issue-sync or TREND_ISSUE_SYNC=0 opts out. Fail-open: a Linear
+  // MCP/auth failure must never abort trend discovery.
   if (!hasFlag("no-issue-sync") && process.env.TREND_ISSUE_SYNC !== "0") {
     try {
       const findings = detectTrendSourceIssues({
@@ -1932,7 +1933,7 @@ async function main() {
         zeroResultSources,
         scrapedAt: output.scrapedAt,
       });
-      const syncSummary = syncTrendSourceIssues({
+      const syncSummary = await syncTrendSourceIssues({
         findings,
         statePath: TREND_ISSUE_SYNC_STATE_PATH,
         isResolved: (entry) =>

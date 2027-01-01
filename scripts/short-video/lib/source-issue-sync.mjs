@@ -1,5 +1,5 @@
 /**
- * Trend source-degradation → GitHub issue sync (2026-12-18).
+ * Trend source-degradation → Linear issue sync (2027-01-01; previously GitHub issues).
  *
  * background: the scheduled 2026-12-18 trend run surfaced degraded sources
  * only in the report text (WeChat2RSS attribution loss #1833, quarantined
@@ -17,30 +17,28 @@
  *     pool-canary.
  *
  * Each finding is keyed (`attribution-loss` or `quarantined:<source>`). First
- * sighting searches for an existing open `[trend] ...` issue and comments
- * there; otherwise it creates one (bug + needs-triage). State persisted in
- * output/trend-issue-sync.json keeps later runs silent while the finding
- * persists (a human closing the issue is respected, not fought). When a
- * tracked finding stops and recovery evidence is supplied, one recovery
+ * sighting searches for an existing open `[trend] ...` Linear issue and
+ * comments there; otherwise it creates one in team `ICA` (Bug + needs-triage).
+ * State persisted in output/trend-issue-sync.json keeps later runs silent while
+ * the finding persists (a human closing the issue is respected, not fought).
+ * When a tracked finding stops and recovery evidence is supplied, one recovery
  * comment is posted on a still-open issue.
  *
- * Fail-open everywhere: a missing or failing `gh` must never abort trend
- * discovery. The caller wraps the whole sync in try/catch as well.
+ * Fail-open everywhere: a missing or failing Linear MCP auth/network must never
+ * abort trend discovery. The caller wraps the whole sync in try/catch as well.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { runGh } from "./gh-cli.mjs";
+import { createLinearIssueClient } from "./linear-issue-client.mjs";
 
 /** Minimum China-AI-filtered articles for a source to count as attribution-lost. */
 export const ATTRIBUTION_LOSS_MIN_ARTICLES = 3;
 
-const DEFAULT_REPO = "0xPabloLI/inside-china-ai";
 const STATE_VERSION = 1;
-const LABELS = ["bug", "needs-triage"];
 
 /** Same fixed opener every issue body carries (`issue-tracker.md` §Body notice). */
 const WRITE_ONCE_NOTICE =
-  "> **正文是创建时的规格（write-once，永不改写）。** 当前状态、跨 session 证据与交付记录都在评论里——读票必须带评论（`gh issue view <N> --comments`），只读正文会把已决策的问题重新问一遍。";
+  "> **正文是创建时的规格（write-once，永不改写）。** 当前状态、跨 session 证据与交付记录都在评论里——读票必须带评论（Linear issue + comments），只读正文会把已决策的问题重新问一遍。";
 
 /**
  * Pure detection over one trend run's per-source funnel.
@@ -213,44 +211,18 @@ function saveState(statePath, state) {
   writeFileSync(statePath, JSON.stringify(state, null, 2) + "\n", "utf8");
 }
 
-function parseIssueNumber(url) {
-  const match = String(url ?? "")
-    .trim()
-    .match(/\/(\d+)\s*$/);
-  return match ? Number(match[1]) : null;
+/** Search token used to dedupe a finding against existing Linear issues. */
+function searchToken(findingOrEntry) {
+  return findingOrEntry.kind === "attribution-loss" ? "源归因丢失" : findingOrEntry.source;
 }
 
-/** Find the first open `[trend] ...` issue matching a search token. */
-function findOpenIssue(ghRunner, repo, token) {
-  const q = `repo:${repo} in:title "[trend] ${token}" state:open type:issue`;
-  const out = ghRunner(["api", "-X", "GET", "search/issues", "-f", `q=${q}`, "-f", "per_page=5"]);
-  const parsed = JSON.parse(out);
-  return parsed.items?.[0]?.number ?? null;
-}
-
-function isIssueOpen(ghRunner, repo, number) {
-  if (number == null) return false;
-  try {
-    const out = ghRunner([
-      "issue",
-      "view",
-      String(number),
-      "--repo",
-      repo,
-      "--json",
-      "state",
-      "-q",
-      ".state",
-    ]);
-    return String(out).trim().toUpperCase() === "OPEN";
-  } catch {
-    return true; // gh hiccup: assume still open so we do not lose the link
-  }
-}
-
-/** Search token used to dedupe a finding against existing open issues. */
-function searchToken(finding) {
-  return finding.kind === "attribution-loss" ? "源归因丢失" : finding.source;
+function entryWithIssue(entry, issue) {
+  return {
+    ...entry,
+    ...(issue.identifier ? { issue: issue.identifier } : {}),
+    ...(issue.id ? { issueId: issue.id } : {}),
+    ...(issue.url ? { issueUrl: issue.url } : {}),
+  };
 }
 
 function findingComment(finding, date) {
@@ -272,26 +244,24 @@ function recoveryComment(entry, date) {
 }
 
 /**
- * Sync findings to GitHub issues, reusing an existing open issue when one
+ * Sync findings to Linear issues, reusing an existing open issue when one
  * matches and persisting what was filed so later runs stay quiet.
  *
  * @param {object} args
  * @param {Array<object>} args.findings - from detectTrendSourceIssues
  * @param {string} args.statePath - output/trend-issue-sync.json
- * @param {Function} [args.ghRunner] - injected gh runner (tests)
- * @param {string} [args.repo]
+ * @param {object} [args.client] - injected Linear issue client (tests)
  * @param {number} [args.now]
  * @param {(entry: object) => boolean} [args.isResolved] - recovery evidence for
  *   a tracked finding that disappeared from this run's findings
  * @param {Function} [args.log]
  * @param {Function} [args.warn]
- * @returns {{created: Array, commented: Array, recovered: Array, failed: Array}}
+ * @returns {Promise<{created: Array, commented: Array, recovered: Array, failed: Array}>}
  */
-export function syncTrendSourceIssues({
+export async function syncTrendSourceIssues({
   findings = [],
   statePath,
-  ghRunner = runGh,
-  repo = process.env.TREND_ISSUE_SYNC_REPO || DEFAULT_REPO,
+  client = null,
   now = Date.now(),
   isResolved = () => false,
   log = console.log,
@@ -303,66 +273,87 @@ export function syncTrendSourceIssues({
   const active = { ...prev.active };
   const summary = { created: [], commented: [], recovered: [], failed: [] };
   let touched = false;
+  let linearClient = client;
+  const getClient = () => {
+    if (!linearClient) linearClient = createLinearIssueClient();
+    return linearClient;
+  };
 
   for (const finding of findings ?? []) {
     const entry = active[finding.key];
     if (entry) {
       // Already tracked: refresh evidence only; never re-comment while the
       // finding persists (and never re-file after a human closed the issue).
-      active[finding.key] = {
+      let updated = {
         ...entry,
         ...(finding.sources ? { sources: finding.sources } : {}),
         lastSeenAt: nowIso,
       };
+      if (!entry.issueId) {
+        // Migrate legacy GitHub-era entries to their migrated Linear issue on
+        // next sighting. A lookup failure is reported but keeps the entry
+        // retryable on the next run.
+        try {
+          const existing = await getClient().findOpenIssue(searchToken(finding));
+          if (existing?.id && existing?.identifier) {
+            updated = entryWithIssue(updated, existing);
+          }
+        } catch (error) {
+          summary.failed.push({ key: finding.key, error: error.message });
+          warn(
+            `⚠️  trend issue sync legacy issue lookup failed for ${finding.key}: ${error.message}`,
+          );
+        }
+      }
+      active[finding.key] = updated;
       touched = true;
       continue;
     }
     try {
-      const existing = findOpenIssue(ghRunner, repo, searchToken(finding));
+      const existing = await getClient().findOpenIssue(searchToken(finding));
       if (existing) {
-        ghRunner([
-          "issue",
-          "comment",
-          String(existing),
-          "--repo",
-          repo,
-          "--body",
-          findingComment(finding, date),
-        ]);
-        active[finding.key] = {
-          issue: existing,
-          kind: finding.kind,
-          ...(finding.source ? { source: finding.source } : {}),
-          ...(finding.sources ? { sources: finding.sources } : {}),
-          firstSeenAt: nowIso,
-          lastSeenAt: nowIso,
-        };
-        summary.commented.push({ key: finding.key, issue: existing });
-        log(`🎫 trend issue sync: commented on existing issue #${existing} for ${finding.kind}`);
+        if (!existing.id) throw new Error("existing Linear issue has no id");
+        await getClient().postComment(existing.id, findingComment(finding, date));
+        active[finding.key] = entryWithIssue(
+          {
+            kind: finding.kind,
+            ...(finding.source ? { source: finding.source } : {}),
+            ...(finding.sources ? { sources: finding.sources } : {}),
+            firstSeenAt: nowIso,
+            lastSeenAt: nowIso,
+          },
+          existing,
+        );
+        summary.commented.push({ key: finding.key, issue: existing.identifier });
+        log(
+          `🎫 trend issue sync: commented on existing Linear issue ${existing.identifier} for ${finding.kind}`,
+        );
       } else {
-        const url = ghRunner([
-          "issue",
-          "create",
-          "--repo",
-          repo,
-          "--title",
-          finding.title,
-          "--body",
-          finding.body,
-          ...LABELS.flatMap((label) => ["--label", label]),
-        ]);
-        const number = parseIssueNumber(url);
-        active[finding.key] = {
-          ...(number != null ? { issue: number } : {}),
-          issueUrl: String(url ?? "").trim(),
-          kind: finding.kind,
-          ...(finding.source ? { source: finding.source } : {}),
-          ...(finding.sources ? { sources: finding.sources } : {}),
-          firstSeenAt: nowIso,
-          lastSeenAt: nowIso,
-        };
-        summary.created.push({ key: finding.key, issue: number, url: String(url ?? "").trim() });
-        log(`🎫 trend issue sync: created issue ${String(url ?? "").trim()} for ${finding.kind}`);
+        const created = await getClient().createIssue({
+          title: finding.title,
+          description: finding.body,
+        });
+        if (!created?.id || !created?.identifier) {
+          throw new Error("Linear CreateIssue returned no issue id/identifier");
+        }
+        active[finding.key] = entryWithIssue(
+          {
+            kind: finding.kind,
+            ...(finding.source ? { source: finding.source } : {}),
+            ...(finding.sources ? { sources: finding.sources } : {}),
+            firstSeenAt: nowIso,
+            lastSeenAt: nowIso,
+          },
+          created,
+        );
+        summary.created.push({
+          key: finding.key,
+          issue: created.identifier,
+          url: created.url ?? null,
+        });
+        log(
+          `🎫 trend issue sync: created Linear issue ${created.identifier}${created.url ? ` (${created.url})` : ""} for ${finding.kind}`,
+        );
       }
       touched = true;
     } catch (error) {
@@ -383,18 +374,25 @@ export function syncTrendSourceIssues({
     }
     if (!resolved) continue; // keep tracking; no evidence the issue went away
     try {
-      if (isIssueOpen(ghRunner, repo, entry.issue)) {
-        ghRunner([
-          "issue",
-          "comment",
-          String(entry.issue),
-          "--repo",
-          repo,
-          "--body",
-          recoveryComment(entry, date),
-        ]);
-        summary.recovered.push({ key, issue: entry.issue });
-        log(`🎫 trend issue sync: recovery comment on issue #${entry.issue} (${entry.kind})`);
+      let target = entry;
+      if (!entry.issueId) {
+        // Legacy GitHub-era entry: resolve its Linear migration by title.
+        const existing = await getClient().findOpenIssue(searchToken(entry));
+        if (existing?.id && existing?.identifier) {
+          target = entryWithIssue(entry, existing);
+        } else {
+          // No open Linear issue to comment on (closed/not migrated); forget it.
+          delete active[key];
+          touched = true;
+          continue;
+        }
+      }
+      if (await getClient().isIssueOpen(target.issueId)) {
+        await getClient().postComment(target.issueId, recoveryComment(target, date));
+        summary.recovered.push({ key, issue: target.issue ?? target.issueId });
+        log(
+          `🎫 trend issue sync: recovery comment on Linear issue ${target.issue ?? target.issueId} (${entry.kind})`,
+        );
       }
       delete active[key];
       touched = true;
@@ -404,7 +402,7 @@ export function syncTrendSourceIssues({
     }
   }
 
-  if (touched || !existsSync(statePath)) {
+  if (touched || (statePath && !existsSync(statePath))) {
     try {
       saveState(statePath, { version: STATE_VERSION, updatedAt: nowIso, active });
     } catch (error) {

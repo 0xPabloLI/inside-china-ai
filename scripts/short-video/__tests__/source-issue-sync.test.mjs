@@ -1,14 +1,15 @@
 /**
- * Tests for trend source-degradation → GitHub issue sync.
+ * Tests for trend source-degradation → Linear issue sync.
  *
  * The 2026-12-18 trend run surfaced two degradation classes only in the
  * report text: WeChat2RSS attribution loss (#1833 shape — articles pass the
  * China filter but the final sourceStats has 0 refs) and quarantined sources.
- * This module detects both and files/updates issues automatically. The sync
- * is fail-open and stateful: one issue per finding, no comment on every run.
+ * This module detects both and files/updates Linear issues automatically. The
+ * sync is fail-open and stateful: one issue per finding, no comment on every
+ * run, and legacy GitHub-era state entries migrate to their Linear issues.
  */
 import { describe, it, expect, afterEach } from "vitest";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -19,6 +20,11 @@ import {
 } from "../lib/source-issue-sync.mjs";
 
 const SCRAPED_AT = "2026-12-18T22:40:38.204Z";
+const CREATED_ISSUE = {
+  id: "issue-uuid-1999",
+  identifier: "ICA-1999",
+  url: "https://linear.app/aaveapy/issue/ICA-1999/trend",
+};
 
 const tempDirs = [];
 function tempStatePath() {
@@ -30,34 +36,36 @@ afterEach(() => {
   while (tempDirs.length) rmSync(tempDirs.pop(), { recursive: true, force: true });
 });
 
-/**
- * Minimal gh CLI fake. `handlers.onCall(args)` may return a string to
- * override; otherwise search/issues, issue create, view and comment get
- * realistic defaults.
- */
-function fakeGh(handlers = {}) {
+/** Minimal in-memory Linear issue client fake. */
+function fakeLinear(handlers = {}) {
   const calls = [];
-  const runner = (args) => {
-    calls.push(args);
-    const override = handlers.onCall?.(args, args.join(" "));
-    if (override !== undefined) return override;
-    if (args[0] === "api" && args.includes("search/issues")) {
-      return JSON.stringify({ items: handlers.openItems ?? [] });
-    }
-    if (args[0] === "issue" && args[1] === "create") {
-      return "https://github.com/0xPabloLI/inside-china-ai/issues/1999";
-    }
-    if (args[0] === "issue" && args[1] === "view") {
-      return handlers.issueState ?? "OPEN";
-    }
-    if (args[0] === "issue" && args[1] === "comment") return "ok";
-    return "";
+  const client = {
+    async findOpenIssue(token) {
+      calls.push({ op: "findOpenIssue", token });
+      if (handlers.findOpenIssue) return handlers.findOpenIssue(token, calls);
+      return handlers.openIssue ?? null;
+    },
+    async createIssue({ title, description }) {
+      calls.push({ op: "createIssue", title, description });
+      if (handlers.createIssue) return handlers.createIssue(title, description, calls);
+      return handlers.createResult ?? CREATED_ISSUE;
+    },
+    async postComment(issueId, body) {
+      calls.push({ op: "postComment", issueId, body });
+      if (handlers.postComment) return handlers.postComment(issueId, body, calls);
+      return {};
+    },
+    async isIssueOpen(issueId) {
+      calls.push({ op: "isIssueOpen", issueId });
+      if (handlers.isIssueOpen) return handlers.isIssueOpen(issueId, calls);
+      return handlers.issueOpen ?? true;
+    },
   };
-  return { runner, calls };
+  return { client, calls };
 }
 
 describe("detectTrendSourceIssues", () => {
-  it("builds one umbrella attribution-loss finding for every source that passed China filter but has 0 final refs", () => {
+  it("builds one umbrella attribution-loss finding for every source that passed China filter but has 0 final refs", async () => {
     const findings = detectTrendSourceIssues({
       perSource: {
         wechat2rss_qbitai: { collected: 20, chinaPass: 15 },
@@ -78,10 +86,11 @@ describe("detectTrendSourceIssues", () => {
     expect(attribution[0].body).toContain("wechat2rss_qbitai");
     expect(attribution[0].body).toContain("URL 去重");
     expect(attribution[0].body).toContain("write-once");
+    expect(attribution[0].body).toContain("Linear issue + comments");
     expect(attribution[0].body).toContain("collected 20");
   });
 
-  it("ignores healthy sources and sources below the minimum China-pass count", () => {
+  it("ignores healthy sources and sources below the minimum China-pass count", async () => {
     const findings = detectTrendSourceIssues({
       perSource: {
         healthy: { collected: 20, chinaPass: 10 },
@@ -94,7 +103,7 @@ describe("detectTrendSourceIssues", () => {
     expect(findings).toEqual([]);
   });
 
-  it("emits one finding per quarantined source and skips pool engines", () => {
+  it("emits one finding per quarantined source and skips pool engines", async () => {
     const findings = detectTrendSourceIssues({
       perSource: {},
       urlKeptBySource: {},
@@ -161,46 +170,43 @@ describe("syncTrendSourceIssues", () => {
       scrapedAt: SCRAPED_AT,
     })[0];
 
-  it("creates one issue on first sighting and stays silent on later runs while the finding persists", () => {
+  it("creates one Linear issue on first sighting and stays silent on later runs while the finding persists", async () => {
     const statePath = tempStatePath();
     const finding = attributionFinding();
-    const gh = fakeGh();
+    const linear = fakeLinear();
     const quiet = { log: () => {}, warn: () => {} };
 
-    const first = syncTrendSourceIssues({
+    const first = await syncTrendSourceIssues({
       findings: [finding],
       statePath,
-      ghRunner: gh.runner,
-      repo: "o/r",
+      client: linear.client,
       now: Date.parse("2026-12-18T23:00:00Z"),
       ...quiet,
     });
 
-    expect(first.created).toHaveLength(1);
+    expect(first.created).toEqual([
+      { key: "attribution-loss", issue: "ICA-1999", url: CREATED_ISSUE.url },
+    ]);
     expect(first.failed).toEqual([]);
-    const searchCall = gh.calls.find((a) => a[0] === "api" && a.includes("search/issues"));
-    expect(searchCall).toBeTruthy();
-    expect(searchCall.join(" ")).toContain("[trend] 源归因丢失");
-    const createCall = gh.calls.find((a) => a[0] === "issue" && a[1] === "create");
-    expect(createCall).toBeTruthy();
-    expect(createCall).toContain("--label");
-    expect(createCall).toContain("bug");
-    expect(createCall).toContain("needs-triage");
-    expect(createCall[createCall.indexOf("--title") + 1]).toBe(finding.title);
+    expect(linear.calls[0]).toEqual({ op: "findOpenIssue", token: "源归因丢失" });
+    const createCall = linear.calls.find((c) => c.op === "createIssue");
+    expect(createCall.title).toBe(finding.title);
+    expect(createCall.description).toBe(finding.body);
 
     const state = JSON.parse(readFileSync(statePath, "utf8"));
     expect(state.active[finding.key]).toMatchObject({
-      issue: 1999,
+      issue: "ICA-1999",
+      issueId: "issue-uuid-1999",
+      issueUrl: CREATED_ISSUE.url,
       kind: "attribution-loss",
       sources: ["wechat2rss_qbitai"],
     });
 
-    const again = fakeGh();
-    const second = syncTrendSourceIssues({
+    const again = fakeLinear();
+    const second = await syncTrendSourceIssues({
       findings: [finding],
       statePath,
-      ghRunner: again.runner,
-      repo: "o/r",
+      client: again.client,
       now: Date.parse("2026-12-19T23:00:00Z"),
       ...quiet,
     });
@@ -210,7 +216,7 @@ describe("syncTrendSourceIssues", () => {
     expect(stateAfter.active[finding.key].lastSeenAt).toBe("2026-12-19T23:00:00.000Z");
   });
 
-  it("comments on an existing open [trend] <source> issue instead of opening a duplicate", () => {
+  it("comments on an existing open [trend] <source> Linear issue instead of opening a duplicate", async () => {
     const statePath = tempStatePath();
     const quarantineFinding = detectTrendSourceIssues({
       healthLog: {
@@ -225,117 +231,264 @@ describe("syncTrendSourceIssues", () => {
       },
       scrapedAt: SCRAPED_AT,
     })[0];
-    const gh = fakeGh({ openItems: [{ number: 1836 }] });
-    const summary = syncTrendSourceIssues({
+    const linear = fakeLinear({
+      openIssue: {
+        id: "issue-uuid-1836",
+        identifier: "ICA-1836",
+        url: "https://linear.app/aaveapy/issue/ICA-1836/trend",
+      },
+    });
+    const summary = await syncTrendSourceIssues({
       findings: [quarantineFinding],
       statePath,
-      ghRunner: gh.runner,
-      repo: "o/r",
+      client: linear.client,
       now: Date.parse("2026-12-18T23:00:00Z"),
       log: () => {},
       warn: () => {},
     });
-    expect(summary.commented).toEqual([{ key: "quarantined:weibo_hot", issue: 1836 }]);
+    expect(summary.commented).toEqual([{ key: "quarantined:weibo_hot", issue: "ICA-1836" }]);
     expect(summary.created).toEqual([]);
-    expect(gh.calls.some((a) => a[0] === "issue" && a[1] === "create")).toBe(false);
-    const commentCall = gh.calls.find((a) => a[0] === "issue" && a[1] === "comment");
-    expect(commentCall[2]).toBe("1836");
-    const body = commentCall[commentCall.indexOf("--body") + 1];
-    expect(body).toContain("trend-issue-sync");
-    expect(body).toContain("weibo_hot");
+    expect(linear.calls.some((c) => c.op === "createIssue")).toBe(false);
+    const commentCall = linear.calls.find((c) => c.op === "postComment");
+    expect(commentCall.issueId).toBe("issue-uuid-1836");
+    expect(commentCall.body).toContain("trend-issue-sync");
+    expect(commentCall.body).toContain("weibo_hot");
     const state = JSON.parse(readFileSync(statePath, "utf8"));
-    expect(state.active["quarantined:weibo_hot"].issue).toBe(1836);
+    expect(state.active["quarantined:weibo_hot"]).toMatchObject({
+      issue: "ICA-1836",
+      issueId: "issue-uuid-1836",
+    });
   });
 
-  it("is fail-open when gh fails: the trend run is never aborted and state stays retryable", () => {
+  it("is fail-open when Linear fails: the trend run is never aborted and state stays retryable", async () => {
     const statePath = tempStatePath();
     const finding = attributionFinding();
     const warnings = [];
-    const gh = fakeGh({
-      onCall: () => {
-        throw new Error("gh: not logged in");
+    const failingClient = {
+      async findOpenIssue() {
+        throw new Error("Linear MCP HTTP 503");
       },
+    };
+    const summary = await syncTrendSourceIssues({
+      findings: [finding],
+      statePath,
+      client: failingClient,
+      log: () => {},
+      warn: (msg) => warnings.push(msg),
     });
-    expect(() =>
-      syncTrendSourceIssues({
-        findings: [finding],
-        statePath,
-        ghRunner: gh.runner,
-        repo: "o/r",
-        log: () => {},
-        warn: (msg) => warnings.push(msg),
-      }),
-    ).not.toThrow();
+    expect(summary.failed).toHaveLength(1);
     const state = JSON.parse(readFileSync(statePath, "utf8"));
     expect(state.active).toEqual({});
-    expect(warnings.some((w) => w.includes("not logged in"))).toBe(true);
+    expect(warnings.some((w) => w.includes("Linear MCP HTTP 503"))).toBe(true);
   });
 
-  it("stays silent when a tracked issue is closed, and posts one recovery comment once a finding resolves", () => {
+  it("stays silent when a tracked issue is closed, and posts one recovery comment once a finding resolves", async () => {
     const statePath = tempStatePath();
     const finding = attributionFinding();
     const quiet = { log: () => {}, warn: () => {} };
-    syncTrendSourceIssues({
+    await syncTrendSourceIssues({
       findings: [finding],
       statePath,
-      ghRunner: fakeGh().runner,
-      repo: "o/r",
+      client: fakeLinear().client,
       now: Date.parse("2026-12-18T23:00:00Z"),
       ...quiet,
     });
 
     // Finding still present next run: no new issue even if a human closed the
     // tracked one (closure is an explicit dismissal, not a re-file trigger).
-    const gh = fakeGh({ issueState: "CLOSED" });
-    const stillBroken = syncTrendSourceIssues({
+    const stillHere = fakeLinear({ issueOpen: false });
+    const stillBroken = await syncTrendSourceIssues({
       findings: [finding],
       statePath,
-      ghRunner: gh.runner,
-      repo: "o/r",
+      client: stillHere.client,
       now: Date.parse("2026-12-19T23:00:00Z"),
       ...quiet,
     });
     expect(stillBroken).toEqual({ created: [], commented: [], recovered: [], failed: [] });
-    expect(gh.calls).toHaveLength(0);
+    expect(stillHere.calls).toHaveLength(0);
 
     // Finding disappears without clear recovery evidence (e.g. source skipped):
     // keep tracking, no comment.
-    const ghNoEvidence = fakeGh();
-    const unresolved = syncTrendSourceIssues({
+    const noEvidence = fakeLinear();
+    const unresolved = await syncTrendSourceIssues({
       findings: [],
       statePath,
-      ghRunner: ghNoEvidence.runner,
-      repo: "o/r",
+      client: noEvidence.client,
       now: Date.parse("2026-12-20T23:00:00Z"),
       isResolved: () => false,
       ...quiet,
     });
     expect(unresolved).toEqual({ created: [], commented: [], recovered: [], failed: [] });
-    expect(ghNoEvidence.calls).toHaveLength(0);
+    expect(noEvidence.calls).toHaveLength(0);
 
-    // Clear recovery: source contributes refs again → recovery comment.
-    const ghRecovery = fakeGh({ issueState: "OPEN" });
-    const resolved = syncTrendSourceIssues({
+    // Clear recovery: source contributes refs again → recovery comment on the
+    // Linear issue (UUID target, not the human identifier).
+    const resolvedRun = fakeLinear({ issueOpen: true });
+    const resolved = await syncTrendSourceIssues({
       findings: [],
       statePath,
-      ghRunner: ghRecovery.runner,
-      repo: "o/r",
+      client: resolvedRun.client,
       now: Date.parse("2026-12-21T23:00:00Z"),
       isResolved: (entry) =>
         entry.kind === "attribution-loss" && entry.sources.includes("wechat2rss_qbitai"),
       ...quiet,
     });
-    expect(resolved.recovered).toEqual([{ key: "attribution-loss", issue: 1999 }]);
-    const commentCall = ghRecovery.calls.find((a) => a[0] === "issue" && a[1] === "comment");
-    expect(commentCall[2]).toBe("1999");
-    expect(commentCall[commentCall.indexOf("--body") + 1]).toContain("不再触发");
+    expect(resolved.recovered).toEqual([{ key: "attribution-loss", issue: "ICA-1999" }]);
+    expect(resolvedRun.calls[0]).toEqual({ op: "isIssueOpen", issueId: "issue-uuid-1999" });
+    const commentCall = resolvedRun.calls.find((c) => c.op === "postComment");
+    expect(commentCall.issueId).toBe("issue-uuid-1999");
+    expect(commentCall.body).toContain("不再触发");
     const state = JSON.parse(readFileSync(statePath, "utf8"));
     expect(state.active).toEqual({});
+  });
+
+  it("skips the recovery comment when the Linear issue is already closed and clears state", async () => {
+    const statePath = tempStatePath();
+    const finding = attributionFinding();
+    const quiet = { log: () => {}, warn: () => {} };
+    await syncTrendSourceIssues({
+      findings: [finding],
+      statePath,
+      client: fakeLinear().client,
+      now: Date.parse("2026-12-18T23:00:00Z"),
+      ...quiet,
+    });
+    const closedRun = fakeLinear({ issueOpen: false });
+    const summary = await syncTrendSourceIssues({
+      findings: [],
+      statePath,
+      client: closedRun.client,
+      now: Date.parse("2026-12-21T23:00:00Z"),
+      isResolved: () => true,
+      ...quiet,
+    });
+    expect(summary).toEqual({ created: [], commented: [], recovered: [], failed: [] });
+    expect(closedRun.calls.map((c) => c.op)).toEqual(["isIssueOpen"]);
+    const state = JSON.parse(readFileSync(statePath, "utf8"));
+    expect(state.active).toEqual({});
+  });
+
+  it("migrates a legacy GitHub-era state entry to its Linear issue during recovery", async () => {
+    const statePath = tempStatePath();
+    writeFileSync(
+      statePath,
+      JSON.stringify({
+        version: 1,
+        active: {
+          "quarantined:reddit_search": {
+            issue: 13,
+            issueUrl: "https://github.com/0xPabloLI/inside-china-ai/issues/13",
+            kind: "quarantined",
+            source: "reddit_search",
+          },
+        },
+      }),
+    );
+    const linear = fakeLinear({
+      openIssue: {
+        id: "issue-uuid-45",
+        identifier: "ICA-45",
+        url: "https://linear.app/aaveapy/issue/ICA-45/trend",
+      },
+    });
+    const summary = await syncTrendSourceIssues({
+      findings: [],
+      statePath,
+      client: linear.client,
+      now: Date.parse("2026-12-31T23:00:00Z"),
+      isResolved: () => true,
+      log: () => {},
+      warn: () => {},
+    });
+    expect(summary.recovered).toEqual([{ key: "quarantined:reddit_search", issue: "ICA-45" }]);
+    expect(linear.calls.map((c) => c.op)).toEqual(["findOpenIssue", "isIssueOpen", "postComment"]);
+    expect(linear.calls[0].token).toBe("reddit_search");
+    expect(linear.calls[2].issueId).toBe("issue-uuid-45");
+    expect(linear.calls[2].body).toContain("reddit_search");
+    const state = JSON.parse(readFileSync(statePath, "utf8"));
+    expect(state.active).toEqual({});
+  });
+
+  it("clears a legacy GitHub-era state entry without commenting when no open Linear issue matches", async () => {
+    const statePath = tempStatePath();
+    writeFileSync(
+      statePath,
+      JSON.stringify({
+        version: 1,
+        active: {
+          "quarantined:reddit_search": {
+            issue: 13,
+            issueUrl: "https://github.com/0xPabloLI/inside-china-ai/issues/13",
+            kind: "quarantined",
+            source: "reddit_search",
+          },
+        },
+      }),
+    );
+    const linear = fakeLinear();
+    const summary = await syncTrendSourceIssues({
+      findings: [],
+      statePath,
+      client: linear.client,
+      isResolved: () => true,
+      log: () => {},
+      warn: () => {},
+    });
+    expect(summary).toEqual({ created: [], commented: [], recovered: [], failed: [] });
+    expect(linear.calls).toEqual([{ op: "findOpenIssue", token: "reddit_search" }]);
+    const state = JSON.parse(readFileSync(statePath, "utf8"));
+    expect(state.active).toEqual({});
+  });
+
+  it("updates a legacy state entry to the Linear issue when the finding is still active", async () => {
+    const statePath = tempStatePath();
+    const finding = attributionFinding();
+    writeFileSync(
+      statePath,
+      JSON.stringify({
+        version: 1,
+        active: {
+          [finding.key]: {
+            issue: 23,
+            issueUrl: "https://github.com/0xPabloLI/inside-china-ai/issues/23",
+            kind: "attribution-loss",
+            sources: ["wechat2rss_qbitai"],
+            firstSeenAt: "2026-12-25T22:44:55.053Z",
+            lastSeenAt: "2026-12-26T23:30:44.452Z",
+          },
+        },
+      }),
+    );
+    const linear = fakeLinear({
+      openIssue: {
+        id: "issue-uuid-41",
+        identifier: "ICA-41",
+        url: "https://linear.app/aaveapy/issue/ICA-41/trend",
+      },
+    });
+    const summary = await syncTrendSourceIssues({
+      findings: [finding],
+      statePath,
+      client: linear.client,
+      now: Date.parse("2026-12-31T23:00:00Z"),
+      log: () => {},
+      warn: () => {},
+    });
+    expect(summary).toEqual({ created: [], commented: [], recovered: [], failed: [] });
+    expect(linear.calls).toEqual([{ op: "findOpenIssue", token: "源归因丢失" }]);
+    const state = JSON.parse(readFileSync(statePath, "utf8"));
+    expect(state.active[finding.key]).toMatchObject({
+      issue: "ICA-41",
+      issueId: "issue-uuid-41",
+      issueUrl: "https://linear.app/aaveapy/issue/ICA-41/trend",
+      firstSeenAt: "2026-12-25T22:44:55.053Z",
+      lastSeenAt: "2026-12-31T23:00:00.000Z",
+    });
   });
 });
 
 describe("isTrendSourceFindingResolved", () => {
-  it("treats a cleared quarantine as recovery for a source outside this run's universe", () => {
+  it("treats a cleared quarantine as recovery for a source outside this run's universe", async () => {
     // Quarantined source never attempted this run (paid-filtered/retired):
     // clearing the quarantine record is the only recovery evidence available.
     expect(
@@ -365,7 +518,7 @@ describe("isTrendSourceFindingResolved", () => {
     ).toBe(false);
   });
 
-  it("requires collected articles for an attempted source whose quarantine was cleared", () => {
+  it("requires collected articles for an attempted source whose quarantine was cleared", async () => {
     expect(
       isTrendSourceFindingResolved(
         { kind: "quarantined", source: "weibo_hot" },
@@ -386,7 +539,7 @@ describe("isTrendSourceFindingResolved", () => {
     ).toBe(true);
   });
 
-  it("resolves attribution loss only when every affected source contributes refs again", () => {
+  it("resolves attribution loss only when every affected source contributes refs again", async () => {
     const entry = {
       kind: "attribution-loss",
       sources: ["wechat2rss_qbitai", "wechat2rss_jiqizhixin"],
