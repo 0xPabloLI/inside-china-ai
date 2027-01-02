@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.2](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v3.1.1...tanstack_start_ts-v3.1.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **tts:** pass per-scene speed through Modal CUDA manifest ([#84](https://github.com/0xPabloLI/inside-china-ai/issues/84)) ([d4d27f2](https://github.com/0xPabloLI/inside-china-ai/commit/d4d27f2b20a2f1e93ccedcbd1f58a7353d074b5c))
+
 ## [3.1.1](https://github.com/0xPabloLI/inside-china-ai/compare/tanstack_start_ts-v3.1.0...tanstack_start_ts-v3.1.1) (2027-01-01)
 
 
