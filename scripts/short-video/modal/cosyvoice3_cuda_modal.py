@@ -122,11 +122,16 @@ def infer(manifest: list, ref_audio_b64: str) -> dict:
             seg_start = time.time()
             chunks = []
             instruct = t.get("instruct_text")
+            # Native per-scene speed (#252): pacing-loop compensation travels
+            # in the shared CUDA manifest, same as the Kaggle/Colab kernel.
+            kwargs = {"stream": False}
+            if t.get("speed") is not None:
+                kwargs["speed"] = t["speed"]
             if instruct:
-                for j in cosyvoice.inference_instruct2(t["text"], instruct, ref_path, stream=False):
+                for j in cosyvoice.inference_instruct2(t["text"], instruct, ref_path, **kwargs):
                     chunks.append(j["tts_speech"])
             else:
-                for j in cosyvoice.inference(t["text"], ref_path, stream=False):
+                for j in cosyvoice.inference(t["text"], ref_path, **kwargs):
                     chunks.append(j["tts_speech"])
             full = torch.cat(chunks, dim=-1)
             gen_time = time.time() - seg_start
