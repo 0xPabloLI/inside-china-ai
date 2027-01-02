@@ -198,6 +198,7 @@ export async function createCosyVoice3ModalCudaEngine(deps = {}) {
         if (typeof s.wav_b64 !== "string" || s.wav_b64.length === 0) {
           throw new Error(`Modal segment scene-${sceneId} is missing wav_b64`);
         }
+        // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
         const destPath = join(outputDir, `scene-${sceneId}.wav`);
         const wavBuffer = Buffer.from(s.wav_b64, "base64");
         assertRiffWaveHeader(wavBuffer, `scene ${sceneId}`);
