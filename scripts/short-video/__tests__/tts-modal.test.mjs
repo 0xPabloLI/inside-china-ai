@@ -112,7 +112,9 @@ describe("Modal CUDA manifest — per-scene speed parity", () => {
     expect(py).toContain("DEFAULT_INSTRUCT = (");
     expect(py).toContain("speed?");
     expect(py).toContain('kwargs["speed"] = t["speed"]');
-    expect(py).toMatch(/for j in cosyvoice\.inference_instruct2\(t\["text"\], instruct, ref_path, \*\*kwargs\):/);
+    expect(py).toMatch(
+      /for j in cosyvoice\.inference_instruct2\(t\["text"\], instruct, ref_path, \*\*kwargs\):/,
+    );
     expect(py).not.toContain("cosyvoice.inference(");
   });
 });
@@ -202,10 +204,7 @@ describe("Modal CUDA adapter — availability and failure boundaries", () => {
     const allErrors = await makeEngine({
       execFile: makeModalExec({
         onRun: async ({ outputPath }) => {
-          writeFileSync(
-            outputPath,
-            JSON.stringify({ segments: [{ sceneId: 1, error: "boom" }] }),
-          );
+          writeFileSync(outputPath, JSON.stringify({ segments: [{ sceneId: 1, error: "boom" }] }));
           return { stdout: "", stderr: "" };
         },
       }).execFile,
