@@ -6,7 +6,8 @@
  * emotion quality as Kaggle CUDA baseline.
  *
  * Workflow:
- *   1. Build manifest from scenes (text + instruct_text with <|endofprompt|>)
+ *   1. Build the shared CUDA manifest from scenes (text, instruct_text and
+ *      per-scene speed compensation — same contract as Kaggle and Colab)
  *   2. Write manifest JSON to temp file
  *   3. Run `modal run cosyvoice3_cuda_modal.py --manifest-file ... --ref-audio ... --output-file ...`
  *   4. Parse output JSON (contains base64-encoded WAV per segment)
@@ -28,8 +29,10 @@ import { homedir } from "os";
 import { join } from "path";
 import { promisify } from "util";
 import { ROOT_DIR } from "./types.mjs";
-import { postProcessBatch, engineTtsText } from "./post-process.mjs";
+import { postProcessBatch } from "./post-process.mjs";
+import { buildCV3CudaManifest } from "./cosyvoice3-kaggle-cuda.mjs";
 import { INSTRUCT_FORMAT, createInstructResolver } from "./instruct.mjs";
+import { assertRiffWaveHeader } from "../audio/wav.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -65,34 +68,18 @@ export const resolveInstructForScene = createInstructResolver({
 });
 
 /**
- * Build the CosyVoice3 batch manifest for CUDA (with <|endofprompt|>).
- * @param {Array<{id: number, voiceover: string, visualType?: string, refStyle?: string}>} scenes
- * @returns {Array<{sceneId: number, text: string, output: string, instruct_text?: string}>}
- */
-function buildManifest(scenes) {
-  return scenes.map((s) => {
-    const entry = {
-      sceneId: s.id,
-      text: s.ttsText || engineTtsText(s.voiceover),
-      output: `scene-${s.id}.wav`,
-    };
-    const instruct = resolveInstructForScene(s);
-    if (instruct) {
-      entry.instruct_text = instruct;
-    }
-    return entry;
-  });
-}
-
-/**
  * Check if Modal CLI is available and authenticated.
  * @returns {Promise<boolean>}
  */
-async function isAvailable() {
-  if (!existsSync(MODAL_SCRIPT)) return false;
-  if (!existsSync(CV3_REF_AUDIO)) return false;
+async function isAvailable(deps = {}) {
+  const modalScript = deps.modalScriptPath ?? MODAL_SCRIPT;
+  const refAudio = deps.refAudioPath ?? CV3_REF_AUDIO;
+  if (!existsSync(modalScript)) return false;
+  if (!existsSync(refAudio)) return false;
   try {
-    await execFileAsync(resolveModalBin(), ["--version"]);
+    const execFileImpl = deps.execFile ?? execFileAsync;
+    const modalBin = deps.modalBin ?? resolveModalBin();
+    await execFileImpl(modalBin, ["--version"]);
     return true;
   } catch {
     return false;
@@ -101,21 +88,30 @@ async function isAvailable() {
 
 /**
  * Create CosyVoice3 Modal CUDA engine instance.
+ * @param {object} [deps] - injectable seams for tests
  * @returns {Promise<TTSEngine|null>} null if not available.
  */
-export async function createCosyVoice3ModalCudaEngine() {
-  if (!(await isAvailable())) return null;
+export async function createCosyVoice3ModalCudaEngine(deps = {}) {
+  if (!deps.assumeAvailable && !(await isAvailable(deps))) return null;
+
+  const execFileImpl = deps.execFile ?? execFileAsync;
+  const postProcessImpl = deps.postProcess ?? postProcessBatch;
+  const modalBin = deps.modalBin ?? resolveModalBin();
+  const refAudio = deps.refAudioPath ?? CV3_REF_AUDIO;
+  const modalScript = deps.modalScriptPath ?? MODAL_SCRIPT;
 
   return {
     name: "cosyvoice3-modal-cuda",
-    info: `CosyVoice3-Modal-CUDA (A100, cloned from ${CV3_REF_AUDIO})`,
+    info: `CosyVoice3-Modal-CUDA (A100, cloned from ${refAudio})`,
     useSilenceFilter: false,
     resample: true,
     // #244: cache-key seam — see cosyvoice3-kaggle-cuda.mjs.
     instructForScene: resolveInstructForScene,
 
     async generate(scenes, outputDir) {
-      const manifest = buildManifest(scenes);
+      // One CUDA manifest contract for Kaggle, Colab and Modal: including the
+      // per-scene `speed` compensation (#252) the pacing loop writes.
+      const manifest = buildCV3CudaManifest(scenes);
 
       for (const s of scenes) {
         const instruct = resolveInstructForScene(s);
@@ -138,20 +134,32 @@ export async function createCosyVoice3ModalCudaEngine() {
         `  ⏳ Timeout: ${Math.round(MODAL_TIMEOUT_MS / 60000)}min (first run includes model download)`,
       );
 
-      const { stdout, stderr } = await execFileAsync(
-        resolveModalBin(),
-        [
-          "run",
-          MODAL_SCRIPT,
-          "--manifest-file",
-          manifestPath,
-          "--ref-audio",
-          CV3_REF_AUDIO,
-          "--output-file",
-          outputPath,
-        ],
-        { timeout: MODAL_TIMEOUT_MS, maxBuffer: 50 * 1024 * 1024 },
-      );
+      let stdout;
+      let stderr;
+      try {
+        ({ stdout, stderr } = await execFileImpl(
+          modalBin,
+          [
+            "run",
+            modalScript,
+            "--manifest-file",
+            manifestPath,
+            "--ref-audio",
+            refAudio,
+            "--output-file",
+            outputPath,
+          ],
+          { timeout: MODAL_TIMEOUT_MS, maxBuffer: 50 * 1024 * 1024 },
+        ));
+      } catch (e) {
+        const stderrTail = typeof e?.stderr === "string" ? e.stderr.trim().slice(-2000) : "";
+        throw new Error(
+          `Modal run failed: ${e.message}` +
+            (stderrTail ? `\n--- modal stderr tail ---\n${stderrTail}` : "") +
+            `\nCheck \`modal token new\`, Modal quota/account limits, and the script at ${modalScript}.`,
+          { cause: e },
+        );
+      }
 
       if (stdout) console.log(stdout.split("\n").slice(-5).join("\n"));
 
@@ -160,7 +168,15 @@ export async function createCosyVoice3ModalCudaEngine() {
         if (stderr) console.error(stderr.slice(-2000));
         throw new Error("Modal script did not produce output.json");
       }
-      const summary = JSON.parse(readFileSync(outputPath, "utf-8"));
+      let summary;
+      try {
+        summary = JSON.parse(readFileSync(outputPath, "utf-8"));
+      } catch (e) {
+        throw new Error(`Modal output.json is not valid JSON: ${e.message}`, { cause: e });
+      }
+      if (!Array.isArray(summary?.segments)) {
+        throw new Error("Modal output.json is malformed: segments must be an array");
+      }
       const failed = summary.segments.filter((s) => s.error);
       if (failed.length > 0) {
         console.error(
@@ -172,21 +188,29 @@ export async function createCosyVoice3ModalCudaEngine() {
       process.env.TTS_HIGHPASS = "0";
       process.env.TTS_DENOISE = "0";
 
-      const { writeFileSync: writeFs } = await import("fs");
       const finalResults = [];
       for (const s of summary.segments) {
         if (s.error) continue;
-        const destPath = join(outputDir, s.output);
+        const sceneId = Number(s.sceneId);
+        if (!Number.isInteger(sceneId) || sceneId < 1 || sceneId > 9999) {
+          throw new Error(`Modal returned an invalid scene id: ${JSON.stringify(s.sceneId)}`);
+        }
+        if (typeof s.wav_b64 !== "string" || s.wav_b64.length === 0) {
+          throw new Error(`Modal segment scene-${sceneId} is missing wav_b64`);
+        }
+        // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
+        const destPath = join(outputDir, `scene-${sceneId}.wav`);
         const wavBuffer = Buffer.from(s.wav_b64, "base64");
-        writeFs(destPath, wavBuffer);
+        assertRiffWaveHeader(wavBuffer, `scene ${sceneId}`);
+        writeFileSync(destPath, wavBuffer);
 
-        const { duration } = await postProcessBatch(destPath, {
+        const { duration } = await postProcessImpl(destPath, {
           useSilenceFilter: false,
           resample: true,
           prosody: null,
         });
-        finalResults.push({ sceneId: s.sceneId, audioPath: destPath, duration });
-        console.log(`  Scene ${s.sceneId}: ${duration.toFixed(2)}s (RTF ${s.rtf || "?"}x)`);
+        finalResults.push({ sceneId, audioPath: destPath, duration });
+        console.log(`  Scene ${sceneId}: ${duration.toFixed(2)}s (RTF ${s.rtf || "?"}x)`);
       }
 
       if (finalResults.length === 0) {
