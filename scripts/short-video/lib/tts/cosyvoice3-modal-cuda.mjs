@@ -32,6 +32,7 @@ import { ROOT_DIR } from "./types.mjs";
 import { postProcessBatch } from "./post-process.mjs";
 import { buildCV3CudaManifest } from "./cosyvoice3-kaggle-cuda.mjs";
 import { INSTRUCT_FORMAT, createInstructResolver } from "./instruct.mjs";
+import { assertRiffWaveHeader } from "../audio/wav.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -133,20 +134,32 @@ export async function createCosyVoice3ModalCudaEngine(deps = {}) {
         `  ⏳ Timeout: ${Math.round(MODAL_TIMEOUT_MS / 60000)}min (first run includes model download)`,
       );
 
-      const { stdout, stderr } = await execFileImpl(
-        modalBin,
-        [
-          "run",
-          modalScript,
-          "--manifest-file",
-          manifestPath,
-          "--ref-audio",
-          refAudio,
-          "--output-file",
-          outputPath,
-        ],
-        { timeout: MODAL_TIMEOUT_MS, maxBuffer: 50 * 1024 * 1024 },
-      );
+      let stdout;
+      let stderr;
+      try {
+        ({ stdout, stderr } = await execFileImpl(
+          modalBin,
+          [
+            "run",
+            modalScript,
+            "--manifest-file",
+            manifestPath,
+            "--ref-audio",
+            refAudio,
+            "--output-file",
+            outputPath,
+          ],
+          { timeout: MODAL_TIMEOUT_MS, maxBuffer: 50 * 1024 * 1024 },
+        ));
+      } catch (e) {
+        const stderrTail = typeof e?.stderr === "string" ? e.stderr.trim().slice(-2000) : "";
+        throw new Error(
+          `Modal run failed: ${e.message}` +
+            (stderrTail ? `\n--- modal stderr tail ---\n${stderrTail}` : "") +
+            `\nCheck \`modal token new\`, Modal quota/account limits, and the script at ${modalScript}.`,
+          { cause: e },
+        );
+      }
 
       if (stdout) console.log(stdout.split("\n").slice(-5).join("\n"));
 
@@ -155,7 +168,15 @@ export async function createCosyVoice3ModalCudaEngine(deps = {}) {
         if (stderr) console.error(stderr.slice(-2000));
         throw new Error("Modal script did not produce output.json");
       }
-      const summary = JSON.parse(readFileSync(outputPath, "utf-8"));
+      let summary;
+      try {
+        summary = JSON.parse(readFileSync(outputPath, "utf-8"));
+      } catch (e) {
+        throw new Error(`Modal output.json is not valid JSON: ${e.message}`, { cause: e });
+      }
+      if (!Array.isArray(summary?.segments)) {
+        throw new Error("Modal output.json is malformed: segments must be an array");
+      }
       const failed = summary.segments.filter((s) => s.error);
       if (failed.length > 0) {
         console.error(
@@ -167,21 +188,28 @@ export async function createCosyVoice3ModalCudaEngine(deps = {}) {
       process.env.TTS_HIGHPASS = "0";
       process.env.TTS_DENOISE = "0";
 
-      const { writeFileSync: writeFs } = await import("fs");
       const finalResults = [];
       for (const s of summary.segments) {
         if (s.error) continue;
-        const destPath = join(outputDir, s.output);
+        const sceneId = Number(s.sceneId);
+        if (!Number.isInteger(sceneId) || sceneId < 1 || sceneId > 9999) {
+          throw new Error(`Modal returned an invalid scene id: ${JSON.stringify(s.sceneId)}`);
+        }
+        if (typeof s.wav_b64 !== "string" || s.wav_b64.length === 0) {
+          throw new Error(`Modal segment scene-${sceneId} is missing wav_b64`);
+        }
+        const destPath = join(outputDir, `scene-${sceneId}.wav`);
         const wavBuffer = Buffer.from(s.wav_b64, "base64");
-        writeFs(destPath, wavBuffer);
+        assertRiffWaveHeader(wavBuffer, `scene ${sceneId}`);
+        writeFileSync(destPath, wavBuffer);
 
         const { duration } = await postProcessImpl(destPath, {
           useSilenceFilter: false,
           resample: true,
           prosody: null,
         });
-        finalResults.push({ sceneId: s.sceneId, audioPath: destPath, duration });
-        console.log(`  Scene ${s.sceneId}: ${duration.toFixed(2)}s (RTF ${s.rtf || "?"}x)`);
+        finalResults.push({ sceneId, audioPath: destPath, duration });
+        console.log(`  Scene ${sceneId}: ${duration.toFixed(2)}s (RTF ${s.rtf || "?"}x)`);
       }
 
       if (finalResults.length === 0) {

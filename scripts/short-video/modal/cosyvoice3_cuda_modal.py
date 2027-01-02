@@ -52,13 +52,23 @@ volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 
 app = modal.App(APP_NAME, image=image)
 
+# CosyVoice3 has no generic `inference()` method: every call must carry an
+# instruct prompt ending in <|endofprompt|>. Scenes without a style-specific
+# instruct still need a neutral news-narrator one, matching the Kaggle/Colab
+# kernels.
+DEFAULT_INSTRUCT = (
+    "You are a helpful assistant. You are a tech documentary narrator. "
+    "Speak in standard American English with a calm, engaging, and professional tone "
+    "at a steady pace.<|endofprompt|>"
+)
+
 
 @app.function(gpu="A100", timeout=1800, volumes={"/vol": volume})
 def infer(manifest: list, ref_audio_b64: str) -> dict:
     """Run CosyVoice3 inference on A100 GPU.
 
     Args:
-        manifest: [{sceneId, text, instruct_text?, output}]
+        manifest: [{sceneId, text, instruct_text?, speed?, output}]
         ref_audio_b64: base64-encoded WAV ref audio
 
     Returns:
@@ -121,18 +131,14 @@ def infer(manifest: list, ref_audio_b64: str) -> dict:
         try:
             seg_start = time.time()
             chunks = []
-            instruct = t.get("instruct_text")
+            instruct = t.get("instruct_text") or DEFAULT_INSTRUCT
             # Native per-scene speed (#252): pacing-loop compensation travels
             # in the shared CUDA manifest, same as the Kaggle/Colab kernel.
             kwargs = {"stream": False}
             if t.get("speed") is not None:
                 kwargs["speed"] = t["speed"]
-            if instruct:
-                for j in cosyvoice.inference_instruct2(t["text"], instruct, ref_path, **kwargs):
-                    chunks.append(j["tts_speech"])
-            else:
-                for j in cosyvoice.inference(t["text"], ref_path, **kwargs):
-                    chunks.append(j["tts_speech"])
+            for j in cosyvoice.inference_instruct2(t["text"], instruct, ref_path, **kwargs):
+                chunks.append(j["tts_speech"])
             full = torch.cat(chunks, dim=-1)
             gen_time = time.time() - seg_start
             audio_np = full[0].cpu().float().numpy()
